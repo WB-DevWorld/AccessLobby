@@ -26,8 +26,10 @@ import uuid
 SCANNER_COMMIT = "3f6334d223b52188324af3b9923b4249cd206652"
 SCANNER_VERSION = "0.76.2"
 SCANNER_GO_MOD_SHA256 = "fd931d9b670a0173e962fef43268ac8ff8b6bbf22bd600d9617e61abae8f1897"
-NODE_VERSION = "24.22.3"
-NGINX_VERSION = "1.31.10"
+NODE_VERSION = "24.24.0"
+# The Dockerfiles install security rebuilds from this Alpine release, so the base must match it.
+NODE_ALPINE = "3.24"
+NGINX_VERSION = "1.31.11"
 KEYCLOAK_VERSION = "26.8.4"
 ROLES = ("api", "web", "iam", "iam-gateway", "reference-consumer")
 DOCKER = "/usr/bin/docker"
@@ -481,7 +483,7 @@ def validate_node_dockerfile(document):
     """
     _, stages = runtime_from_lines(document)
     expected = (r"FROM[ \t]+node:" + re.escape(NODE_VERSION) +
-                r"-alpine@sha256:[0-9a-f]{64}(?:[ \t]+AS[ \t]+[A-Za-z_][A-Za-z0-9_.-]*)?[ \t]*")
+                r"-alpine" + re.escape(NODE_ALPINE) + r"@sha256:[0-9a-f]{64}(?:[ \t]+AS[ \t]+[A-Za-z_][A-Za-z0-9_.-]*)?[ \t]*")
     require(stages and all(re.fullmatch(expected, line) for line in stages), "runtime_source_version_invalid")
 
 
@@ -495,13 +497,20 @@ def validate_gateway_dockerfile(document):
 
 
 def validate_iam_dockerfile(document):
-    """Exactly two stages: builder and final, both one digest-pinned official release."""
+    """Exactly three stages: builder, package removal and final.
+
+    Builder and final are one digest-pinned official release. The removal stage
+    only edits the RPM package list and is a digest-pinned official Red Hat image.
+    """
     _, stages = runtime_from_lines(document)
+    require(len(stages) == 3, "runtime_source_version_invalid")
     reference = (r"(quay\.io/keycloak/keycloak:" + re.escape(KEYCLOAK_VERSION) +
                  r"(?:-[0-9]{1,3})?@sha256:[0-9a-f]{64})")
-    builder = re.fullmatch(r"FROM[ \t]+" + reference + r"[ \t]+AS[ \t]+builder[ \t]*", stages[0]) if stages else None
-    final = re.fullmatch(r"FROM[ \t]+" + reference + r"[ \t]*", stages[1]) if len(stages) == 2 else None
-    require(builder is not None and final is not None and builder[1] == final[1],
+    builder = re.fullmatch(r"FROM[ \t]+" + reference + r"[ \t]+AS[ \t]+builder[ \t]*", stages[0])
+    packages = re.fullmatch(r"FROM[ \t]+registry\.access\.redhat\.com/ubi9/ubi:9\.[0-9]{1,2}-[0-9]{10}"
+                            r"@sha256:[0-9a-f]{64}[ \t]+AS[ \t]+packages[ \t]*", stages[1])
+    final = re.fullmatch(r"FROM[ \t]+" + reference + r"[ \t]*", stages[2])
+    require(builder is not None and packages is not None and final is not None and builder[1] == final[1],
             "runtime_source_version_invalid")
 
 
@@ -526,6 +535,8 @@ def runtime_source_inputs(root, report=None):
 IAM_RUNTIME_PROBE = ('set -eu; test "$EUID" = 1000; test -x /opt/keycloak/bin/kc.sh; '
                      'test -x /opt/keycloak/bin/kcadm.sh; '
                      'test -f /opt/keycloak/themes/accesslobby/login/theme.properties; '
+                     # The scanner reads the package list; check the removed files too.
+                     'for lib in libnss3.so libnspr4.so libsoftokn3.so libsqlite3.so.0; do test ! -e /usr/lib64/$lib; done; '
                      'exec "${JAVA_HOME:+$JAVA_HOME/bin/}java" -version 2>&1')
 JAVA_VERSION_LINE = re.compile(r'openjdk version "(21\.[0-9]+\.[0-9]+(?:\.[0-9]+)*)" [0-9]{4}-[0-9]{2}-[0-9]{2}(?: LTS)?\Z')
 JAVA_RUNTIME_LINE = re.compile(r"OpenJDK Runtime Environment [A-Za-z0-9_.+() -]{0,200}\(build (21\.[0-9A-Za-z.+-]{1,60})\)\Z")
@@ -665,7 +676,7 @@ class Audit:
                 version, build = official_iam_runtime(out, err)
                 return {"name": "java", "version": version, "build": build,
                         "imageId": image_id, "network": "none", "readOnly": True,
-                        "checks": ["uid_1000", "kc_sh", "kcadm_sh", "accesslobby_theme"],
+                        "checks": ["uid_1000", "kc_sh", "kcadm_sh", "accesslobby_theme", "nss_absent"],
                         "scope": "official-image JVM and Keycloak tools present; engine/native/TLS/SMTP gates remain required"}
             expected = (b"nginx version: nginx/" + NGINX_VERSION.encode() + b"\n"
                         if role == "iam-gateway" else b"v" + NODE_VERSION.encode() + b"\n")

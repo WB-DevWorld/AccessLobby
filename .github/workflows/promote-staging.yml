@@ -52,7 +52,7 @@ jobs:
         run: |
           echo 'Private qualification requires promotion to be off.' >&2
           exit 1
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
@@ -82,7 +82,7 @@ jobs:
           fi
           echo 'current=true' >> "$GITHUB_OUTPUT"
       - if: steps.select.outputs.current == 'true'
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: accesslobby-published-release-identity-${{ env.PUBLISHER_ATTEMPT }}
           github-token: ${{ github.token }}
@@ -125,12 +125,12 @@ jobs:
       SOURCE_TREE: ${{ needs.candidate.outputs.tree }}
       IDENTITY_SHA256: ${{ needs.candidate.outputs.checksum }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ needs.candidate.outputs.source }}
           persist-credentials: false
           fetch-depth: 0
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: accesslobby-published-release-identity-${{ env.PUBLISHER_ATTEMPT }}
           github-token: ${{ github.token }}
@@ -167,7 +167,7 @@ jobs:
           python3 infra/operations/promote_staging.py --qualify-private \
             --identity "$identity" --source "$SOURCE_SHA" --tree "$SOURCE_TREE" \
             --receipt "$report_dir/qualification.json"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: accesslobby-private-qualification-${{ github.run_id }}-${{ github.run_attempt }}
@@ -229,12 +229,12 @@ jobs:
       SOURCE_TREE: ${{ needs.candidate.outputs.tree }}
       IDENTITY_SHA256: ${{ needs.candidate.outputs.checksum }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ needs.candidate.outputs.source }}
           persist-credentials: false
           fetch-depth: 0
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: accesslobby-published-release-identity-${{ env.PUBLISHER_ATTEMPT }}
           github-token: ${{ github.token }}
@@ -287,7 +287,7 @@ jobs:
           python3 infra/operations/observe_running_images.py \
             --identity "$RUNNER_TEMP/accesslobby-install-identity-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT/release-identity.json" \
             --source "$SOURCE_SHA" --tree "$SOURCE_TREE" --receipt "$REPORT_DIR/running.json"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: accesslobby-staging-receipt-${{ github.run_id }}-${{ github.run_attempt }}
@@ -295,9 +295,38 @@ jobs:
           if-no-files-found: warn
           retention-days: 30
 
+  # Separate from the install, so the test account and the Dokploy key never meet.
+  sign-in:
+    needs: [candidate, install]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ needs.candidate.outputs.source }}
+          persist-credentials: false
+      - name: Sign in to the installed release
+        shell: bash
+        env:
+          SYNTHETIC_USERNAME: ${{ secrets.SYNTHETIC_STAGING_USERNAME }}
+          SYNTHETIC_PASSWORD: ${{ secrets.SYNTHETIC_STAGING_PASSWORD }}
+          SOURCE_SHA: ${{ needs.candidate.outputs.source }}
+          SOURCE_TREE: ${{ needs.candidate.outputs.tree }}
+        run: |
+          python3 infra/operations/release_journey.py --source "$SOURCE_SHA" --tree "$SOURCE_TREE" \
+            --receipt "$RUNNER_TEMP/journey.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: accesslobby-staging-journey-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/journey.json
+          if-no-files-found: ignore
+          retention-days: 30
+
   # Always the last word on the run: a green run with a skipped install says so.
   report:
-    needs: [candidate, qualify-private, pin, install]
+    needs: [candidate, qualify-private, pin, install, sign-in]
     if: ${{ !cancelled() && needs.candidate.result != 'skipped' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -305,11 +334,11 @@ jobs:
       contents: read
       actions: read
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
       # Named by run and attempt. A re-run job can leave an earlier attempt's receipt.
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         continue-on-error: true
         with:
           pattern: accesslobby-*-${{ github.run_id }}-*
@@ -326,13 +355,14 @@ jobs:
           latest() { { ls -d "$receipts/$1-$GITHUB_RUN_ID-"* 2>/dev/null || true; } | sort -V | tail -n 1; }
           staging="$(latest accesslobby-staging-receipt)"
           private="$(latest accesslobby-private-qualification)"
+          journey="$(latest accesslobby-staging-journey)"
           python3 infra/operations/release_report.py --run "$run" --jobs "$jobs" \
             --tree "$(git rev-parse 'HEAD^{tree}')" \
             --installation "$staging/installation.json" --running "$staging/running.json" \
-            --downtime "$staging/downtime.json" \
+            --downtime "$staging/downtime.json" --journey "$journey/journey.json" \
             --qualification "$private/qualification.json" \
             --output "$RUNNER_TEMP/release-report.json" --summary "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: accesslobby-release-report-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/release-report.json

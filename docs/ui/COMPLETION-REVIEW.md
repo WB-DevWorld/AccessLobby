@@ -33,7 +33,7 @@ Pillars: P01 human-centeredness, P02 simplicity, P03 capability, P04 adaptabilit
 | CX-02 | Core tasks need no training; expert tools can be found | Unknown | EA-002: nobody has been observed |
 | CX-03 | Stable controls, terms, focus and task state | Unknown | EA-008: automated smokes cover the main pages, not every page and state |
 | CX-04 | Intentional, fitting visual craft | Unknown | EA-002: no feedback from users on how it looks |
-| CX-05 | Every state is designed; nothing unconfirmed looks done | Unknown | EA-008: the twelve states have not been walked page by page |
+| CX-05 | Every state is designed; nothing unconfirmed looks done | Unknown | EA-008: outage, refusal, expiry and conflict were walked, also on the sign-in pages; partly finished and undone changes were not. EA-017: two conflicts are silent |
 | CX-06 | More than one sensible way to do a task | Unknown | EA-003: search and keyboard are automated; touch and assistive paths are not |
 | CX-07 | Clear words, consequences and help | Unknown | EA-002: no comprehension test |
 | CX-08 | Own brand; shared tokens have meaning and versions | Verified | Automated: `test_design_tokens.py` checks generated files and contrast |
@@ -48,8 +48,8 @@ Pillars: P01 human-centeredness, P02 simplicity, P03 capability, P04 adaptabilit
 | CA-06 | Defined offline scope, cache and recovery | Verified | Automated: only the public offline page and shell files are kept (`pwa-offline-cache-custody.test.ts`); no offline actions exist |
 | CA-07 | Personal or organization context is explicit | Verified | Automated: `ui-browser-smoke.mjs` switches context, removes membership and checks the page again |
 | CA-08 | Cross-app journeys keep identity, consent and ownership | Unknown | EA-011: not accepted on both sides on the current release |
-| CE-01 | Budgets and test profiles per page | Unknown | EA-009: no page budgets |
-| CE-02 | Small pages and little wasted work | Unknown | EA-009: no bundle or transfer baseline |
+| CE-01 | Budgets and test profiles per page | Unknown | EA-009: page weight has a budget in CI; time does not |
+| CE-02 | Small pages and little wasted work | Unknown | EA-009: weight is measured on four pages; re-rendering and idle work are not |
 | CE-03 | Bounded, safe API calls | Unknown | EA-009: limits and timeouts are tested; behaviour under signed-in load is not |
 | CE-04 | Data integrity and isolation | Verified | Automated: API integration tests on PostgreSQL cover isolation, races and replays. Query plans at realistic size were not checked |
 | CE-05 | Defined cache classes without private leaks | Verified | Automated: private pages send no-store, and cache custody tests keep identity out of the offline cache |

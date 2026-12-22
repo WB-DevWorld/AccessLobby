@@ -60,13 +60,22 @@ class RealmAccountSafetyTests(unittest.TestCase):
                 self.assertNotIn("Realm reconciled:", result.stdout)
 
     def test_a_changed_email_must_be_confirmed_before_it_counts(self):
+        on = {"enabled": True, "defaultAction": False, "config": {"verifyEmail": "true"}}
+        # Already on (every deploy after the first): read, not rewritten.
         result, calls = run_reconciliation(self)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual([call for call in calls if call["command"] == "email-action"], [])
+        self.assertIn("confirmed_email_changes=true", result.stdout)
+        # Off: switched on, then read back from the engine.
+        result, calls = run_reconciliation(self, emailAction=dict(on, enabled=False), emailActionAfter=on)
         self.assertEqual(result.returncode, 0, result.stderr)
         written = [call["sets"] for call in calls if call["command"] == "email-action"]
         self.assertEqual(written, [["enabled=true", "defaultAction=false", "config.verifyEmail=true"]])
+        after = [call["command"] for call in calls]
+        self.assertIn("get", after[after.index("email-action"):])
         self.assertIn("confirmed_email_changes=true", result.stdout)
-        on = {"enabled": True, "defaultAction": False, "config": {"verifyEmail": "true"}}
-        for state in ({"emailActionExit": 1}, {"emailAction": dict(on, enabled=False)},
+        for state in ({"emailAction": dict(on, enabled=False), "emailActionExit": 1},
+                      {"emailAction": dict(on, enabled=False)},
                       {"emailAction": dict(on, defaultAction=True)}, {"emailAction": dict(on, config={})}):
             with self.subTest(state=state):
                 result, _ = run_reconciliation(self, **state)
@@ -221,6 +230,16 @@ class GatewayLimitTests(unittest.TestCase):
             "/realms/accesslobby-first-party/login-actions/authenticate"]))
         self.assertIn("limit_req_status 429;", config)
         self.assertEqual(config.count("error_page 429 = @rate_limited;"), 2)
+
+    def test_a_restarting_sign_in_service_is_explained_with_a_5xx_status(self):
+        config = (ROOT / "infra/iam-gateway/default.conf").read_text()
+        # A location with its own error_page inherits none, so each public sign-in location needs it.
+        self.assertEqual(config.count("error_page 502 504 = @sign_in_unavailable;"), 3)
+        page = config.split("location @sign_in_unavailable {", 1)[1].split("    }\n", 1)[0]
+        self.assertIn("return 503 '", page)
+        self.assertIn('add_header Retry-After "30" always;', page)
+        self.assertIn("Your account is not affected.", page)
+        self.assertNotIn("proxy_intercept_errors on", config)
 
 
 if __name__ == "__main__":

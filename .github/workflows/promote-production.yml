@@ -58,11 +58,11 @@ jobs:
           ' "$RUNNER_TEMP/accesslobby-publisher.json" > /dev/null
           gh api "repos/$GITHUB_REPOSITORY/compare/$EXPECTED_SOURCE...main" \
             | jq -e '(.status == "ahead" or .status == "identical") and .behind_by == 0' > /dev/null
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ inputs.expected_source }}
           persist-credentials: false
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: accesslobby-published-release-identity-${{ env.PUBLISHER_ATTEMPT }}
           github-token: ${{ github.token }}
@@ -139,12 +139,12 @@ jobs:
       SOURCE_TREE: ${{ needs.candidate.outputs.tree }}
       IDENTITY_SHA256: ${{ needs.candidate.outputs.checksum }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ needs.candidate.outputs.source }}
           persist-credentials: false
           fetch-depth: 0
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: accesslobby-published-release-identity-${{ env.PUBLISHER_ATTEMPT }}
           github-token: ${{ github.token }}
@@ -180,7 +180,7 @@ jobs:
           python3 infra/operations/promote_staging.py --target production \
             --identity "$RUNNER_TEMP/accesslobby-production-identity-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT/release-identity.json" \
             --source "$SOURCE_SHA" --tree "$SOURCE_TREE" --receipt "$REPORT_DIR/installation.json"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: accesslobby-production-receipt-${{ github.run_id }}-${{ github.run_attempt }}
@@ -200,7 +200,7 @@ jobs:
     env:
       SOURCE_SHA: ${{ needs.candidate.outputs.source }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ needs.candidate.outputs.source }}
           persist-credentials: false
@@ -218,7 +218,7 @@ jobs:
           python3 infra/scripts/pwa_staging_preflight.py \
             --web-origin https://app.accesslobby.com \
             --expected-web-sha "$SOURCE_SHA" --output "$REPORT_DIR/pwa.json"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: accesslobby-production-smoke-${{ github.run_id }}-${{ github.run_attempt }}

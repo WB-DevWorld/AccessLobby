@@ -12,7 +12,7 @@ def job(name, text):
     start = text.index(marker)
     rest = text[start + len(marker):]
     end = len(rest)
-    for other in ("candidate", "qualify-private", "pin", "install", "report"):
+    for other in ("candidate", "qualify-private", "pin", "install", "sign-in", "report"):
         if other == name:
             continue
         found = rest.find(f"\n  {other}:\n")
@@ -126,9 +126,17 @@ class PrivateQualificationWorkflowTests(unittest.TestCase):
         self.assertIn("sha256sum --check --status", before)
         self.assertIn("staging_autoinstall.py", apply)
 
+    def test_sign_in_check_follows_an_install_and_holds_no_deployment_key(self):
+        check = job("sign-in", self.text)
+        self.assertIn("needs: [candidate, install]", check)
+        self.assertNotIn("if: ", check.split("steps:", 1)[0])
+        self.assertNotIn("DOKPLOY", check)
+        self.assertNotIn("environment:", check)
+        self.assertNotIn("SYNTHETIC", job("install", self.text) + job("report", self.text))
+
     def test_report_always_follows_and_only_observes(self):
         report = job("report", self.text)
-        self.assertIn("needs: [candidate, qualify-private, pin, install]", report)
+        self.assertIn("needs: [candidate, qualify-private, pin, install, sign-in]", report)
         self.assertIn("!cancelled() && needs.candidate.result != 'skipped'", report)
         self.assertNotIn("environment:", report)
         self.assertNotIn("secrets.", report)

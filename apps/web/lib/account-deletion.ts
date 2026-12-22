@@ -1,3 +1,4 @@
+import { actionFailurePage } from './action-failure';
 import type { CurrentIdentityResult } from './current-identity-model';
 import { accountLoginHref } from './auth-return';
 
@@ -38,7 +39,7 @@ export const accountDeletionNotices: Record<string, string> = {
 };
 
 const noStore = { 'cache-control': 'private, no-store, max-age=0' };
-const error = (text: string, status: number) => new Response(text, { status, headers: noStore });
+const error = (text: string, status: number) => actionFailurePage(text, status, noStore);
 const redirect = (path: string, origin: string) => new Response(null, { status: 303, headers: { ...noStore, location: new URL(path, origin).href } });
 const page = '/identity';
 const back = (notice: string, origin: string) => redirect(`${page}?notice=${encodeURIComponent(notice)}#your-data`, origin);

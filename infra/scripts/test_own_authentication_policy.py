@@ -17,6 +17,12 @@ DEFAULT_ACTIONS = [{"alias": alias, "enabled": True, "defaultAction": False} for
 WRITES = {"update", "create", "delete"}
 
 
+def written(calls):
+    """Write commands, leaving out the partial export: kcadm sends that read as a create."""
+    return [row["command"] for row in calls
+            if row["command"] in WRITES and not row["path"].endswith("/partial-export")]
+
+
 def run_reconciliation(case, environment_changes=None, **changes):
     """Run the real script with only kcadm replaced. Returns (result, calls)."""
     with tempfile.TemporaryDirectory(prefix="own-auth-policy-") as directory:
@@ -67,7 +73,7 @@ class OwnAuthenticationPolicyTests(unittest.TestCase):
         result, calls = self.run_reconciliation(providers=" [ \r\n\t ] \n", storage="\n[]\r\n")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual([row["command"] for row in calls].count("update"), 1)
-        self.assertEqual([row["command"] for row in calls if row["command"] in WRITES], ["update"])
+        self.assertEqual(written(calls), ["update"])
         self.assertEqual([row["path"] for row in calls].count("identity-provider/instances"), 2)
         self.assertEqual([row["path"] for row in calls].count("components"), 2)
 
@@ -82,13 +88,13 @@ class OwnAuthenticationPolicyTests(unittest.TestCase):
             with self.subTest(provider=provider["alias"]):
                 result, calls = self.run_reconciliation(providers=json.dumps([provider]))
                 self.assertNotEqual(result.returncode, 0)
-                self.assertFalse(WRITES & {row["command"] for row in calls})
+                self.assertFalse(set(written(calls)))
                 self.assertNotIn(provider["alias"], result.stderr)
 
     def test_external_user_storage_refuses_before_write(self):
         result, calls = self.run_reconciliation(storage='[{"providerId":"ldap","enabled":false}]')
         self.assertNotEqual(result.returncode, 0)
-        self.assertFalse(WRITES & {row["command"] for row in calls})
+        self.assertFalse(set(written(calls)))
 
     def test_missing_malformed_or_unavailable_inventories_fail_closed(self):
         for response in ["", "null", "{}", "[] []", "[", "ERROR", "[null]", "[\v]", "[\f]", "\v[]", "[]\f"]:
@@ -96,7 +102,7 @@ class OwnAuthenticationPolicyTests(unittest.TestCase):
                 with self.subTest(response=response, key=key):
                     result, calls = self.run_reconciliation(**{key: response})
                     self.assertNotEqual(result.returncode, 0)
-                    self.assertFalse(WRITES & {row["command"] for row in calls})
+                    self.assertFalse(set(written(calls)))
 
     def test_provider_added_during_reconciliation_prevents_success(self):
         result, calls = self.run_reconciliation(providersAfter='[{"alias":"late-provider"}]')

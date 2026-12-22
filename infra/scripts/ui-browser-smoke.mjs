@@ -26,8 +26,8 @@ const otherId = '44444444-4444-4444-8444-444444444444';
 const organizationId = '22222222-2222-4222-8222-222222222222';
 const appId = '55555555-5555-4555-8555-555555555555';
 const key = Buffer.alloc(32, 32);
-const mutations = [], failures = [], consoleErrors = [];
-let identityDelay = 0, sectionDelay = 0, unavailable = false, sectionsUnavailable = false, empty = false, membership = true, organizationRole = 'owner';
+const mutations = [], pageWeights = [], failures = [], consoleErrors = [];
+let identityDelay = 0, sectionDelay = 0, operatorRecords = 0, unavailable = false, sectionsUnavailable = false, empty = false, membership = true, organizationRole = 'owner';
 let grantStatus = 'active';
 const recordedAt = '2026-12-01T00:00:00.000Z';
 const ownedApp = { id: appId, name: 'Owned sample app', clientId: 'owned-sample-app', platform: 'web',
@@ -69,6 +69,8 @@ const api = createServer(async (req, res) => {
     return json({ id: organizationId });
   }
   await new Promise(resolve => setTimeout(resolve, req.url === '/v1/me' ? identityDelay : sectionDelay));
+  if (operatorRecords && req.url === '/v1/admin/access') return json({ contract: 'accesslobby.admin.v0.1', roles: ['support_reader'], capabilities: { read: true, reviewApplications: false } });
+  if (operatorRecords && req.url.startsWith('/v1/admin/')) { res.statusCode = operatorRecords; return json({ error: 'fixture_record' }); }
   if (unavailable || (sectionsUnavailable && req.url !== '/v1/me')) { res.statusCode = 503; return json({ error: 'unavailable' }); }
   if (req.url === '/v1/me') return json({ contract: 'accesslobby.identity.v0.1', person: { id: personId, status: 'active' } });
   if (req.url === '/v1/contexts') return json({ person: { id: personId }, contexts: [{ type: 'personal' }, ...(membership ? [{ type: 'organization', id: organizationId, name: 'Sample organization', role: 'owner' }] : [])], invitations: [] });
@@ -264,6 +266,36 @@ try {
     await page.getByRole('heading', { name: 'You cannot open this organization', exact: true }).waitFor();
     assert.equal(await page.getByRole('button', { name: 'Try again', exact: true }).count(), 0);
   });
+  await check('operator records say whether they are missing, refused or not checked', async () => {
+    try {
+      for (const [status, words] of [[404, 'was not found'], [403, 'You cannot open this'], [503, 'could not be checked']]) {
+        operatorRecords = status;
+        for (const path of [`people/${otherId}`, `people/${otherId}/sessions`, `applications/${appId}`, ...['signup', 'suspension', 'launch', 'logo', 'readiness']
+          .map(child => `applications/${appId}/${child}`), `activations/${appId}`]) {
+          await page.goto(`${origin}/admin/${path}`);
+          await page.getByRole('heading', { name: words }).filter({ visible: true }).first().waitFor();
+          assert.equal(await page.getByRole('button', { name: 'Try again', exact: true }).filter({ visible: true }).count(), status === 503 ? 1 : 0, `${status} ${path}`);
+        }
+      }
+    } finally { operatorRecords = 0; }
+  });
+  await check('first visits stay within the page weight budget', async () => {
+    // Compressed bytes on a cold cache. Raise a budget only with a reason in the pull request.
+    // Baseline 22 December 2026: 166 to 178 KB, of which 147 to 152 KB is script.
+    const budget = 200_000;
+    for (const path of ['/', '/account', '/apps', '/security']) {
+      const cold = await browser.newContext({ serviceWorkers: 'block' });
+      if (path !== '/') await cold.addCookies(await context.cookies());
+      const visit = await cold.newPage(), requests = [];
+      visit.on('requestfinished', request => requests.push(request));
+      await visit.goto(`${origin}${path}`, { waitUntil: 'networkidle' });
+      const sizes = await Promise.all(requests.map(async request => ({ type: request.resourceType(), bytes: (await request.sizes()).responseBodySize })));
+      const total = sizes.reduce((sum, item) => sum + item.bytes, 0), script = sizes.filter(item => item.type === 'script').reduce((sum, item) => sum + item.bytes, 0);
+      pageWeights.push({ path, requests: sizes.length, total, script });
+      await cold.close();
+      assert(total <= budget, `${path} transferred ${total} bytes, budget ${budget}`);
+    }
+  });
   await check('native validation, unsaved guard and request submitter transport', async () => {
     await openAppManagement(page);
     const applicationAccess = page.getByRole('region', { name: 'Application access', exact: true }); await applicationAccess.getByRole('button', { name: 'Save app request', exact: true }).click();
@@ -458,13 +490,35 @@ try {
       assert.equal(refused.status(), 403); assert.equal(mutations.length, count + 1);
     } finally { await native.close(); }
   });
+  await check('a form sent during an outage says nothing was changed, and Back returns to it', async () => {
+    const own = await browser.newContext({ serviceWorkers: 'block' });
+    try {
+      await own.addCookies([{ name: 'al-session', value: token, url: origin, httpOnly: true, sameSite: 'Lax' }]);
+      const form = await own.newPage(); form.setDefaultTimeout(8000);
+      const target = `${origin}/contexts`, count = mutations.length;
+      const field = form.locator('#organization-name').filter({ visible: true });
+      await form.goto(target);
+      await form.locator('details', { has: form.locator('#organization-name') }).evaluateAll(nodes => nodes.forEach(node => { node.open = true; }));
+      await field.fill('Example shop');
+      unavailable = true;
+      await form.getByRole('button', { name: 'Create organization', exact: true }).click();
+      await form.getByRole('heading', { name: 'We could not save that', exact: true }).waitFor();
+      assert.equal(mutations.length, count);
+      // The page's stylesheet must load under the site's content security policy.
+      assert.equal(await form.locator('main').evaluate(node => getComputedStyle(node).boxSizing), 'border-box');
+      await form.setViewportSize({ width: 320, height: 640 });
+      assert.equal(await form.evaluate(() => document.documentElement.scrollWidth), 320);
+      await form.screenshot({ path: resolve(artifacts, 'form-not-saved-320.png') });
+      unavailable = false; await form.goBack(); await field.waitFor();
+    } finally { unavailable = false; await own.close(); }
+  });
   await check('no hydration errors; missing-page navigation works', async () => {
     await page.goto(`${origin}/not-a-real-page`); await page.getByRole('heading', { name: 'Let’s find your way back.', exact: true }).waitFor();
     assert.deepEqual(consoleErrors, []);
   });
 } finally {
   if (browser) await browser.close(); server.kill('SIGTERM'); api.close();
-  writeFileSync(resolve(artifacts, 'report.json'), JSON.stringify({ fixture: 'Loopback-only synthetic identity API; not live IAM acceptance', failures, consoleErrors }, null, 2));
+  writeFileSync(resolve(artifacts, 'report.json'), JSON.stringify({ fixture: 'Loopback-only synthetic identity API; not live IAM acceptance', failures, consoleErrors, pageWeights }, null, 2));
 }
 if (failures.length) throw new Error(`${failures.length} UI checks failed`);
 console.log('Production UI browser smoke passed. Screenshots and report: artifacts/ui-refinement');

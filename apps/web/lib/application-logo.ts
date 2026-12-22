@@ -1,3 +1,4 @@
+import { actionFailurePage } from './action-failure';
 import { adminUuid, type AdminAccess } from './admin-model';
 import { actionNotSavedRedirect } from './auth-return';
 import { needsOperatorVerification, operatorStepUpDenied, operatorStepUpRedirect, type OperatorDeniedState } from './operator-step-up-remedy';
@@ -35,7 +36,7 @@ export const applicationLogoNotices: Record<string, string> = {
 type Access = { state: 'ready'; access: AdminAccess } | OperatorDeniedState;
 type Dependencies = { getAccess: () => Promise<Access>; api: (path: string, init: { method: string; body: object }) => Promise<Response> };
 const headers = { 'cache-control': 'private, no-store, max-age=0' };
-const error = (message: string, status: number) => new Response(message, { status, headers });
+const error = (text: string, status: number) => actionFailurePage(text, status, headers);
 
 async function formBody(request: Request): Promise<FormData | null> {
   const type = request.headers.get('content-type') ?? '';

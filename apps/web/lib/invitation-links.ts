@@ -1,3 +1,4 @@
+import { actionFailurePage } from './action-failure';
 import type { CurrentIdentityResult } from './current-identity-model';
 
 export const invitationLinkContract = 'accesslobby.invitation-link.v0.1' as const;
@@ -59,7 +60,7 @@ export const invitationNotices: Record<string, string> = {
   unavailable: 'The result could not be confirmed. Check the invitation before trying again.',
 };
 const headers = { 'cache-control': 'private, no-store, max-age=0', 'x-content-type-options': 'nosniff' };
-const error = (text: string, status: number) => new Response(text, { status, headers });
+const error = (text: string, status: number) => actionFailurePage(text, status, headers);
 const redirect = (path: string, origin: string) => new Response(null, { status: 303, headers: { ...headers, location: new URL(path, origin).href } });
 type Dependencies = { getIdentity: () => Promise<CurrentIdentityResult>;
   api: (path: string, init: { method: string; body: object }) => Promise<Response> };

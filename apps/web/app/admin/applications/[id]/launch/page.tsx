@@ -1,12 +1,11 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ActionForm } from '@/components/action-form';
-import { AvailabilityPanel, DataRow, SurfaceCard } from '@/components/ui';
-import { RetryButton } from '@/components/retry-button';
-import { getAdminContext, getAdminData } from '@/lib/admin';
+import { DataRow, SurfaceCard } from '@/components/ui';
+import { getAdminContext, getAdminRecord } from '@/lib/admin';
 import { adminUuid } from '@/lib/admin-model';
 import { applicationLaunchNotices, parseApplicationLaunch } from '@/lib/application-launch';
-import { AdminAccessState, AdminDate, AdminFrame, adminMetadata } from '../../../_components';
+import { AdminAccessState, AdminDate, AdminFrame, AdminRecordUnavailable, adminMetadata } from '../../../_components';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { ...adminMetadata, title: 'App launch link · Operator console' };
@@ -16,9 +15,9 @@ export default async function ApplicationLaunch({ params, searchParams }: {
   const context = await getAdminContext();
   if (context.state !== 'ready') return <AdminAccessState returnTo={`/admin/applications/${(await params).id}/launch`} context={context} />;
   const { id } = await params; if (!adminUuid(id)) notFound();
-  const detail = await getAdminData(`/v1/admin/applications/${id}/launch`, parseApplicationLaunch);
+  const { data: detail, missing } = await getAdminRecord(`/v1/admin/applications/${id}/launch`, parseApplicationLaunch);
   if (!detail || detail.application.id !== id.toLowerCase()) return <AdminFrame active="applications" title="App launch link" description="Manage the app’s entry link.">
-    <AvailabilityPanel title="Launch details unavailable" description="Try loading this application again." action={<RetryButton />} />
+    <AdminRecordUnavailable name="application" missing={missing} />
   </AdminFrame>;
   const { application: app, launch } = detail, key = (await searchParams).notice;
   const notice = typeof key === 'string' && Object.hasOwn(applicationLaunchNotices, key) ? applicationLaunchNotices[key] : null;

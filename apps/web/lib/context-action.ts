@@ -1,3 +1,4 @@
+import { actionFailurePage } from './action-failure';
 import { parseAccountContexts } from './account-landing';
 import { actionNotSavedRedirect } from './auth-return';
 import type { CurrentIdentityResult } from './current-identity-model';
@@ -6,7 +7,7 @@ const uuid = (value: unknown): value is string => typeof value === 'string' &&
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
 const record = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === 'object' && !Array.isArray(value);
 const headers = { 'cache-control': 'private, no-store, max-age=0', 'x-content-type-options': 'nosniff' };
-const error = (message: string, status: number) => new Response(message, { status, headers });
+const error = (text: string, status: number) => actionFailurePage(text, status, headers);
 const redirect = (path: string, origin: string) => new Response(null, { status: 303, headers: { ...headers, location: new URL(path, origin).href } });
 const knownErrors = new Set(['invalid_organization_name', 'invalid_invitation', 'person_not_found', 'already_a_member',
   'invitation_pending', 'invitation_not_found', 'membership_permission_denied', 'member_not_found', 'last_owner',

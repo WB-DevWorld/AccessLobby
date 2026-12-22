@@ -88,9 +88,9 @@ test('actual browser OTP guards require native visible actionable forms and reje
       await challenge(); await assert.rejects(nativeOtpExecution(page, issuer));
     }
     html = otp();
-    html = otp() + '<span id="input-error-otp">Invalid authenticator code.</span>';
+    html = otp() + '<span id="input-error-otp">That code did not work. Enter the newest 6-digit code from your authenticator app.</span>';
     await assertNativeOtpRefusal(page, await challenge(), issuer);
-    html = otp() + '<span id="input-error-otp-code">Invalid authenticator code.</span>';
+    html = otp() + '<span id="input-error-otp-code">That code did not work. Enter the newest 6-digit code from your authenticator app.</span>';
     await assert.rejects(assertNativeOtpRefusal(page, await challenge(), issuer));
     for (const failure of [
       { status: 500, html: otp() }, { status: 200, html: '<h1>Service unavailable</h1>' },
@@ -113,9 +113,18 @@ test('actual browser OTP guards require native visible actionable forms and reje
     html = otp('/realms/master');
     await assertNativeOtpChallenge(page, await visit('/realms/master/login-actions/authenticate'), origin + '/realms/master');
 
+    // The stock master theme and the AccessLobby theme each have their own words; neither passes for the other.
+    const master = origin + '/realms/master', masterChallenge = () => visit('/realms/master/login-actions/authenticate');
+    html = otp('/realms/master') + '<span id="input-error-otp">Invalid authenticator code.</span>';
+    await assertNativeOtpRefusal(page, await masterChallenge(), master);
+    html = otp('/realms/master') + '<span id="input-error-otp">That code did not work. Enter the newest 6-digit code from your authenticator app.</span>';
+    await assert.rejects(assertNativeOtpRefusal(page, await masterChallenge(), master));
+    html = otp() + '<span id="input-error-otp">Invalid authenticator code.</span>';
+    await assert.rejects(assertNativeOtpRefusal(page, await challenge(), issuer));
+
     html = setup(); const enrollment = () => visit(realm + '/login-actions/required-action');
     await assertNativeOtpEnrollment(page, await enrollment(), issuer);
-    html = setup() + '<span id="input-error-otp-code">Invalid authenticator code.</span>';
+    html = setup() + '<span id="input-error-otp-code">That code did not work. Enter the newest 6-digit code from your authenticator app.</span>';
     await assertNativeOtpRefusal(page, await enrollment(), issuer, { enrollment: true });
     for (const failure of [
       setup().replace('id="totp"', 'id="totp" hidden'), setup().replace('id="saveTOTPBtn"', 'id="saveTOTPBtn" disabled'),
@@ -125,7 +134,7 @@ test('actual browser OTP guards require native visible actionable forms and reje
     ]) {
       html = failure; await assert.rejects(assertNativeOtpEnrollment(page, await enrollment(), issuer));
     }
-    html = otp() + '<span id="input-error-otp" hidden>Invalid authenticator code.</span>';
+    html = otp() + '<span id="input-error-otp" hidden>That code did not work. Enter the newest 6-digit code from your authenticator app.</span>';
     await assert.rejects(assertNativeOtpRefusal(page, await challenge(), issuer));
     html = otp() + '<span id="input-error-otp">Service temporarily unavailable.</span>';
     await assert.rejects(assertNativeOtpRefusal(page, await challenge(), issuer));
