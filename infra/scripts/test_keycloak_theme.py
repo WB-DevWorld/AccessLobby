@@ -76,8 +76,10 @@ class KeycloakThemeTests(unittest.TestCase):
     def test_custom_iam_image_is_pinned_official_optimized_build_with_theme(self) -> None:
         dockerfile = (ROOT / "infra/keycloak/Dockerfile").read_text()
         stages = [line.split()[1] for line in dockerfile.splitlines() if line.startswith("FROM ")]
-        self.assertEqual(len(stages), 2)
-        self.assertEqual(stages[0], stages[1])
+        self.assertEqual(len(stages), 3)
+        self.assertEqual(stages[0], stages[2])
+        self.assertRegex(stages[1], r"^registry\.access\.redhat\.com/ubi9/ubi:9\.[0-9]+-[0-9]+@sha256:[0-9a-f]{64}$")
+        self.assertEqual([line for line in dockerfile.splitlines() if line.startswith("USER ")], ["USER root", "USER 1000"])
         self.assertRegex(stages[0], r"^quay\.io/keycloak/keycloak:26\.8\.4(-[0-9]+)?@sha256:[0-9a-f]{64}$")
         self.assertIn(" AS builder\n", dockerfile)
         self.assertIn("COPY --chown=1000:0 infra/keycloak/themes/accesslobby /opt/keycloak/themes/accesslobby", dockerfile)

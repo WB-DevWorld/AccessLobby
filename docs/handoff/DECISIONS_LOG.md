@@ -580,6 +580,15 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 - **Alternatives.** 26.8.3 only (leaves the 26.8.4 CVEs, including a required-action bypass); gateway block alone (the engine would still advertise PAR in discovery); the owned source build (retained, not the default path).
 - **Risks and reversal.** Keycloak migrates its database on first start, so reversal is the previous IAM image plus restore of the pre-install IAM database backup. A client that wants PAR would need the feature back on and the gateway rule removed.
 
+## IAM-PATCH-002
+
+**22 December 2026 UTC · Implemented in source · Security patch under [GOV-001](#gov-001) · The Keycloak image leaves out NSS and SQLite**
+
+- **Problem.** Red Hat published CVE-2026-149235 (HIGH, remote crash of programs that use NSS) on 21 December. No fixed package or rebuilt official Keycloak image exists, so the image audit refused every pull request.
+- **Evidence.** In the pinned base only Java's package names NSS, and only NSS uses SQLite. Outside FIPS mode Java opens NSS once at startup to ask whether FIPS is on, and reads `/proc/sys/crypto/fips_enabled` itself when NSS is missing. It never uses NSS for connections.
+- **Decision.** A pinned Red Hat UBI build stage works out the files of seven packages (`nspr`, `nss`, `nss-softokn`, `nss-softokn-freebl`, `nss-sysinit`, `nss-util` and `sqlite-libs`), refuses if anything but Java needs them, and updates the package list. The final image deletes the files. The image audit also checks that the libraries are absent. Keycloak itself is still the unmodified official release. The SQLite exceptions and the lapsed glibc exceptions are dropped; two remain.
+- **Alternatives.** A dated exception (leaves the flawed code in place and needs the owner); the owned source build (Keycloak, not the operating system packages, and more upkeep).
+- **Risks and reversal.** Java in this image cannot run in FIPS mode, so a host with FIPS switched on would stop Keycloak starting. Go back by removing the `packages` stage and the final deletion step once an official image ships fixed packages.
 
 ## PG-001
 
@@ -743,6 +752,14 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 - **Alternatives.** Publish every commit on push and let promotion install older-than-tip commits (keeps installing during a busy queue, but changes the publisher identity binding, promotion checks and the installer's main-tip rule); one pull request per wave (every merge installed alone, about a third of the pace); spacing merges by hand.
 - **Risks and reversal.** The waiting job holds one runner per building entry. To undo it, remove the `release-slot` job and its `needs` entry, then set the queue back to merging one entry and a 60-minute limit.
 
+## DEP-002
+
+**21 December 2026 UTC · Implemented in source · Dependabot proposes updates; only green patch groups merge without a person**
+
+- **Problem.** Nothing proposed updates, so Keycloak, PostgreSQL and Next.js fell behind their security releases.
+- **Decision.** Dependabot, weekly and grouped, with a cooldown. A daily scheduled Claude task merges a patch group only under the conditions in the [runbook](../runbooks/dependency-updates.md). Production installs keep their separate approval.
+- **Alternatives.** Renovate can also edit the workflow copies of an image, but needs a new third-party app with write access. An auto-merge workflow using `GITHUB_TOKEN` starts no CI or publish run on main.
+- **Risks and reversal.** Patch releases can still break things; the full CI suite and staging come first. Delete `.github/dependabot.yml` and stop the scheduled task to reverse.
 
 ## How to append
 

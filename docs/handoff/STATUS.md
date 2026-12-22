@@ -23,7 +23,9 @@ Production is behind main by every change since 14 December, including Keycloak 
 | Open experience gaps ([XQG-002](DECISIONS_LOG.md#xqg-002)) | [Experience audit](../ui/EXPERIENCE-AUDIT.md) | Next: EA-008 on the operator console and sign-in pages, then the EA-009 speed baseline |
 | Error, failed-release and sign-in journey alerts | PR 242 | Open |
 | Release proof report and deploy timing ([REL-002](DECISIONS_LOG.md#rel-002)) | PR 247 | Open. Next: feed in the PR 242 sign-in check, then timed no-change and rollback runs on staging |
-| Next.js 16.5.3 ([DEP-001](DECISIONS_LOG.md#dep-001)) and Dependabot | Next.js in PR 244; Dependabot and commit-pinned actions in the PR after it | Next.js needs a signed-in look on new staging, then the production list |
+| Keycloak image without NSS and SQLite ([IAM-PATCH-002](DECISIONS_LOG.md#iam-patch-002)) | Clears CVE-2026-149235, which blocks every merge | Next: new staging installs it; check one sign-in, then it joins the production list |
+| Next.js 16.5.3 ([DEP-001](DECISIONS_LOG.md#dep-001)) | On main `4006ac9` | Needs a signed-in look on new staging, then the production list |
+| Automatic dependency updates ([DEP-002](DECISIONS_LOG.md#dep-002)) | [Runbook](../runbooks/dependency-updates.md) | Next: watch Dependabot's first pull request through CI, then start the daily merge task |
 | Merges wait for the previous staging install ([DEL-002](DECISIONS_LOG.md#del-002)) | `release-slot` CI job, then the queue set to merge up to three together with a 180-minute limit | Until it merges, the coordinator spaces queue merges by hand |
 | Deploy downtime back under 90 s | PR 257 | `7e3e5ed` measured 131–137 s (run 50993947870). The realm setup step went from 32 to 66 engine calls. PR 257 cuts it to 38, gives the job 2 CPUs, and checks gateway, API and website health every 5 s. On one CPU it now takes 24 s (58 s at `7e3e5ed`, 28 s at the 78-second `57c7c28`). Next: merge after PR 251, then the staging install report |
 | Split the API's 900-line controller | After the organization-app PRs | Waiting |
