@@ -133,6 +133,9 @@ const api = createServer(async (req, res) => {
       name: ownedApp.name, status: 'active', trustClass: 'first_party', admission: 'grant_required' }, nextCursor: null,
     grants: [{ personId: otherId, personStatus: 'active', status: grantStatus, grantedAt: recordedAt,
       grantedByPersonId: personId, expiresAt: null, revokedAt: grantStatus === 'revoked' ? recordedAt : null, expired: false }] });
+  if (req.url === `/v1/applications/${appId}/insights`) return json({ contract: 'accesslobby.application-insights.v0.1',
+    application: { id: appId, name: ownedApp.name }, countedAt: recordedAt, periodDays: 28, minimum: 5,
+    totals: { connected: { value: 1204 }, joined: { value: 37 }, joinedBefore: { value: 0 }, seen: { value: 512 }, returned: { value: null } } });
   res.statusCode = 404; json({ error: 'fixture_route_missing' });
 });
 api.listen(3213, '127.0.0.1'); await once(api, 'listening');
@@ -234,7 +237,7 @@ try {
   await check('every public and account page fits 320–1920 px with 24 px targets and readable text', async () => {
     const problems = [];
     const paths = ['/', '/products', '/help', '/privacy', '/recovery', '/verify-email', '/sign-out', '/account', '/apps', '/apps/manage',
-      `/apps/manage/${appId}/grants`, '/apps/access', '/apps/connected', '/contexts', `/organizations/${organizationId}`, structure, `${structure}/${unitIds[1]}`, `/organizations/${organizationId}?section=email-invitations`, '/identity', '/security', '/security/history'];
+      `/apps/manage/${appId}/grants`, `/apps/manage/${appId}/insights`, '/apps/access', '/apps/connected', '/contexts', `/organizations/${organizationId}`, structure, `${structure}/${unitIds[1]}`, `/organizations/${organizationId}?section=email-invitations`, '/identity', '/security', '/security/history'];
     for (const width of [320, 390, 768, 1024, 1920]) {
       await page.setViewportSize({ width, height: 900 });
       for (const path of paths) {
@@ -338,16 +341,25 @@ try {
     } finally { organizationRole = 'owner'; }
     empty = true; await page.goto(origin + structure); await page.getByText('Nothing here yet.', { exact: false }).waitFor(); empty = false;
   });
+  await check('app insights keep hidden, empty and counted totals apart', async () => {
+    await page.goto(`${origin}/apps/manage/${appId}/insights`);
+    const total = label => page.getByRole('region', { name: 'People using this app' }).locator('.data-row').filter({ hasText: label }).locator('dd').innerText();
+    assert.deepEqual([await total('Connected now'), await total('Came back'), await total('First time, 28 days before that')], ['1,204', 'Fewer than 5', 'None']);
+    await page.screenshot({ path: resolve(artifacts, 'app-insights-desktop.png'), fullPage: true });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.screenshot({ path: resolve(artifacts, 'app-insights-phone.png'), fullPage: true });
+    await page.setViewportSize({ width: 1366, height: 900 });
+  });
   await check('an outage never reads as empty, and a refusal never reads as an outage', async () => {
     sectionsUnavailable = true;
     try {
       for (const path of ['/account', '/contexts', '/apps', '/apps/access', '/apps/connected', '/apps/manage', `/apps/manage/${appId}`,
-        `/apps/manage/${appId}/grants`, '/security', '/security/history', `/organizations/${organizationId}`, structure, `${structure}/${unitIds[1]}`]) {
+        `/apps/manage/${appId}/grants`, `/apps/manage/${appId}/insights`, '/security', '/security/history', `/organizations/${organizationId}`, structure, `${structure}/${unitIds[1]}`]) {
         await page.goto(`${origin}${path}`);
         await page.getByText(/could not be (checked|loaded|confirmed)|cannot be checked/).filter({ visible: true }).first().waitFor();
         await page.getByRole('button', { name: /^(Try|Check) again$/ }).filter({ visible: true }).first().waitFor();
         const text = (await page.locator('#main-content').filter({ visible: true }).allInnerTexts()).join(' ');
-        assert.doesNotMatch(text, /No apps listed|No grants|No apps are|not registered|in the past 30 days\./, path);
+        assert.doesNotMatch(text, /No apps listed|No grants|No apps are|not registered|Nobody has signed in|in the past 30 days\./, path);
       }
     } finally { sectionsUnavailable = false; }
     await page.goto(`${origin}/organizations/${otherId}`);
@@ -554,7 +566,7 @@ try {
     const results = [];
     for (const scheme of ['light', 'dark']) {
       await page.emulateMedia({ colorScheme: scheme });
-      for (const path of ['/', '/account', '/apps', '/apps/connected', '/apps/manage', '/contexts', `/organizations/${organizationId}`, structure, `${structure}/${unitIds[1]}`, `/organizations/${organizationId}?section=email-invitations`, '/identity', '/security', '/recovery', '/sign-out', '/help', '/products', '/privacy']) {
+      for (const path of ['/', '/account', '/apps', '/apps/connected', '/apps/manage', `/apps/manage/${appId}/insights`, '/contexts', `/organizations/${organizationId}`, structure, `${structure}/${unitIds[1]}`, `/organizations/${organizationId}?section=email-invitations`, '/identity', '/security', '/recovery', '/sign-out', '/help', '/products', '/privacy']) {
         if (path === '/apps/manage') await openAppManagement(page);
         else {
           await page.goto(origin + path);
