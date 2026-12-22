@@ -41,7 +41,8 @@ async function startSignInAction(query: URLSearchParams) {
     const { state, nonce, verifier } = flow;
     const response = NextResponse.redirect(authorizationUrl(doc, flow, null, request.kcAction));
     response.cookies.set(flowCookie(), await seal({ state, nonce, verifier, returnTo: signInMethodsReturn,
-      kcAction: request.kcAction, expectedSubject: current.subject }, 300), {
+      kcAction: request.kcAction, expectedSubject: current.subject,
+      ...(request.consoleReturn ? { consoleReturn: request.consoleReturn } : {}) }, 300), {
       httpOnly: true, secure: secureCookie(), sameSite: 'lax', path: '/', maxAge: 300,
     });
     return response;

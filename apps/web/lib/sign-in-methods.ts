@@ -81,6 +81,15 @@ export async function readSignInMethods(accessToken: string): Promise<SignInMeth
 export const hasSecondStep = (methods: SignInMethods) =>
   methods.authenticatorApp.length + methods.securityKey.length + methods.recoveryCodes.length > 0;
 
+/** What an operator can use to open the console; null when nothing is set up yet. */
+export function operatorVerificationMethods(methods: SignInMethods): string | null {
+  const names = [methods.authenticatorApp.length && 'authenticator app', methods.securityKey.length && 'security key',
+    methods.passkey.length && 'passkey', methods.recoveryCodes.length && 'a recovery code'].filter((name): name is string => !!name);
+  if (!names.length) return null;
+  const [first, ...rest] = names.map(name => name.startsWith('a ') ? name : `your ${name}`);
+  return rest.length ? `${[first, ...rest.slice(0, -1)].join(', ')} or ${rest.at(-1)}` : first!;
+}
+
 /** Every removable credential belongs to the person whose token read it. Passwords are never removed here. */
 export const removableCredential = (methods: SignInMethods, id: string) =>
   [...methods.authenticatorApp, ...methods.passkey, ...methods.securityKey, ...methods.recoveryCodes].some(item => item.id === id);
