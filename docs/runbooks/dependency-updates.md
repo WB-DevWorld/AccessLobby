@@ -24,6 +24,7 @@ The task merges with its own GitHub access, not a workflow token. GitHub starts 
 | `minor` groups, lint tools, WordPress connector | Read the release notes, then merge as a normal reviewed change. |
 | Node or nginx version | Update `NODE_VERSION` or `NGINX_VERSION` in `infra/scripts/container_image_audit.py`, then `SCANNER_HELPER_SHA256` in `published_container_image_audit.py`. For Node, also update `node-version` in the workflows and the runtime smokes. CI fails until these agree. |
 | Same version, new image digest | A rebuilt base image. No guard to change. |
-| Keycloak | Follow the [IAM upgrade runbook](iam-security-upgrade.md). Its database migrates on first start. |
+| Keycloak | Follow the [IAM upgrade runbook](iam-security-upgrade.md). Its database migrates on first start. Check whether the new image still needs the `packages` stage that removes NSS and SQLite ([IAM-PATCH-002](../handoff/DECISIONS_LOG.md#iam-patch-002)). |
+| Red Hat UBI (`/infra/keycloak`) | Build tool only; it never ships. Merge as a normal reviewed change. |
 | PostgreSQL | Copy the new reference to every file that `infra/operations/test_postgres_image.py` names. Add the old reference to `PREVIOUS_POSTGRES_IMAGES`, and the old version to `ARCHIVE_VERSIONS`. Read the release notes for reindex steps. Back up before installing. |
 | Major versions | Dependabot does not propose them. Decide each one on its own. |
