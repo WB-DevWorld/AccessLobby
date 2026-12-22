@@ -6,7 +6,7 @@
 
 The owner's Grafana and Prometheus ([Monitoring-Stack](https://github.com/WB-DevWorld/Monitoring-Stack)) run on their own server. Since 22 December 2026 they check the website, the API's `/health/ready` and the sign-in discovery page of staging and production every 30 seconds, and email when one fails for 2 minutes. The addresses are in `PROBE_URLS` in that service's Dokploy settings. The GitHub checks on this page stay as a second, slower pair of eyes.
 
-[Monitoring-Stack PR 1](https://github.com/WB-DevWorld/Monitoring-Stack/pull/1) adds `/health/alerts` on the API and website, read every minute ([ALR-002](../handoff/decisions/ALR-002.md)). It starts when `ALARM_URLS` is set there.
+They also read `/health/alerts` on the API and website every minute ([ALR-002](../handoff/decisions/ALR-002.md)), from the addresses in `ALARM_URLS`. A release without that page answers 404, which raises nothing: production is covered from its first release that has it.
 
 ## What a failure means
 
