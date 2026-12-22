@@ -46,6 +46,11 @@ services:
       # Uses the certificates the real routes already have; requests none of its own.
       traefik.http.routers.accesslobby-holding.tls: "true"
       traefik.http.routers.accesslobby-holding.service: accesslobby-holding
+      # Plain http too: the real routes' redirect to https goes away with them.
+      traefik.http.routers.accesslobby-holding-http.rule: ${HOLDING_PAGE_RULE:?name the public addresses}
+      traefik.http.routers.accesslobby-holding-http.priority: "1"
+      traefik.http.routers.accesslobby-holding-http.entrypoints: web
+      traefik.http.routers.accesslobby-holding-http.service: accesslobby-holding
       traefik.http.services.accesslobby-holding.loadbalancer.server.port: "8080"
 
 networks:
