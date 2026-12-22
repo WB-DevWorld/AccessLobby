@@ -47,6 +47,34 @@ class ReconcilerReadTests(unittest.TestCase):
         for guard in LIVE_GUARDS:
             self.assertRegex(SCRIPT, r"=\$\(kcadm_live get " + re.escape(guard))
 
+    def test_step_settings_come_from_one_export_between_writes(self):
+        # A converged realm: every step setting is answered by the export, so
+        # none is read on its own, and the export runs once per write at most.
+        result, calls = run_reconciliation(self)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("sign_in_changes=0", result.stdout)
+        self.assertEqual([c for c in calls if c["path"].startswith("authentication/config/")
+                          and c["args"][0] == "get"], [])
+        exports, since_write = 0, 0
+        for call in calls:
+            if call["path"].endswith("/partial-export"):
+                exports += 1
+                since_write += 1
+                self.assertEqual(since_write, 1, "one export between writes")
+            elif call["args"][0] != "get":
+                since_write = 0
+        self.assertGreaterEqual(exports, 1)
+
+    def test_without_the_export_each_setting_is_read_and_checked_as_before(self):
+        for state in ({"exportExit": 1}, {"exportMasked": "all"}):
+            with self.subTest(state=state):
+                result, calls = run_reconciliation(self, **state)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn("sign_in_changes=0", result.stdout)
+                singles = [c for c in calls if c["path"].startswith("authentication/config/") and c["args"][0] == "get"]
+                self.assertTrue(singles, "settings the export does not give are read one by one")
+                self.assertEqual(repeated_reads(calls), [])
+
     def test_jvm_messages_stay_out_of_parsed_output(self):
         options = re.search(r'kcadm_jvm_options="([^"]+)"', SCRIPT).group(1).split()
         self.assertIn("-Xlog:disable", options)
