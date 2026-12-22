@@ -8,6 +8,7 @@ import { PostgresIdentityStore } from '../src/identity.js';
 import { InvitationLinksStore } from '../src/invitation-links.js';
 import { mailTick } from '../src/mail-worker.js';
 import { OperatorError, OperatorStore } from '../src/operators.js';
+import { OrganizationWorkspaceStore } from '../src/organization-workspace.js';
 import { OrganizationError, OrganizationStore } from '../src/organizations.js';
 import { DEFAULT_REQUEST_BUDGET_CONFIG, RequestBudgets } from '../src/request-budget.js';
 import { AdminStaffImportStore, StaffImportStore, parseStaffDomains, removeOldStaffRecords, staffImportLimits, staffImportSettings } from '../src/staff-import.js';
@@ -92,6 +93,9 @@ test('it is off until an operator turns it on for that organization, and off aga
     const outsider = await f.signIn('outsider@example.test'), admin = await f.signIn('admin@company.test');
     const invite = await f.organizations.invite(f.owner.id, f.org.id, admin.id, 'administrator', f.owner.auth);
     await f.links.respond(admin.id, admin.auth, invite.id, { decision: 'accept' });
+    const flag = async (who: { id: string; auth: AuthenticatedSubject }, on = true) =>
+      (await new OrganizationWorkspaceStore(f.organizations, on).overview(who.id, f.org.id, who.auth) as { staffImport?: true }).staffImport;
+    assert.equal(await flag(f.owner), true); assert.equal(await flag(f.owner, false), undefined); assert.equal(await flag(admin), undefined);
     await assert.rejects(f.imports.createKey(outsider.id, f.org.id, {}, outsider.auth), code(404, 'organization_not_found'));
     await assert.rejects(f.imports.createKey(admin.id, f.org.id, {}, admin.auth), code(403, 'membership_permission_denied'));
     await assert.rejects(f.imports.overview(admin.id, f.org.id, {}, admin.auth), code(403, 'membership_permission_denied'));

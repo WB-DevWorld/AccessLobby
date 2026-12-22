@@ -275,9 +275,13 @@ function discovery(resource: string, id: string | undefined, base: string): obje
   return null;
 }
 
+/** The parts of the HTTP request and answer used here. */
+type StaffRequest = { method: string; path: string; query?: Record<string, unknown>; body?: unknown; headers: { authorization?: string }; socket?: { remoteAddress?: string } };
+type StaffResponse = { setHeader(name: string, value: string): unknown; status(code: number): StaffResponse; send(body: string): unknown; end(): unknown };
+
 /** One entry point for /scim/v2/*, so that every answer, including a refusal, has the SCIM shape. */
 export function staffImportHandler(directory: StaffDirectory | null, settings: StaffImportSettings | null, budgets: RequestBudgets) {
-  return async (req: any, res: any): Promise<unknown> => {
+  return async (req: StaffRequest, res: StaffResponse): Promise<unknown> => {
     res.setHeader('cache-control', 'no-store');
     const requestId = randomUUID();
     res.setHeader('x-request-id', requestId);

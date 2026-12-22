@@ -28,7 +28,8 @@ const appId = '55555555-5555-4555-8555-555555555555';
 const key = Buffer.alloc(32, 32);
 const mutations = [], pageWeights = [], failures = [], consoleErrors = [];
 let identityDelay = 0, sectionDelay = 0, operatorRecords = 0, unavailable = false, sectionsUnavailable = false, empty = false, membership = true, organizationRole = 'owner';
-let grantStatus = 'active', emailDelivery = 'on';
+let grantStatus = 'active', emailDelivery = 'on', staffImport = 'on', adminStaffStatus = 'off';
+const staffKey = `alsi_${'k'.repeat(43)}`;
 const recordedAt = '2026-12-01T00:00:00.000Z';
 const ownedApp = { id: appId, name: 'Owned sample app', clientId: 'owned-sample-app', platform: 'web',
   status: 'active', visibility: 'hidden', admission: 'grant_required', createdAt: recordedAt, organization: null };
@@ -66,9 +67,16 @@ const api = createServer(async (req, res) => {
     if (req.url === `/v1/organizations/${organizationId}/members/${otherId}` && req.method === 'DELETE') {
       return json({ personId: otherId, status: 'removed' });
     }
+    if (req.url === `/v1/organizations/${organizationId}/staff-import/keys`) return json({ contract: 'accesslobby.staff-import.v0.1', organizationId,
+      id: otherId, key: staffKey, expiresAt: '2027-12-01T00:00:00.000Z' });
+    if (req.url === `/v1/admin/organizations/${organizationId}/staff-import`) { adminStaffStatus = mutations.at(-1).body.status; return json(adminStaffImport()); }
+    if (req.url.startsWith(`/v1/organizations/${organizationId}/staff-import/keys/`)) return json({ contract: 'accesslobby.staff-import.v0.1', organizationId, id: otherId, ended: true });
+    if (req.url.startsWith(`/v1/organizations/${organizationId}/staff-import/people/`)) return json({ contract: 'accesslobby.staff-import.v0.1', organizationId, id: otherId, invited: true });
     return json({ id: organizationId });
   }
   await new Promise(resolve => setTimeout(resolve, req.url === '/v1/me' ? identityDelay : sectionDelay));
+  if (!operatorRecords && req.url === '/v1/admin/access') return json({ contract: 'accesslobby.admin.v0.1', roles: ['identity_operator'], capabilities: { read: true, reviewApplications: false, managePeople: true } });
+  if (!operatorRecords && req.url === `/v1/admin/organizations/${organizationId}/staff-import`) return json(adminStaffImport());
   if (operatorRecords && req.url === '/v1/admin/access') return json({ contract: 'accesslobby.admin.v0.1', roles: ['support_reader'], capabilities: { read: true, reviewApplications: false } });
   if (operatorRecords && req.url.startsWith('/v1/admin/')) { res.statusCode = operatorRecords; return json({ error: 'fixture_record' }); }
   if (unavailable || (sectionsUnavailable && req.url !== '/v1/me')) { res.statusCode = 503; return json({ error: 'unavailable' }); }
@@ -77,7 +85,7 @@ const api = createServer(async (req, res) => {
   if (req.url === `/v1/organizations/${organizationId}`) return json({ id: organizationId, name: 'Sample organization', role: organizationRole, members: [{ personId, role: 'owner' }, { personId: otherId, role: 'member' }], invitations: [] });
   if (requestUrl.pathname === `/v1/organizations/${organizationId}/overview`) return json({
     contract: 'accesslobby.organization-overview.v0.1', person: { id: personId },
-    organization: { id: organizationId, name: 'Sample organization' }, viewerRole: organizationRole });
+    organization: { id: organizationId, name: 'Sample organization' }, viewerRole: organizationRole, ...(organizationRole === 'owner' && staffImport === 'on' ? { staffImport: true } : {}) });
   if (requestUrl.pathname === `/v1/organizations/${organizationId}/members`) return json({
     contract: 'accesslobby.organization-members.v0.1', person: { id: personId }, organizationId, viewerRole: organizationRole,
     members: [{ personId, role: organizationRole }, { personId: otherId, role: 'member' }], nextCursor: null });
@@ -95,6 +103,15 @@ const api = createServer(async (req, res) => {
       invitations: empty ? [] : [invitation(1, 'ada.with.a.rather.long.address@invitations.example.test', 'pending', emailDelivery === 'on' ? 'sent' : 'not_sent'),
         ...(requestUrl.searchParams.get('status') === 'pending' ? [] : [invitation(2, 'grace@example.test', 'expired', 'failed'), invitation(3, null, 'revoked', 'sent')])],
       nextCursor: null });
+  }
+  if (requestUrl.pathname === `/v1/organizations/${organizationId}/staff-import`) {
+    if (staffImport !== 'on') { res.statusCode = 404; return json({ error: 'staff_import_unavailable' }); }
+    const states = ['waiting', 'expired', 'declined', 'withdrawn', 'member', 'left', 'stopped'];
+    return json({ contract: 'accesslobby.staff-import.v0.1', organizationId, address: 'https://api.example.test/scim/v2', domains: ['company.example', 'staff.company.example'],
+      maxKeys: 2, counts: Object.fromEntries(states.map(state => [state, empty ? 0 : 1])), nextCursor: null,
+      keys: empty ? [] : [{ id: otherId, createdBy: personId, createdAt: recordedAt, expiresAt: '2027-12-01T00:00:00.000Z', lastUsedAt: recordedAt, canInvite: false }],
+      people: empty ? [] : states.map((state, i) => ({ id: `80000000-0000-4000-8000-00000000000${i}`, email: `${state}.person.with.a.long.name@staff.company.example`, state,
+        updatedAt: recordedAt, memberPersonId: state === 'member' || state === 'left' ? otherId : null })) });
   }
   if (req.url === '/v1/account/connections') return json({ contract: 'accesslobby.account-connections.v0.1', truncated: false, connections: empty ? [] : [{ clientId: 'connected-sample-app', applicationName: 'Connected sample app with a longer name', firstConnectedAt: '2026-12-01T10:00:00.000Z', lastSignedInAt: '2026-12-13T10:00:00.000Z', currentSessions: 2, version: 1 }] });
   if (req.url === '/v1/applications/visible') return json({ contract: 'accesslobby.applications.v0.1', applications: empty ? [] : apps });
@@ -118,6 +135,11 @@ const api = createServer(async (req, res) => {
       grantedByPersonId: personId, expiresAt: null, revokedAt: grantStatus === 'revoked' ? recordedAt : null, expired: false }] });
   res.statusCode = 404; json({ error: 'fixture_route_missing' });
 });
+function adminStaffImport() {
+  const on = adminStaffStatus === 'on';
+  return { contract: 'accesslobby.admin-staff-import.v0.1', organizationId, available: true, status: adminStaffStatus, domains: on ? ['company.example'] : [],
+    version: on ? '1' : '0', changedAt: on ? recordedAt : null, changedBy: on ? personId : null, reference: on ? 'SAMPLE-1' : null, canManage: true, liveKeys: 0, people: 0 };
+}
 api.listen(3213, '127.0.0.1'); await once(api, 'listening');
 const output = resolve(web, '.next/standalone/apps/web');
 cpSync(resolve(web, 'public'), resolve(output, 'public'), { recursive: true });
@@ -217,7 +239,7 @@ try {
   await check('every public and account page fits 320–1920 px with 24 px targets and readable text', async () => {
     const problems = [];
     const paths = ['/', '/help', '/products', '/privacy', '/recovery', '/verify-email', '/sign-out', '/account', '/apps', '/apps/manage',
-      `/apps/manage/${appId}/grants`, '/apps/access', '/apps/connected', '/contexts', `/organizations/${organizationId}`, `/organizations/${organizationId}?section=email-invitations`, '/identity', '/security', '/security/history'];
+      `/apps/manage/${appId}/grants`, '/apps/access', '/apps/connected', '/contexts', `/organizations/${organizationId}`, `/organizations/${organizationId}?section=email-invitations`, `/organizations/${organizationId}/staff-import`, `/admin/organizations/${organizationId}/staff-import`, '/identity', '/security', '/security/history'];
     for (const width of [320, 390, 768, 1024, 1920]) {
       await page.setViewportSize({ width, height: 900 });
       for (const path of paths) {
@@ -398,6 +420,49 @@ try {
     assert.equal(await page.getByRole('button', { name: 'Send invitation', exact: true }).count(), 0);
     await page.getByRole('button', { name: 'Create invitation link', exact: true }).waitFor(); emailDelivery = 'on';
   });
+  await check('staff import: a key shown once and never in the address, confirmed changes, and closed when off', async () => {
+    const path = `${origin}/organizations/${organizationId}/staff-import`, count = mutations.length;
+    await page.goto(`${origin}/organizations/${organizationId}`);
+    await page.getByRole('link', { name: 'Staff import', exact: true }).click(); await page.waitForURL(path);
+    await page.getByRole('heading', { name: 'Connect your directory', exact: true }).waitFor();
+    for (const width of [390, 1366]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.screenshot({ path: resolve(artifacts, `staff-import-${width}.png`), fullPage: true });
+    }
+    await page.getByRole('button', { name: 'Create a key', exact: true }).dblclick();
+    const made = page.getByRole('group', { name: 'New key', exact: true }); await made.getByText(staffKey, { exact: true }).waitFor();
+    assert.equal(mutations.length, count + 1); assert.equal(page.url(), path);
+    assert(await made.evaluate(node => node === document.activeElement), 'focus moves to the new key');
+    await page.screenshot({ path: resolve(artifacts, 'staff-import-key-1366.png') });
+    await made.getByRole('button', { name: 'I have saved the key', exact: true }).click();
+    assert.equal(await page.getByText(staffKey).count(), 0);
+    await page.getByRole('button', { name: 'End key', exact: true }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Cancel', exact: true }).click(); assert.equal(mutations.length, count + 1);
+    await page.getByRole('button', { name: 'End key', exact: true }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Confirm change', exact: true }).click();
+    await page.waitForURL('**/staff-import?notice=key_ended'); assert.equal(mutations.at(-1).method, 'DELETE');
+    await page.getByRole('button', { name: /^Invite expired\.person.* again$/ }).click(); await page.waitForURL('**/staff-import?notice=invited');
+    assert.equal(await page.getByRole('button', { name: /^Invite stopped/ }).count(), 0);
+    const plain = await context.request.post(`${path}/action`, { headers: { origin }, form: { intent: 'create-key' } });
+    assert.match(await plain.text(), new RegExp(staffKey)); assert.match(plain.headers()['cache-control'], /no-store/);
+    empty = true; await page.goto(path); await page.getByText('Nobody yet. Connect your directory first.', { exact: true }).waitFor(); empty = false;
+    staffImport = 'off'; await page.goto(path); await page.getByRole('heading', { name: 'Staff import is not available', exact: true }).waitFor();
+    await page.goto(`${origin}/organizations/${organizationId}`); await page.getByRole('heading', { name: 'Members', exact: true }).waitFor();
+    assert.equal(await page.getByRole('link', { name: 'Staff import', exact: true }).count(), 0); staffImport = 'on';
+  });
+  await check('operators turn staff import on and off for one organization', async () => {
+    const path = `${origin}/admin/organizations/${organizationId}/staff-import`;
+    await page.goto(path); await page.getByLabel('Company email domains', { exact: true }).fill('company.example');
+    await page.getByLabel('Change reference', { exact: true }).fill('SAMPLE-1');
+    await page.getByRole('button', { name: 'Turn on staff import', exact: true }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Confirm change', exact: true }).click(); await page.waitForURL('**/staff-import?notice=on');
+    assert.deepEqual(mutations.at(-1).body, { status: 'on', domains: ['company.example'], expectedVersion: '0', reference: 'SAMPLE-1' });
+    await page.getByRole('heading', { name: 'Turn off', exact: true }).waitFor();
+    for (const width of [390, 1366]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.screenshot({ path: resolve(artifacts, `admin-staff-import-${width}.png`), fullPage: true });
+    }
+  });
   await check('WordPress request transports its platform and exact fixed subdirectory routes', async () => {
     await openAppManagement(page);
     const applicationAccess = page.getByRole('region', { name: 'Application access', exact: true });
@@ -496,7 +561,7 @@ try {
     const results = [];
     for (const scheme of ['light', 'dark']) {
       await page.emulateMedia({ colorScheme: scheme });
-      for (const path of ['/', '/account', '/apps', '/apps/connected', '/apps/manage', '/contexts', `/organizations/${organizationId}`, `/organizations/${organizationId}?section=email-invitations`, '/identity', '/security', '/recovery', '/sign-out', '/help', '/products', '/privacy']) {
+      for (const path of ['/', '/account', '/apps', '/apps/connected', '/apps/manage', '/contexts', `/organizations/${organizationId}`, `/organizations/${organizationId}?section=email-invitations`, `/organizations/${organizationId}/staff-import`, `/admin/organizations/${organizationId}/staff-import`, '/identity', '/security', '/recovery', '/sign-out', '/help', '/products', '/privacy']) {
         if (path === '/apps/manage') await openAppManagement(page);
         else {
           await page.goto(origin + path);

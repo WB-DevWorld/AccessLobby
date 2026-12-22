@@ -15,6 +15,8 @@ export const organizationEventLabels = {
   'organization.created': 'Organization created', 'invitation.created': 'Invitation created', 'invitation.accepted': 'Invitation accepted',
   'invitation.declined': 'Invitation declined', 'invitation.revoked': 'Invitation revoked', 'membership.role.owner': 'Owner role assigned',
   'membership.role.administrator': 'Administrator role assigned', 'membership.role.member': 'Member role assigned',
+  'staff_import.key_created': 'Staff import key created', 'staff_import.key_ended': 'Staff import key ended',
+  'staff_import.invited': 'Invited by staff import', 'staff_import.removed': 'Stopped by staff import',
   'membership.left': 'Member left', 'membership.removed': 'Member removed', 'organization.event': 'Other recorded event',
 } as const;
 export const organizationSectionLabels = { members: 'Members', invitations: 'Invitations', events: 'Organization history' } as const;

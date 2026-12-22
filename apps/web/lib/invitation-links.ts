@@ -12,7 +12,9 @@ export type InvitationStatus = 'pending' | 'expired' | 'accepted' | 'declined' |
 export type InvitationUnavailableReason = 'organization' | 'inviter_authority';
 export type InvitationLink = { invitation: { id: string; organizationId: string; organizationName: string;
   role: 'member' | 'administrator'; status: InvitationStatus; expiresAt: string; decidedAt: string | null;
-  unavailableReason?: InvitationUnavailableReason }; canRespond: boolean };
+  unavailableReason?: InvitationUnavailableReason;
+  /** SCIM-001: sent because the organization's own staff directory lists this person. */
+  staffImport?: true }; canRespond: boolean };
 
 export function invitationPath(id: unknown): string | null { return invitationId(id) ? `/invitations/${id.toLowerCase()}` : null; }
 export function invitationLoginPath(id: unknown): string | null {
@@ -39,7 +41,8 @@ export function parseInvitationLink(value: unknown, expectedId: string): Invitat
   if (reason !== undefined && (item.status !== 'unavailable' || (reason !== 'organization' && reason !== 'inviter_authority'))) return null;
   return { invitation: { id: item.id, organizationId: item.organizationId, organizationName: item.organizationName,
     role: item.role, status: item.status as InvitationStatus, expiresAt: item.expiresAt, decidedAt: item.decidedAt,
-    ...(reason ? { unavailableReason: reason as InvitationUnavailableReason } : {}) }, canRespond: value.canRespond };
+    ...(reason ? { unavailableReason: reason as InvitationUnavailableReason } : {}),
+    ...(item.staffImport === true ? { staffImport: true as const } : {}) }, canRespond: value.canRespond };
 }
 
 export const invitationStateText: Record<InvitationStatus, string> = {

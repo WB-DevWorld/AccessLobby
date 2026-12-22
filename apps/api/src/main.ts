@@ -75,7 +75,7 @@ const peerSessions = new PeerSessions(pool, settings.issuer, client => applicati
   catch (error) { if (error instanceof ApplicationError && error.status === 403) return false; throw error; }
 });
 const organizations = new OrganizationStore(pool);
-const organizationWorkspace = new OrganizationWorkspaceStore(organizations);
+const organizationWorkspace = new OrganizationWorkspaceStore(organizations, staffImportSettings() !== null);
 const emailInvitations = new EmailInvitationStore(organizations);
 const staffImportOn = staffImportSettings();
 const staffImport = new StaffImportStore(organizations, staffImportOn);
