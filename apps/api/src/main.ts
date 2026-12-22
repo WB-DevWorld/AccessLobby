@@ -46,6 +46,7 @@ import { AccessRequestStore } from './access-requests.js';
 import { AccessReviewStore } from './access-reviews.js';
 import { JobRuleStore } from './job-rules.js';
 import { ExternalParticipantStore } from './external-participants.js';
+import { DelegationStore } from './delegations.js';
 import { CompanyAppsPage } from './company-apps.js';
 import { ApplicationLogoStore } from './application-logo.js';
 import { AuditToolsStore, auditCsvFilename } from './audit-tools.js';
@@ -141,6 +142,7 @@ const accessRequests = new AccessRequestStore(pool);
 const accessReviews = new AccessReviewStore(pool);
 const jobRules = new JobRuleStore(pool);
 const externalParticipants = new ExternalParticipantStore(pool);
+const delegations = new DelegationStore(pool);
 const companyApps = new CompanyAppsPage(pool);
 const applicationLogo = new ApplicationLogoStore(pool, operators);
 const auditTools = new AuditToolsStore(pool, operators);
@@ -1249,6 +1251,23 @@ class ApiController {
   @HttpCode(200)
   setMemberParticipation(@Req() req: any, @Res() res: any, @Param('organizationId') organizationId: string, @Param('personId') personId: string, @Body() body: any) {
     return this.withPerson(req, res, (id, _requestId, actor) => externalParticipants.setParticipation(id, organizationId, personId, body, actor), true);
+  }
+
+  // DLG-001: hand a capability to a colleague for up to 30 days, such as holiday cover.
+  @Get('v1/organization-installations/:installationId/delegations')
+  installationDelegations(@Req() req: any, @Res() res: any, @Param('installationId') installationId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => delegations.listDelegations(id, installationId, actor), true);
+  }
+
+  @Post('v1/organization-installations/:installationId/delegations')
+  addInstallationDelegation(@Req() req: any, @Res() res: any, @Param('installationId') installationId: string, @Body() body: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => delegations.delegate(id, installationId, body, actor), true);
+  }
+
+  @Post('v1/organization-installations/:installationId/delegations/:delegationId/end')
+  @HttpCode(200)
+  endInstallationDelegation(@Req() req: any, @Res() res: any, @Param('installationId') installationId: string, @Param('delegationId') delegationId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => delegations.endDelegation(id, installationId, delegationId, actor), true);
   }
 
   @Get('v1/applications/:applicationId')

@@ -158,6 +158,7 @@ Migrations are applied in the order in `apps/api/src/migration-files.ts`. Versio
 | `045_long_descriptions` | DIR-002: `application_long_descriptions`, the append-only `application_description_history`, and `application_description_jobs` for the private writer. |
 | `051_job_onboarding_rules` | Onboarding rules by job ([JOB-001](decisions/JOB-001.md)): a job per membership period; rules give a group stay and group reasons to everyone with the job, recorded as effects that a job change or retired rule ends. |
 | `052_external_participants` | Guests and suppliers ([GUEST-001](decisions/GUEST-001.md)): a sponsor and an end date per membership period; past it, company reasons stop counting and the access check refuses. |
+| `053_delegations` | Limited delegation ([DLG-001](decisions/DLG-001.md)): a member lends one capability they hold to a colleague for up to 30 days; it counts only while the giver holds it and is never passed on. |
 | `054_invitation_reports` | Invitation reports (INV-002): a nullable `inviter_name` on both invitation tables, and `organization_invitation_reports`. |
 | `055_organization_contacts` | Organization contacts (ORG-002): one billing, technical and security contact for each organization. |
 | `057_application_connection_signals` | `application_connection_signals`: when each app last used each part of the connection, and its last refusal code ([DEV-002](decisions/DEV-002.md)). One row per app and part, updated at most about once a minute; no person and no history. |
