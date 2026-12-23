@@ -1,6 +1,6 @@
 # AccessLobby status for the 26 December 2026 launch
 
-**Updated: 23 December 2026, 12:11 (Accra time, which is UTC).** Refreshed about every 15 minutes until the launch is finished. The other teams' repositories were last read at 12:10.
+**Updated: 23 December 2026, 12:20 (Accra time, which is UTC).** Refreshed about every 15 minutes until the launch is finished. The other teams' repositories were last read at 12:10.
 
 **The newest version is on the branch `claude/project-thread-2wrvl3`.** The file on `main` is a copy from the day it was merged. Updates stay on the branch because every merge to `main` installs a new release on staging and interrupts sign-in there for more than a minute. To read the newest version:
 
@@ -20,7 +20,7 @@ The launch: a small opening of the Matlao shop to invited members, with 5 to 20 
 | --- | --- | --- |
 | Production website, API and sign-in answer from outside | Passed | [Public check](https://github.com/WB-DevWorld/AccessLobby/actions/workflows/public-uptime.yml), 23 December 10:32 |
 | Production sign-in page opens | Passed. A full sign-in is not checked by machine, because no test account is stored | [Sign-in check](https://github.com/WB-DevWorld/AccessLobby/actions/workflows/sign-in-journey.yml), 23 December 07:10 |
-| Staging runs main's newest release | Yes, `bf99af1` | `/health/ready`, 23 December 11:54 |
+| Staging runs main's newest release | No, on purpose. It runs `bf99af1`; `b10e80e` waits because staging installs are paused | `/health/ready`, 23 December 12:20 |
 | Matlao's new sign-in code works with the older AccessLobby on production | Yes, by reading both sources. Not tried signed in | 23 December, Matlao `7f0bdd2` against AccessLobby `94baac1` |
 
 ## What AccessLobby owns
@@ -38,7 +38,7 @@ Sign-in, sign-up, email verification, password reset, two-step sign-in, the pers
 
 ## In progress
 
-- Normal AccessLobby development continues on `main` and staging: pull request 312 is merged and on staging, 313 and 283 are in the merge queue, and 315 to 318 are open. Pull request 314 is closed, and another one will carry the link to this page. None is needed for the launch, and none reaches production.
+- Normal AccessLobby development continues on `main` and staging: pull request 312 is merged and on staging, 313 merged at 12:11 and is not on staging. All other merges are on hold, and 283 and 315 to 318 are open. Pull request 314 is closed, and another one will carry the link to this page. None is needed for the launch, and none reaches production.
 
 ## Left to do on AccessLobby's side
 
@@ -91,7 +91,7 @@ Read from their branches and documents. AccessLobby has not checked their live s
 
 ## Risks
 
-- **The shared staging server is almost full.** Matlao and ERPNext report about 454 MB free at 12:07 and ask every team to hold builds and deploys. AccessLobby's staging is on that server and installs by itself after each merge to `main`. A hold was asked for inside the AccessLobby team at 12:11 and is not confirmed yet. Freeing space there waits for the owner.
+- **The shared staging server is almost full.** Matlao and ERPNext report about 454 MB free at 12:07 and ask every team to hold builds and deploys. AccessLobby's staging is on that server, so its automatic installs are off since 12:12 and merges to `main` are on hold. Nothing was installed there after 11:05. Freeing space there waits for the owner.
 - **Products on production.** The largest risk to the date, and not AccessLobby's.
 - **Mobile Money while signed out.** Until Matlao's longer sign-ins are on, production sign-ins there end after about 15 minutes. The order page must open again after a new sign-in.
 - **Little time.** The joint test, the go or no-go at 18:00 on Thursday, and two public holidays are close together.
@@ -107,6 +107,7 @@ Read from their branches and documents. AccessLobby has not checked their live s
 
 | Time | What |
 | --- | --- |
+| 23 Dec 12:20 | AccessLobby's staging installs are paused and merges are on hold until the shared server has space. Staging sign-in still answers |
 | 23 Dec 12:11 | Read all five other repositories. Staging disk almost full: asked for a hold on AccessLobby's merges and staging installs. Matlao's staging now has the launch changes. ERPNext's production update did not happen by 12:00 |
 | 23 Dec 11:39 | Read all five other repositories. Matlao merged Mobile Money, delivery choices, policy pages and hiding suspended people. Its open sign-in link changes (PRs 268 and 269) don't change how it talks to AccessLobby |
 | 23 Dec 11:35 | Updates from 10:50 to now reached GitHub late, together, because the pull request on this branch was in the merge queue. It was taken out after a browser check hung |
