@@ -3,8 +3,18 @@ export interface Person {
   id: string; issuer: string; subject: string;
   email: string | null; emailVerified: boolean; name: string | null;
 }
+export type OrganizationState =
+  /** `suspended`: show it, but do not act for it. `type` is the owner's own claim unless `typeStatus` is `verified`. */
+  | { state: 'chosen'; chooseUrl: string; id: string; name: string; role: 'owner' | 'administrator' | 'member'; status: 'active' | 'suspended';
+      type: string | null; typeStatus: 'self_described' | 'pending' | 'verified' | 'rejected' }
+  /** `none` is an answer: do not keep asking. For `not_chosen` and `ended`, offer `chooseUrl`. */
+  | { state: 'not_chosen' | 'none' | 'ended'; chooseUrl: string }
+  /** It could not be read at sign-in. Signing in again asks again. */
+  | { state: 'unavailable' };
 export type Session<Data = unknown> =
-  | { state: 'active'; person: Person; data: Data | null; expiresAt: Date }
+  | { state: 'active'; person: Person; data: Data | null; expiresAt: Date;
+      /** Only with the `organization` option. As it was at sign-in. */
+      organization?: OrganizationState }
   | { state: 'signed-out' }
   /** The check could not be made. Say "try again", never "no access". */
   | { state: 'unavailable' };
@@ -25,8 +35,12 @@ export interface AccessLobbyOptions<Data = unknown> {
   /** Default `origin/`. Must be the registered sign-out return address. */
   logoutUri?: string;
   signedOutPath?: string;
+  /** Read the one organization the person chose to share with this app. Needs `website`. */
+  organization?: boolean;
+  /** The AccessLobby website, where people choose. */
+  website?: string;
   /** Find or create your own user here. A small result comes back as `session.data`. */
-  onSignIn?(person: Person): Data | null | undefined | Promise<Data | null | undefined>;
+  onSignIn?(person: Person, organization?: OrganizationState): Data | null | undefined | Promise<Data | null | undefined>;
   /** Every value except `cause` is safe to log. */
   onError?(error: { kind: SignInErrorKind; code: string; requestId?: string; cause?: unknown }): void;
   errorPage?(error: SignInError, request: Request): Response | Promise<Response>;
