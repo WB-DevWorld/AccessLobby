@@ -12,7 +12,7 @@ or open [this file on GitHub](https://github.com/WB-DevWorld/AccessLobby/blob/cl
 
 The launch: a small opening of the Matlao shop to invited members, with 5 to 20 products. Matlao, Medusa and ERPNext do the selling. AccessLobby does the sign-in. **The opening can move past 26 December:** Medusa's team reports that the shop waits until its three new production servers have passed every test. This does not change AccessLobby's work.
 
-**For Matlao:** your question about used renewal tokens is answered: yes, they are refused. [Details](#answer-to-matlao-used-renewal-tokens). We have your reply on the client secret, and that your release waits for us. Two jobs hold it: the client secret step and the update of the production Dokploy. **Neither has started.** This page will say when each is finished or moved.
+**For Matlao:** your question about used renewal tokens is answered: yes, they are refused. [Details](#answer-to-matlao-used-renewal-tokens). We have your reply on the client secret, and that your release waits for us. The update of the production Dokploy is **moved**, so it no longer holds you. The client secret step has **not started**. This page will say when it is finished or moved.
 
 ## Readiness
 
@@ -59,7 +59,7 @@ Sign-in, sign-up, email verification, password reset, two-step sign-in, the pers
 | Matlao | Confirm that used renewal tokens are refused, before longer sign-ins | **Answered 23 December, see [below](#answer-to-matlao-used-renewal-tokens)** |
 | Medusa | Nothing | |
 | Matlao | Confirm its staging registration | The sign-in address, return address and login page work signed out (checked 23 December 21:22). Four of eleven values still need someone signed in on staging |
-| Medusa, ERPNext and Matlao | Say when our update of the production Dokploy starts and finishes | Planned, **not started**. **ERPNext's production update is running since 21:58** (its page) and goes first. Ours then still waits for the owner's confirmation. The Dokploy update won't start while ERPNext's update or any deployment is running, and not after 22:45 on 23 December. If it misses that, the proposal is Thursday 24 December from 18:45. Before a production Deploy through Dokploy, look here first |
+| Medusa, ERPNext and Matlao | Say when our update of the production Dokploy starts and finishes | **Moved** (decided 23 December 22:34). Nothing was changed. No one needs to wait for it. The proposal is Thursday 24 December from 18:45, only with the owner's yes, and never while another team's update is running. This page will say so before it starts |
 | ERPNext, PIM and Bridge | Nothing else | |
 
 ### Answer to Matlao: used renewal tokens
@@ -78,7 +78,7 @@ Sign-in, sign-up, email verification, password reset, two-step sign-in, the pers
 | Owner or the team running it | Confirm that Thursday's joint test fits between 08:00 and 18:00, or give another time | Wednesday 23 December |
 | Owner | A test sign-in on matlao.com, and the time for the client secret step | As soon as possible: Matlao's release waits for it |
 | Matlao | After that step, set `ACCESSLOBBY_SESSION_RENEWAL_ENABLED=true` and `SESSION_LIFETIME_SECONDS=2592000` on production. The first alone still ends every sign-in after an hour. Both reach the API through Matlao's own Compose files. Matlao plans this after its production release, once joining there asks for the invite code first | After its release |
-| Matlao | Update production, so the live privacy notice names BPA CETECH GLOBAL LTD and the new sign-in messages appear | After the two jobs above |
+| Matlao | Update production, so the live privacy notice names BPA CETECH GLOBAL LTD and the new sign-in messages appear | After the client secret step |
 | Matlao | In the practice order, leave a phone asleep on the Mobile Money page, sign in again, and open the order | At the practice order |
 
 ## The other teams, as their repositories say
@@ -87,7 +87,7 @@ Read from their branches and documents. AccessLobby has not checked their live s
 
 | Repository | State | Effect on the launch |
 | --- | --- | --- |
-| Matlao (`ContentDomains`), `4c40f91`, [status](https://github.com/WB-DevWorld/ContentDomains/blob/status/launch-2026-12-26/LAUNCH-STATUS.md) | Staging runs `4c40f91`, main's newest version, with the three-step bag, delivery choices, manual Mobile Money and policy pages. It is ready for the first practice order. Clearer sign-in links (PR 269) and a faster shop list (PR 272) are in. The dry run of the production release (`517dcdc`) passed. matlao.com still runs `84a21e7`. It has no cut-off any more. The matlao.com release waits for AccessLobby's two jobs and the owner's approval | A signed-in checkout test on staging, then the production release |
+| Matlao (`ContentDomains`), `4c40f91`, [status](https://github.com/WB-DevWorld/ContentDomains/blob/status/launch-2026-12-26/LAUNCH-STATUS.md) | Staging runs `4c40f91`, main's newest version, with the three-step bag, delivery choices, manual Mobile Money and policy pages. It is ready for the first practice order. Clearer sign-in links (PR 269) and a faster shop list (PR 272) are in. The dry run of the production release (`517dcdc`) passed. matlao.com still runs `84a21e7`. It has no cut-off any more. The matlao.com release waits for the client secret step and the owner's approval | A signed-in checkout test on staging, then the production release |
 | Medusa (`CETECH_Medusa`), `e1feced`, [status](https://github.com/WB-DevWorld/CETECH_Medusa/blob/claude/project-thread-vemhgr/docs/handover/LAUNCH-STATUS.md) | Manual Mobile Money and its fix merged, switched off (PRs 33 and 39). Its staging runs the launch version since about 21:23. By its own record, the shop launches on three new production servers, created this evening, and waits until they pass every test | The shop's opening. Tests of the staff's half of Mobile Money, and of plans |
 | ERPNext (`CETECH-ERPNext`), `2b09edd`, [status](https://github.com/WB-DevWorld/CETECH-ERPNext/blob/claude/launch-status/docs/status/LAUNCH_STATUS.md) | **The production update is under way** since 21:58. It is paused and backed up, and waits for the owner's two Deploys. If they don't come by 22:44, it goes back on with the old versions. Its staging runs the new launch versions since 20:55, by Matlao's record. The six launch products show in Matlao's staging shop, and the first practice order waits for someone signed in. The stock count is back (39 products), and the costs are still needed. No launch stock or products on production yet | Products on production depend on it |
 | Bridge (`cetech_commerce_bridge`), `918c6cf` | The launch version is now 0.22.0. It is released | Reaches production with the ERPNext update |
@@ -98,7 +98,7 @@ Read from their branches and documents. AccessLobby has not checked their live s
 - **Space on the shared staging server.** It nearly ran out today (378 MB free at the lowest). ERPNext and Matlao cleared their own old files with the owner's yes, and Matlao reports 14.0 GB free at 13:55. AccessLobby's automatic installs there are back on since 13:16. Staging sign-in stops for more than a minute during each one. It can fill up again, so every team should watch it.
 - **Products on production.** The largest risk to the date, and not AccessLobby's.
 - **Mobile Money while signed out.** Until Matlao's longer sign-ins are on, production sign-ins there end after about 15 minutes. The order page must open again after a new sign-in.
-- **Order of work.** Matlao's release waits for two AccessLobby jobs, and the shop's opening waits for Medusa's new servers. Two public holidays are close.
+- **Order of work.** Matlao's release waits for the client secret step, and the shop's opening waits for Medusa's new servers. Two public holidays are close.
 - **No machine check of a full production sign-in.** A person must try one before opening.
 
 ## Launch day, sign-in
@@ -111,6 +111,7 @@ Read from their branches and documents. AccessLobby has not checked their live s
 
 | Time | What |
 | --- | --- |
+| 23 Dec 22:34 | **The update of the production Dokploy is moved**, and nothing was changed. The proposal is Thursday 24 December from 18:45, only with the owner's yes. Matlao, Medusa and ERPNext don't need to wait for it. Matlao's release now waits only for the client secret step |
 | 23 Dec 22:18 | ERPNext's production update is paused and backed up, and waits for the owner's two Deploys (its page, 22:05). Matlao found code marks in the product descriptions; its fix waits for the owner. Medusa merged its last plan and delivery changes. Nothing new for sign-in |
 | 23 Dec 22:02 | ERPNext's page says its production update started at 21:58, for about 30 to 40 minutes. The Dokploy update waits until ERPNext writes that it is finished |
 | 23 Dec 21:46 | Medusa's team reports that the owner has created its three new servers, and that its staging now runs the launch version. The checks of delivery and the shopper's half of Mobile Money passed there. ERPNext proposed to the owner that its production update goes first tonight, with the Dokploy update straight after. None of the three production jobs has started |
