@@ -8,7 +8,7 @@ import { roleChangeNotices } from '../lib/platform-governance-action';
 
 const id = '18b72d01-8ac8-4afe-b75b-779c2ec09745';
 const preview: RolePreview = { operation: 'grant', role: 'application_reviewer', lastDay: '2027-01-05', effect: 'grant', expiresAt: '2027-01-06T00:00:00.000Z',
-  otherHolders: 1, refusal: null, state: 'a'.repeat(64) };
+  otherHolders: 1, refusal: null, state: 'a'.repeat(64), secondPerson: null };
 const answer = { contract: personRolesContract, personId: id, personStatus: 'active', self: false,
   roles: [{ role: 'support_reader', grantedAt: '2026-12-01T00:00:00Z', expiresAt: null, grantReference: 'ref-1234' }], preview };
 

@@ -2,14 +2,16 @@
 
 Current state only, kept short. Read this after [AGENTS.md](../../AGENTS.md) and before any task. History lives in Git, pull requests and the [decisions log](DECISIONS_LOG.md); the old [tracker](IMPLEMENTATION_STATUS.md) and [execution ledger](../../CURRENT-WORK.md) are archives frozen on 22 December 2026.
 
-**Last reviewed:** 22 December 2026 02:20 UTC, main `1f4241b`.
+**Last reviewed:** 23 December 2026 10:33 UTC, main `ea81bb0` (live versions and the launch bullet only).
+
+**26 December launch:** AccessLobby's part, refreshed about every 15 minutes, is on a branch and not here, because each merge to main interrupts staging: [LAUNCH-STATUS.md](https://github.com/WB-DevWorld/AccessLobby/blob/claude/project-thread-2wrvl3/docs/handoff/LAUNCH-STATUS.md).
 
 ## Live versions
 
 | Environment | Running | How it gets there | Evidence |
 | --- | --- | --- | --- |
 | Production (`accesslobby.com`, OVH d2-8) | `94baac1` (14 December), Keycloak 26.8.2, PostgreSQL 17.11 | Manual `Promote production` run, only after the owner says yes for that release | `/health/ready` read 21 December 19:05 UTC |
-| New staging (`staging.accesslobby.com`) | `6139969` (Keycloak 26.8.4, PostgreSQL 17.12, operator two-step on: `OPERATOR_MFA_REQUIRED=true`), installed automatically 23 December 03:56 UTC; later merges install by themselves | `Promote audited staging application` installs main's newest published commit ([STG-CD-001](DECISIONS_LOG.md#stg-cd-001)); switch `ACCESSLOBBY_STAGING_CD_ENABLED` | Promote run 51239207936, second attempt: the four running images match the release. The first attempt failed ([REL-004](decisions/REL-004.md)) |
+| New staging (`staging.accesslobby.com`) | Main's newest published release: `ea81bb0` on 23 December 10:33 UTC (Keycloak 26.8.4, PostgreSQL 17.12, operator two-step on: `OPERATOR_MFA_REQUIRED=true`); merges install by themselves | `Promote audited staging application` installs main's newest published commit ([STG-CD-001](DECISIONS_LOG.md#stg-cd-001)); switch `ACCESSLOBBY_STAGING_CD_ENABLED` | `/health/ready` read 23 December 10:33 UTC. After a failed install, see [REL-004](decisions/REL-004.md) |
 | Old staging (`realjanelove.com`) | `8401005` | Manual; being retired | Still serves Enben, the reference consumer and WordPress test sites |
 
 Production is behind main by every change since 14 December, including Keycloak 26.8.4 (security fixes, PAR off), PostgreSQL 17.12, Next.js 16.5.3 (security fixes), passkeys and security keys, operator two-step sign-in and the activation worker. The owner asked on 22 December to be asked again once all of it has passed on staging.
@@ -17,6 +19,8 @@ Production is behind main by every change since 14 December, including Keycloak 
 ## In progress
 
 Workstreams that span several pull requests, one bullet each, with a blank line between bullets. Open pull requests are not listed: GitHub's list is the record.
+
+- **26 December launch of the Matlao shop.** AccessLobby's production stays on `94baac1`. Left: Matlao's client secret step (owner's yes), and no staging installs during the teams' joint test on 24 December. Current state: the launch file linked at the top.
 
 - **Staging checks before the production list.** Seen on `ddae1b9`, 22 December: both databases on the PostgreSQL 17.12 image, Keycloak 26.8.4, the activation worker healthy and "On" in the console, and an operator sign-in with an authenticator app. The longer time for a setup step ([MFA-002](decisions/MFA-002.md)) and the reset that returns to sign-in ([RST-001](decisions/RST-001.md)) are installed there. Left: one password reset there. Then one production list goes to the owner.
 
@@ -26,7 +30,7 @@ Workstreams that span several pull requests, one bullet each, with a blank line 
 
 - **Account recovery without email** ([REC-001](decisions/REC-001.md)). Source complete: a saved recovery key, a 7-day wait and two operators. Next: a walk through on staging with test accounts, which needs a second identity operator there and the support address below.
 
-- **Safer operator roles** ([ROL-001](decisions/ROL-001.md)). End dates and a preview before every role change; next a second operator's approval for high-risk actions, then a public trust page.
+- **Safer operator roles** ([ROL-001](decisions/ROL-001.md), [ROL-002](decisions/ROL-002.md)). End dates, a preview before every role change, and a second operator's approval for high-risk actions (off while there is only one operator). Next: a public trust page.
 
 - **Foundations for the unbuilt products.** Private app totals ([INS-001](decisions/INS-001.md)) come first, then the one organization a person lets an app see ([ORG-001](decisions/ORG-001.md)), then identities for AI agents and services. Permissions by purpose, and anything for outside companies, wait for the owner's privacy and consent rules.
 

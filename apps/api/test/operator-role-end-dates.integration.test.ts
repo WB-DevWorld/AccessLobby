@@ -75,6 +75,8 @@ test('a role ends by itself everywhere, and no existing or owner role ever does'
     await assert.rejects(manageOperatorRole(f.pool, f.target, 'grant', 'platform_owner', 'cli-owner-end', day(3)), rejected(409, 'owner_role_cannot_end'));
     await assert.rejects(expire(f.pool, f.owner, 'platform_owner'), { code: '23514' }, 'the database refuses it too');
 
+    // One role manager only, so ROL-002's second person is not asked for here.
+    await manageOperatorRole(f.pool, f.admin, 'revoke', 'platform_admin', 'single-manager');
     const auth = await browser(f.pool, f.target), directory = new OperatorAccessDirectoryStore(f.pool), people = new PersonControlStore(f.pool, f.operators);
     assert.equal((await f.roles.change(f.owner, f.target, grant('identity_operator', day(2)))).changed, true);
     assert.equal((await f.operators.access(f.target, auth)).capabilities.managePeople, true);

@@ -2,6 +2,7 @@ import { actionFailurePage } from './action-failure';
 import type { AdminAccess } from './admin-model';
 import { actionNotSavedRedirect } from './auth-return';
 import { deletionRequestId, parseDeletionRequest, type DeletionRequest } from './account-deletion';
+import { parseSecondPerson, type SecondPerson } from './operator-approvals';
 import { needsOperatorVerification, operatorStepUpDenied, operatorStepUpRedirect, type OperatorDeniedState } from './operator-step-up-remedy';
 
 /** DAT-001: the operator queue of AccessLobby account deletion requests. */
@@ -17,7 +18,7 @@ export type DeletionBinding = { issuer: string; subject: string; confirmedAt: st
 export type DeletionFulfilment = { state: DeletionFulfilmentState; verifiedAt: string | null; unboundLink: boolean; bindings: DeletionBinding[] };
 export type AdminDeletionRequest = DeletionRequest & { personId: string; personStatus: 'active' | 'suspended'; protectedOperator: boolean;
   organizationCount: number; ownedOrganizationCount: number; applicationCount: number; closedBy: string | null; reference: string | null;
-  fulfilment: DeletionFulfilment | null };
+  fulfilment: DeletionFulfilment | null; secondPerson: SecondPerson | null };
 export type AdminDeletionRequests = { status: 'requested' | 'closed' | 'unverified'; canManage: boolean; dueDays: number; requests: AdminDeletionRequest[]; nextCursor: string | null };
 const fulfilmentStates: readonly DeletionFulfilmentState[] = ['iam_pending', 'review_required', 'verified', 'legacy_unknown'];
 const isoDate = (value: unknown): value is string => typeof value === 'string' && value.length <= 40 && Number.isFinite(Date.parse(value));
@@ -51,9 +52,11 @@ export function parseAdminDeletionRequests(value: unknown): AdminDeletionRequest
         typeof item.protectedOperator !== 'boolean' || !count(item.organizationCount) || !count(item.ownedOrganizationCount) ||
         !count(item.applicationCount) || !(item.closedBy === null || deletionRequestId(item.closedBy)) ||
         !(item.reference === null || validDeletionReference(item.reference))) return null;
+    const secondPerson = parseSecondPerson(item.secondPerson ?? null);
+    if (secondPerson === undefined) return null;
     const fulfilment = item.fulfilment === undefined ? null : parseDeletionFulfilment(item.fulfilment);
     if (fulfilment === undefined || (fulfilment !== null) !== (base.status === 'completed' && item.fulfilment !== undefined)) return null;
-    requests.push({ fulfilment, ...base, personId: item.personId, personStatus: item.personStatus, protectedOperator: item.protectedOperator,
+    requests.push({ fulfilment, secondPerson, ...base, personId: item.personId, personStatus: item.personStatus, protectedOperator: item.protectedOperator,
       organizationCount: item.organizationCount, ownedOrganizationCount: item.ownedOrganizationCount, applicationCount: item.applicationCount,
       closedBy: item.closedBy as string | null, reference: item.reference as string | null });
   }
@@ -63,6 +66,7 @@ export function parseAdminDeletionRequests(value: unknown): AdminDeletionRequest
 export const deletionDecisionNotices: Record<string, string> = {
   completed: 'Request completed. The person is suspended and their app sessions ended. Next: remove each sign-in binding in the private sign-in console and confirm it under Removal to verify.',
   deletion_sole_owner: 'This person is the only owner of an organization that has other members. Give it another owner first, then complete the request.',
+  waiting: 'Not completed yet. Another identity operator must also complete this request. The person keeps their account until then.',
   declined: 'Request declined. The person’s account is unchanged.',
   unchanged: 'That decision was already recorded.',
   deletion_request_closed: 'That request was already closed. Check the closed list.',
@@ -119,7 +123,8 @@ export async function handleDeletionDecision(request: Request, expectedOrigin: s
     if (response.status === 403 && code !== 'self_deletion_decision_forbidden') return error('Person administration access required', 403);
     if (response.ok && record(value) && value.contract === adminDeletionRequestsContract && typeof value.changed === 'boolean') {
       const result = parseDeletionRequest(value.request);
-      if (result?.id === requestId && result.status === decision) notice = value.changed ? decision : 'unchanged';
+      if (result?.id === requestId && decision === 'completed' && result.status === 'requested' && record(value.waiting)) notice = 'waiting';
+      else if (result?.id === requestId && result.status === decision) notice = value.changed ? decision : 'unchanged';
     } else if (!response.ok && Object.hasOwn(deletionDecisionNotices, code)) notice = code;
   } catch { /* A lost response does not establish whether the transaction committed. */ }
   return redirect(`${page}?notice=${encodeURIComponent(notice)}`, expectedOrigin);
