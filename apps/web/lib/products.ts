@@ -36,9 +36,9 @@ export const productFamilies: readonly ProductFamily[] = [
     summary: 'A shared place for a company or team, its people and their roles.',
     audience: 'For companies, associations and teams',
     now: ['Create an organization and choose when you act for it', 'Invite people by email address or AccessLobby ID',
-      'Make people owners, administrators or members, and remove them', 'Arrange people into branches, departments and teams'],
-    later: ['Giving staff an app through their organization',
-      'Choosing which organization to share with an app'],
+      'Make people owners, administrators or members, and remove them', 'Arrange people into branches, departments and teams',
+      'Choose which one organization a connected app sees'],
+    later: ['Giving staff an app through their organization'],
     action: { href: '/contexts', label: 'Open your organizations' },
   },
   {

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { describeOrganizationType, loadMemberships, mayActForOrganization, membershipsContractHeader, selectedMembership } from '../memberships.mjs';
+import { describeOrganizationType, loadMemberships, loadSharedOrganization, mayActForOrganization, membershipsContractHeader, selectedMembership } from '../memberships.mjs';
 import { mayViewPrivate } from '../policy.mjs';
 
 const personId = '76257b81-2222-4444-aaaa-638fa68c529c';
@@ -63,4 +63,18 @@ test('v0.1 sends no contract header; the organisation profile is an explicit v0.
     await assert.rejects(loadMemberships('https://api.example.test', session, v2([bad]), { organizationProfile: true }), undefined, JSON.stringify(bad));
   }
   await assert.rejects(loadMemberships('https://api.example.test', session, v2([typed], 'accesslobby.memberships.v0.1'), { organizationProfile: true }));
+});
+
+test('v0.3 gives at most the one organization the person chose for this app', async () => {
+  const shared = { ...organization, organizationStatus: 'active', organizationType: null, typeStatus: 'self_described', businessCategory: null };
+  const path = '/apps/connected/sample-app/organization';
+  const reply = (choice, organizations) => async (_url, options) => {
+    assert.equal(options.headers[membershipsContractHeader], 'accesslobby.memberships.v0.3');
+    return { ok: true, status: 200, json: async () => ({ contract: 'accesslobby.memberships.v0.3', person: { id: personId }, choice, organizations }) };
+  };
+  const load = (choice, organizations) => loadSharedOrganization('https://api.example.test', session, 'sample-app', reply(choice, organizations));
+  assert.deepEqual(await load({ state: 'chosen', path }, [shared]), { state: 'chosen', choosePath: path, organization: shared });
+  assert.deepEqual(await load({ state: 'not_chosen', path }, []), { state: 'not_chosen', choosePath: path, organization: null });
+  for (const bad of [[{ state: 'none', path }, [shared]], [{ state: 'chosen', path }, []], [{ state: 'chosen', path }, [shared, shared]],
+    [{ state: 'chosen', path: 'https://attacker.example' }, [shared]], [{ state: 'other', path }, []], [undefined, []]]) await assert.rejects(load(...bad));
 });

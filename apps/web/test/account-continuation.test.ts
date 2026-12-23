@@ -26,6 +26,10 @@ test('account continuation accepts only its finite GET pages and exact UUID deta
   assert.equal(accountLoginDestination(`/apps/manage/${id}/grants`), 'the app’s entry grants');
   assert.equal(accountLoginReturn(`/apps/manage/${id}/insights`), `/apps/manage/${id.toLowerCase()}/insights`);
   assert.equal(accountLoginDestination(`/apps/manage/${id}/insights`), 'the app’s insights');
+  assert.equal(accountLoginReturn('/apps/connected/sample-app/organization'), '/apps/connected/sample-app/organization');
+  assert.equal(accountLoginDestination('/apps/connected/sample-app/organization'), 'your choice of organization');
+  for (const path of ['/apps/connected/Sample/organization', '/apps/connected/a/b/organization', '/apps/connected/sample-app/organization\n',
+    '/apps/connected/sample-app/organization?next=x', '/apps/connected//organization', '/apps/connected/sample-app']) assert.equal(accountLoginReturn(path), null);
   for (const path of [undefined, null, [], {}, '', '/', '/admin', '/admin/audit/export', '/auth/logout', '/security/action',
     '/security/', '/security?after=private', '/security#ending', '/SECURITY', '//attacker.example/security',
     'https://attacker.example/security', '/%73ecurity', '/account/../security', '/security\\history', '/security\r\nLocation: /admin',
