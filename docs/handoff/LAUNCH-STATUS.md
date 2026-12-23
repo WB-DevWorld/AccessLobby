@@ -1,6 +1,6 @@
 # AccessLobby status for the 26 December 2026 launch
 
-**Updated: 23 December 2026, 11:35 (Accra time, which is UTC).** Refreshed about every 15 minutes until the launch is finished. The other teams' repositories were last read at 11:05.
+**Updated: 23 December 2026, 11:39 (Accra time, which is UTC).** Refreshed about every 15 minutes until the launch is finished. The other teams' repositories were last read at 11:38.
 
 **The newest version is on the branch `claude/project-thread-2wrvl3`.** The file on `main` is a copy from the day it was merged. Updates stay on the branch because every merge to `main` installs a new release on staging and interrupts sign-in there for more than a minute. To read the newest version:
 
@@ -38,7 +38,7 @@ Sign-in, sign-up, email verification, password reset, two-step sign-in, the pers
 
 ## In progress
 
-- Normal AccessLobby development continues on `main` and staging: pull request 312 is merged and on staging, 313 is in the merge queue, and 314, 315 and 283 are open. None is needed for the launch, and none reaches production.
+- Normal AccessLobby development continues on `main` and staging: pull request 312 is merged and on staging, 313 is in the merge queue, and 283 and 314 to 318 are open. None is needed for the launch, and none reaches production.
 
 ## Left to do on AccessLobby's side
 
@@ -73,7 +73,7 @@ Sign-in, sign-up, email verification, password reset, two-step sign-in, the pers
 | Owner | Forward the client secret note to the Matlao team, and say yes or no to Matlao's longer sign-ins | Wednesday 23 December |
 | Owner or the team running it | Confirm that Thursday's joint test fits between 08:00 and 18:00, or give another time | Wednesday 23 December |
 | Matlao | Confirm the client secret is on its production server. The owner has the note | As soon as possible, before Matlao's production release on Thursday |
-| Matlao | After that step, set `ACCESSLOBBY_SESSION_RENEWAL_ENABLED=true` and `SESSION_LIFETIME_SECONDS=2592000` on production. The first alone still ends every sign-in after an hour. Both reach the API through Matlao's own Compose files | Thursday 24 December |
+| Matlao | After that step, set `ACCESSLOBBY_SESSION_RENEWAL_ENABLED=true` and `SESSION_LIFETIME_SECONDS=2592000` on production. The first alone still ends every sign-in after an hour. Both reach the API through Matlao's own Compose files. Matlao plans this after its production release, once joining there asks for the invite code first | Thursday 24 December |
 | Matlao | Update production, so the live privacy notice names BPA CETECH GLOBAL LTD and the new sign-in messages appear | Thursday 24 December |
 | Matlao | In the practice order, leave a phone asleep on the Mobile Money page, sign in again, and open the order | Thursday 24 December |
 
@@ -83,9 +83,9 @@ Read from their branches and documents. AccessLobby has not checked their live s
 
 | Repository | State | Effect on the launch |
 | --- | --- | --- |
-| Matlao (`ContentDomains`), `2617dd5`, [status](https://github.com/WB-DevWorld/ContentDomains/blob/status/launch-2026-12-26/LAUNCH-STATUS.md) | Plan payments merged, switched off (PR 261). Delivery choices and manual Mobile Money (PR 263) need a new review and the owner's yes. Policy and legal pages (PR 254) in progress. Hiding suspended people (PR 262) is built and not needed for the launch. matlao.com is not updated yet | PR 263 and a production release must come first, or customers see neither the new delivery choices nor manual Mobile Money |
-| Medusa (`CETECH_Medusa`), `0ee34fd`, [status](https://github.com/WB-DevWorld/CETECH_Medusa/blob/claude/project-thread-vemhgr/docs/handover/LAUNCH-STATUS.md) | Manual Mobile Money merged, switched off (PR 33). A fix for payments captured with Medusa's own button (PR 39) is not merged. Its staging can't yet be shown to run the newest version | Manual Mobile Money waits for that fix, Matlao's PR 263 and a staging test |
-| ERPNext (`CETECH-ERPNext`), `08a5c9d`, [status](https://github.com/WB-DevWorld/CETECH-ERPNext/blob/claude/launch-status/docs/status/LAUNCH_STATUS.md) | Production update rehearsed on a copy, approved and under way, waiting for the owner's Deploy. Launch stock script merged. No launch stock or products yet | Products on production depend on it |
+| Matlao (`ContentDomains`), `04f5fc9`, [status](https://github.com/WB-DevWorld/ContentDomains/blob/status/launch-2026-12-26/LAUNCH-STATUS.md) | Merged today: delivery choices and manual Mobile Money (PR 263), hiding suspended people (PR 262), plan payments, switched off (PR 261), and the policy, terms and privacy pages (PR 254). Its status at 11:32 says staging still runs `2617dd5`. Its cut-off for the matlao.com release is Thursday 24 December, 10:00 | The merged work still needs a staging test with the real Medusa, then the production release |
+| Medusa (`CETECH_Medusa`), `82d68a0`, [status](https://github.com/WB-DevWorld/CETECH_Medusa/blob/claude/project-thread-vemhgr/docs/handover/LAUNCH-STATUS.md) | Manual Mobile Money and its fix merged, switched off (PRs 33 and 39). Production update rehearsed again. Its staging can't yet be shown to run the newest version, and the plan set-up there waits for the owner | Mobile Money, delivery and plan tests wait for that staging set-up |
+| ERPNext (`CETECH-ERPNext`), `c670abe`, [status](https://github.com/WB-DevWorld/CETECH-ERPNext/blob/claude/launch-status/docs/status/LAUNCH_STATUS.md) | Production update prepared and approved, waiting for the owner's Deploy. The launch stock script passed on staging. No launch stock or products on production yet | Products on production depend on it |
 | Bridge (`cetech_commerce_bridge`), `677b33f` | 0.21.0 waits for a confirmed payment before it drafts an order | Reaches production with the ERPNext update |
 | PIM (`cetech_pim`), `853a668` | 0.28.0 released | Reaches production with the ERPNext update |
 
@@ -106,6 +106,7 @@ Read from their branches and documents. AccessLobby has not checked their live s
 
 | Time | What |
 | --- | --- |
+| 23 Dec 11:39 | Read all five other repositories. Matlao merged Mobile Money, delivery choices, policy pages and hiding suspended people. Its open sign-in link changes (PRs 268 and 269) don't change how it talks to AccessLobby |
 | 23 Dec 11:35 | Updates from 10:50 to now reached GitHub late, together, because the pull request on this branch was in the merge queue. It was taken out after a browser check hung |
 | 23 Dec 11:22 | The owner approved the client secret step on production. It now waits only for Matlao to confirm its side. Public addresses all answered |
 | 23 Dec 11:06 | Answered Matlao's question about used renewal tokens. Read all five other repositories; Matlao, Medusa and ERPNext now publish their own launch status. Staging moved to `bf99af1` |
