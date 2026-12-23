@@ -1115,6 +1115,13 @@ class ApiController {
     return this.withPerson(req, res, (id, requestId, actor) => organizationAccess.check(id, body, actor, requestId), false, undefined, 'private-read');
   }
 
+  /** DIR-003. A person's own favourite; it grants nothing and only they can read it. */
+  @Post('v1/applications/:applicationId/favourite')
+  @HttpCode(200)
+  favouriteApplication(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string, @Body() body: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => applications.favourite(id, appId, body, actor), true);
+  }
+
   @Get('v1/application-entry')
   applicationEntry(@Req() req: any, @Res() res: any) {
     return this.withPerson(req, res, async (id, requestId, actor) => ({

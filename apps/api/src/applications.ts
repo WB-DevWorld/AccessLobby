@@ -96,6 +96,13 @@ export async function currentGrantOwnerAuthentication(db: PoolClient, owner: str
   if (revoked.rowCount || auth.expiresAt! <= Math.floor(Date.now() / 1000)) return fail(401, 'session_ended');
 }
 
+/** SQL for "this person may see this app", for applications a joined with their
+ * application_grants row g. The app list and favourites use the same rule. */
+const visibleToPerson = `a.status='active' AND a.trust_class='first_party'
+          AND (a.visibility='discoverable' OR (g.status='active' AND (g.expires_at IS NULL OR g.expires_at>clock_timestamp())))`;
+
+export const applicationFavouriteContract = 'accesslobby.application-favourite.v0.1' as const;
+
 export class ApplicationStore {
   constructor(private readonly pool: Pool, private readonly legacyClients: string[],
     private readonly lookupTxt?: (host: string) => Promise<string[][]>) {}
@@ -269,14 +276,18 @@ export class ApplicationStore {
     const present = await this.transaction(auth, async db => {
       type Row = { id: string; clientId: string; name: string; platform: ApplicationPlatform;
         visibility: 'discoverable' | 'hidden'; admission: 'authenticated_open' | 'grant_required';
-        redirect_uri: string; grant_status: string | null; grant_expires_at: Date | null; signup_open: boolean; member: boolean; description: string | null };
+        redirect_uri: string; grant_status: string | null; grant_expires_at: Date | null; signup_open: boolean; member: boolean; description: string | null;
+        favourite: boolean; last_used_at: Date | null };
       const sql = `SELECT a.id, a.client_id AS "clientId", a.name, a.platform, a.visibility, a.admission,
           a.redirect_uri,g.status AS grant_status,g.expires_at AS grant_expires_at,a.signup_open,
-          EXISTS (SELECT 1 FROM application_members m WHERE m.application_id=a.id AND m.person_id=$1) AS member,e.description
+          EXISTS (SELECT 1 FROM application_members m WHERE m.application_id=a.id AND m.person_id=$1) AS member,e.description,
+          f.person_id IS NOT NULL AS favourite,c.last_signed_in_at AS last_used_at
         FROM applications a LEFT JOIN application_grants g ON g.application_id=a.id AND g.person_id=$1
           LEFT JOIN application_directory_entries e ON e.application_id=a.id
-        WHERE a.status='active' AND a.trust_class='first_party'
-          AND (a.visibility='discoverable' OR (g.status='active' AND (g.expires_at IS NULL OR g.expires_at>clock_timestamp())))
+          -- DIR-003: this person's own favourites and last sign-in; a disconnected app is not recent.
+          LEFT JOIN person_favourite_applications f ON f.application_id=a.id AND f.person_id=$1
+          LEFT JOIN person_application_connections c ON c.client_id=a.client_id AND c.person_id=$1 AND c.disconnected_at IS NULL
+        WHERE ${visibleToPerson}
           AND ($2::uuid[] IS NULL OR a.id=ANY($2::uuid[])) ORDER BY a.name,a.id`;
       // First lock candidate app rows, matching grant/suspension writers. Read
       // grants again at a fresh statement snapshot after those locks are held.
@@ -309,10 +320,40 @@ export class ApplicationStore {
         return [{ id: row.id, clientId: row.clientId, name: row.name, platform: row.platform,
           visibility: row.visibility, admission: row.admission, admitted, ...(row.description ? { description: row.description } : {}), ...(!joinable && !granted ? { signupClosed: true } : {}),
           ...(membersOnly ? { membersOnly } : {}), ...(grantEnded ? { grantEnded } : {}),
-          ...(launchUrl ? { launchUrl } : {}) }];
+          ...(launchUrl ? { launchUrl } : {}), ...(row.favourite ? { favourite: true } : {}),
+          ...(row.last_used_at ? { lastUsedAt: row.last_used_at.toISOString() } : {}) }];
       });
     });
     return present();
+  }
+
+  /** DIR-003. Adds or removes the person's own favourite. Repeating either is
+   * harmless. An app they may not see answers as one that does not exist;
+   * removing always works, because it says nothing about the app. */
+  async favourite(personId: string, appId: string, input: unknown, auth: AuthenticatedSubject) {
+    if (auth.client !== 'accesslobby-web') return fail(403, 'first_party_only');
+    if (!validId(appId)) return fail(400, 'invalid_id');
+    const body = input as Record<string, unknown> | null;
+    if (!body || typeof body !== 'object' || Array.isArray(body) || Object.keys(body).length !== 1 ||
+        typeof body.favourite !== 'boolean') return fail(400, 'invalid_application_favourite');
+    const favourite = body.favourite;
+    return this.transaction(auth, async db => {
+      // Lock the app before the person, in the same order as the app list, and
+      // check the sign-in for both directions. Then read the grant again now
+      // that nothing can change it.
+      const sql = `SELECT 1 FROM applications a LEFT JOIN application_grants g ON g.application_id=a.id AND g.person_id=$2
+        WHERE a.id=$1 AND ${visibleToPerson}`;
+      await db.query(`${sql} FOR SHARE OF a`, [appId, personId]);
+      await lockRequestAuthentication(db, personId, auth);
+      if (favourite) {
+        if (!(await db.query(sql, [appId, personId])).rowCount) return fail(404, 'application_not_found');
+        await db.query('INSERT INTO person_favourite_applications(person_id,application_id) VALUES($1,$2) ON CONFLICT DO NOTHING', [personId, appId]);
+      } else {
+        await db.query('DELETE FROM person_favourite_applications WHERE person_id=$1 AND application_id=$2', [personId, appId]);
+      }
+      await lockRequestAuthentication(db, personId, auth);
+      return { contract: applicationFavouriteContract, applicationId: appId.toLowerCase(), favourite };
+    });
   }
 
   async entry(personId: string, clientId: string, auth?: AuthenticatedSubject) {

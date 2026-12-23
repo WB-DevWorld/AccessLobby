@@ -3,6 +3,7 @@ import { RetryButton } from '@/components/retry-button';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { AccountAccessState, BrandMark, SkipLink } from '@/components/ui';
 import { applicationLaunchLink } from '@/lib/application-launch';
+import { orderApplications } from '@/lib/application-order';
 import { parseAvailableApplications, type AvailableApplication } from '@/lib/applications';
 import { identityApi } from '@/lib/current-identity';
 
@@ -18,8 +19,8 @@ export default async function SwitchPage() {
   } catch (error) { if (error instanceof Error && error.message === 'signed_out') status = 401; }
   if (status === 401) return <AccountAccessState result={{ state: 'signed-out' }} returnTo="/switch" />;
   if (status === 403) return <AccountAccessState result={{ state: 'restricted' }} returnTo="/switch" />;
-  const open = applications?.flatMap(app => { const href = applicationLaunchLink(app); return href ? [{ id: app.id, name: app.name, href }] : []; })
-    .sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
+  // Same order as the app list (DIR-003): favourites, recently used, then by name.
+  const open = applications && orderApplications(applications).flatMap(app => { const href = applicationLaunchLink(app); return href ? [{ id: app.id, name: app.name, href }] : []; });
   return <div className="state-page">
     <SkipLink />
     <header className="state-page-header"><Link href="/account" aria-label="AccessLobby home"><BrandMark /></Link><ThemeToggle /></header>

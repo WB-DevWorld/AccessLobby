@@ -53,6 +53,7 @@ export const migrationFiles = [
   '059_application_support_contacts.sql',
   '063_operator_role_end_dates.sql',
   '064_operator_action_requests.sql',
+  '065_favourite_applications.sql',
   '066_organization_units.sql',
   '067_unit_app_rules.sql',
   '068_staff_import.sql',

@@ -70,7 +70,7 @@ export const productFamilies: readonly ProductFamily[] = [
     summary: 'Find apps that work with your account.',
     audience: 'For everyone',
     now: ['Browse the app directory and search by name', 'See after you sign in whether you can enter an app',
-      'Describe your app and choose whether to list it'],
+      'Describe your app and choose whether to list it', 'Keep favourite apps and see the ones you used recently'],
     later: ['Search across apps and organizations'],
     action: { href: '/directory', label: 'Open the app directory' },
   },
