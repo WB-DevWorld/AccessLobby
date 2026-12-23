@@ -1,6 +1,7 @@
 import type { Pool } from 'pg';
 import type { AuthenticatedSubject } from './auth.js';
 import { AccountSessionsStore } from './account-sessions.js';
+import { currentOperatorRole } from './operator-role-status.js';
 import { OperatorError } from './operators.js';
 
 export const accountResponsibilitiesContract = 'accesslobby.account-responsibilities.v0.1' as const;
@@ -34,7 +35,7 @@ export class AccountResponsibilitiesStore extends AccountSessionsStore {
         WHERE owner_person_id=$1 AND owner_organization_id IS NULL AND status<>'cancelled'
         ORDER BY lower(name),id LIMIT $2`, [personId, maxItems + 1])).rows;
       const roles = (await db.query<{ role: string }>(`SELECT role FROM platform_operator_roles
-        WHERE person_id=$1 AND revoked_at IS NULL ORDER BY role`, [personId])).rows;
+        WHERE person_id=$1 AND ${currentOperatorRole()} ORDER BY role`, [personId])).rows;
       await this.person(db, personId, actor, 'share');
       await db.query('COMMIT');
       if (actor.expiresAt! <= Math.floor(Date.now() / 1000)) throw new OperatorError(401, 'account_session_unauthorized');

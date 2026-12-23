@@ -1,4 +1,5 @@
 import type { Pool, PoolClient } from 'pg';
+import { currentOperatorRole } from './operator-role-status.js';
 import type { AuthenticatedSubject } from './auth.js';
 import { currentOperatorAuthentication, lockOperatorClientAuthentication } from './operator-authentication.js';
 import { OperatorError, validOperatorReference } from './operators.js';
@@ -70,7 +71,7 @@ export async function changeAutomation(pool: Pool, actor: string, input: unknown
     await lockOperatorClientAuthentication(db, auth);
     const person = await db.query<{ status: string }>('SELECT status FROM persons WHERE id=$1 FOR SHARE', [actor]);
     const grant = await db.query(`SELECT 1 FROM platform_operator_roles WHERE person_id=$1 AND role='application_operator'
-      AND revoked_at IS NULL FOR SHARE`, [actor]);
+      AND ${currentOperatorRole()} FOR SHARE`, [actor]);
     if (person.rows[0]?.status !== 'active' || !grant.rowCount) return fail(403, 'operator_access_denied');
     await currentOperatorAuthentication(db, actor, auth);
     const row = await readAutomation(db, true);

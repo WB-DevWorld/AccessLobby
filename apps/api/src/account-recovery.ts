@@ -3,6 +3,7 @@ import type { Pool, PoolClient } from 'pg';
 import type { AuthenticatedSubject } from './auth.js';
 import { AccountSessionsStore } from './account-sessions.js';
 import { currentOperatorAuthentication, lockOperatorClientAuthentication } from './operator-authentication.js';
+import { currentOperatorRole } from './operator-role-status.js';
 import { OperatorError, OperatorStore, validOperatorReference } from './operators.js';
 import { requirePrivilegedStepUp } from './platform-roles.js';
 import { validId } from './organizations.js';
@@ -216,7 +217,7 @@ export class PublicRecoveryStore {
       const person = (await db.query<{ status: string }>('SELECT status FROM persons WHERE id=$1 FOR UPDATE', [found.person_id])).rows[0];
       const key = await this.key(db, input.recoveryKey, 'FOR UPDATE');
       if (key.status !== 'active') return fail(401, 'recovery_key_not_accepted');
-      const operator = await db.query('SELECT 1 FROM platform_operator_roles WHERE person_id=$1 AND revoked_at IS NULL FOR SHARE', [key.person_id]);
+      const operator = await db.query(`SELECT 1 FROM platform_operator_roles WHERE person_id=$1 AND ${currentOperatorRole()} FOR SHARE`, [key.person_id]);
       // Operators are recovered only through the private procedure.
       if (person?.status !== 'active' || operator.rowCount) return fail(409, 'recovery_not_available');
       const open = await openRequest(db, key.person_id, 'FOR UPDATE');
@@ -262,10 +263,10 @@ export class AdminRecoveryRequestsStore {
     const open = status === 'open', after = q.after === undefined ? null : (q.after as string).toLowerCase();
     await this.operators.require(actor, 'read');
     return this.operators.read(actor, async db => {
-      const canManage = (await db.query(`SELECT 1 FROM platform_operator_roles WHERE person_id=$1 AND role='identity_operator' AND revoked_at IS NULL`, [actor])).rowCount === 1;
+      const canManage = (await db.query(`SELECT 1 FROM platform_operator_roles WHERE person_id=$1 AND role='identity_operator' AND ${currentOperatorRole()}`, [actor])).rowCount === 1;
       // Open requests oldest first (the queue); closed ones newest first (history).
       const rows = (await db.query<QueueRow>(`SELECT ${columns.split(',').map(name => `r.${name}`).join(',')},p.status AS person_status,k.created_at AS key_created_at,
-          EXISTS(SELECT 1 FROM platform_operator_roles o WHERE o.person_id=r.person_id AND o.revoked_at IS NULL) AS protected_operator,
+          EXISTS(SELECT 1 FROM platform_operator_roles o WHERE o.person_id=r.person_id AND ${currentOperatorRole('o')}) AS protected_operator,
           COALESCE((SELECT json_agg(json_build_object('by',a.approved_by,'at',a.approved_at,'reference',a.reference) ORDER BY a.approved_at,a.approved_by)
             FROM account_recovery_approvals a WHERE a.request_id=r.id),'[]'::json) AS approvals,
           ARRAY(SELECT l.subject FROM iam_subject_links l WHERE l.person_id=r.person_id ORDER BY l.created_at,l.subject) AS sign_in_ids
@@ -303,7 +304,7 @@ export class AdminRecoveryRequestsStore {
       // Lock both people in a fixed order, as person-controls does.
       const people = (await db.query<{ id: string; status: string }>('SELECT id,status FROM persons WHERE id=ANY($1::uuid[]) ORDER BY id FOR UPDATE', [[me, personId]])).rows;
       if (people.find(person => person.id === me)?.status !== 'active') return fail(403, 'operator_access_denied');
-      const grant = await db.query(`SELECT 1 FROM platform_operator_roles WHERE person_id=$1 AND role='identity_operator' AND revoked_at IS NULL FOR SHARE`, [me]);
+      const grant = await db.query(`SELECT 1 FROM platform_operator_roles WHERE person_id=$1 AND role='identity_operator' AND ${currentOperatorRole()} FOR SHARE`, [me]);
       if (!grant.rowCount) return fail(403, 'operator_access_denied');
       await currentOperatorAuthentication(db, me, auth);
       const row = (await db.query<RequestRow>(`SELECT ${columns} FROM account_recovery_requests WHERE id=$1 FOR UPDATE`, [requestId.toLowerCase()])).rows[0]!;
@@ -323,7 +324,7 @@ export class AdminRecoveryRequestsStore {
         await audit('declined');
         return done(true);
       }
-      const protectedTarget = await db.query('SELECT 1 FROM platform_operator_roles WHERE person_id=$1 AND revoked_at IS NULL FOR SHARE', [personId]);
+      const protectedTarget = await db.query(`SELECT 1 FROM platform_operator_roles WHERE person_id=$1 AND ${currentOperatorRole()} FOR SHARE`, [personId]);
       if (protectedTarget.rowCount) return fail(409, 'protected_operator_person');
       if (people.find(person => person.id === personId)?.status !== 'active') return fail(409, 'recovery_person_suspended');
       if (action === 'notice_sent') {

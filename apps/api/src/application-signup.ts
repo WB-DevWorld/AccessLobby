@@ -1,4 +1,5 @@
 import type { Pool, PoolClient } from 'pg';
+import { currentOperatorRole } from './operator-role-status.js';
 import type { AuthenticatedSubject } from './auth.js';
 import { ApplicationError, currentGrantOwnerAuthentication, lockApplicationOwnerClientAuthentication } from './applications.js';
 import { currentOperatorAuthentication, lockOperatorClientAuthentication } from './operator-authentication.js';
@@ -170,7 +171,7 @@ export class ApplicationSignupStore {
       const row = (await db.query<SignupRow>(`SELECT ${columns} FROM applications WHERE id=$1 FOR UPDATE`, [appId])).rows[0];
       const person = await db.query<{ status: string }>('SELECT status FROM persons WHERE id=$1 FOR SHARE', [actor]);
       if (person.rows[0]?.status !== 'active') return operatorFail(403, 'operator_access_denied');
-      const grant = await db.query(`SELECT 1 FROM platform_operator_roles WHERE person_id=$1 AND revoked_at IS NULL
+      const grant = await db.query(`SELECT 1 FROM platform_operator_roles WHERE person_id=$1 AND ${currentOperatorRole()}
         AND role=ANY($2::text[]) FOR SHARE`, [actor, signupRoles]);
       if (!grant.rowCount) return operatorFail(403, 'operator_access_denied');
       await currentOperatorAuthentication(db, actor, auth);

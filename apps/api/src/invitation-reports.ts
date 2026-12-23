@@ -1,6 +1,7 @@
 import type { Pool } from 'pg';
 import type { AuthenticatedSubject } from './auth.js';
 import { currentOperatorAuthentication, lockOperatorClientAuthentication } from './operator-authentication.js';
+import { currentOperatorRole } from './operator-role-status.js';
 import { OperatorError, OperatorStore, validOperatorReference } from './operators.js';
 import { validId } from './organizations.js';
 
@@ -35,7 +36,7 @@ export class InvitationReportsStore {
     if (q.after !== undefined && !validId(q.after)) return fail(400, 'invalid_report_query');
     await this.operators.require(actor, 'read');
     return this.operators.read(actor, async db => {
-      const canManage = (await db.query(`SELECT 1 FROM platform_operator_roles WHERE person_id=$1 AND role='identity_operator' AND revoked_at IS NULL`, [actor])).rowCount === 1;
+      const canManage = (await db.query(`SELECT 1 FROM platform_operator_roles WHERE person_id=$1 AND role='identity_operator' AND ${currentOperatorRole()}`, [actor])).rowCount === 1;
       // Open reports oldest first (the queue); closed ones newest first (history).
       const open = status === 'open', step = open ? 'ASC' : 'DESC';
       const rows = (await db.query<ReportRow & { organization_name: string; organization_status: string; organization_created_at: Date;
@@ -75,7 +76,7 @@ export class InvitationReportsStore {
       await db.query("SET LOCAL statement_timeout='5000ms'");
       await lockOperatorClientAuthentication(db, auth);
       const person = (await db.query<{ status: string }>('SELECT status FROM persons WHERE id=$1 FOR SHARE', [actor])).rows[0];
-      const grant = await db.query(`SELECT 1 FROM platform_operator_roles WHERE person_id=$1 AND role='identity_operator' AND revoked_at IS NULL FOR SHARE`, [actor]);
+      const grant = await db.query(`SELECT 1 FROM platform_operator_roles WHERE person_id=$1 AND role='identity_operator' AND ${currentOperatorRole()} FOR SHARE`, [actor]);
       if (person?.status !== 'active' || !grant.rowCount) return fail(403, 'operator_access_denied');
       await currentOperatorAuthentication(db, actor, auth);
       const row = (await db.query<ReportRow>('SELECT * FROM organization_invitation_reports WHERE id=$1 FOR UPDATE', [reportId])).rows[0];

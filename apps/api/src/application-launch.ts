@@ -1,4 +1,5 @@
 import { currentOperatorAuthentication, lockOperatorClientAuthentication } from './operator-authentication.js';
+import { currentOperatorRole } from './operator-role-status.js';
 import type { AuthenticatedSubject } from './auth.js';
 import { createHash } from 'node:crypto';
 import type { Pool, PoolClient } from 'pg';
@@ -54,7 +55,7 @@ export class ApplicationLaunchStore {
       const app = (await db.query<AppRow>(`SELECT ${columns} FROM applications WHERE id=$1`, [appId])).rows[0];
       if (!app) return fail(404, 'application_not_found');
       const launch = (await db.query<LaunchRow>('SELECT launch_url,revision,updated_at,reference FROM application_launches WHERE application_id=$1', [appId])).rows[0];
-      const roles = (await db.query<{ role: string }>('SELECT role FROM platform_operator_roles WHERE person_id=$1 AND revoked_at IS NULL', [actor])).rows.map(row => row.role);
+      const roles = (await db.query<{ role: string }>(`SELECT role FROM platform_operator_roles WHERE person_id=$1 AND ${currentOperatorRole()}`, [actor])).rows.map(row => row.role);
       return envelope(app, launch, roles.includes('application_operator'));
     }, auth);
   }
@@ -131,7 +132,7 @@ export class ApplicationLaunchStore {
     const person = await db.query<{ status: string }>('SELECT status FROM persons WHERE id=$1 FOR SHARE', [actor]);
     if (person.rows[0]?.status !== 'active') return fail(403, 'operator_access_denied');
     const role = await db.query(`SELECT person_id FROM platform_operator_roles
-      WHERE person_id=$1 AND role='application_operator' AND revoked_at IS NULL FOR SHARE`, [actor]);
+      WHERE person_id=$1 AND role='application_operator' AND ${currentOperatorRole()} FOR SHARE`, [actor]);
     if (!role.rowCount) return fail(403, 'operator_access_denied');
   }
 }

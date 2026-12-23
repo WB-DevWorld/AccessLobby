@@ -621,6 +621,11 @@ class ApiController {
     return this.withOperatorPerson(req, res, (id, _requestId, actor) => personControls.change(id, personId, body, actor));
   }
 
+  @Get('v1/admin/people/:personId/roles')
+  operatorPersonRoleDetail(@Req() req: any, @Res() res: any, @Param('personId') personId: string) {
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => platformRoles.detail(id, personId, req.query, actor));
+  }
+
   // ADR 031: governance actions always need native step-up (acr 2), even where
   // OPERATOR_MFA_REQUIRED is still false; the stores enforce it per request.
   @Post('v1/admin/people/:personId/roles')

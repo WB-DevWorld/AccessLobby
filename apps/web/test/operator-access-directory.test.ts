@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { operatorDirectoryPath, parseOperatorDirectory } from '../lib/operator-access-directory.js';
 const id = '11111111-2222-4333-8444-555555555555';
 const response = () => ({ contract: 'accesslobby.operator-directory.v0.1', operators: [{ personId: id, personStatus: 'active',
-  grants: [{ role: 'support_reader', grantedAt: '2026-11-28T00:00:00.000Z', revokedAt: null, grantReference: 'qualified-reference', revokeReference: null, effective: true }] }], nextCursor: null });
+  grants: [{ role: 'support_reader', grantedAt: '2026-11-28T00:00:00.000Z', revokedAt: null, expiresAt: null, ended: false, grantReference: 'qualified-reference', revokeReference: null, effective: true }] }], nextCursor: null });
 test('operator directory paths retain native filters in keyset links and refuse malformed input', () => {
   assert.equal(operatorDirectoryPath({ q: 'ABCD', role: 'identity_operator', state: 'revoked' }, true, id),
     '/admin/operators?q=abcd&role=identity_operator&state=revoked&after=' + id);

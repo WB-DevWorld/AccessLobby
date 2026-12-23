@@ -3,6 +3,7 @@ import type { Pool, PoolClient } from 'pg';
 import type { AuthenticatedSubject } from './auth.js';
 import { invitationEmail } from './email-invitations.js';
 import { currentOperatorAuthentication, lockOperatorClientAuthentication } from './operator-authentication.js';
+import { currentOperatorRole } from './operator-role-status.js';
 import { OperatorError, OperatorStore, validOperatorReference } from './operators.js';
 import { OrganizationError, validId, type OrganizationStore } from './organizations.js';
 
@@ -200,7 +201,7 @@ export class AdminStaffImportStore {
       if (!(await db.query('SELECT 1 FROM organizations WHERE id=$1', [orgId])).rowCount) throw new OperatorError(404, 'organization_not_found');
       const row = (await db.query<SettingsRow>('SELECT * FROM staff_import_settings WHERE organization_id=$1', [orgId])).rows[0];
       const facts = (await db.query<{ manage: boolean; keys: number; people: number }>(`SELECT
-        EXISTS(SELECT 1 FROM platform_operator_roles WHERE person_id=$2 AND role='identity_operator' AND revoked_at IS NULL) AS manage,
+        EXISTS(SELECT 1 FROM platform_operator_roles WHERE person_id=$2 AND role='identity_operator' AND ${currentOperatorRole()}) AS manage,
         (SELECT count(*)::int FROM staff_import_keys WHERE organization_id=$1 AND revoked_at IS NULL AND expires_at>statement_timestamp()) AS keys,
         (SELECT count(*)::int FROM staff_import_people WHERE organization_id=$1) AS people`, [orgId, actor])).rows[0]!;
       return this.view(orgId, row, { canManage: facts.manage, liveKeys: facts.keys, people: facts.people });
@@ -228,7 +229,7 @@ export class AdminStaffImportStore {
       // Organization first, then people: the order every organization writer uses.
       const organization = (await db.query<{ status: string }>('SELECT status FROM organizations WHERE id=$1 FOR UPDATE', [orgId])).rows[0];
       const person = (await db.query<{ status: string }>('SELECT status FROM persons WHERE id=$1 FOR SHARE', [actor])).rows[0];
-      const grant = await db.query(`SELECT 1 FROM platform_operator_roles WHERE person_id=$1 AND role='identity_operator' AND revoked_at IS NULL FOR SHARE`, [actor]);
+      const grant = await db.query(`SELECT 1 FROM platform_operator_roles WHERE person_id=$1 AND role='identity_operator' AND ${currentOperatorRole()} FOR SHARE`, [actor]);
       if (person?.status !== 'active' || !grant.rowCount) return bad('operator_access_denied', 403);
       await currentOperatorAuthentication(db, actor, auth);
       if (!organization) return bad('organization_not_found', 404);

@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { currentOperatorRole } from './operator-role-status.js';
 import type { Pool, PoolClient } from 'pg';
 import type { AuthenticatedSubject } from './auth.js';
 import { AccountSessionsStore } from './account-sessions.js';
@@ -137,13 +138,13 @@ export class AdminDeletionRequestsStore {
     }
     await this.operators.require(actor, 'read');
     return this.operators.read(actor, async db => {
-      const canManage = (await db.query(`SELECT 1 FROM platform_operator_roles WHERE person_id=$1 AND role='identity_operator' AND revoked_at IS NULL`, [actor])).rowCount === 1;
+      const canManage = (await db.query(`SELECT 1 FROM platform_operator_roles WHERE person_id=$1 AND role='identity_operator' AND ${currentOperatorRole()}`, [actor])).rowCount === 1;
       // Open requests and unverified removals oldest first (queues); closed ones newest first (history).
       const open = status !== 'closed';
       const filter = status === 'requested' ? "r.status='requested'" : status === 'closed' ? "r.status<>'requested'"
         : "r.status='completed' AND (f.state IS NULL OR f.state<>'verified')";
       const rows = (await db.query<QueueRow>(`SELECT r.id,r.person_id,r.status,r.requested_at,r.closed_at,r.closed_by,r.reference,p.status AS person_status,
-          EXISTS(SELECT 1 FROM platform_operator_roles o WHERE o.person_id=r.person_id AND o.revoked_at IS NULL) AS protected_operator,
+          EXISTS(SELECT 1 FROM platform_operator_roles o WHERE o.person_id=r.person_id AND ${currentOperatorRole('o')}) AS protected_operator,
           (SELECT count(*)::int FROM organization_memberships m WHERE m.person_id=r.person_id AND m.status='active') AS organization_count,
           (SELECT count(*)::int FROM organization_memberships m WHERE m.person_id=r.person_id AND m.status='active' AND m.role='owner') AS owned_organization_count,
           (SELECT count(*)::int FROM applications a WHERE a.owner_person_id=r.person_id AND a.status<>'cancelled') AS application_count,
@@ -183,7 +184,7 @@ export class AdminDeletionRequestsStore {
       const people = (await db.query<{ id: string; status: string }>(`SELECT id,status FROM persons WHERE id=ANY($1::uuid[]) ORDER BY id FOR UPDATE`,
         [[actor, request.person_id]])).rows;
       if (people.find(person => person.id === actor.toLowerCase())?.status !== 'active') return fail(403, 'operator_access_denied');
-      const grant = await db.query(`SELECT 1 FROM platform_operator_roles WHERE person_id=$1 AND role='identity_operator' AND revoked_at IS NULL FOR SHARE`, [actor]);
+      const grant = await db.query(`SELECT 1 FROM platform_operator_roles WHERE person_id=$1 AND role='identity_operator' AND ${currentOperatorRole()} FOR SHARE`, [actor]);
       if (!grant.rowCount) return fail(403, 'operator_access_denied');
       await currentOperatorAuthentication(db, actor, auth);
       const locked = (await db.query<RequestRow & { closed_by: string | null; reference: string | null }>(`SELECT id,person_id,status,requested_at,closed_at,closed_by,reference
@@ -194,7 +195,7 @@ export class AdminDeletionRequestsStore {
       }
       if (locked.status !== 'requested') return fail(409, 'deletion_request_closed');
       if (decision === 'completed') {
-        const protectedTarget = await db.query(`SELECT 1 FROM platform_operator_roles WHERE person_id=$1 AND revoked_at IS NULL FOR SHARE`, [locked.person_id]);
+        const protectedTarget = await db.query(`SELECT 1 FROM platform_operator_roles WHERE person_id=$1 AND ${currentOperatorRole()} FOR SHARE`, [locked.person_id]);
         if (protectedTarget.rowCount) return fail(409, 'protected_operator_person');
         // Rechecked at commit (audit EX04): no active organization with other
         // members may be left without an owner.
@@ -256,7 +257,7 @@ export class AdminDeletionRequestsStore {
       const people = (await db.query<{ id: string; status: string }>(`SELECT id,status FROM persons WHERE id=ANY($1::uuid[]) ORDER BY id FOR UPDATE`,
         [[actor, request.person_id]])).rows;
       if (people.find(person => person.id === actor.toLowerCase())?.status !== 'active') return fail(403, 'operator_access_denied');
-      const grant = await db.query(`SELECT 1 FROM platform_operator_roles WHERE person_id=$1 AND role='identity_operator' AND revoked_at IS NULL FOR SHARE`, [actor]);
+      const grant = await db.query(`SELECT 1 FROM platform_operator_roles WHERE person_id=$1 AND role='identity_operator' AND ${currentOperatorRole()} FOR SHARE`, [actor]);
       if (!grant.rowCount) return fail(403, 'operator_access_denied');
       await currentOperatorAuthentication(db, actor, auth);
       if (request.status !== 'completed') return fail(409, 'deletion_request_not_completed');

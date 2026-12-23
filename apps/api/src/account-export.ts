@@ -82,8 +82,8 @@ export class AccountExportStore extends AccountSessionsStore {
       const choices = await db.query<{ client_id: string; organization_id: string | null; name: string | null; chosen_at: Date }>(
         `SELECT c.client_id,c.organization_id,o.name,c.chosen_at FROM person_application_organization_choices c
           LEFT JOIN organizations o ON o.id=c.organization_id WHERE c.person_id=$1 ORDER BY c.chosen_at,c.client_id,c.version LIMIT $2`, [personId, limit]);
-      const roles = await db.query<{ role: string; granted_at: Date; revoked_at: Date | null }>(
-        'SELECT role,granted_at,revoked_at FROM platform_operator_roles WHERE person_id=$1 ORDER BY granted_at,role LIMIT $2', [personId, limit]);
+      const roles = await db.query<{ role: string; granted_at: Date; expires_at: Date | null; revoked_at: Date | null }>(
+        'SELECT role,granted_at,expires_at,revoked_at FROM platform_operator_roles WHERE person_id=$1 ORDER BY granted_at,role LIMIT $2', [personId, limit]);
       // REC-001: that a key exists or was asked for, never the key, its hash or an address.
       const recoveryKeys = await db.query<{ status: string; created_at: Date; ended_at: Date | null }>(
         'SELECT status,created_at,ended_at FROM account_recovery_keys WHERE person_id=$1 ORDER BY created_at,id LIMIT $2', [personId, limit]);
@@ -127,7 +127,7 @@ export class AccountExportStore extends AccountSessionsStore {
           organizationName: row.name, chosenAt: iso(row.chosen_at) })),
         recoveryKeys: list(recoveryKeys.rows, row => ({ status: row.status, createdAt: iso(row.created_at), endedAt: iso(row.ended_at) })),
         recoveryRequests: list(recoveryRequests.rows, row => ({ requestId: row.id, status: row.status, requestedAt: iso(row.requested_at), closedAt: iso(row.closed_at) })),
-        operatorRoles: list(roles.rows, row => ({ role: row.role, grantedAt: iso(row.granted_at), revokedAt: iso(row.revoked_at) })),
+        operatorRoles: list(roles.rows, row => ({ role: row.role, grantedAt: iso(row.granted_at), expiresAt: iso(row.expires_at), revokedAt: iso(row.revoked_at) })),
       };
     } catch (error) { await db.query('ROLLBACK').catch(() => {}); throw error; }
     finally { db.release(); }
