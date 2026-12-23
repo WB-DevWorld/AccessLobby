@@ -1,30 +1,37 @@
 /** node-health in compose.production-app.yaml: is this server fit for visitors?
- * GET /health answers 200 only while the website, the API (with its database)
- * and sign-in on this server all answer. The load balancer reads it. The
- * answer names nothing; the log names a check when its result changes. */
+ * GET /health answers 200 only while the website, the API and sign-in on this
+ * server all answer. The load balancer reads it. The answer names nothing; the
+ * log names a check when its result changes.
+ *
+ * Both servers use the same databases. While the live copy takes over, for up
+ * to 30 seconds, no server can reach them. That must not take both servers out
+ * of use, so the API may be without its databases for a minute. */
 import { createServer } from 'node:http';
 
 const checks = {
   website: 'http://web:3000/robots.txt',
-  api: 'http://accesslobby-api:3001/health/ready',
+  api: 'http://accesslobby-api:3001/health/live',
+  databases: 'http://accesslobby-api:3001/health/ready',
   signIn: 'http://iam-gateway:8080/realms/accesslobby-first-party/.well-known/openid-configuration',
 };
+const databaseGrace = 60_000;
 const last = {};
-let running, checkedAt = 0, healthy = false;
+let running, checkedAt = 0, databasesAt = -Infinity, healthy = false;
 
 async function check() {
   const results = await Promise.all(Object.entries(checks).map(async ([name, url]) => {
     let passed = false;
     try {
-      const response = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(3000) });
+      const response = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(2000) });
       await response.arrayBuffer();
       passed = response.ok;
     } catch { /* Not answering is the result. */ }
     if (last[name] !== passed) console.info(JSON.stringify({ check: name, passed }));
     last[name] = passed;
-    return passed;
+    return [name, passed];
   }));
-  healthy = results.every(Boolean);
+  if (last.databases) databasesAt = Date.now();
+  healthy = results.every(([name, passed]) => passed || (name === 'databases' && Date.now() - databasesAt < databaseGrace));
   checkedAt = Date.now();
 }
 

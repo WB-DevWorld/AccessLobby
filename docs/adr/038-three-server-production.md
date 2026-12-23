@@ -18,7 +18,7 @@ Status: **Built and rehearsed in source — 23 December 2026. Nothing is install
 5. **Private connections are encrypted and checked.** The databases refuse unencrypted connections, and the application checks their certificate against AccessLobby's own certificate authority.
 6. **`database-route` is the only way to the databases.** The API, workers and Keycloak keep their private network. Every second it asks both copies which one is the main database, and it cuts old connections as soon as that changes.
 7. **`sign-in-route` keeps each server independent.** The website and API reach sign-in on their own server under its public name. Without it neither server could start while the other was down; the rehearsal found this.
-8. **`node-health` decides who gets visitors.** It answers "ok" only while the website, API and sign-in on that server all work. Stopping it takes the server out of use first, which is how an install begins.
+8. **`node-health` decides who gets visitors.** It answers "ok" only while the website, API and sign-in on that server all work. A takeover leaves both servers without databases for up to 30 seconds, so only a minute without them counts: otherwise the load balancer would take both out at once. Stopping it takes the server out of use first, which is how an install begins.
 9. **Workers run on both.** Each job is claimed in the database (`FOR UPDATE SKIP LOCKED`), so nothing has to be started by hand when a server is lost.
 10. **Shared secrets are set, not made.** The API's database password and the activation worker's secret were made on each server's own volume. Two servers would each make their own and lock the other out, so both now come from the environment.
 
