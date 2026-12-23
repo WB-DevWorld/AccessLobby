@@ -8,6 +8,7 @@ const pageSize = 25;
 const safeActions = new Set([
   'organization.created', 'invitation.created', 'invitation.accepted', 'invitation.declined', 'invitation.revoked',
   'membership.role.owner', 'membership.role.administrator', 'membership.role.member', 'membership.left', 'membership.removed',
+  'staff_import.key_created', 'staff_import.key_ended', 'staff_import.invited', 'staff_import.removed',
   'organization.type_declared', 'organization.type_cleared', 'organization.category_changed',
 ]);
 

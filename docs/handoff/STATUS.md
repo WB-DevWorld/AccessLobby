@@ -32,6 +32,8 @@ Workstreams that span several pull requests, one bullet each, with a blank line 
 
 - **Branches, departments and teams** ([UNIT-001](decisions/UNIT-001.md), migration 066). Pages and API in review. Next: give an app to a whole unit (067), after the installed-app migrations it builds on.
 
+- **Large companies: staff import** ([SCIM-001](decisions/SCIM-001.md)). Built with migration 068 and off everywhere (`STAFF_IMPORT_ENABLED`). Next: staging installs it, then one test directory connects ([runbook](../runbooks/staff-import.md)). Sign-in through a company's own system follows, for companies the owner approves.
+
 - **Open experience gaps** ([XQG-002](DECISIONS_LOG.md#xqg-002)). [Experience audit](../ui/EXPERIENCE-AUDIT.md): next a signed-in load test (EA-009), and a staging recheck of the signed-in pages (EA-013 to EA-017).
 
 - **Seven product families** ([PRD-002](decisions/PRD-002.md)). Named on the home page, the signed-in home page and `/products`, each with its real state. The public app directory at `/directory` shows only apps whose owner chose to be listed ([DIR-001](decisions/DIR-001.md)). Long descriptions written by AI are built but switched off ([DIR-002](decisions/DIR-002.md)); operators watch, limit and switch AI at `/admin/ai` ([AIC-001](decisions/AIC-001.md)). Next: a first staging run of the AI writer.

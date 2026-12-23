@@ -67,16 +67,19 @@ type InvitationRow = { id: string; person_id: string; role: InvitationRole;
 
 /** These are organization-member views, never platform-operator directories. */
 export class OrganizationWorkspaceStore {
-  constructor(private readonly organizations: OrganizationStore) {}
+  constructor(private readonly organizations: OrganizationStore, private readonly staffImport = false) {}
 
   async overview(personId: string, organizationId: string, auth?: AuthenticatedSubject) {
     return this.organizations.readWorkspace(personId, organizationId, false, auth, async (db, viewerRole) => {
-      const row = (await db.query<{ id: string; name: string } & OrganizationProfileRow>(
-        `SELECT id,name,${organizationProfileColumns} FROM organizations WHERE id=$1`, [organizationId])).rows[0];
+      const row = (await db.query<{ id: string; name: string; staff_import: boolean } & OrganizationProfileRow>(
+        `SELECT id,name,${organizationProfileColumns},EXISTS(SELECT 1 FROM staff_import_settings s WHERE s.organization_id=organizations.id AND s.status='on') AS staff_import
+          FROM organizations WHERE id=$1`, [organizationId])).rows[0];
       if (!row) return fail(404, 'organization_not_found');
       // Additive first-party fields; the web parser ignores keys it does not know.
       return { contract: organizationOverviewContract, person: { id: personId },
-        organization: { id: row.id, name: row.name, ...organizationProfile(row) }, viewerRole };
+        organization: { id: row.id, name: row.name, ...organizationProfile(row) }, viewerRole,
+        // SCIM-001: only an owner of an organization that has it on learns that the page exists.
+        ...(this.staffImport && viewerRole === 'owner' && row.staff_import ? { staffImport: true as const } : {}) };
     });
   }
 

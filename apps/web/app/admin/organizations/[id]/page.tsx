@@ -95,7 +95,8 @@ export default async function AdminOrganization({ params, searchParams }: {
         <DataRow label="Status">{organization.status === 'active' ? 'Active' : 'Suspended'}</DataRow>
         <DataRow label="Created"><AdminDate value={organization.createdAt} /></DataRow>
         <DataRow label="Created by"><PersonLink id={organization.createdByPersonId} /></DataRow>
-      </dl><details className="information-details"><summary>About this organization</summary><p>The name is self-asserted; this record does not verify company status or legal ownership.</p></details></SurfaceCard>
+      </dl><details className="information-details"><summary>About this organization</summary><p>The name is self-asserted; this record does not verify company status or legal ownership.</p></details>
+        <Link className="text-link" href={`/admin/organizations/${organization.id}/staff-import`}>Staff import</Link></SurfaceCard>
       <SurfaceCard title="Participation"><dl className="admin-detail">
         <DataRow label="Active members">{organization.activeMemberCount}</DataRow>
         <DataRow label="Active owners">{organization.activeOwnerCount}</DataRow>

@@ -33,6 +33,12 @@ export function actionFailurePage(reason: string, status: number, headers: Recor
     '<p><a href="/account">Go to your account</a> <a href="/help">Get help</a></p>', status, { ...headers, 'x-accesslobby-action-error': reason });
 }
 
+/** Shows a new key once, to a browser that sent the form without the page's script. The caller has checked both values' shape. */
+export function oneTimeKeyPage(key: string, backPath: string, headers: Record<string, string>): Response {
+  return plainPage('Copy your new key now', `<p><code>${key}</code></p><p>This is the only time it is shown. Paste it into your staff directory, then keep it nowhere else.</p>` +
+    `<p><a href="${backPath}">Back to staff import</a></p>`, 200, headers);
+}
+
 /** A signed-in page whose session could not be checked. It is not a sign-out: trying again may simply work. */
 export function sessionUnavailablePage(headers: Record<string, string>): Response {
   return plainPage('We could not check your sign-in', '<p>This is a problem on our side. You have not been signed out. Wait a moment, then try again.</p>' +

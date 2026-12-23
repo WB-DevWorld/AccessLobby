@@ -36,7 +36,9 @@ export function parseOrganizationProfile(value: unknown): OrganizationProfile | 
   return { organizationType: item.organizationType, typeStatus: item.typeStatus as OrganizationTypeStatus, businessCategory: item.businessCategory };
 }
 /** profile is null when the API omitted or malformed the ADR 023 fields. */
-export type OrganizationOverview = { organization: { id: string; name: string }; viewerRole: OrganizationRole; profile: OrganizationProfile | null };
+export type OrganizationOverview = { organization: { id: string; name: string }; viewerRole: OrganizationRole; profile: OrganizationProfile | null;
+  /** SCIM-001: this owner can open the staff import page. */
+  staffImport: boolean };
 export type OrganizationMember = { personId: string; role: OrganizationRole };
 export type OrganizationMembers = { viewerRole: OrganizationRole; members: OrganizationMember[]; nextCursor: string | null };
 export type OrganizationInvitation = { id: string; personId: string; role: InvitationRole;
@@ -121,7 +123,7 @@ export function parseOrganizationOverview(value: unknown, orgId: string, personI
       value.organization.id !== orgId.toLowerCase() || typeof value.organization.name !== 'string' ||
       value.organization.name.length < 2 || value.organization.name.length > 120 || /[\x00-\x1f\x7f]/.test(value.organization.name)) return null;
   return { organization: { id: value.organization.id, name: value.organization.name }, viewerRole: value.viewerRole,
-    profile: parseOrganizationProfile(value.organization) };
+    profile: parseOrganizationProfile(value.organization), staffImport: value.viewerRole === 'owner' && value.staffImport === true };
 }
 function cursor(value: unknown, ids: string[]): value is string | null {
   return value === null || canonicalId(value) && ids.length === 25 && value === ids.at(-1);

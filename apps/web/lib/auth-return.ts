@@ -22,14 +22,15 @@ export function accountLoginReturn(value: unknown): string | null {
   if (unit && unit.slice(1).every(id => id === undefined || uuid.test(id))) return value.toLowerCase();
   const choice = /^\/apps\/connected\/[a-z0-9_-]{1,80}\/organization$/.exec(value);
   if (choice) return choice[0] === value ? value : null;
-  const detail = /^\/(organizations|apps\/manage)\/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})(\/(?:grants|insights|listing))?$/.exec(value);
-  if (!detail || detail[0] !== value || (detail[3] && detail[1] !== 'apps/manage')) return null;
+  const detail = /^\/(organizations|apps\/manage)\/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})(\/(?:grants|insights|listing|staff-import))?$/.exec(value);
+  if (!detail || detail[0] !== value || (detail[3] && detail[1] !== (detail[3] === '/staff-import' ? 'organizations' : 'apps/manage'))) return null;
   return `/${detail[1]}/${detail[2]!.toLowerCase()}${detail[3] ?? ''}`;
 }
 
 /** Names the task without displaying an identifier or accepting caller-supplied copy. */
 export function accountLoginDestination(value: unknown): string {
   const path = accountLoginReturn(value);
+  if (path?.endsWith('/staff-import')) return 'the organization’s staff import';
   if (path?.startsWith('/organizations/')) return 'the organization page';
   if (path?.endsWith('/grants')) return 'the app’s entry grants';
   if (path?.startsWith('/apps/connected/')) return 'your choice of organization';
@@ -50,10 +51,11 @@ export function accountLoginHref(value?: unknown, switchPerson = false): string 
 export function operatorLoginReturn(value: unknown): string | null {
   if (typeof value !== 'string' || value.length > 160) return null;
   if (/^\/admin(?:\/(?:people|operators|organizations|applications|activations|audit|registration|directory|ai|legal|deletion-requests|recovery-requests))?$/.test(value)) return value;
-  const match = /^\/admin\/(people|organizations|applications|activations)\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\/(sessions|relationships|readiness|launch|logo|signup|suspension))?$/i.exec(value);
+  const match = /^\/admin\/(people|organizations|applications|activations)\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\/(sessions|relationships|readiness|launch|logo|signup|suspension|staff-import))?$/i.exec(value);
   if (!match) return null;
   const [, section, id, child] = match.map(part => part?.toLowerCase());
   if (child && !(section === 'people' && ['sessions', 'relationships'].includes(child)) &&
+      !(section === 'organizations' && child === 'staff-import') &&
       !(section === 'applications' && ['readiness', 'launch', 'logo', 'signup', 'suspension'].includes(child))) return null;
   return `/admin/${section}/${id}${child ? `/${child}` : ''}`;
 }

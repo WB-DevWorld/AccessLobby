@@ -17,6 +17,8 @@ export const auditActionLabels: Readonly<Record<string, string>> = {
   'application.activation_job.succeeded': 'Activation completed',
   'application.activation_job.failed': 'Activation failed',
   'application.activation_job.exhausted': 'Activation attempts exhausted',
+  'operator.staff_import.enabled': 'Staff import turned on',
+  'operator.staff_import.disabled': 'Staff import turned off',
   'operator.registration.opened': 'Sign-up opening saved',
   'operator.registration.closed': 'Sign-up closing saved',
   'operator.directory.opened': 'App directory opened to everyone',

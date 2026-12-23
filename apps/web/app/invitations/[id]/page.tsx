@@ -55,6 +55,7 @@ export default async function InvitationPage({ params, searchParams }: {
         <p role="status">{invitationStateMessage(data.invitation)}</p>
         <dl><DataRow label="Organization role">{data.invitation.role}</DataRow>
           <DataRow label="Expires"><LocalTime value={data.invitation.expiresAt} /></DataRow></dl>
+        {data.invitation.staffImport && <p>{data.invitation.organizationName} manages its members from its own staff directory. If you accept, it can end your membership there at any time, without asking you. Your AccessLobby account stays yours, and it cannot sign in to it.</p>}
         {data.canRespond ? <ActionForm action={`/invitations/${id}/action`} method="post" className="context-form" pendingLabel="Responding…">
           <input type="hidden" name="intent" value="respond-invitation" />
           <label><input type="checkbox" name="confirmResponse" value="yes" required /> I confirm my response to this organization invitation.</label>
