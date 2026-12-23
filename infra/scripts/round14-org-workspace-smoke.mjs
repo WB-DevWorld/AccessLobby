@@ -158,6 +158,10 @@ export async function runRound14OrganizationWorkspaceSmoke({ pool, issuer, apiOr
         await cleanup.query('ALTER TABLE organization_events DISABLE TRIGGER organization_events_append_only');
         for (const table of ['organization_events', 'organization_invitations', 'organization_email_invitations', 'organization_memberships']) await cleanup.query(`DELETE FROM ${table} WHERE organization_id=$1`, [organizationId]);
         await cleanup.query('ALTER TABLE organization_events ENABLE TRIGGER organization_events_append_only');
+        // Deleting a membership keeps its period (036), so the fixture's periods go the same way.
+        await cleanup.query('ALTER TABLE organization_membership_periods DISABLE TRIGGER organization_membership_periods_guard');
+        await cleanup.query('DELETE FROM organization_membership_periods WHERE organization_id=$1', [organizationId]);
+        await cleanup.query('ALTER TABLE organization_membership_periods ENABLE TRIGGER organization_membership_periods_guard');
         await cleanup.query('DELETE FROM organizations WHERE id=$1', [organizationId]);
         await cleanup.query('COMMIT');
       } catch (error) { await cleanup.query('ROLLBACK'); throw error; }

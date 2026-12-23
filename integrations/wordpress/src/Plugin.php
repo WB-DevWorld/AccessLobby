@@ -84,8 +84,11 @@ final class Plugin {
 			}
 		);
 		$links->register();
+		( new Privacy( $store, $links ) )->register();
+		Updates::register();
+		SiteCheck::register_site_health();
 		( new Surfaces( $store ) )->register();
-		( new Admin( $store, $oidc, $links ) )->register();
+		( new Admin( $store, new SiteCheck( $oidc, new Http() ), $links ) )->register();
 		if ( defined( 'WP_CLI' ) && WP_CLI ) {
 			Cli::register( $store, $links );
 		}

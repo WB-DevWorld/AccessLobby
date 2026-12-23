@@ -331,7 +331,9 @@ for site in sites:
     docroot = path.parent if site['prefix'] else path
     router.write_text("<?php\nif(($_SERVER['REMOTE_ADDR']??'')==='127.0.0.1' && hash_equals(" + repr(https_marker) + ",$_SERVER['HTTP_X_ALWP_FIXTURE_HTTPS']??'')){$_SERVER['HTTPS']='on';}\n$p=parse_url($_SERVER['REQUEST_URI'],PHP_URL_PATH);\n" +
         "$root=" + repr(str(docroot)) + ";\nif(is_file($root.$p)||is_dir($root.$p))return false;\nrequire " + repr(str(path / 'index.php')) + ";\n")
-    http = spawn('wordpress-' + site['label'], [php, '-S', '127.0.0.1:' + str(site['port']), '-t', docroot, router])
+    http = spawn('wordpress-' + site['label'], [php, '-S', '127.0.0.1:' + str(site['port']), '-t', docroot, router],
+        # The site check calls the site's own addresses, which one worker could not answer.
+        extra={'PHP_CLI_SERVER_WORKERS': '4'})
     wait_port(site['port'], http)
     proxies.append(tls_module.start_proxy(site['tlsPort'], site['port'], cert, key, https_marker))
     wait_url(site['base'] + '/', http)

@@ -5,7 +5,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import { createDatabasePool } from './database.js';
 import { lockRequestAuthentication, RequestAuthenticationError } from './request-authentication.js';
 import { RequestBudgets, loadRequestBudgetConfig, type PrivateBudgetClass, type RequestBudgetDecision } from './request-budget.js';
-import { attemptCapability, authenticateBearer, sendRejection } from './request-budget-gate.js';
+import { attemptCapability, authenticateBearer, failedCredential, sendRejection } from './request-budget-gate.js';
 import { createHash, randomUUID } from 'node:crypto';
 import { config } from './config.js';
 import { awaitDiscovery, tokenVerifier, type AuthenticatedSubject, type VerifyToken } from './auth.js';
@@ -13,10 +13,11 @@ import { PostgresIdentityStore, type IdentityStore } from './identity.js';
 import { logoutVerifier, SessionRevocations } from './logout.js';
 import { OrganizationError, OrganizationStore, validId } from './organizations.js';
 import { OrganizationWorkspaceStore } from './organization-workspace.js';
+import { OrganizationUnitStore } from './organization-units.js';
 import { membershipsContract, membershipsContractHeader, parseOrganizationCreateBody,
   parseOrganizationProfileBody } from './organization-profile.js';
 import { ApplicationError, ApplicationStore, ClientRegistryUnavailable } from './applications.js';
-import { PeerSessions, PeerSessionError } from './peer-sessions.js';
+import { peerSessionContract, peerSessionContracts, PeerSessions, PeerSessionError } from './peer-sessions.js';
 import { OperatorError, OperatorStore } from './operators.js';
 import { assertOperatorAssurance, operatorAssuranceCapability } from './operator-assurance.js';
 import { ApplicationReviewStore } from './application-reviews.js';
@@ -30,10 +31,12 @@ import { AccountSessionsStore } from './account-sessions.js';
 import { AccountConnectionsStore } from './account-connections.js';
 import { AccountExportStore, accountExportFilename } from './account-export.js';
 import { AccountDeletionStore, AdminDeletionRequestsStore } from './account-deletion.js';
+import { AccountRecoveryStore, AdminRecoveryRequestsStore, PublicRecoveryStore } from './account-recovery.js';
 import { AccountDevicesStore } from './account-devices.js';
 import { accountSessionQuery } from './account-session-query.js';
 import { ApplicationLaunchStore } from './application-launch.js';
 import { ApplicationTransferStore } from './application-transfers.js';
+import { OrganizationInstallationStore } from './organization-installations.js';
 import { ApplicationLogoStore } from './application-logo.js';
 import { AuditToolsStore, auditCsvFilename } from './audit-tools.js';
 import { ApplicationGrantsStore, applicationGrantsCsvFilename } from './application-grants.js';
@@ -80,6 +83,7 @@ const peerSessions = new PeerSessions(pool, settings.issuer, client => applicati
 });
 const organizations = new OrganizationStore(pool);
 const organizationWorkspace = new OrganizationWorkspaceStore(organizations);
+const organizationUnits = new OrganizationUnitStore(organizations);
 const emailInvitations = new EmailInvitationStore(organizations);
 const operators = new OperatorStore(pool);
 const applicationReviews = new ApplicationReviewStore(pool, operators);
@@ -94,9 +98,13 @@ const accountSessions = new AccountSessionsStore(pool);
 const accountConnections = new AccountConnectionsStore(pool);
 const accountExport = new AccountExportStore(pool);
 const accountDeletion = new AccountDeletionStore(pool);
+const accountRecovery = new AccountRecoveryStore(pool);
+const publicRecovery = new PublicRecoveryStore(pool);
+const adminRecoveryRequests = new AdminRecoveryRequestsStore(pool, operators);
 const accountDevices = new AccountDevicesStore(pool);
 const applicationLaunch = new ApplicationLaunchStore(pool, operators);
 const applicationTransfers = new ApplicationTransferStore(pool);
+const organizationInstallations = new OrganizationInstallationStore(pool);
 const applicationLogo = new ApplicationLogoStore(pool, operators);
 const auditTools = new AuditToolsStore(pool, operators);
 const applicationGrants = new ApplicationGrantsStore(pool);
@@ -142,7 +150,8 @@ class ApiController {
   capabilities(@Req() req: any, @Res() res: any) {
     res.setHeader('cache-control', 'no-store');
     if (!this.acceptBudget(res, requestBudgets.decideAnonymous('capability', req.socket?.remoteAddress))) return;
-    return res.json({ contract: 'accesslobby.consumer-capabilities.v0.1', peerSessions: 'accesslobby.peer-session.v0.1' });
+    return res.json({ contract: 'accesslobby.consumer-capabilities.v0.1', peerSessions: peerSessionContract,
+      peerSessionVersions: peerSessionContracts });
   }
 
   /** The sign-in gateway asks this before any request that creates an account,
@@ -200,7 +209,10 @@ class ApiController {
       catch { console.warn(JSON.stringify({ event: 'account.connection_record_failed', requestId })); }
       return {
       contract: 'accesslobby.identity.v0.1', person: { id, status: 'active' }, requestId,
-      ...(req.headers['x-accesslobby-session-receipt'] === '1' ? { peerSession: await peerSessions.issue(actor, id) } : {}),
+      // REC-001: only the AccessLobby website learns this, to warn the person on its own pages.
+      ...(actor.client === 'accesslobby-web' && await accountRecovery.isOpen(id) ? { accountRecoveryOpen: true } : {}),
+      ...(['1', '2'].includes(req.headers['x-accesslobby-session-receipt']) ?
+        { peerSession: await peerSessions.issue(actor, id, req.headers['x-accesslobby-session-receipt'] === '2') } : {}),
       };
     });
   }
@@ -249,7 +261,8 @@ class ApiController {
     // An invalid receipt is charged to the socket; a matching receipt only to its
     // durable person and verified client, before any further policy work.
     const outcome = await attemptCapability(requestBudgets, req.socket?.remoteAddress,
-      async (admit): Promise<object> => end ? peerSessions.end(match[1]!, client, admit) : peerSessions.status(match[1]!, client, admit),
+      async (admit): Promise<object> => end ? peerSessions.end(match[1]!, client, admit) : peerSessions.status(match[1]!, client, admit,
+        req.headers['x-accesslobby-session-activity'] === 'background'),
       error => error instanceof PeerSessionError && error.status === 401);
     if (outcome.ok) return res.status(200).json({ ...outcome.value, requestId });
     if ('rejection' in outcome) return sendRejection(res, outcome.rejection, requestId);
@@ -316,6 +329,25 @@ class ApiController {
     }, true, write, budgetClass);
   }
 
+  /** Only a refused key is charged to the shared socket, so a flood cannot block someone who holds a real one. */
+  private async withRecoveryKey(req: any, res: any, work: () => Promise<{ changed: boolean; request: { id: string } }>) {
+    const requestId = randomUUID();
+    res.setHeader('x-request-id', requestId); res.setHeader('cache-control', 'no-store');
+    try {
+      const result = await work();
+      if (result.changed) console.info(JSON.stringify({ event: 'account.recovery_requested', requestId, recoveryRequest: result.request.id }));
+      return res.json({ ...result, requestId });
+    } catch (error) {
+      if (error instanceof OperatorError) {
+        if (error.status !== 401) return res.status(error.status).json({ error: error.code, requestId });
+        console.warn(JSON.stringify({ event: 'account.recovery_key_refused', requestId }));
+        return sendRejection(res, failedCredential(requestBudgets, 'auth-resolution', req.socket?.remoteAddress, 401, error.code), requestId);
+      }
+      console.error(JSON.stringify({ event: 'account.recovery_unavailable', requestId }));
+      return res.status(503).json({ error: 'recovery_unavailable', requestId });
+    }
+  }
+
   private acceptBudget(res: any, decision: RequestBudgetDecision, requestId?: string): boolean {
     if (decision.allowed) return true;
     res.setHeader('cache-control', 'no-store');
@@ -378,6 +410,46 @@ class ApiController {
   @HttpCode(200)
   accountDeletionCancel(@Req() req: any, @Res() res: any, @Body() body: unknown) {
     return this.withPerson(req, res, (id, _requestId, actor) => accountDeletion.cancel(id, actor, body), true);
+  }
+
+  /** REC-001: the person's own recovery key and any request to recover their account. */
+  @Get('v1/account/recovery')
+  accountRecoveryStatus(@Req() req: any, @Res() res: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => {
+      if (Object.keys(req.query).length) throw new OperatorError(400, 'invalid_recovery_query');
+      return accountRecovery.status(id, actor);
+    }, true);
+  }
+
+  @Post('v1/account/recovery/key')
+  @HttpCode(200)
+  accountRecoveryKeyCreate(@Req() req: any, @Res() res: any, @Body() body: unknown) {
+    return this.withPerson(req, res, (id, _requestId, actor) => accountRecovery.createKey(id, actor, body ?? {}), true);
+  }
+
+  @Post('v1/account/recovery/key/remove')
+  @HttpCode(200)
+  accountRecoveryKeyRemove(@Req() req: any, @Res() res: any, @Body() body: unknown) {
+    return this.withPerson(req, res, (id, _requestId, actor) => accountRecovery.removeKey(id, actor, body ?? {}), true);
+  }
+
+  @Post('v1/account/recovery/cancel')
+  @HttpCode(200)
+  accountRecoveryCancel(@Req() req: any, @Res() res: any, @Body() body: unknown) {
+    return this.withPerson(req, res, (id, _requestId, actor) => accountRecovery.cancel(id, actor, body), true);
+  }
+
+  // REC-001: signed out, so the recovery key in the body is the credential.
+  @Post('v1/public/account-recovery')
+  @HttpCode(200)
+  publicRecoveryRequest(@Req() req: any, @Res() res: any, @Body() body: unknown) {
+    return this.withRecoveryKey(req, res, () => publicRecovery.request(body));
+  }
+
+  @Post('v1/public/account-recovery/status')
+  @HttpCode(200)
+  publicRecoveryStatus(@Req() req: any, @Res() res: any, @Body() body: unknown) {
+    return this.withRecoveryKey(req, res, () => publicRecovery.status(body));
   }
 
   @Post('v1/account/connections/:clientId/disconnect')
@@ -451,6 +523,17 @@ class ApiController {
   @HttpCode(200)
   operatorDeletionDecision(@Req() req: any, @Res() res: any, @Param('requestId') requestId: string, @Body() body: unknown) {
     return this.withOperatorPerson(req, res, (id, _requestId, actor) => adminDeletionRequests.decide(id, requestId, body, actor));
+  }
+
+  @Get('v1/admin/recovery-requests')
+  operatorRecoveryRequests(@Req() req: any, @Res() res: any) {
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => adminRecoveryRequests.list(id, req.query, actor));
+  }
+
+  @Post('v1/admin/recovery-requests/:requestId/decision')
+  @HttpCode(200)
+  operatorRecoveryDecision(@Req() req: any, @Res() res: any, @Param('requestId') requestId: string, @Body() body: unknown) {
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => adminRecoveryRequests.decide(id, requestId, body, actor));
   }
 
   /** DAT-002: confirm the private removal of each sign-in binding, or capture the current bindings. */
@@ -813,6 +896,39 @@ class ApiController {
     return this.withPerson(req, res, (id, _requestId, actor) => applicationTransfers.decide(id, transferId, body, actor), true);
   }
 
+  // INST-001: a publisher organization offers its app; the customer organization confirms or declines.
+  @Post('v1/applications/:applicationId/installations')
+  offerInstallation(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string, @Body() body: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => organizationInstallations.offer(id, appId, body, actor), true);
+  }
+
+  @Get('v1/applications/:applicationId/installations')
+  applicationInstallations(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => organizationInstallations.forApplication(id, appId, actor), true);
+  }
+
+  @Get('v1/organizations/:organizationId/installations')
+  organizationInstallationList(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => organizationInstallations.forOrganization(id, orgId, actor), true);
+  }
+
+  @Post('v1/organization-installations/:installationId/confirmation')
+  @HttpCode(200)
+  decideInstallation(@Req() req: any, @Res() res: any, @Param('installationId') installationId: string, @Body() body: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => organizationInstallations.decide(id, installationId, body, actor), true);
+  }
+
+  @Post('v1/organization-installations/:installationId/end')
+  @HttpCode(200)
+  endInstallation(@Req() req: any, @Res() res: any, @Param('installationId') installationId: string, @Body() body: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => organizationInstallations.end(id, installationId, body, actor), true);
+  }
+
+  @Get('v1/organization-installations/:installationId/members/:personId/term')
+  installationMemberTerm(@Req() req: any, @Res() res: any, @Param('installationId') installationId: string, @Param('personId') personId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => organizationInstallations.currentTerm(id, installationId, personId, actor), true);
+  }
+
   @Get('v1/applications/:applicationId')
   ownerApplication(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string) {
     return this.withPerson(req, res, (id, _requestId, actor) => applicationLifecycle.detail(id, appId, actor), true);
@@ -960,6 +1076,42 @@ class ApiController {
   @Delete('v1/organizations/:organizationId/members/:personId')
   removeMember(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string, @Param('personId') personId: string) {
     return this.withPerson(req, res, (id, _requestId, actor) => organizations.leaveOrRemove(id, this.id(orgId), this.id(personId), actor), true);
+  }
+
+  /** UNIT-001: branches, departments and teams. */
+  @Get('v1/organizations/:organizationId/units')
+  organizationUnitList(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => {
+      if (Object.keys(req.query).length) throw new OrganizationError(400, 'invalid_unit_query');
+      return organizationUnits.list(id, this.id(orgId), actor);
+    }, true);
+  }
+
+  @Post('v1/organizations/:organizationId/units')
+  createOrganizationUnit(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string, @Body() body: unknown) {
+    return this.withPerson(req, res, (id, _requestId, actor) => organizationUnits.create(id, this.id(orgId), body, actor), true);
+  }
+
+  @Patch('v1/organizations/:organizationId/units/:unitId')
+  updateOrganizationUnit(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string, @Param('unitId') unitId: string, @Body() body: unknown) {
+    return this.withPerson(req, res, (id, _requestId, actor) => organizationUnits.update(id, this.id(orgId), this.id(unitId), body, actor), true);
+  }
+
+  @Post('v1/organizations/:organizationId/units/:unitId/close')
+  @HttpCode(200)
+  closeOrganizationUnit(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string, @Param('unitId') unitId: string, @Body() body: unknown) {
+    return this.withPerson(req, res, (id, _requestId, actor) => organizationUnits.close(id, this.id(orgId), this.id(unitId), body, actor), true);
+  }
+
+  @Get('v1/organizations/:organizationId/units/:unitId/people')
+  organizationUnitPeople(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string, @Param('unitId') unitId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => organizationUnits.people(id, this.id(orgId), this.id(unitId), req.query, actor), true);
+  }
+
+  @Post('v1/organizations/:organizationId/units/:unitId/people')
+  @HttpCode(200)
+  changeOrganizationUnitPeople(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string, @Param('unitId') unitId: string, @Body() body: unknown) {
+    return this.withPerson(req, res, (id, _requestId, actor) => organizationUnits.changeMembers(id, this.id(orgId), this.id(unitId), body, actor), true);
   }
 
   private id(value: string) {

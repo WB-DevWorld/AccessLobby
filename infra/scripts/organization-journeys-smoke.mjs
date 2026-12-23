@@ -106,6 +106,29 @@ export async function runOrganizationJourneysSmoke({ browser, pool, issuer, apiO
       await api(`/v1/organizations/${organizationId}/invitations`, 'member', 403);
       await api(`/v1/organizations/${organizationId}/overview`, 'outside', 404);
     });
+    await check('organization journey arranges a branch and a team, and the member finds themselves in it', async () => {
+      const path = `/organizations/${organizationId}/structure`, created = async (name, kind, inside) => {
+        const page = await document('admin', path, 'Branches, departments and teams');
+        await page.getByLabel('Name', { exact: true }).fill(name); await page.getByLabel('Kind', { exact: true }).selectOption(kind);
+        await page.getByLabel('Inside', { exact: true }).selectOption(inside);
+        const navigation = page.waitForURL(url => url.pathname.startsWith(path + '/') && url.searchParams.get('notice') === 'created');
+        await page.getByRole('button', { name: 'Add', exact: true }).click(); await navigation; return new URL(page.url()).pathname;
+      };
+      const branch = await created('Accra', 'branch', ''), team = await created('Kitchen', 'team', branch.split('/').at(-1));
+      const page = pages.admin;
+      await page.getByRole('checkbox', { name: actors.member.id }).check();
+      await submit(page, page.getByRole('button', { name: 'Add chosen people', exact: true }), team, 'notice', 'add');
+      await submit(page, page.getByRole('button', { name: `Make lead: ${actors.member.id}`, exact: true }), team, 'notice', 'set_lead');
+      const seen = await document('member', path, 'Branches, departments and teams');
+      await seen.getByText('You lead this', { exact: true }).waitFor();
+      assert.equal(await seen.locator('main form[method="post"]').count(), 0);
+      await api(`/v1/organizations/${organizationId}/units`, 'member', 403, 'POST', { kind: 'team', name: 'Refused', parentId: null });
+      await api(`/v1/organizations/${organizationId}/units`, 'outside', 404);
+      await document('admin', branch, 'Accra');
+      assert.equal(await page.getByRole('button', { name: 'Close Accra', exact: true }).count(), 0, 'a branch with a team inside cannot be closed');
+      await submit(page, (await document('admin', team, 'Kitchen')).getByRole('button', { name: 'Close Kitchen', exact: true }), path, 'notice', 'closed');
+      assert.equal((await api(`/v1/organizations/${organizationId}/units`, 'member')).units.length, 1);
+    });
     await check('organization journey native revoke and decline preserve terminal invitation states without membership', async () => {
       const revoked = await invite('admin', 'outside'); let page = await document('admin', `/organizations/${organizationId}`, tag);
       await submit(page, memberRow(page, actors.outside.id).getByRole('button', { name: 'Revoke invitation', exact: true }), `/organizations/${organizationId}`, 'notice', 'revoke');

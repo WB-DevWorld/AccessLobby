@@ -12,7 +12,7 @@ const person = 'b81b1db0-98b3-4e61-9922-e1bedfefba11';
 const invitation = `/invitations/${person}`;
 
 test('operator returns allow only supported queryless console pages and keep invitation returns separate', () => {
-  const accepted = ['/admin', ...['people', 'operators', 'organizations', 'applications', 'activations', 'audit', 'legal', 'registration', 'deletion-requests'].map(section => `/admin/${section}`),
+  const accepted = ['/admin', ...['people', 'operators', 'organizations', 'applications', 'activations', 'audit', 'legal', 'registration', 'deletion-requests', 'recovery-requests'].map(section => `/admin/${section}`),
     ...['people', 'organizations', 'applications', 'activations'].map(section => `/admin/${section}/${person}`),
     ...['sessions', 'relationships'].map(child => `/admin/people/${person}/${child}`),
     ...['readiness', 'launch', 'logo', 'signup', 'suspension'].map(child => `/admin/applications/${person}/${child}`)];

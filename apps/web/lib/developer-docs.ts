@@ -10,6 +10,7 @@ export const developerPages = [
   { href: '/developers', label: 'Overview' },
   { href: '/developers/connect', label: 'Connect your app' },
   { href: '/developers/kits', label: 'Code kit' },
+  { href: '/developers/wordpress', label: 'WordPress' },
   { href: '/developers/api', label: 'API and errors' },
 ] as const;
 

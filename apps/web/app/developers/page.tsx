@@ -33,7 +33,7 @@ export default function Developers() {
           <div><dt>Website</dt><dd><code>{environment.web}</code></dd></div></dl>
       </div>)}</section>
     <section><h2>Using WordPress?</h2>
-      <p>There is a plugin, but it has only been tested on training sites. Do not install it on a live site yet.</p></section>
+      <p>Use the <Link href="/developers/wordpress">WordPress plugin</Link>. No code is needed, and it works with WooCommerce.</p></section>
     <section><h2>Need help?</h2>
       <p>Note the request ID from the API’s answer and the time it happened, then see <Link href="/help#support">support</Link>. Never send a token, key or receipt.</p></section>
   </DeveloperPage>;

@@ -8,6 +8,8 @@ final class OidcCompletionTest extends TestCase {
 			'valid_legacy', 'valid_receipt', 'id_just_expired', 'access_just_expired',
 			'id_expires_during_identity', 'access_expires_during_entry',
 			'receipt_expires_during_entry', 'clock_rewinds_during_entry',
+			'following_valid', 'following_too_long', 'following_without_idle', 'following_idle_too_long',
+			'entry_denied', 'entry_unknown_refusal',
 		) );
 	}
 

@@ -1,0 +1,1036 @@
+# Copyright (C) 2026 AccessLobby
+# This file is distributed under the GPL-2.0-or-later.
+msgid ""
+msgstr ""
+"Content-Transfer-Encoding: 8bit\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"MIME-Version: 1.0\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"POT-Creation-Date: \n"
+"Project-Id-Version: AccessLobby SSO for WordPress 0.2.0-beta.1\n"
+"Report-Msgid-Bugs-To: https://app.accesslobby.com/developers/wordpress\n"
+"X-Domain: accesslobby-sso\n"
+"X-Generator: WP-CLI 3.0.1\n"
+
+#. Plugin Name of the plugin
+#: accesslobby-sso.php:3
+msgid "AccessLobby SSO for WordPress"
+msgstr ""
+
+#. Plugin URI of the plugin
+#: accesslobby-sso.php:5
+msgid "https://app.accesslobby.com/developers/wordpress"
+msgstr ""
+
+#. Description of the plugin
+#: accesslobby-sso.php:4
+msgid "AccessLobby authentication with explicit local account linking and site-owned authorization."
+msgstr ""
+
+#. Author of the plugin
+#: accesslobby-sso.php:9
+#: src/Admin.php:195
+#: src/Admin.php:267
+#: src/Controller.php:315
+#: src/Links.php:201
+#: src/Surfaces.php:123
+msgid "AccessLobby"
+msgstr ""
+
+#: src/Admin.php:79
+msgid "Settings were not changed. "
+msgstr ""
+
+#: src/Admin.php:96
+#: src/Links.php:130
+msgid "Forbidden"
+msgstr ""
+
+#: src/Admin.php:136
+msgid "Settings"
+msgstr ""
+
+#: src/Admin.php:143
+msgid "Sign-in return address"
+msgstr ""
+
+#: src/Admin.php:144
+msgid "Sign-out return address"
+msgstr ""
+
+#: src/Admin.php:145
+msgid "Sign-out notice address"
+msgstr ""
+
+#: src/Admin.php:204
+msgid "Save Changes"
+msgstr ""
+
+#: src/Admin.php:210
+msgid "About this plugin"
+msgstr ""
+
+#. translators: %s: version number.
+#: src/Admin.php:212
+#, php-format
+msgid "Version %s. No password or client secret is stored or shown here. Roles, orders and guest checkout stay under this site’s control."
+msgstr ""
+
+#: src/Admin.php:213
+msgid "Setup guide"
+msgstr ""
+
+#: src/Admin.php:221
+msgid "AccessLobby is not connected yet. Follow the steps below; nothing changes for visitors until you save step 2."
+msgstr ""
+
+#: src/Admin.php:224
+msgid "These settings have not been checked. Use “Check this site” in step 4."
+msgstr ""
+
+#: src/Admin.php:227
+msgid "The last check found a problem that stops sign-in or sign-out. See step 4."
+msgstr ""
+
+#: src/Admin.php:230
+msgid "Connected. Everyone signs in with AccessLobby."
+msgstr ""
+
+#: src/Admin.php:230
+msgid "Connected. People can sign in with AccessLobby or their site password."
+msgstr ""
+
+#: src/Admin.php:236
+msgid "1. Register this site at AccessLobby"
+msgstr ""
+
+#: src/Admin.php:237
+msgid "AccessLobby needs these three addresses exactly as shown. A person at AccessLobby approves each site before sign-in works."
+msgstr ""
+
+#: src/Admin.php:240
+msgid "Open the request form with these filled in"
+msgstr ""
+
+#: src/Admin.php:241
+msgid "(opens in a new tab)"
+msgstr ""
+
+#: src/Admin.php:250
+msgid "Copied"
+msgstr ""
+
+#: src/Admin.php:250
+msgid "Press Ctrl+C or ⌘C to copy"
+msgstr ""
+
+#: src/Admin.php:251
+msgid "Copy"
+msgstr ""
+
+#: src/Admin.php:259
+msgid "2. Enter what AccessLobby gave you"
+msgstr ""
+
+#: src/Admin.php:260
+msgid "Client ID"
+msgstr ""
+
+#: src/Admin.php:260
+msgid "Shown on your app’s page at AccessLobby. It is not a secret."
+msgstr ""
+
+#: src/Admin.php:263
+#: src/Privacy.php:39
+msgid "AccessLobby service"
+msgstr ""
+
+#: src/Admin.php:268
+msgid "AccessLobby staging (testing only)"
+msgstr ""
+
+#: src/Admin.php:269
+#: src/Admin.php:275
+msgid "Other addresses"
+msgstr ""
+
+#: src/Admin.php:273
+msgid "Choose staging only for a test site. Accounts on staging are separate."
+msgstr ""
+
+#: src/Admin.php:276
+msgid "Used only when “Other addresses” is chosen above."
+msgstr ""
+
+#: src/Admin.php:277
+msgid "Sign-in service (issuer)"
+msgstr ""
+
+#: src/Admin.php:277
+msgid "Starts with https:// and ends with /realms/ and a name."
+msgstr ""
+
+#: src/Admin.php:278
+msgid "API address"
+msgstr ""
+
+#: src/Admin.php:278
+msgid "Starts with https://, with nothing after the host name."
+msgstr ""
+
+#: src/Admin.php:283
+msgid "3. Choose how people sign in"
+msgstr ""
+
+#: src/Admin.php:286
+msgid "Ways to sign in"
+msgstr ""
+
+#: src/Admin.php:290
+msgid "WordPress + AccessLobby"
+msgstr ""
+
+#: src/Admin.php:291
+msgid "AccessLobby only"
+msgstr ""
+
+#: src/Admin.php:295
+msgid "Start with WordPress + AccessLobby. Site passwords keep working while people connect their accounts."
+msgstr ""
+
+#: src/Admin.php:299
+msgid "Subscriber"
+msgstr ""
+
+#: src/Admin.php:300
+msgid "Customer"
+msgstr ""
+
+#: src/Admin.php:306
+msgid "New people"
+msgstr ""
+
+#: src/Admin.php:307
+msgid "Create an account here when someone new signs in with AccessLobby"
+msgstr ""
+
+#: src/Admin.php:308
+msgid "Their AccessLobby email must be verified. An existing account with the same email is never taken over; its owner connects it."
+msgstr ""
+
+#: src/Admin.php:311
+msgid "Role for new accounts"
+msgstr ""
+
+#: src/Admin.php:313
+msgid "A plugin gave this role extra permissions, so new accounts are refused. People already connected still sign in."
+msgstr ""
+
+#: src/Admin.php:313
+msgid "You decide every other role on the Users screen."
+msgstr ""
+
+#: src/Admin.php:319
+msgid "Your own sign-in pages"
+msgstr ""
+
+#: src/Admin.php:319
+msgid "Select pages made only for signing in. With AccessLobby only, they go straight to AccessLobby. Hold Ctrl or ⌘ to select more than one."
+msgstr ""
+
+#: src/Admin.php:320
+msgid "Apps and scripts"
+msgstr ""
+
+#: src/Admin.php:321
+msgid "Keep Application Passwords, the REST API, XML-RPC, WP-CLI and scheduled jobs working"
+msgstr ""
+
+#: src/Admin.php:330
+msgid "Your own account is connected to AccessLobby"
+msgstr ""
+
+#: src/Admin.php:331
+msgid "“Check this site” passed in the last 10 minutes"
+msgstr ""
+
+#: src/Admin.php:332
+msgid "The host set up emergency access for an administrator"
+msgstr ""
+
+#. translators: 1: connected accounts, 2: all accounts.
+#: src/Admin.php:334
+#, php-format
+msgid "Accounts connected: %1$d of %2$d"
+msgstr ""
+
+#. translators: %d: number of accounts.
+#: src/Admin.php:336
+#, php-format
+msgid "Administrators, editors and other staff not connected: %d"
+msgstr ""
+
+#: src/Admin.php:338
+msgid "Before you choose AccessLobby only"
+msgstr ""
+
+#: src/Admin.php:339
+msgid "Site passwords stop working in that mode, so the plugin asks for proof that nobody is locked out by surprise. Skip this part while you use WordPress + AccessLobby."
+msgstr ""
+
+#: src/Admin.php:341
+msgid "Done:"
+msgstr ""
+
+#: src/Admin.php:341
+msgid "Open:"
+msgstr ""
+
+#: src/Admin.php:344
+msgid "Backup you can return to"
+msgstr ""
+
+#: src/Admin.php:344
+msgid "Its name or date, at least 8 characters."
+msgstr ""
+
+#: src/Admin.php:345
+msgid "Emergency access test"
+msgstr ""
+
+#: src/Admin.php:345
+msgid "When and by whom it was tried, at least 8 characters."
+msgstr ""
+
+#: src/Admin.php:346
+msgid "Confirm"
+msgstr ""
+
+#: src/Admin.php:348
+msgid "I have a plan for the accounts that are not connected yet"
+msgstr ""
+
+#: src/Admin.php:349
+msgid "I accept that staff accounts that are not connected cannot sign in"
+msgstr ""
+
+#: src/Admin.php:350
+msgid "I accept that everyone is signed out once and signs in again with AccessLobby"
+msgstr ""
+
+#: src/Admin.php:361
+msgid "Good:"
+msgstr ""
+
+#: src/Admin.php:362
+msgid "Note:"
+msgstr ""
+
+#: src/Admin.php:363
+msgid "Fix:"
+msgstr ""
+
+#: src/Admin.php:365
+msgid "4. Check this site"
+msgstr ""
+
+#: src/Admin.php:366
+msgid "Looks for the usual causes of failed sign-ins: HTTPS, the server clock, caching, security plugins and the registration. It signs nobody in and changes nothing. Save your changes first."
+msgstr ""
+
+#. translators: %s: how long ago, for example "5 minutes".
+#: src/Admin.php:369
+#, php-format
+msgid "Last checked %s ago."
+msgstr ""
+
+#: src/Admin.php:374
+msgid "Then do one real sign-in and sign-out in a private window."
+msgstr ""
+
+#: src/Admin.php:378
+msgid "Check this site"
+msgstr ""
+
+#: src/Controller.php:259
+msgid "Sign out"
+msgstr ""
+
+#: src/Controller.php:262
+msgid "Sign out of this site"
+msgstr ""
+
+#: src/Controller.php:263
+msgid "Other apps and AccessLobby stay signed in. Returning here can sign you in again without another credential prompt."
+msgstr ""
+
+#: src/Controller.php:264
+msgid "Sign out of all connected apps"
+msgstr ""
+
+#: src/Controller.php:265
+msgid "Ends the shared browser session and notifies participating apps. This does not sign out every device. Unavailable apps may remain signed in until their sessions expire."
+msgstr ""
+
+#: src/Controller.php:282
+msgid "Signed out"
+msgstr ""
+
+#: src/Controller.php:283
+msgid "You are signed out of this site."
+msgstr ""
+
+#: src/Controller.php:283
+#: src/Surfaces.php:71
+#: src/Surfaces.php:290
+#: blocks/login/editor.js:8
+msgid "Continue with AccessLobby"
+msgstr ""
+
+#: src/Controller.php:283
+#: src/Controller.php:300
+msgid "Use another account"
+msgstr ""
+
+#: src/Controller.php:290
+msgid "That did not finish"
+msgstr ""
+
+#: src/Controller.php:290
+msgid "You are not signed in"
+msgstr ""
+
+#: src/Controller.php:294
+msgid "Back to your profile"
+msgstr ""
+
+#: src/Controller.php:297
+msgid "Try again"
+msgstr ""
+
+#: src/Controller.php:300
+msgid "Sign in with your password"
+msgstr ""
+
+#: src/Controller.php:301
+msgid "Back to the site"
+msgstr ""
+
+#: src/Controller.php:308
+msgid "Open AccessLobby"
+msgstr ""
+
+#: src/Controller.php:314
+msgid "Support code:"
+msgstr ""
+
+#: src/Emergency.php:66
+msgid "Administrator recovery"
+msgstr ""
+
+#: src/Emergency.php:67
+msgid "One-use host-issued ticket"
+msgstr ""
+
+#: src/Emergency.php:67
+msgid "Recover administrator access"
+msgstr ""
+
+#. translators: %s: the person's display name on this site.
+#: src/Links.php:70
+#, php-format
+msgid "Hello %s,"
+msgstr ""
+
+#. translators: %s: site name.
+#: src/Links.php:75
+#, php-format
+msgid "[%s] AccessLobby sign-in was connected to your account"
+msgstr ""
+
+#. translators: 1: site name, 2: site address, 3: date and time in UTC.
+#: src/Links.php:77
+#, php-format
+msgid "An AccessLobby identity was connected to your account on %1$s (%2$s) at %3$s."
+msgstr ""
+
+#: src/Links.php:78
+msgid "You can now sign in to this site with AccessLobby. Your site account, orders and permissions are unchanged."
+msgstr ""
+
+#: src/Links.php:80
+msgid "If you made this change, you do not need to do anything."
+msgstr ""
+
+#: src/Links.php:81
+msgid "If you did not expect this change, contact the site administrator straight away. Only the site administrator can remove the connection."
+msgstr ""
+
+#: src/Links.php:84
+msgid "A site administrator disconnected it after signing in to AccessLobby."
+msgstr ""
+
+#: src/Links.php:85
+msgid "A site administrator removed it."
+msgstr ""
+
+#: src/Links.php:86
+msgid "The site host removed it."
+msgstr ""
+
+#: src/Links.php:87
+msgid "Your site password was reset, which removes the connection."
+msgstr ""
+
+#: src/Links.php:88
+msgid "A site administrator removed it to complete a personal data request."
+msgstr ""
+
+#. translators: %s: site name.
+#: src/Links.php:91
+#, php-format
+msgid "[%s] AccessLobby sign-in was removed from your account"
+msgstr ""
+
+#. translators: 1: site name, 2: site address, 3: date and time in UTC.
+#: src/Links.php:93
+#, php-format
+msgid "The AccessLobby connection was removed from your account on %1$s (%2$s) at %3$s."
+msgstr ""
+
+#: src/Links.php:94
+msgid "The connection was removed."
+msgstr ""
+
+#: src/Links.php:95
+msgid "Your site account, orders and permissions are unchanged."
+msgstr ""
+
+#: src/Links.php:97
+msgid "If you did not expect this change, contact the site administrator."
+msgstr ""
+
+#. translators: %s: site administrator email address.
+#: src/Links.php:101
+#, php-format
+msgid "The site administrator can be reached at %s."
+msgstr ""
+
+#: src/Links.php:104
+msgid "This message was sent automatically. It contains no sign-in link, and this site never asks for your password by email."
+msgstr ""
+
+#: src/Links.php:200
+msgid "Your password was not changed because the AccessLobby connection could not be removed safely. Try again later or contact the site administrator."
+msgstr ""
+
+#: src/Links.php:213
+msgid "Account links"
+msgstr ""
+
+#: src/Links.php:216
+msgid "The link was removed. A notice was sent to the account holder if this site can send email."
+msgstr ""
+
+#: src/Links.php:216
+msgid "The link was not removed. "
+msgstr ""
+
+#: src/Links.php:219
+msgid "Only site administrators and the host can remove links; account holders cannot. Removing a link ends the account's AccessLobby sessions on this site and emails the account holder. The WordPress account, its orders and roles are not changed. A new link still needs fresh proof of both accounts."
+msgstr ""
+
+#: src/Links.php:221
+msgid "This site accepts only AccessLobby sign-in, so a person whose link is removed cannot sign in until they are reconnected."
+msgstr ""
+
+#: src/Links.php:224
+msgid "No account links."
+msgstr ""
+
+#: src/Links.php:228
+msgid "User"
+msgstr ""
+
+#: src/Links.php:229
+#: src/Privacy.php:40
+msgid "State"
+msgstr ""
+
+#: src/Links.php:230
+msgid "How it was connected"
+msgstr ""
+
+#: src/Links.php:231
+msgid "Last changed (UTC)"
+msgstr ""
+
+#: src/Links.php:232
+msgid "Action"
+msgstr ""
+
+#: src/Links.php:243
+msgid "(deleted account)"
+msgstr ""
+
+#: src/Links.php:246
+msgid "Connected"
+msgstr ""
+
+#: src/Links.php:246
+msgid "Removed"
+msgstr ""
+
+#: src/Links.php:247
+msgid "By the account holder"
+msgstr ""
+
+#: src/Links.php:247
+msgid "New account at first sign-in"
+msgstr ""
+
+#: src/Links.php:257
+msgid "Remove link"
+msgstr ""
+
+#: src/Messages.php:10
+msgid "This site already has an account that needs to be connected first. Sign in to that account with your site password, open your profile or account page and choose Connect AccessLobby. If you cannot, contact the site administrator."
+msgstr ""
+
+#: src/Messages.php:12
+msgid "Your AccessLobby email address is not verified yet. Open your AccessLobby account, choose Verify email and follow the link in the email. Then sign in here again."
+msgstr ""
+
+#: src/Messages.php:15
+msgid "This site is not creating new accounts right now. Contact the site administrator to get an account."
+msgstr ""
+
+#: src/Messages.php:19
+msgid "Your AccessLobby account does not have entry to this site yet. Contact the site administrator to ask for it."
+msgstr ""
+
+#: src/Messages.php:21
+msgid "This site is not accepting new members right now. People who already joined can still sign in."
+msgstr ""
+
+#: src/Messages.php:23
+msgid "Your AccessLobby account is not active. Open AccessLobby to see what to do next."
+msgstr ""
+
+#: src/Messages.php:26
+msgid "Your AccessLobby sign-in on this device has ended. Sign in with your password to continue."
+msgstr ""
+
+#: src/Messages.php:28
+msgid "The sign-in was cancelled, so nothing changed. You can try again."
+msgstr ""
+
+#: src/Messages.php:34
+msgid "This sign-in took too long or was opened in another browser. Start again from this page. If it keeps happening, allow cookies for this site."
+msgstr ""
+
+#: src/Messages.php:37
+msgid "There were too many sign-in attempts. Wait a minute, then try again."
+msgstr ""
+
+#: src/Messages.php:41
+msgid "AccessLobby cannot be reached right now, so nothing changed. Wait a few minutes, then try again."
+msgstr ""
+
+#: src/Messages.php:44
+msgid "Your sign-in on this site changed while you were at AccessLobby, so nothing was connected. Sign in here again, then start again from your profile or account page."
+msgstr ""
+
+#: src/Messages.php:46
+msgid "Connecting an account needs your AccessLobby password, even if you are already signed in. Start again and type it when asked."
+msgstr ""
+
+#: src/Messages.php:48
+msgid "This site accepts only AccessLobby sign-in, so this connection can be removed only by the site host."
+msgstr ""
+
+#: src/Messages.php:50
+msgid "Only a site administrator can remove this connection."
+msgstr ""
+
+#: src/Messages.php:52
+msgid "This AccessLobby account or this site account is already connected to another one. Nothing was changed. Contact the site administrator."
+msgstr ""
+
+#: src/Messages.php:59
+msgid "Sign-in with AccessLobby is not set up correctly on this site. Contact the site administrator."
+msgstr ""
+
+#: src/Messages.php:61
+msgid "AccessLobby could not complete this request. No new sign-in was established. Try again or contact the site administrator."
+msgstr ""
+
+#: src/Messages.php:73
+msgid "It was already gone."
+msgstr ""
+
+#: src/Messages.php:75
+msgid "You cannot remove your own link while the site accepts only AccessLobby sign-in, because you could not sign in again."
+msgstr ""
+
+#: src/Messages.php:77
+msgid "Use the Remove link button."
+msgstr ""
+
+#: src/Messages.php:79
+msgid "Another change was running. Try again."
+msgstr ""
+
+#: src/Messages.php:81
+msgid "The database did not accept the change. Try again."
+msgstr ""
+
+#: src/Messages.php:89
+msgid "The AccessLobby addresses and this site’s own address must start with https://. Check Settings → General for the site address."
+msgstr ""
+
+#: src/Messages.php:91
+msgid "Enter the client ID exactly as AccessLobby shows it: lowercase letters, numbers, hyphens and underscores."
+msgstr ""
+
+#: src/Messages.php:93
+msgid "WordPress Multisite is not supported."
+msgstr ""
+
+#: src/Messages.php:95
+msgid "Choose published pages only as sign-in pages."
+msgstr ""
+
+#: src/Messages.php:97
+msgid "New accounts cannot use the chosen role, because a plugin gave that role extra permissions. Choose the other role or turn new accounts off."
+msgstr ""
+
+#: src/Messages.php:99
+msgid "People are already connected on this site, so its AccessLobby service and client ID cannot be changed here."
+msgstr ""
+
+#: src/Messages.php:101
+msgid "AccessLobby only is not ready yet. Complete every item in the list under “Before you choose AccessLobby only”."
+msgstr ""
+
+#: src/Plugin.php:7
+msgid "AccessLobby requires a standalone WordPress installation, PHP 8.3+, OpenSSL and Sodium. Network/multisite activation is not supported yet."
+msgstr ""
+
+#: src/Plugin.php:32
+msgid "AccessLobby is inactive on this unsupported environment. Review its PHP extension and standalone-site requirements."
+msgstr ""
+
+#: src/Plugin.php:42
+msgid "AccessLobby sign-in is disabled because its database tables could not be created or verified. Check the database, then reload this page or reactivate the plugin."
+msgstr ""
+
+#: src/Plugin.php:125
+msgid "Authentication is unavailable on this environment. Contact the host operator for recovery."
+msgstr ""
+
+#: src/Privacy.php:13
+#: src/Privacy.php:23
+#: src/Privacy.php:46
+msgid "AccessLobby connection"
+msgstr ""
+
+#: src/Privacy.php:38
+msgid "AccessLobby person ID"
+msgstr ""
+
+#: src/Privacy.php:41
+msgid "Connected (UTC)"
+msgstr ""
+
+#: src/Privacy.php:82
+msgid "The AccessLobby connection was removed. Sign-in events without name or email are deleted after 90 days. The person’s AccessLobby account is separate; they can delete it at AccessLobby."
+msgstr ""
+
+#: src/Privacy.php:84
+msgid "The AccessLobby connection could not be removed. Settings → AccessLobby lists every connection. An administrator’s own connection cannot be removed while the site accepts only AccessLobby sign-in."
+msgstr ""
+
+#: src/Privacy.php:98
+msgid "When you sign in with AccessLobby, AccessLobby tells this site your AccessLobby ID, your email address and whether it is verified. This site stores the ID and the connection to your account here. If you are new, it creates an account with your email address."
+msgstr ""
+
+#: src/Privacy.php:99
+msgid "While you are signed in, this site asks AccessLobby whether that sign-in is still valid. AccessLobby does not receive your orders, messages or pages you visit here. Cookies used for the sign-in itself last five minutes. Sign-in events are kept for 90 days without your name or email address."
+msgstr ""
+
+#: src/SiteCheck.php:24
+msgid "No client ID is saved yet"
+msgstr ""
+
+#: src/SiteCheck.php:24
+msgid "Finish steps 1 and 2, save, then check again."
+msgstr ""
+
+#: src/SiteCheck.php:36
+msgid "New accounts are refused"
+msgstr ""
+
+#: src/SiteCheck.php:36
+msgid "The role for new accounts is missing on this site, or a plugin gave it extra permissions. Choose the other role in step 3, or remove those permissions. People who are already connected can still sign in."
+msgstr ""
+
+#: src/SiteCheck.php:39
+msgid "The hourly clean-up is not scheduled"
+msgstr ""
+
+#: src/SiteCheck.php:39
+msgid "Deactivate and activate the plugin once to schedule it again."
+msgstr ""
+
+#: src/SiteCheck.php:46
+msgid "Local test site"
+msgstr ""
+
+#: src/SiteCheck.php:50
+msgid "This site’s address does not use HTTPS"
+msgstr ""
+
+#: src/SiteCheck.php:50
+msgid "Turn on a certificate with your host, then change both addresses in Settings → General to https://."
+msgstr ""
+
+#: src/SiteCheck.php:53
+msgid "WordPress does not see that visitors use HTTPS"
+msgstr ""
+
+#: src/SiteCheck.php:53
+msgid "This happens behind a proxy such as Cloudflare or a load balancer. Ask your host to pass HTTPS to PHP for requests from that proxy."
+msgstr ""
+
+#: src/SiteCheck.php:55
+msgid "The site uses HTTPS"
+msgstr ""
+
+#: src/SiteCheck.php:61
+msgid "Another plugin moved the sign-in address"
+msgstr ""
+
+#: src/SiteCheck.php:61
+msgid "AccessLobby needs the standard wp-login.php address. Turn off the “hide login” or “rename login” setting in your security plugin."
+msgstr ""
+
+#: src/SiteCheck.php:63
+msgid "The sign-in address is the standard one"
+msgstr ""
+
+#: src/SiteCheck.php:75
+msgid "This site cannot reach AccessLobby"
+msgstr ""
+
+#: src/SiteCheck.php:75
+msgid "Check the AccessLobby service chosen in step 2. If it is right, ask your host to allow outgoing HTTPS requests to the two addresses shown there."
+msgstr ""
+
+#: src/SiteCheck.php:77
+msgid "This site can reach AccessLobby"
+msgstr ""
+
+#. translators: %d: number of seconds.
+#: src/SiteCheck.php:81
+#, php-format
+msgid "The server clock is wrong by %d seconds"
+msgstr ""
+
+#: src/SiteCheck.php:81
+msgid "Sign-ins are refused when the clock is wrong. Ask your host to turn on automatic time (NTP)."
+msgstr ""
+
+#: src/SiteCheck.php:83
+msgid "The server clock is right"
+msgstr ""
+
+#: src/SiteCheck.php:87
+msgid "People stay signed in for up to 12 hours, or until 2 hours without a visit"
+msgstr ""
+
+#: src/SiteCheck.php:88
+msgid "People are signed out after about 15 minutes"
+msgstr ""
+
+#: src/SiteCheck.php:88
+msgid "This AccessLobby service does not offer longer sessions yet. Nothing on this site needs changing; it switches over by itself."
+msgstr ""
+
+#: src/SiteCheck.php:96
+msgid "The client ID could not be checked"
+msgstr ""
+
+#: src/SiteCheck.php:96
+msgid "AccessLobby gave an unexpected answer. Try again in a few minutes."
+msgstr ""
+
+#: src/SiteCheck.php:98
+msgid "AccessLobby recognizes this site"
+msgstr ""
+
+#: src/SiteCheck.php:99
+msgid "AccessLobby does not recognize this site yet"
+msgstr ""
+
+#: src/SiteCheck.php:99
+msgid "Check that the client ID is right, that the addresses in step 1 are registered exactly as shown, and that the request is approved and active in AccessLobby."
+msgstr ""
+
+#: src/SiteCheck.php:109
+msgid "This site cannot open its own pages, so two checks were skipped"
+msgstr ""
+
+#: src/SiteCheck.php:109
+msgid "Some hosts block this. Test a real sign-in in a private window instead."
+msgstr ""
+
+#: src/SiteCheck.php:112
+msgid "The sign-in address does not answer as expected"
+msgstr ""
+
+#: src/SiteCheck.php:112
+msgid "A security plugin, firewall or password on wp-login.php is in the way. Allow wp-login.php addresses whose action starts with al_."
+msgstr ""
+
+#: src/SiteCheck.php:118
+msgid "Sign-in pages are being cached"
+msgstr ""
+
+#: src/SiteCheck.php:118
+msgid "Exclude wp-login.php and the AccessLobby REST address from your cache plugin, host cache and CDN."
+msgstr ""
+
+#: src/SiteCheck.php:119
+msgid "The sign-in address answers and is not cached"
+msgstr ""
+
+#: src/SiteCheck.php:126
+msgid "The shared sign-out address could not be checked"
+msgstr ""
+
+#: src/SiteCheck.php:126
+msgid "Test it with a real sign-out from all connected apps."
+msgstr ""
+
+#: src/SiteCheck.php:130
+msgid "AccessLobby can tell this site when someone signs out"
+msgstr ""
+
+#: src/SiteCheck.php:131
+msgid "AccessLobby cannot tell this site when someone signs out"
+msgstr ""
+
+#: src/SiteCheck.php:131
+msgid "A plugin or firewall blocks the WordPress REST API for visitors. Allow POST requests to the “Sign-out notice address” in step 1. Until then, a shared sign-out reaches this site within about 30 seconds of the person’s next visit."
+msgstr ""
+
+#: src/SiteCheck.php:160
+msgid "AccessLobby sign-in"
+msgstr ""
+
+#: src/SiteCheck.php:173
+msgid "AccessLobby sign-in passed its last check"
+msgstr ""
+
+#: src/SiteCheck.php:174
+msgid "AccessLobby sign-in works with notes"
+msgstr ""
+
+#: src/SiteCheck.php:175
+msgid "AccessLobby sign-in needs attention"
+msgstr ""
+
+#: src/SiteCheck.php:176
+msgid "AccessLobby sign-in has not been checked with its current settings"
+msgstr ""
+
+#: src/SiteCheck.php:188
+msgid "Security"
+msgstr ""
+
+#: src/SiteCheck.php:191
+msgid "The check looks at HTTPS, the server clock, caching and the connection to AccessLobby."
+msgstr ""
+
+#: src/SiteCheck.php:192
+msgid "Open the AccessLobby check"
+msgstr ""
+
+#: src/Store.php:304
+msgid "AccessLobby user"
+msgstr ""
+
+#: src/Surfaces.php:89
+msgid "Create your account through AccessLobby, then return to this journey."
+msgstr ""
+
+#: src/Surfaces.php:103
+msgid "Create your account through AccessLobby, or continue as a guest where available."
+msgstr ""
+
+#: src/Surfaces.php:123
+msgid "Connected. Your site account and permissions stay here."
+msgstr ""
+
+#: src/Surfaces.php:123
+msgid "Connect your existing account to use AccessLobby next time."
+msgstr ""
+
+#: src/Surfaces.php:128
+#: src/Surfaces.php:168
+msgid "Disconnect AccessLobby"
+msgstr ""
+
+#: src/Surfaces.php:128
+#: src/Surfaces.php:168
+msgid "Connect AccessLobby"
+msgstr ""
+
+#: src/Surfaces.php:134
+msgid "Only a site administrator can remove this connection. Contact them if you did not expect it."
+msgstr ""
+
+#: src/Surfaces.php:256
+msgid "Use AccessLobby to sign in to this site."
+msgstr ""
+
+#: src/Surfaces.php:274
+msgid "This site accepts only Application Passwords for API access. Use AccessLobby to sign in interactively."
+msgstr ""
+
+#: src/Updates.php:80
+msgid "The release notes could not be loaded. Try again later."
+msgstr ""
+
+#: src/Updates.php:92
+msgid "The AccessLobby plugin update could not be confirmed. Nothing was installed. Try again later."
+msgstr ""
+
+#: src/Updates.php:100
+msgid "The AccessLobby plugin update did not match its published checksum. Nothing was installed. Try again later."
+msgstr ""
+
+#: blocks/login/editor.js:5
+msgid "Journey"
+msgstr ""
+
+#: blocks/login/editor.js:6
+msgid "Sign in"
+msgstr ""
+
+#: blocks/login/editor.js:6
+msgid "Join"
+msgstr ""
+
+#: blocks/login/block.json
+msgctxt "block title"
+msgid "AccessLobby login"
+msgstr ""
+
+#: blocks/login/block.json
+msgctxt "block description"
+msgid "Continue with AccessLobby using this site's configured authentication policy."
+msgstr ""
