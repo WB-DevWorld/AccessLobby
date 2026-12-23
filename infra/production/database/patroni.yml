@@ -1,0 +1,84 @@
+# How the two copies of each production database behave (ADR 038). The same on
+# servers 2 and 3. Names, addresses and passwords come from the environment.
+#
+# "bootstrap" is read once, when the very first copy is made; after that its
+# values live with the voters: change them with `patronictl edit-config`.
+bootstrap:
+  dcs:
+    # The main database renews its claim every 5 seconds. When it has not for
+    # 20, the copy takes over. 20 is the shortest Patroni allows.
+    ttl: 20
+    loop_wait: 5
+    retry_timeout: 7
+    # A crashed main database gets this long to restart before the copy takes over.
+    primary_start_timeout: 20
+    # A change counts only when both copies have it, so a takeover loses nothing.
+    # While the copy is away the main database works alone, and then nothing
+    # takes over from it by itself.
+    synchronous_mode: true
+    # Losing the voters alone does not stop a main database that still reaches the copy.
+    failsafe_mode: true
+    # Keeps what an absent copy still needs, up to max_slot_wal_keep_size below.
+    member_slots_ttl: 7d
+    postgresql:
+      use_slots: true
+      # A former main database comes back as the copy by itself.
+      use_pg_rewind: true
+  initdb:
+    - encoding: UTF8
+    - locale: en_US.utf8
+    - data-checksums
+  post_bootstrap: bash /opt/accesslobby/create-database.sh
+
+etcd3:
+  protocol: https
+  cacert: /etc/accesslobby/ca.crt
+  cert: /etc/accesslobby/server.crt
+  key: /etc/accesslobby/server.key
+
+restapi:
+  listen: 0.0.0.0:8008
+  certfile: /etc/accesslobby/server.crt
+  keyfile: /etc/accesslobby/server.key
+  cafile: /etc/accesslobby/ca.crt
+  # Anyone on the private network may ask for the state; changing it needs a certificate.
+  verify_client: optional
+ctl:
+  cacert: /etc/accesslobby/ca.crt
+  certfile: /etc/accesslobby/server.crt
+  keyfile: /etc/accesslobby/server.key
+
+postgresql:
+  listen: 0.0.0.0:5432
+  # A folder inside the volume, so that Patroni can replace it whole.
+  data_dir: /var/lib/postgresql/data/main
+  bin_dir: /usr/lib/postgresql/17/bin
+  pgpass: /tmp/pgpass
+  use_unix_socket: true
+  # Needed to come back after a cut: over TCP the certificate would not match "localhost".
+  use_unix_socket_repl: true
+  # With synchronous_mode, a former main database holds nothing anyone was told is saved.
+  remove_data_directory_on_rewind_failure: true
+  remove_data_directory_on_diverged_timelines: true
+  basebackup:
+    - checkpoint: fast
+  parameters:
+    unix_socket_directories: /var/run/postgresql
+    ssl: "on"
+    ssl_cert_file: /etc/accesslobby/server.crt
+    ssl_key_file: /etc/accesslobby/server.key
+    # A copy that stays away cannot fill the main database's disk.
+    max_slot_wal_keep_size: 4GB
+    # A lost copy is noticed in seconds, because every change waits for it.
+    wal_sender_timeout: 5s
+    wal_receiver_timeout: 5s
+    wal_receiver_status_interval: 1s
+    # Backups may run on the copy.
+    hot_standby_feedback: "on"
+  pg_hba:
+    # Inside the container, for health checks and the owner's maintenance.
+    - local all all trust
+    - local replication all trust
+    # Everything else: encrypted, with a password. Replication only for its own role.
+    - hostssl replication replicator all scram-sha-256
+    - hostssl all all all scram-sha-256

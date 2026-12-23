@@ -1,60 +1,78 @@
-# AccessLobby's production databases on their own servers (HOST-002, ADR 038).
-# The same file runs twice, each as its own Dokploy Compose service:
-#   DATABASE_ROLE=primary  on server 3: the main databases
-#   DATABASE_ROLE=standby  on server 2: a live copy, read-only until promoted
+# AccessLobby's production databases, on their own servers (HOST-002, ADR 038).
+# The same file runs on servers 2 and 3, each as its own Dokploy Compose service.
+# Which copy is the main database is decided by Patroni and the three voters
+# (compose.production-voter.yaml), never by a setting here: when its server is
+# lost the other copy takes over by itself, and a server that returns becomes the copy.
 # Ports are published only on NODE_PRIVATE_IP, and only encrypted connections
-# are accepted. The role matters only while a volume is empty: a promoted copy
-# stays the main database when it restarts, whatever DATABASE_ROLE says.
-# No domains. Steps: docs/runbooks/three-server-production.md.
+# are accepted. No domains. Steps: docs/runbooks/three-server-production.md.
 x-database: &database
-  image: postgres:17.12@sha256:1b1eb5b6a5814539681da4115da7c68dba070af277f94e0a771b05d3b2ff4b3a
+  image: ${DATABASE_IMAGE:?pin the published image digest}
   restart: unless-stopped
-  entrypoint: ["bash", "/opt/accesslobby/database-start.sh"]
   networks: [database]
   cpus: 1.0
+  # Time to stop cleanly and hand over to the other copy.
+  stop_grace_period: 60s
+  extra_hosts:
+    - "server-1:${SERVER_1_PRIVATE_IP:?}"
+    - "server-2:${SERVER_2_PRIVATE_IP:?}"
+    - "server-3:${SERVER_3_PRIVATE_IP:?}"
+x-settings: &settings
+  NODE_NAME: ${NODE_NAME:?server-2 or server-3}
+  PATRONI_ETCD3_HOSTS: server-1:2379,server-2:2379,server-3:2379
+  PATRONI_REPLICATION_USERNAME: replicator
+  PATRONI_REPLICATION_PASSWORD: ${REPLICATION_PASSWORD:?}
+  PATRONI_REPLICATION_SSLMODE: verify-full
+  PATRONI_REPLICATION_SSLROOTCERT: /etc/accesslobby/ca.crt
+  PATRONI_SUPERUSER_SSLMODE: verify-full
+  PATRONI_SUPERUSER_SSLROOTCERT: /etc/accesslobby/ca.crt
 
 services:
   iam-db:
     <<: *database
     environment:
-      POSTGRES_DB: keycloak
-      POSTGRES_USER: keycloak
-      POSTGRES_PASSWORD: ${IAM_DB_PASSWORD:?}
-      REPLICATION_PASSWORD: ${REPLICATION_PASSWORD:?}
-      DATABASE_ROLE: ${DATABASE_ROLE:?primary or standby}
-      PRIMARY_HOST: ${PRIMARY_PRIVATE_IP:-}
-      PRIMARY_PORT: "5432"
+      <<: *settings
+      DATABASE_NAME: keycloak
+      PATRONI_SCOPE: iam-db
+      PATRONI_SUPERUSER_USERNAME: keycloak
+      PATRONI_SUPERUSER_PASSWORD: ${IAM_DB_PASSWORD:?}
+      PATRONI_POSTGRESQL_CONNECT_ADDRESS: ${NODE_NAME:?}:5432
+      PATRONI_RESTAPI_CONNECT_ADDRESS: ${NODE_NAME:?}:8432
     volumes:
       - "iam_data:/var/lib/postgresql/data"
-      - "./infra/production/database-start.sh:/opt/accesslobby/database-start.sh:ro"
-      - "../files/private-tls:/opt/accesslobby/tls:ro"
-    ports: ["${NODE_PRIVATE_IP:?this server's private address}:5432:5432"]
-    mem_limit: 768m
-    memswap_limit: 768m
+      - "./infra/production/database:/opt/accesslobby:ro"
+      - "../files/private-tls:/opt/private-tls:ro"
+    ports:
+      - "${NODE_PRIVATE_IP:?this server's private address}:5432:5432"
+      - "${NODE_PRIVATE_IP:?this server's private address}:8432:8008"
+    # The single-server limits plus 128 MiB for Patroni.
+    mem_limit: 896m
+    memswap_limit: 896m
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U keycloak -d keycloak"]
       interval: 10s
       retries: 10
-      # The first start of a standby copies the whole database.
+      # The first start of the second copy copies the whole database.
       start_period: 600s
 
   identity-db:
     <<: *database
     environment:
-      POSTGRES_DB: accesslobby
-      POSTGRES_USER: accesslobby
-      POSTGRES_PASSWORD: ${IDENTITY_DB_PASSWORD:?}
-      REPLICATION_PASSWORD: ${REPLICATION_PASSWORD:?}
-      DATABASE_ROLE: ${DATABASE_ROLE:?primary or standby}
-      PRIMARY_HOST: ${PRIMARY_PRIVATE_IP:-}
-      PRIMARY_PORT: "5433"
+      <<: *settings
+      DATABASE_NAME: accesslobby
+      PATRONI_SCOPE: identity-db
+      PATRONI_SUPERUSER_USERNAME: accesslobby
+      PATRONI_SUPERUSER_PASSWORD: ${IDENTITY_DB_PASSWORD:?}
+      PATRONI_POSTGRESQL_CONNECT_ADDRESS: ${NODE_NAME:?}:5433
+      PATRONI_RESTAPI_CONNECT_ADDRESS: ${NODE_NAME:?}:8433
     volumes:
       - "identity_data:/var/lib/postgresql/data"
-      - "./infra/production/database-start.sh:/opt/accesslobby/database-start.sh:ro"
-      - "../files/private-tls:/opt/accesslobby/tls:ro"
-    ports: ["${NODE_PRIVATE_IP:?this server's private address}:5433:5432"]
-    mem_limit: 512m
-    memswap_limit: 512m
+      - "./infra/production/database:/opt/accesslobby:ro"
+      - "../files/private-tls:/opt/private-tls:ro"
+    ports:
+      - "${NODE_PRIVATE_IP:?this server's private address}:5433:5432"
+      - "${NODE_PRIVATE_IP:?this server's private address}:8433:8008"
+    mem_limit: 640m
+    memswap_limit: 640m
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U accesslobby -d accesslobby"]
       interval: 10s

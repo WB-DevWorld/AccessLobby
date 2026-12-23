@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Starts one copy of one production database (compose.production-database.yaml).
+# Patroni decides whether it is the main database or the live copy, makes a new
+# copy when the volume is empty, and changes the roles when a server is lost.
+set -euo pipefail
+umask 077
+
+fail() { echo "database start: $1" >&2; exit 1; }
+[[ "${NODE_NAME:-}" =~ ^server-[1-3]$ ]] || fail 'NODE_NAME must be server-1, server-2 or server-3'
+[[ "${PATRONI_REPLICATION_PASSWORD:-}" =~ ^[0-9a-f]{32,}$ ]] || fail 'REPLICATION_PASSWORD must be hexadecimal, 32 characters or more'
+source=/opt/private-tls run=/etc/accesslobby
+for file in ca.crt server.crt server.key; do [[ -s "$source/$file" ]] || fail "missing TLS file $file"; done
+
+# PostgreSQL refuses a key that others can read, and mounted files are readable.
+install -d -o postgres -g postgres -m 0700 "$run" "$PGDATA"
+install -o postgres -g postgres -m 0600 "$source"/{ca.crt,server.crt,server.key} "$run/"
+install -d -o postgres -g postgres -m 0775 /var/run/postgresql
+export PATRONI_NAME="$NODE_NAME" HOME=/var/lib/postgresql
+exec gosu postgres patroni /opt/accesslobby/patroni.yml

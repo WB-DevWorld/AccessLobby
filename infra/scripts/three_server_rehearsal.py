@@ -10,8 +10,12 @@ certificate. Not rehearsed: OVH's load balancer, Traefik, Cloudflare and Dokploy
     three_server_rehearsal.py test   lose each server in turn and measure
     three_server_rehearsal.py down   remove everything this script made
 
-Needs IAM_IMAGE, API_IMAGE, WEB_IMAGE and IAM_GATEWAY_IMAGE as images in the
-local Docker engine, about 12 GB of memory and root for the test addresses.
+`up databases` and `test databases` leave the applications out: a few minutes
+instead of about fifteen, and only DATABASE_IMAGE.
+
+Needs DATABASE_IMAGE, IAM_IMAGE, API_IMAGE, WEB_IMAGE and IAM_GATEWAY_IMAGE as
+images in the local Docker engine, about 12 GB of memory and root for the test
+addresses.
 """
 import contextlib
 import json
@@ -33,13 +37,21 @@ STATE = pathlib.Path(os.environ.get("REHEARSAL_STATE", "/tmp/accesslobby-three-s
 PREFIX = "alr3"
 NETWORK, SUBNET = f"{PREFIX}-private", "10.77.0.0/24"
 NODES = {"app1": "10.77.0.11", "app2": "10.77.0.12", "db": "10.77.0.13"}
+SERVERS = {"app1": "server-1", "app2": "server-2", "db": "server-3"}
+SERVICES = {"iam-db": ("keycloak", "keycloak"), "identity-db": ("accesslobby", "accesslobby")}
 BALANCER = "10.77.0.20"
 APP, ACCOUNTS, API = "app.accesslobby.test", "accounts.accesslobby.test", "api.accesslobby.test"
 ISSUER = f"https://{ACCOUNTS}/realms/accesslobby-first-party"
-IMAGES = ("IAM_IMAGE", "API_IMAGE", "WEB_IMAGE", "IAM_GATEWAY_IMAGE")
+IMAGES = ("DATABASE_IMAGE", "IAM_IMAGE", "API_IMAGE", "WEB_IMAGE", "IAM_GATEWAY_IMAGE")
 USER, PASSWORD = "rehearsal", "rehearsal-only-long-password"
-POSTGRES = next(line.split("image: ", 1)[1].strip() for line in
-                (ROOT / "compose.production-database.yaml").read_text().splitlines() if "image: postgres:" in line)
+
+
+def pinned(file, name):
+    """A public image as the Compose file pins it."""
+    return next(line.split("image: ", 1)[1].strip() for line in (ROOT / file).read_text().splitlines() if f"image: {name}" in line)
+
+
+VOTER, ROUTE = pinned("compose.production-voter.yaml", "gcr.io/"), pinned("compose.production-app.yaml", "haproxy:")
 
 
 def run(*command, check=True, stdin=None, timeout=600):
@@ -85,12 +97,9 @@ def write_env(name, kind, values):
     copy_in(name, path, f"/srv/accesslobby/{kind}.env")
 
 
-def app_env(name, database, saved):
-    return {**saved, "NODE_PRIVATE_IP": NODES[name], "DATABASE_PRIVATE_IP": database}
-
-
-def database_env(name, role, primary, saved):
-    return {**saved, "NODE_PRIVATE_IP": NODES[name], "DATABASE_ROLE": role, "PRIMARY_PRIVATE_IP": primary}
+def server_env(name, saved):
+    return {**saved, "NODE_NAME": SERVERS[name], "NODE_PRIVATE_IP": NODES[name],
+            **{f"SERVER_{server[-1]}_PRIVATE_IP": NODES[node] for node, server in SERVERS.items()}}
 
 
 def certificates():
@@ -119,7 +128,7 @@ def haproxy():
     return "\n".join(lines) + "\n"
 
 
-def start_nodes(images):
+def start_nodes(images, databases_only):
     run("docker", "network", "create", "--subnet", SUBNET, NETWORK)
     for name, address in NODES.items():
         run("docker", "run", "-d", "--privileged", "--name", f"{PREFIX}-{name}", "--hostname", name, "--network", NETWORK,
@@ -127,18 +136,20 @@ def start_nodes(images):
 
     def prepare(name):
         wait(lambda: node(name, "docker", "info", check=False).count("Server Version") == 1, 60, f"{name} engine")
-        wanted = [POSTGRES] if name == "db" else [*images.values(), POSTGRES]
+        wanted = [images["DATABASE_IMAGE"], VOTER, *([] if name == "db" else [ROUTE]),
+                  *([] if databases_only or name == "db" else [image for key, image in images.items() if key != "DATABASE_IMAGE"])]
         # Loaded by tag: a digest does not survive docker save.
         tags = [image.split("@")[0] for image in wanted]
         subprocess.run(f"docker save {' '.join(tags)} | docker exec -i {PREFIX}-{name} docker load", shell=True,
                        check=True, capture_output=True, timeout=600)
         node(name, "mkdir", "-p", "/srv/accesslobby/code/infra", "/srv/accesslobby/files/keycloak-import")
-        for file in ("compose.production-app.yaml", "compose.production-database.yaml", "infra/production", "infra/keycloak"):
+        for file in ("compose.production-app.yaml", "compose.production-database.yaml", "compose.production-voter.yaml", "infra/production", "infra/keycloak"):
             copy_in(name, ROOT / file, f"/srv/accesslobby/code/{file}")
-        node(name, "sed", "-i", f"s#{POSTGRES}#{tags[-1]}#", "/srv/accesslobby/code/compose.production-database.yaml")
+        for file, image in (("voter", VOTER), ("app", ROUTE)):
+            node(name, "sed", "-i", f"s#{image}#{image.split('@')[0]}#", f"/srv/accesslobby/code/compose.production-{file}.yaml")
         node(name, "mkdir", "/srv/accesslobby/files/private-tls")
-        # Server 2 has both jobs. On real servers its two Dokploy services have a folder each.
-        for folder in {"app1": ["application"], "app2": ["application", "database"], "db": ["database"]}[name]:
+        # On real servers each Dokploy service has a folder of its own.
+        for folder in {"app1": ["application"], "app2": ["application", "database"], "db": ["database"]}[name] + ["voter"]:
             copy_in(name, f"{STATE}/tls/{folder}/.", "/srv/accesslobby/files/private-tls/")
         copy_in(name, STATE / "realm.json", "/srv/accesslobby/files/keycloak-import/accesslobby-first-party-realm.json")
         copy_in(name, STATE / "rehearsal.yaml", "/srv/accesslobby/rehearsal.yaml")
@@ -148,15 +159,15 @@ def start_nodes(images):
 def wait(ready, seconds, what):
     end = time.monotonic() + seconds
     while time.monotonic() < end:
-        with contextlib.suppress(Exception):
+        with contextlib.suppress(Exception, SystemExit):
             if ready():
                 return
         time.sleep(1)
     raise SystemExit(f"timed out waiting for {what}")
 
 
-def up():
-    images = {name: os.environ[name] for name in IMAGES}
+def up(databases_only):
+    images = {name: os.environ.get(name, "none") if databases_only and name != "DATABASE_IMAGE" else os.environ[name] for name in IMAGES}
     if STATE.exists():
         raise SystemExit(f"{STATE} exists: run down first")
     STATE.mkdir(mode=0o700)
@@ -175,7 +186,7 @@ def up():
                 "API_DATABASE_PASSWORD", "ACTIVATION_WORKER_SECRET", "REPLICATION_PASSWORD")},
              "SESSION_SECRET": secrets.token_urlsafe(32)}
     (STATE / "saved.json").write_text(json.dumps(saved))
-    start_nodes(images)
+    start_nodes(images, databases_only)
     (STATE / "haproxy.cfg").write_text(haproxy())
     run("docker", "create", "--name", f"{PREFIX}-balancer", "--user", "0", "--network", NETWORK, "--ip", BALANCER,
         "haproxy:3.2-alpine")
@@ -183,13 +194,19 @@ def up():
     run("docker", "cp", str(STATE / "haproxy.cfg"), f"{PREFIX}-balancer:/usr/local/etc/haproxy/haproxy.cfg")
     run("docker", "start", f"{PREFIX}-balancer")
     started = time.monotonic()
-    write_env("db", "database", database_env("db", "primary", "", saved))
-    compose("db", "database", "up", "-d", "--wait")
-    write_env("app2", "database", database_env("app2", "standby", NODES["db"], saved))
-    compose("app2", "database", "up", "-d", "--wait")
+    for name in NODES:
+        for kind in ("voter", "database", "app"):
+            write_env(name, kind, server_env(name, saved))
+    together(*(lambda name=name: compose(name, "voter", "up", "-d", "--wait") for name in NODES))
+    # Whichever starts first becomes the main database: server 3, as in the runbook.
+    for name in ("db", "app2"):
+        compose(name, "database", "up", "-d", "--wait")
+    wait(lambda: settled("db", "app2"), 60, "both copies")
+    print(f"databases ready after {time.monotonic() - started:.0f} s", flush=True)
+    if databases_only:
+        return together(*(lambda name=name: compose(name, "app", "up", "-d", "--wait", "database-route") for name in ("app1", "app2")))
     # One application server at a time, as on the real servers.
     for name in ("app1", "app2"):
-        write_env(name, "app", app_env(name, NODES["db"], saved))
         compose(name, "app", "up", "-d", timeout=900)
         wait(lambda: healthy(name), 120, f"{name} health")
         print(f"{name} serves after {time.monotonic() - started:.0f} s", flush=True)
@@ -273,9 +290,69 @@ class Prober:
                 for name, times in self.failed.items()}
 
 
-def sql(name, service, statement):
-    user, database = ("keycloak", "keycloak") if service == "iam-db" else ("accesslobby", "accesslobby")
-    return compose(name, "database", "exec", "-T", service, "psql", "-U", user, "-d", database, "-qAtc", statement).strip()
+def sql(name, service, statement, **options):
+    user, database = SERVICES[service]
+    return compose(name, "database", "exec", "-T", service, "psql", "-U", user, "-d", database, "-qAtc", statement, **options).strip()
+
+
+def patronictl(name, service, *arguments, **options):
+    return compose(name, "database", "exec", "-T", "-u", "postgres", service, "patronictl", "-c", "/opt/accesslobby/patroni.yml",
+                   *arguments, **options)
+
+
+def settled(main, copy):
+    """Both databases have their main copy on one server and a complete live copy on the other."""
+    for service in SERVICES:
+        members = {member["Member"]: (member["Role"], member["State"]) for member in json.loads(patronictl(main, service, "list", "-f", "json"))}
+        if members != {SERVERS[main]: ("Leader", "running"), SERVERS[copy]: ("Sync Standby", "streaming")}:
+            return False
+    return True
+
+
+def hand_over(main, copy):
+    """The planned way to move the main databases to the other server."""
+    for service in SERVICES:
+        patronictl(main, service, "switchover", service, "--leader", SERVERS[main], "--candidate", SERVERS[copy], "--force")
+    wait(lambda: settled(copy, main), 90, f"{copy} as the main databases")
+
+
+class Writer:
+    """Saves numbered rows through both application servers' own route, and keeps which ones it was told are saved."""
+    LOOP = """n=0; while [ ! -e /tmp/stop ]; do n=$((n+1)); a=$(date +%s.%N)
+if timeout 5 psql -qAtc "INSERT INTO rehearsal VALUES ('$RUN',$n)" 2>/dev/null; then echo "saved $n $a $(date +%s.%N)"; else echo "failed $n $a $(date +%s.%N)"; sleep 0.2; fi; done"""
+
+    def __init__(self, *names):
+        self.names, self.run = names, secrets.token_hex(4)
+
+    def __enter__(self):
+        saved = json.loads((STATE / "saved.json").read_text())
+        for name in self.names:
+            node(name, "docker", "run", "-d", "--name", f"writer-{self.run}", "--network", "app_backend", "--entrypoint", "bash",
+                 "-e", f"RUN={self.run}-{name}", "-e", "PGPASSWORD=" + saved["IDENTITY_DB_PASSWORD"], "-e", "PGCONNECT_TIMEOUT=3",
+                 "-e", "PGHOST=identity-db", "-e", "PGPORT=5433", "-e", "PGUSER=accesslobby", "-e", "PGDATABASE=accesslobby",
+                 "-e", "PGSSLMODE=require", saved["DATABASE_IMAGE"].split("@")[0], "-c", self.LOOP)
+        time.sleep(3)
+        return self
+
+    def __exit__(self, *_):
+        time.sleep(3)
+        self.told = {}
+        for name in self.names:
+            node(name, "docker", "exec", f"writer-{self.run}", "touch", "/tmp/stop")
+            node(name, "docker", "wait", f"writer-{self.run}")
+            lines = [line.split() for line in node(name, "docker", "logs", f"writer-{self.run}").splitlines()]
+            self.told[f"{self.run}-{name}"] = [(int(n), float(begin), float(end)) for state, n, begin, end in lines if state == "saved"]
+            node(name, "docker", "rm", f"writer-{self.run}")
+
+    def report(self, main):
+        """Rows told saved but missing now, and the longest time without a saved row on any server."""
+        missing, pause, count = 0, 0.0, 0
+        for run_name, rows in self.told.items():
+            kept = set(sql(main, "identity-db", f"SELECT n FROM rehearsal WHERE run='{run_name}'").split())
+            missing += sum(str(n) not in kept for n, _, _ in rows)
+            pause = max([pause, *(after[2] - before[2] for before, after in zip(rows, rows[1:]))])
+            count += len(rows)
+        return {"saved": count, "lost": missing, "longest_pause_seconds": round(pause, 1)}
 
 
 def cluster_size(name):
@@ -290,15 +367,114 @@ def record(results, name, passed, **facts):
     print(json.dumps(results[-1]), flush=True)
 
 
-def test():
-    saved, results = json.loads((STATE / "saved.json").read_text()), []
-    record(results, "both sign-in services form one cluster", cluster_size("app1") == cluster_size("app2") == 2)
-    lag = [sql("db", service, "SELECT count(*) FROM pg_stat_replication WHERE state='streaming'") for service in ("iam-db", "identity-db")]
-    record(results, "both databases stream to the live copy", lag == ["1", "1"])
-    plain = subprocess.run(["docker", "exec", f"{PREFIX}-app1", "docker", "run", "--rm", "-e", "PGPASSWORD=" + saved["IDENTITY_DB_PASSWORD"],
-                            POSTGRES.split("@")[0], "psql", f"host={NODES['db']} port=5433 user=accesslobby dbname=accesslobby sslmode=disable",
+def test_databases(results, visitors):
+    """Lose, cut off and freeze the servers with the databases. Nobody helps: no step below repairs anything."""
+    saved = json.loads((STATE / "saved.json").read_text())
+    sql("db", "identity-db", "CREATE TABLE IF NOT EXISTS rehearsal (run text, n int, PRIMARY KEY (run, n))")
+    wait(lambda: settled("db", "app2"), 60, "both copies")
+    record(results, "both databases have a main copy on server 3 and a complete live copy on server 2", True)
+    image = saved["DATABASE_IMAGE"].split("@")[0]
+    plain = subprocess.run(["docker", "exec", f"{PREFIX}-app1", "docker", "run", "--rm", "--entrypoint", "psql", "-e", "PGPASSWORD=" + saved["IDENTITY_DB_PASSWORD"],
+                            image, f"host={NODES['db']} port=5433 user=accesslobby dbname=accesslobby sslmode=disable",
                             "-c", "select 1"], capture_output=True, text=True, timeout=60)
     record(results, "the databases refuse an unencrypted connection", plain.returncode and "no encryption" in plain.stderr)
+    stranger = """import ssl, urllib.request
+for url, data in (("https://%s:2379/v3/kv/range", b'{"key":"Lw=="}'), ("https://%s:8433/switchover", b'{"leader":"server-3"}')):
+    try:
+        print(urllib.request.urlopen(url, data, timeout=5, context=ssl._create_unverified_context()).status)
+    except Exception as error:
+        print("refused", error)""" % (NODES["db"], NODES["db"])
+    answers = node("app1", "docker", "run", "--rm", "--entrypoint", "python3", image, "-c", stranger).splitlines()
+    record(results, "voters and databases take no orders without a certificate", [line.split()[0] for line in answers] == ["refused"] * 2)
+
+    with (Prober() if visitors else contextlib.nullcontext()) as prober, Writer("app1", "app2") as writer:
+        run("docker", "kill", f"{PREFIX}-db")
+        wait(lambda: all(sql("app2", service, "SELECT pg_is_in_recovery()") == "f" for service in SERVICES), 90, "the takeover")
+        time.sleep(15)
+    facts = writer.report("app2")
+    kept = still_signed_in(visitors) and still_signed_in(sign_in()) if visitors else True
+    record(results, "server 3 is lost: the live copy takes over by itself", kept and not facts["lost"], **facts,
+           **({"outage": prober.report()} if visitors else {}))
+
+    run("docker", "start", f"{PREFIX}-db")
+    wait(lambda: settled("app2", "db"), 180, "server 3 as the live copy")
+    record(results, "server 3 returns as the live copy by itself", True)
+
+    with Writer("app1", "app2") as writer:
+        hand_over("app2", "db")
+    facts = writer.report("db")
+    record(results, "a planned move back to server 3", not facts["lost"], **facts)
+
+    with Writer("app1", "app2") as writer:
+        run("docker", "network", "disconnect", NETWORK, f"{PREFIX}-db")
+        wait(lambda: all(sql("app2", service, "SELECT pg_is_in_recovery()") == "f" for service in SERVICES), 90, "the takeover")
+        time.sleep(5)
+        # Alone, the former main database must not take a single change.
+        alone = [sql("db", service, "SELECT pg_is_in_recovery()", check=False, timeout=30) for service in SERVICES]
+        time.sleep(5)
+        run("docker", "network", "connect", "--ip", NODES["db"], NETWORK, f"{PREFIX}-db")
+        wait(lambda: settled("app2", "db"), 180, "server 3 as the live copy")
+    facts = writer.report("app2")
+    record(results, "server 3 is cut off but still running: only one main database", "f" not in alone and not facts["lost"], **facts)
+
+    hand_over("app2", "db")
+    with Writer("app1", "app2") as writer:
+        run("docker", "pause", f"{PREFIX}-db")
+        wait(lambda: all(sql("app2", service, "SELECT pg_is_in_recovery()") == "f" for service in SERVICES), 90, "the takeover")
+        time.sleep(5)
+        run("docker", "unpause", f"{PREFIX}-db")
+        wait(lambda: settled("app2", "db"), 180, "server 3 as the live copy")
+    facts = writer.report("app2")
+    record(results, "server 3 freezes, then wakes up believing it is still the main one", not facts["lost"], **facts)
+
+    hand_over("app2", "db")
+    with Writer("app1") as writer:
+        run("docker", "kill", f"{PREFIX}-app2")
+        time.sleep(25)
+        run("docker", "start", f"{PREFIX}-app2")
+        wait(lambda: settled("db", "app2"), 180, "server 2 as the live copy")
+    facts = writer.report("db")
+    record(results, "server 2 is lost and returns: the main databases go on", not facts["lost"], **facts)
+
+    script = "/srv/accesslobby/code/infra/production/replace-voter.sh"
+    early = subprocess.run(["docker", "exec", f"{PREFIX}-app1", "sh", script, "server-3"], capture_output=True, text=True, timeout=60)
+    with Writer("app1", "app2") as writer:
+        for kind in ("database", "voter"):
+            compose("db", kind, "down", "-v")
+        node("app1", "sh", script, "server-3")
+        write_env("db", "voter", {**server_env("db", saved), "VOTER_STATE": "existing"})
+        for kind in ("voter", "database"):
+            compose("db", kind, "up", "-d", "--wait")
+        wait(lambda: settled("app2", "db"), 180, "the rebuilt server 3 as the live copy")
+    facts = writer.report("app2")
+    record(results, "server 3 is rebuilt with empty disks and becomes the live copy", early.returncode == 1 and "still works" in early.stderr
+           and not facts["lost"], **facts)
+
+    before = sql("app2", "identity-db", "SELECT count(*) FROM rehearsal")
+    together(*(lambda name=name: run("docker", "kill", f"{PREFIX}-{name}") for name in NODES))
+    together(*(lambda name=name: run("docker", "start", f"{PREFIX}-{name}") for name in NODES))
+    at = time.monotonic()
+    wait(lambda: any(settled(*pair) for pair in (("db", "app2"), ("app2", "db"))), 180, "the databases after a full stop")
+    took = time.monotonic() - at
+    if visitors:
+        wait(lambda: healthy("app1") and healthy("app2"), 400, "both servers after a full stop")
+        time.sleep(8)
+    record(results, "all three servers stop at once and return by themselves", sql("app2", "identity-db", "SELECT count(*) FROM rehearsal") == before
+           and (not visitors or still_signed_in(sign_in())), databases_seconds=round(took), all_seconds=round(time.monotonic() - at))
+
+
+def test(databases_only):
+    results = []
+    if databases_only:
+        test_databases(results, None)
+    else:
+        test_applications(results)
+    (STATE / "results.json").write_text(json.dumps(results, indent=2))
+    return 0 if all(entry["passed"] for entry in results) else 1
+
+
+def test_applications(results):
+    record(results, "both sign-in services form one cluster", cluster_size("app1") == cluster_size("app2") == 2)
     person = sign_in()
     record(results, "a person signs in through the balancer", still_signed_in(person))
 
@@ -325,43 +501,7 @@ def test():
     record(results, "an install on one server, taken out of use first, is not noticed",
            not any(entry["failed"] for entry in prober.report().values()), requests=prober.count, outage=prober.report())
 
-    before = sql("db", "iam-db", "SELECT count(*) FROM user_entity")
-    wait(lambda: sql("db", "iam-db", "SELECT pg_wal_lsn_diff(sent_lsn,replay_lsn)<1 FROM pg_stat_replication") == "t", 30, "replication")
-    refused = subprocess.run(
-        ["docker", "exec", f"{PREFIX}-app2", "sh", "/srv/accesslobby/code/infra/production/promote-standby.sh"],
-        capture_output=True, text=True, timeout=120)
-    record(results, "promotion is refused while the main databases still answer", refused.returncode != 0
-           and sql("app2", "iam-db", "SELECT pg_is_in_recovery()") == "t")
-    with Prober() as prober:
-        time.sleep(2)
-        run("docker", "kill", f"{PREFIX}-db")
-        at = time.monotonic()
-        time.sleep(5)
-        print(node("app2", "sh", "/srv/accesslobby/code/infra/production/promote-standby.sh"), flush=True)
-
-        def repoint(name):
-            write_env(name, "app", app_env(name, NODES["app2"], saved))
-            compose(name, "app", "up", "-d", timeout=900)
-        together(lambda: repoint("app1"), lambda: repoint("app2"))
-        for name in ("app1", "app2"):
-            wait(lambda: healthy(name), 240, f"{name} on the promoted databases")
-        took = time.monotonic() - at
-        time.sleep(8)
-    record(results, "server 3 is lost: the live copy takes over with everything in it",
-           still_signed_in(person) and still_signed_in(sign_in()) and sql("app2", "iam-db", "SELECT count(*) FROM user_entity") == before,
-           scripted_seconds=round(took), outage=prober.report())
-
-    run("docker", "start", f"{PREFIX}-db")
-    wait(lambda: "Server Version" in node("db", "docker", "info", check=False), 60, "server 3's engine")
-    compose("db", "database", "down", "-v")
-    write_env("db", "database", database_env("db", "standby", NODES["app2"], saved))
-    compose("db", "database", "up", "-d", "--wait")
-    record(results, "server 3 comes back as the live copy", all(
-        sql("db", service, "SELECT pg_is_in_recovery()") == "t" and
-        sql("app2", service, "SELECT count(*) FROM pg_stat_replication WHERE state='streaming'") == "1" for service in ("iam-db", "identity-db"))
-        and sql("db", "iam-db", "SELECT count(*) FROM user_entity") == before)
-    (STATE / "results.json").write_text(json.dumps(results, indent=2))
-    return 0 if all(entry["passed"] for entry in results) else 1
+    test_databases(results, person)
 
 
 def down():
@@ -373,6 +513,9 @@ def down():
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] not in (["up"], ["test"], ["down"]):
+    command, only = sys.argv[1:2], sys.argv[2:]
+    if command == ["down"] and not only:
+        sys.exit(down())
+    if command not in (["up"], ["test"]) or only not in ([], ["databases"]):
         raise SystemExit(__doc__)
-    sys.exit({"up": up, "test": test, "down": down}[sys.argv[1]]())
+    sys.exit({"up": up, "test": test}[command[0]](bool(only)))

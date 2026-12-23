@@ -1,0 +1,60 @@
+# One voter on each of the three production servers (HOST-002, ADR 038), as its
+# own Dokploy Compose service. Two of the three must agree before a database
+# copy may call itself the main one, so a server that is cut off can never
+# become or stay a second main database. It holds no AccessLobby data.
+# No domains. Steps: docs/runbooks/three-server-production.md.
+services:
+  voter:
+    image: gcr.io/etcd-development/etcd:v3.6.18@sha256:476376559da943bafe3b507f7066837a7d8e056bac011e81ccea36b1629055e3
+    restart: unless-stopped
+    environment:
+      ETCD_NAME: ${NODE_NAME:?server-1, server-2 or server-3}
+      ETCD_DATA_DIR: /var/lib/etcd
+      ETCD_LISTEN_CLIENT_URLS: https://0.0.0.0:2379
+      ETCD_LISTEN_PEER_URLS: https://0.0.0.0:2380
+      ETCD_ADVERTISE_CLIENT_URLS: https://${NODE_NAME:?}:2379
+      ETCD_INITIAL_ADVERTISE_PEER_URLS: https://${NODE_NAME:?}:2380
+      ETCD_INITIAL_CLUSTER: server-1=https://server-1:2380,server-2=https://server-2:2380,server-3=https://server-3:2380
+      ETCD_INITIAL_CLUSTER_TOKEN: accesslobby-production
+      # "existing" only for a voter that replaces a lost one: see the runbook.
+      ETCD_INITIAL_CLUSTER_STATE: ${VOTER_STATE:-new}
+      ETCD_CERT_FILE: /etc/accesslobby/tls/voter.crt
+      ETCD_KEY_FILE: /etc/accesslobby/tls/voter.key
+      ETCD_TRUSTED_CA_FILE: /etc/accesslobby/tls/ca.crt
+      ETCD_CLIENT_CERT_AUTH: "true"
+      ETCD_PEER_CERT_FILE: /etc/accesslobby/tls/voter.crt
+      ETCD_PEER_KEY_FILE: /etc/accesslobby/tls/voter.key
+      ETCD_PEER_TRUSTED_CA_FILE: /etc/accesslobby/tls/ca.crt
+      ETCD_PEER_CLIENT_CERT_AUTH: "true"
+      # The servers' disks are shared, so a slow write must not start a new vote.
+      ETCD_HEARTBEAT_INTERVAL: "200"
+      ETCD_ELECTION_TIMEOUT: "2000"
+      ETCD_AUTO_COMPACTION_MODE: periodic
+      ETCD_AUTO_COMPACTION_RETENTION: 1h
+      ETCD_LOG_LEVEL: warn
+    volumes:
+      - "voter_data:/var/lib/etcd"
+      - "../files/private-tls:/etc/accesslobby/tls:ro"
+    extra_hosts:
+      - "server-1:${SERVER_1_PRIVATE_IP:?}"
+      - "server-2:${SERVER_2_PRIVATE_IP:?}"
+      - "server-3:${SERVER_3_PRIVATE_IP:?}"
+    ports:
+      - "${NODE_PRIVATE_IP:?this server's private address}:2379:2379"
+      - "${NODE_PRIVATE_IP:?this server's private address}:2380:2380"
+    mem_limit: 256m
+    memswap_limit: 256m
+    cpus: 0.5
+    networks: [voter]
+    healthcheck:
+      test: ["CMD", "etcdctl", "--endpoints=https://${NODE_NAME:?}:2379", "--cacert=/etc/accesslobby/tls/ca.crt", "--cert=/etc/accesslobby/tls/voter.crt", "--key=/etc/accesslobby/tls/voter.key", "endpoint", "health"]
+      interval: 10s
+      timeout: 8s
+      retries: 6
+      # The first voter waits for a second one.
+      start_period: 600s
+networks:
+  voter:
+    driver: bridge
+volumes:
+  voter_data:
