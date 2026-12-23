@@ -29,7 +29,7 @@ export default async function ApplicationListingPage({ params, searchParams }: {
   if (!data || data.application.id !== id.toLowerCase()) return <AppShell active="apps" title="Description and listing" description="What people read about your app." actions={back}>
     <AvailabilityPanel title="The listing could not be loaded" description="Your app’s listing has not changed. Try again." action={<RetryButton />} />
   </AppShell>;
-  const { application: app, listing } = data, state = listingState(data);
+  const { application: app, listing, longDescription: long } = data, state = listingState(data);
   const { notice: key } = await searchParams, notice = typeof key === 'string' && Object.hasOwn(applicationListingNotices, key) ? applicationListingNotices[key] : null;
   const success = typeof key === 'string' && listingNoticeSucceeded(key), canList = listing.block === null || listing.listed;
   return <AppShell active="apps" title={app.name} description="What people read about your app, and who can find it." actions={back}>
@@ -50,10 +50,29 @@ export default async function ApplicationListingPage({ params, searchParams }: {
           <select id="listing-choice" name="listed" defaultValue={String(listing.listed)} aria-describedby="listing-choice-help">
             <option value="false">Do not list this app</option><option value="true">List this app</option>
           </select>
-          <small id="listing-choice-help">When listed, anyone can read the app’s name, client ID, description, logo, link and whether it takes new members, without signing in{listing.openToEveryone ? '' : ', whenever AccessLobby opens the directory to visitors'}. Copies made by other sites may remain after you stop listing it.</small>
+          <small id="listing-choice-help">When listed, anyone can read the app’s name, client ID, descriptions, logo, link and whether it takes new members, without signing in{listing.openToEveryone ? '' : ', whenever AccessLobby opens the directory to visitors'}. Copies made by other sites may remain after you stop listing it.</small>
         </> : <input type="hidden" name="listed" value="false" />}
         <button className="button button-primary" type="submit">Save</button>
       </ActionForm> : <p>{app.status === 'cancelled' ? 'Resubmit this request to change its description.' : 'This app’s listing cannot be changed.'}</p>}
     </SurfaceCard></div>
+    {data.canChange && <SurfaceCard title="Long description">
+      {long.origin === 'ai' ? <><p><StatusBadge tone="neutral">Written by AI</StatusBadge></p>
+        <p>AI wrote this from public information. Check that it is right, then accept it as it is or save your own changes. The label goes either way. Until then{listing.shown ? ' the public sees' : ', while your app is listed, the public sees'} the text with the label.</p>
+        <ActionForm action={`/apps/manage/${app.id}/listing/long-description`} method="post" pendingLabel="Saving…">
+          <input type="hidden" name="action" value="accept" /><input type="hidden" name="expectedVersion" value={long.version} />
+          <button className="button button-primary" type="submit">Accept as it is</button>
+        </ActionForm></>
+        : long.text ? <p>{listing.shown ? 'The public reads this on your app’s page.' : 'People read this on your app’s page while the app is listed.'}</p>
+        : <p>{long.waiting ? 'AI will research your app and write this from public information. It appears here and on your app’s page, marked “Written by AI”. You can also write it yourself now.'
+          : long.origin === null && !listing.listed && long.aiAvailable ? 'Once you list the app, AI can write this from public information. You can also write it yourself.' : 'There is no long description. Your app’s page shows the short one.'}</p>}
+      <ActionForm key={long.version} className="context-form" action={`/apps/manage/${app.id}/listing/long-description`} method="post" pendingLabel="Saving…">
+        <input type="hidden" name="action" value="save" /><input type="hidden" name="expectedVersion" value={long.version} />
+        <label htmlFor="long-description">Long description</label>
+        <textarea id="long-description" name="text" rows={long.text ? 12 : 5} maxLength={4000} defaultValue={long.text ?? ''} aria-describedby="long-description-help" />
+        <small id="long-description-help">40 to 4,000 characters. Leave an empty line between paragraphs. Save it empty to have no long description.</small>
+        <button className={`button ${long.origin === 'ai' ? 'button-secondary' : 'button-primary'}`} type="submit">Save my text</button>
+      </ActionForm>
+      {long.sources.length > 0 && <><h3>Pages the AI used</h3><ul>{long.sources.map(source => <li key={source.url}><a className="text-link" href={source.url} rel="nofollow noreferrer">{source.title}</a> ({new URL(source.url).hostname})</li>)}</ul></>}
+    </SurfaceCard>}
   </AppShell>;
 }

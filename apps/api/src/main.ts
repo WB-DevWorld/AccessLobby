@@ -122,7 +122,7 @@ const platformRegistration = new PlatformRegistrationStore(pool, operators);
 const applicationSignup = new ApplicationSignupStore(pool, operators);
 const applicationInsights = new ApplicationInsightsStore(pool);
 const legalLinks = new LegalLinksStore(pool, operators);
-const applicationDirectory = new ApplicationDirectoryStore(pool);
+const applicationDirectory = new ApplicationDirectoryStore(pool, process.env.DESCRIPTION_WRITER_ENABLED === 'true');
 const platformDirectory = new PlatformDirectoryStore(pool, operators);
 const alerts = new AlertStatus(alertSettings(process.env, settings.issuer));
 alerts.start();
@@ -192,6 +192,16 @@ class ApiController {
 
   /** DIR-001. Public, unauthenticated: only apps whose owner chose to be listed.
    * Never stored by shared caches, so taking an app down shows at once. */
+  @Get('v1/public/applications/:clientId')
+  async publicApplication(@Req() req: any, @Res() res: any, @Param('clientId') clientId: string) {
+    res.setHeader('cache-control', 'no-store');
+    if (!this.acceptBudget(res, directoryBudgets.decideAnonymous('capability', req.socket?.remoteAddress))) return;
+    try { return res.json(await applicationDirectory.publishedApplication(clientId)); }
+    catch (error) {
+      if (error instanceof ApplicationError) return res.status(error.status).json({ error: error.code });
+      return res.status(503).json({ error: 'directory_unavailable', requestId: randomUUID() });
+    }
+  }
   @Get('v1/public/applications')
   async publicApplications(@Req() req: any, @Res() res: any) {
     res.setHeader('cache-control', 'no-store');
@@ -847,6 +857,11 @@ class ApiController {
     return this.withPerson(req, res, () => applicationDirectory.published(req.query, true), true);
   }
 
+  @Get('v1/applications/directory/:clientId')
+  signedInDirectoryApplication(@Req() req: any, @Res() res: any, @Param('clientId') clientId: string) {
+    return this.withPerson(req, res, () => applicationDirectory.publishedApplication(clientId, true), true);
+  }
+
   @Get('v1/applications/visible')
   visibleApplications(@Req() req: any, @Res() res: any) {
     // The final response check precedes this fully fenced metadata transaction;
@@ -882,6 +897,11 @@ class ApiController {
     return this.withPerson(req, res, (id, _requestId, actor) => applicationDirectory.detail(id, appId, actor), true);
   }
 
+  @Post('v1/applications/:applicationId/long-description')
+  @HttpCode(200)
+  ownerApplicationLongDescription(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string, @Body() body: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => applicationDirectory.changeLongDescription(id, appId, body, actor), true);
+  }
   @Post('v1/applications/:applicationId/listing')
   @HttpCode(200)
   ownerApplicationListingChange(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string, @Body() body: any) {

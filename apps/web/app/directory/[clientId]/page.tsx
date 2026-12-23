@@ -1,0 +1,46 @@
+import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
+import { cache } from 'react';
+import { PublicNavigationLink as Link } from '@/components/browsing-preferences';
+import { DirectoryEntryDetails, DirectoryLogo, DirectorySignIn } from '@/components/directory-entry';
+import { PublicShell } from '@/components/public-shell';
+import { RetryButton } from '@/components/retry-button';
+import { AvailabilityPanel } from '@/components/ui';
+import { getDirectoryApplication } from '@/lib/application-directory';
+import { readSignedIn } from '@/lib/directory-session';
+import { getLegalLinks } from '@/lib/legal-links';
+
+export const dynamic = 'force-dynamic';
+type Params = Promise<{ clientId: string }>;
+// The title and the page share one request.
+const load = cache((clientId: string) => getDirectoryApplication(clientId, readSignedIn));
+
+export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+  const app = await load((await params).clientId);
+  return typeof app === 'object' ? { title: app.name, description: app.description } : { title: 'App directory', robots: { index: false, follow: true } };
+}
+
+export default async function DirectoryApplicationPage({ params }: { params: Params }) {
+  const [legal, app] = await Promise.all([getLegalLinks(), load((await params).clientId)]);
+  if (app === 'missing') notFound();
+  const back = <p><Link className="text-link" href="/directory">All listed apps</Link></p>;
+  if (app === 'unavailable') return <PublicShell legal={legal}><div className="directory"><h1>App directory</h1>
+    <AvailabilityPanel title="This app could not be checked" description="Please try again." action={<RetryButton />} />{back}</div></PublicShell>;
+  if (app === 'sign_in') return <PublicShell legal={legal}><div className="directory"><h1>App directory</h1><DirectorySignIn /></div></PublicShell>;
+  const long = app.longDescription;
+  return <PublicShell legal={legal}>
+    <header className="products-heading directory-app-heading"><DirectoryLogo app={app} />
+      <div><p className="eyebrow">App directory</p><h1>{app.name}</h1></div></header>
+    <div className="directory">
+      <p className="reading-lede">{app.description}</p>
+      <DirectoryEntryDetails app={app} />
+      {long && <section className="directory-about" aria-labelledby="directory-about-title"><h2 id="directory-about-title">About {app.name}</h2>
+        {long.writtenByAi && <p className="directory-ai-note"><span className="status-badge status-neutral">Written by AI</span> From public information. The app’s owner has not reviewed it yet.</p>}
+        {long.text.split('\n\n').map((paragraph, index) => <p key={index}>{paragraph}</p>)}
+        {long.sources.length > 0 && <><h3>Sources</h3>
+          <ul>{long.sources.map(source => <li key={source.url}><a href={source.url} rel="nofollow noreferrer">{source.title}</a> <span className="directory-host">({new URL(source.url).hostname})</span></li>)}</ul></>}
+      </section>}
+      {back}
+    </div>
+  </PublicShell>;
+}

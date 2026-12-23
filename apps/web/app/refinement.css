@@ -190,6 +190,16 @@ p { text-wrap: pretty; }
 .directory-list .directory-entry-note { font-size: .84rem; color: var(--text-soft); }
 .directory-list .text-link { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0 .35rem; min-height: 44px; font-size: .9rem; }
 .directory-host { font-weight: 400; color: var(--text-soft); }
+.directory-list h2 a { display: inline-block; min-height: 24px; color: inherit; }
+.directory-app-heading { display: flex; align-items: center; gap: 1rem; }
+.directory-app-heading > div { min-width: 0; overflow-wrap: anywhere; }
+.directory-about { margin-block: 2rem; padding-top: 1.5rem; border-top: 1px solid var(--border); overflow-wrap: anywhere; }
+.directory-about h2 { margin: 0 0 .75rem; font-size: 1.25rem; }
+.directory-about h3 { margin: 1.5rem 0 .5rem; font-size: .95rem; }
+.directory-about ul { margin: 0; padding-left: 1.1rem; }
+.directory-about li { padding-block: .3rem; font-size: .9rem; }
+.directory-about a { color: var(--primary); }
+.directory-ai-note { font-size: .84rem; color: var(--text-soft); }
 .directory-help { margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid var(--border); }
 .directory-help h2, .directory .empty-state h2 { margin: 0; font-size: 1.1rem; }
 .directory-help p { color: var(--text-soft); }
