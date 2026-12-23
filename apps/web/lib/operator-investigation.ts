@@ -23,6 +23,10 @@ export const auditActionLabels: Readonly<Record<string, string>> = {
   'operator.registration.closed': 'Sign-up closing saved',
   'operator.directory.opened': 'App directory opened to everyone',
   'operator.directory.closed': 'App directory closed to visitors',
+  'operator.ai.enabled': 'AI turned on',
+  'operator.ai.disabled': 'AI turned off',
+  'operator.ai.limit_changed': 'AI monthly limit changed',
+  'application.description_retried': 'AI description queued again',
   'operator.registration.applied': 'Sign-up setting applied to sign-in',
   ...Object.fromEntries([
     ['support_reader', 'Console reader'], ['application_reviewer', 'Application reviewer'],

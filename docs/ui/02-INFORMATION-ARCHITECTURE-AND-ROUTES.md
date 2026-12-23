@@ -31,6 +31,7 @@ Navigation items whose products are not implemented must be hidden, disabled wit
 | `/directory` | Public app directory, search by name | Public ([DIR-001](../handoff/decisions/DIR-001.md)) | `GET /v1/public/applications`; `GET /v1/applications/directory` when it is closed to visitors |
 | `/directory/[clientId]` | One listed app, its long description and sources | Public ([DIR-002](../handoff/decisions/DIR-002.md)) | `GET /v1/public/applications/:clientId` |
 | `/admin/directory` | Show or hide the app directory for people who are not signed in | Operators; three roles may change it | `/v1/admin/directory` |
+| `/admin/ai` | AI health, spending, the switch and monthly limit, and the long descriptions AI wrote | Operators; three roles may change it | `/v1/admin/ai` |
 | `/apps/manage/[id]/listing` | An app's descriptions and public listing | App owner | `/v1/applications/:id/listing`, `.../long-description` |
 | `/switch` | Open another app quickly; other apps link here | Signed-in; own openable apps ([DEV-007](../handoff/decisions/DEV-007.md)) | `/v1/applications/visible` |
 | `/developers`, `/developers/connect`, `/developers/kits`, `/developers/api`, `/developers/openapi.json` | Public guide, endpoint and error reference, and the OpenAPI file | Public ([DEV-001](../handoff/decisions/DEV-001.md)) | `apps/web/lib/peer-openapi.json` |
@@ -38,6 +39,7 @@ Navigation items whose products are not implemented must be hidden, disabled wit
 | `/account` | Personal Account Overview | Wave 1, production route | Session + `/v1/me` |
 | `/organizations/[id]/structure` and `/structure/[unitId]` | Branches, departments and teams, and the people in one | Members see it, owners and administrators change it ([UNIT-001](../handoff/decisions/UNIT-001.md)) | `/v1/organizations/{id}/units` |
 | `/identity` | Identity Profile | Wave 1 | `/v1/me`; future typed profile adapter |
+| `/identity/responsibilities` | Organizations, apps and operator roles the person looks after | Signed in, read only | `GET /v1/account/responsibilities` |
 | `/recovery` | Recovery & Trusted Contacts | Wave 1 shell; feature-flagged/unavailable until API exists | Future recovery contract |
 | `/security` | Security Center | Later | Future session/security APIs |
 | `/apps` | Connected Apps | Later | Future app-registry/access contract |

@@ -29,6 +29,7 @@ import { SessionInspectionStore } from './session-inspection.js';
 import { OrganizationInspectionStore } from './organization-inspection.js';
 import { AccountSessionsStore } from './account-sessions.js';
 import { AccountConnectionsStore } from './account-connections.js';
+import { AccountResponsibilitiesStore } from './account-responsibilities.js';
 import { OrganizationChoiceStore } from './organization-choices.js';
 import { AccountExportStore, accountExportFilename } from './account-export.js';
 import { AccountDeletionStore, AdminDeletionRequestsStore } from './account-deletion.js';
@@ -55,6 +56,7 @@ import { OwnedApplicationPageStore } from './owned-application-page.js';
 import { OwnerApplicationProgressStore } from './owner-application-progress.js';
 import { PlatformRoleStore } from './platform-roles.js';
 import { PlatformDirectoryStore } from './platform-directory.js';
+import { PlatformAiStore } from './platform-ai.js';
 import { PlatformRegistrationStore, registrationOpen } from './platform-registration.js';
 import { ApplicationSignupStore, validSignupClientId } from './application-signup.js';
 import { ApplicationDirectoryStore } from './application-directory.js';
@@ -104,6 +106,7 @@ const sessionInspection = new SessionInspectionStore(pool, operators);
 const organizationInspection = new OrganizationInspectionStore(pool, operators);
 const accountSessions = new AccountSessionsStore(pool);
 const accountConnections = new AccountConnectionsStore(pool);
+const accountResponsibilities = new AccountResponsibilitiesStore(pool);
 const accountExport = new AccountExportStore(pool);
 const accountDeletion = new AccountDeletionStore(pool);
 const accountRecovery = new AccountRecoveryStore(pool);
@@ -132,6 +135,7 @@ const applicationInsights = new ApplicationInsightsStore(pool);
 const legalLinks = new LegalLinksStore(pool, operators);
 const applicationDirectory = new ApplicationDirectoryStore(pool, process.env.DESCRIPTION_WRITER_ENABLED === 'true');
 const platformDirectory = new PlatformDirectoryStore(pool, operators);
+const platformAi = new PlatformAiStore(pool, operators);
 const alerts = new AlertStatus(alertSettings(process.env, settings.issuer));
 alerts.start();
 
@@ -393,8 +397,16 @@ class ApiController {
   @Get('v1/account/connections')
   accountConnectionList(@Req() req: any, @Res() res: any) {
     return this.withPerson(req, res, (id, _requestId, actor) => {
-      if (Object.keys(req.query).length) throw new OperatorError(400, 'invalid_account_connections_query');
-      return accountConnections.connections(id, actor);
+      return accountConnections.connections(id, actor, req.query);
+    }, true);
+  }
+
+  /** What the signed-in person looks after in AccessLobby, in one read. */
+  @Get('v1/account/responsibilities')
+  accountResponsibilityList(@Req() req: any, @Res() res: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => {
+      if (Object.keys(req.query).length) throw new OperatorError(400, 'invalid_account_responsibilities_query');
+      return accountResponsibilities.responsibilities(id, actor);
     }, true);
   }
 
@@ -613,6 +625,24 @@ class ApiController {
   @HttpCode(200)
   operatorDirectoryChange(@Req() req: any, @Res() res: any, @Body() body: any) {
     return this.withOperatorPerson(req, res, (id, _requestId, actor) => platformDirectory.change(id, body, actor));
+  }
+
+  // AIC-001: the AI switch, its monthly limit and spending, and the texts it writes.
+  @Get('v1/admin/ai')
+  operatorAi(@Req() req: any, @Res() res: any) {
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => platformAi.detail(id, req.query, actor));
+  }
+
+  @Post('v1/admin/ai')
+  @HttpCode(200)
+  operatorAiChange(@Req() req: any, @Res() res: any, @Body() body: any) {
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => platformAi.changeSetting(id, body, actor));
+  }
+
+  @Post('v1/admin/ai/descriptions/:applicationId/retry')
+  @HttpCode(200)
+  operatorAiDescriptionRetry(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string, @Body() body: any) {
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => platformAi.retry(id, appId, body, actor));
   }
 
   // ADR 033: app sign-up, for platform owners, admins and application operators. Changes need step-up.
