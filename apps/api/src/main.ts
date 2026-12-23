@@ -52,6 +52,7 @@ import { OwnedApplicationPageStore } from './owned-application-page.js';
 import { OwnerApplicationProgressStore } from './owner-application-progress.js';
 import { PlatformRoleStore } from './platform-roles.js';
 import { PlatformDirectoryStore } from './platform-directory.js';
+import { PlatformAiStore } from './platform-ai.js';
 import { PlatformRegistrationStore, registrationOpen } from './platform-registration.js';
 import { ApplicationSignupStore, validSignupClientId } from './application-signup.js';
 import { ApplicationDirectoryStore } from './application-directory.js';
@@ -124,6 +125,7 @@ const applicationInsights = new ApplicationInsightsStore(pool);
 const legalLinks = new LegalLinksStore(pool, operators);
 const applicationDirectory = new ApplicationDirectoryStore(pool, process.env.DESCRIPTION_WRITER_ENABLED === 'true');
 const platformDirectory = new PlatformDirectoryStore(pool, operators);
+const platformAi = new PlatformAiStore(pool, operators);
 const alerts = new AlertStatus(alertSettings(process.env, settings.issuer));
 alerts.start();
 
@@ -605,6 +607,24 @@ class ApiController {
   @HttpCode(200)
   operatorDirectoryChange(@Req() req: any, @Res() res: any, @Body() body: any) {
     return this.withOperatorPerson(req, res, (id, _requestId, actor) => platformDirectory.change(id, body, actor));
+  }
+
+  // AIC-001: the AI switch, its monthly limit and spending, and the texts it writes.
+  @Get('v1/admin/ai')
+  operatorAi(@Req() req: any, @Res() res: any) {
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => platformAi.detail(id, req.query, actor));
+  }
+
+  @Post('v1/admin/ai')
+  @HttpCode(200)
+  operatorAiChange(@Req() req: any, @Res() res: any, @Body() body: any) {
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => platformAi.changeSetting(id, body, actor));
+  }
+
+  @Post('v1/admin/ai/descriptions/:applicationId/retry')
+  @HttpCode(200)
+  operatorAiDescriptionRetry(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string, @Body() body: any) {
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => platformAi.retry(id, appId, body, actor));
   }
 
   // ADR 033: app sign-up, for platform owners, admins and application operators. Changes need step-up.
