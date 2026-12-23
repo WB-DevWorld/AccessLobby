@@ -180,6 +180,7 @@ export default async function ApplicationRequest({ params, searchParams }: {
         {progress.phase === 'domain_required' && <a className="text-link" href="#domain-verification">Go to domain verification</a>}
         {progress.canManageEntry && <p><Link className="button button-secondary" href={`/apps/manage/${app.id}/grants`}>Manage entry grants</Link></p>}
         {progress.phase === 'active' && <p><Link className="text-link" href={`/apps/manage/${app.id}/insights`}>See how many people use this app</Link></p>}
+        {progress.phase === 'active' && <p><Link className="text-link" href={`/apps/manage/${app.id}/connection`}>Check this app’s connection</Link></p>}
       </> : <p className="context-alert" role="alert">Current progress could not be confirmed, or the request changed. Refresh before relying on a previous approval.</p>}
       {app.status !== 'cancelled' && <p><Link className="button button-secondary" href={`/apps/manage/${app.id}/listing`}>Description and public listing</Link></p>}
       <p><a className="text-link" href={`/apps/manage/${app.id}`}>Refresh progress</a></p>

@@ -70,6 +70,7 @@ import { PlatformRegistrationStore, registrationOpen } from './platform-registra
 import { ApplicationSignupStore, validSignupClientId } from './application-signup.js';
 import { ApplicationDirectoryStore } from './application-directory.js';
 import { ApplicationInsightsStore } from './application-insights.js';
+import { ApplicationConnectionStore, ConnectionSignals, type ConnectionSignal } from './application-connection.js';
 import { LegalLinksStore } from './legal-links.js';
 import { AlertStatus, alertSettings } from './alert-status.js';
 
@@ -149,6 +150,8 @@ const platformRoles = new PlatformRoleStore(pool);
 const platformRegistration = new PlatformRegistrationStore(pool, operators);
 const applicationSignup = new ApplicationSignupStore(pool, operators);
 const applicationInsights = new ApplicationInsightsStore(pool);
+const applicationConnection = new ApplicationConnectionStore(pool);
+const connectionSignals = new ConnectionSignals(pool);
 const legalLinks = new LegalLinksStore(pool, operators);
 const applicationDirectory = new ApplicationDirectoryStore(pool, process.env.DESCRIPTION_WRITER_ENABLED === 'true');
 const platformDirectory = new PlatformDirectoryStore(pool, operators);
@@ -248,12 +251,13 @@ class ApiController {
       // ADR 032: remember which apps this person uses. Never blocks sign-in.
       try { await accountConnections.record(id, actor); }
       catch { console.warn(JSON.stringify({ event: 'account.connection_record_failed', requestId })); }
+      connectionSignals.accepted(actor.client, 'identity');
       return {
       contract: 'accesslobby.identity.v0.1', person: { id, status: 'active' }, requestId,
       // REC-001: only the AccessLobby website learns this, to warn the person on its own pages.
       ...(actor.client === 'accesslobby-web' && await accountRecovery.isOpen(id) ? { accountRecoveryOpen: true } : {}),
       ...(['1', '2'].includes(req.headers['x-accesslobby-session-receipt']) ?
-        { peerSession: await peerSessions.issue(actor, id, req.headers['x-accesslobby-session-receipt'] === '2') } : {}),
+        { peerSession: await this.withSignal(actor.client, 'receipt', () => peerSessions.issue(actor, id, req.headers['x-accesslobby-session-receipt'] === '2')) } : {}),
       };
     });
   }
@@ -284,10 +288,23 @@ class ApiController {
         // Typing the password again keeps the sid, so each sign-in time ends once.
         ...(actor.authTime === undefined ? [] : [actor.authTime])])).digest('hex');
       await revocations.revokeAuthenticated(actor, person.id, event);
+      connectionSignals.accepted(actor.client, 'sign_out');
       return res.status(200).json({ contract: 'accesslobby.browser-session.v0.1', ended: true, requestId });
     } catch (error) {
       if (error instanceof RequestAuthenticationError) return res.status(error.status).json({ error: error.code, requestId });
       return res.status(503).json({ error: 'session_service_unavailable', requestId });
+    }
+  }
+
+  /** DEV-002: note the outcome of one step for the app's managers, then pass it on unchanged. */
+  private async withSignal<T>(client: string, signal: ConnectionSignal, work: () => Promise<T>): Promise<T> {
+    try {
+      const value = await work();
+      connectionSignals.accepted(client, signal);
+      return value;
+    } catch (error) {
+      if (error instanceof ApplicationError || error instanceof PeerSessionError) connectionSignals.refused(client, signal, error.code);
+      throw error;
     }
   }
 
@@ -305,7 +322,10 @@ class ApiController {
       async (admit): Promise<object> => end ? peerSessions.end(match[1]!, client, admit) : peerSessions.status(match[1]!, client, admit,
         req.headers['x-accesslobby-session-activity'] === 'background'),
       error => error instanceof PeerSessionError && error.status === 401);
-    if (outcome.ok) return res.status(200).json({ ...outcome.value, requestId });
+    if (outcome.ok) {
+      connectionSignals.accepted(client, end ? 'sign_out' : 'session_check');
+      return res.status(200).json({ ...outcome.value, requestId });
+    }
     if ('rejection' in outcome) return sendRejection(res, outcome.rejection, requestId);
     const known = outcome.error instanceof PeerSessionError;
     return res.status(known ? (outcome.error as PeerSessionError).status : 503)
@@ -930,6 +950,15 @@ class ApiController {
     }, true);
   }
 
+  /** DEV-002: when this app last used each part of the connection, for its managers. */
+  @Get('v1/applications/:applicationId/connection')
+  myApplicationConnection(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => {
+      if (Object.keys(req.query).length) throw new ApplicationError(400, 'invalid_connection_query');
+      return applicationConnection.detail(id, appId, actor);
+    }, true);
+  }
+
   @Post('v1/applications/:applicationId/verify-origin')
   verifyApplicationOrigin(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string) {
     return this.withPerson(req, res, (id, _requestId, actor) => applications.verifyOrigin(id, appId, actor), true);
@@ -966,7 +995,7 @@ class ApiController {
   @Get('v1/application-entry')
   applicationEntry(@Req() req: any, @Res() res: any) {
     return this.withPerson(req, res, async (id, requestId, actor) => ({
-      contract: 'accesslobby.app-entry.v0.1', ...await applications.entry(id, actor.client, actor), requestId,
+      contract: 'accesslobby.app-entry.v0.1', ...await this.withSignal(actor.client, 'entry', () => applications.entry(id, actor.client, actor)), requestId,
     }));
   }
 
