@@ -421,3 +421,15 @@ p { text-wrap: pretty; }
 .plain-list { list-style: none; margin: .5rem 0 0; padding: 0; display: grid; gap: .5rem; }
 .plain-list > li { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .5rem; line-height: 1.5; }
 .inline-form { display: inline-flex; margin-left: auto; }
+
+/* App connection (DEV-002) */
+.connection-checks { list-style: none; margin: 0 0 1rem; padding: 0; }
+.connection-checks > li { padding-block: .9rem; border-top: 1px solid var(--border); }
+.connection-checks > li:first-child { border-top: 0; padding-top: 0; }
+.connection-check-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .25rem .75rem; }
+.connection-checks h3 { margin: 0; font-size: 1rem; color: var(--text); }
+.connection-columns { align-items: start; }
+.connection-controls dd { font-weight: 400; }
+.connection-checks p { margin: .3rem 0 0; }
+.connection-checks .connection-check-time { color: var(--text-soft); font-size: .88rem; }
+.connection-checks code { overflow-wrap: anywhere; }

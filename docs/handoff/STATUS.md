@@ -42,7 +42,7 @@ Workstreams that span several pull requests, one bullet each, with a blank line 
 
 - **Seven product families** ([PRD-002](decisions/PRD-002.md)). Named on the home page, the signed-in home page and `/products`, each with its real state. The public app directory at `/directory` shows only apps whose owner chose to be listed ([DIR-001](decisions/DIR-001.md)). Long descriptions written by AI are built but switched off ([DIR-002](decisions/DIR-002.md)); operators watch, limit and switch AI at `/admin/ai` ([AIC-001](decisions/AIC-001.md)). Next: a first staging run of the AI writer.
 
-- **Developer documentation and tools.** Public guide and API reference at `/developers` ([DEV-001](decisions/DEV-001.md)). Node.js and Next.js kit in `packages/node-kit`, not on npm ([DEV-005](decisions/DEV-005.md)). Other apps link to `/switch` for switching apps ([DEV-007](decisions/DEV-007.md)). Next: a connection health page for app owners, then owner-managed keys.
+- **Developer documentation and tools.** Public guide and API reference at `/developers` ([DEV-001](decisions/DEV-001.md)). Node.js and Next.js kit in `packages/node-kit`, not on npm ([DEV-005](decisions/DEV-005.md)). Other apps link to `/switch` for switching apps ([DEV-007](decisions/DEV-007.md)). App managers see their app's connection at `/apps/manage/[id]/connection` (migration 057, [DEV-002](decisions/DEV-002.md)). Next: owner-managed keys.
 
 - **WordPress sites** ([WPP-001](decisions/WPP-001.md), [SES-008](decisions/SES-008.md), issue #59). Plugin 0.2.0-beta.1 with a guide and download at `/developers/wordpress`; tested on disposable WordPress and WooCommerce sites only. Next: the owner names the first live site and agrees, then a trial there. Updates reach sites only after a production install.
 
