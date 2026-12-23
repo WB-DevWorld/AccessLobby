@@ -37,10 +37,13 @@ export default async function SharingPage({ searchParams }: { searchParams: Prom
               <dl><DataRow label="Purpose"><span id={purpose}>{item.purpose}</span></DataRow>
                 {state.stop && <DataRow label={item.state === 'allowed' ? 'Shared' : 'You had allowed'}>{sharedItems(item)}</DataRow>}
                 <DataRow label="You decided"><LocalTime value={item.decidedAt} /></DataRow>
-                {item.state === 'allowed' && item.askAgainAt && <DataRow label="We ask again by"><LocalTime value={item.askAgainAt} /></DataRow>}</dl>
+                {item.state === 'allowed' && item.askAgainAt && <DataRow label="We ask again by"><LocalTime value={item.askAgainAt} /></DataRow>}
+                {item.deletedAt ? <DataRow label="The company says it deleted your details"><LocalTime value={item.deletedAt} /></DataRow> :
+                  item.deleteBy && <DataRow label="The company must delete your details by"><LocalTime value={item.deleteBy} /></DataRow>}
+                {item.privacyContact && <DataRow label="Ask the company about your data"><a className="text-link" href={`mailto:${item.privacyContact}`}>{item.privacyContact}</a></DataRow>}</dl>
               {state.review && <Link className="text-link" href={`${sharingPath}/${item.applicationId}/${item.purposeCode}`} aria-describedby={purpose}>Review the request from {item.app}</Link>}
               {state.stop && <ActionForm action={`${sharingPath}/action`} method="post" className="context-form" pendingLabel="Stopping…"
-                confirmMessage={`Stop sharing with ${item.app}, for this purpose: ${item.purpose} AccessLobby then shares nothing more for it. Orders and other records inside the app stay with the company.`}>
+                confirmMessage={`Stop sharing with ${item.app}, for this purpose: ${item.purpose} AccessLobby then shares nothing more for it. The company must delete what AccessLobby gave it within 30 days. Orders and other records inside the app stay with the company.`}>
                 <input type="hidden" name="applicationId" value={item.applicationId} /><input type="hidden" name="purposeCode" value={item.purposeCode} />
                 <button className="button button-danger" type="submit" name="choice" value="withdrawn" aria-describedby={purpose}>Stop sharing with {item.app}</button>
               </ActionForm>}

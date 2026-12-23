@@ -453,3 +453,8 @@ p { text-wrap: pretty; }
 .permission-wording { display: grid; gap: .6rem; max-width: 65ch; margin-block: .75rem 1rem; }
 .permission-wording p { margin: 0; overflow-wrap: anywhere; }
 .permission-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .75rem; }
+.stop-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .75rem; }
+.stop-list li { display: grid; grid-template-columns: 1.5rem 1fr; gap: .75rem; align-items: start; padding: .85rem; border: 1px solid var(--border); border-radius: .75rem; }
+.stop-list input { width: 1.5rem; height: 1.5rem; margin: 0; }
+.stop-list label { display: grid; gap: .25rem; margin: 0; font-weight: 400; min-width: 0; }
+.stop-subject { overflow-wrap: anywhere; font-family: ui-monospace, monospace; font-size: .85rem; }

@@ -6,9 +6,11 @@ import { lockApplicationOwnerReadClient } from './application-owner-read.js';
 import { lockCurrentReviewer } from './application-reviews.js';
 import type { AuthenticatedSubject } from './auth.js';
 import { companyCheckStands, companyTerms } from './company-checks.js';
+import { requestAppSignOut } from './external-session-endings.js';
 import { currentOperatorAuthentication, lockOperatorClientAuthentication } from './operator-authentication.js';
 import { OperatorError, OperatorStore, validOperatorReference } from './operators.js';
 import { validId } from './organizations.js';
+import { deletionDays, endedPermissions } from './sharing-ended.js';
 
 /**
  * CNS-001. What outside companies may ask people to share, built to the owner's
@@ -65,7 +67,7 @@ export function permissionWording(facts: WordingFacts, limits: SharingLimits): s
     ...(items.length ? [`It also asks for: ${items.join('; ')}.`,
       `AccessLobby asks you again about these after ${limits.confirmAgainDays} days, or after ${limits.unusedDays} days without use.`] : ['It asks for nothing else.']),
     'If your AccessLobby account becomes inactive, the company learns that, but never why.',
-    'You can stop this at any time in your AccessLobby account. Orders and other records made inside the app belong to the company.',
+    `You can stop this at any time in your AccessLobby account. The company must then delete what AccessLobby gave it within ${deletionDays} days, unless the law makes it keep something. Orders and other records made inside the app belong to the company.`,
     'This is not permission for marketing.',
   ].join('\n');
 }
@@ -182,8 +184,10 @@ export class SharingPermissionStore extends AccountSessionsStore {
     await db.query('SELECT 1 FROM applications WHERE id=$1 FOR SHARE', [applicationId]);
     const row = (await db.query<RequestRow>(currentRequest, [applicationId, code, companyTerms.version])).rows[0];
     if (!row) return fail(404, 'sharing_request_not_found');
+    const sharedWith = (await db.query<{ name: string }>(`SELECT a.name FROM external_space_applications mine JOIN external_space_applications other ON other.space_id=mine.space_id
+      AND other.application_id<>mine.application_id JOIN applications a ON a.id=other.application_id WHERE mine.application_id=$1 ORDER BY a.name,a.id`, [applicationId])).rows.map(app => app.name);
     const wording = permissionWording({ company: row.company, app: row.app, website: new URL(row.redirect_uri).hostname,
-      purpose: row.purpose, name: row.name_need, email: row.email_need }, this.limits);
+      purpose: row.purpose, name: row.name_need, email: row.email_need, sharedWith }, this.limits);
     return { row, wording };
   }
 
@@ -218,6 +222,7 @@ export class SharingPermissionStore extends AccountSessionsStore {
       const last = await this.last(db, personId, row.application_id, row.purpose_code);
       if (last && last.request_id === row.id && last.state === choice && last.share_name === name && last.share_email === email) return { contract: sharingPermissionsContract, state: choice as SharingState, changed: false };
       await this.record(db, personId, row, choice, name, email, wording, 'en', (last?.version ?? 0) + 1);
+      if (choice === 'refused' && last?.choice === 'allowed') await requestAppSignOut(db, personId, row.application_id);
       await this.person(db, personId, actor, 'update');
       return { contract: sharingPermissionsContract, state: choice as SharingState, changed: true };
     }, actor.expiresAt);
@@ -241,6 +246,7 @@ export class SharingPermissionStore extends AccountSessionsStore {
       if (last.choice !== 'allowed') return { contract: sharingPermissionsContract, state: last.state, changed: false };
       await this.record(db, personId, { id: last.request_id, application_id: applicationId, purpose_code: code }, 'withdrawn', false, false,
         last.wording, last.language, last.version + 1);
+      await requestAppSignOut(db, personId, applicationId);
       await this.person(db, personId, actor, 'update');
       return { contract: sharingPermissionsContract, state: 'withdrawn' as const, changed: true };
     }, actor.expiresAt);
@@ -251,14 +257,17 @@ export class SharingPermissionStore extends AccountSessionsStore {
     return this.transaction(async db => {
       await this.person(db, personId, actor, 'share');
       const rows = (await db.query<{ application_id: string; app: string; company: string; purpose_code: string; purpose: string; share_name: boolean; share_email: boolean;
-        state: SharingState; decided_at: Date; ask_again_at: Date | null }>(`SELECT d.application_id,a.name AS app,o.name AS company,d.purpose_code,r.purpose,d.share_name,d.share_email,
-          ${decisionState('$2', '$3')} AS state,d.decided_at,d.ask_again_at FROM sharing_decisions d JOIN sharing_requests r ON r.id=d.request_id
+        state: SharingState; decided_at: Date; ask_again_at: Date | null; privacy_contact: string | null; delete_by: Date | null; confirmed_at: Date | null }>(`SELECT d.application_id,a.name AS app,o.name AS company,d.purpose_code,r.purpose,d.share_name,d.share_email,
+          ${decisionState('$2', '$3')} AS state,d.decided_at,d.ask_again_at,(SELECT k.privacy_contact FROM company_checks k WHERE k.organization_id=o.id AND k.status='approved' ORDER BY k.version DESC LIMIT 1) AS privacy_contact,
+          t.delete_by,t.confirmed_at FROM sharing_decisions d JOIN sharing_requests r ON r.id=d.request_id
           JOIN applications a ON a.id=d.application_id JOIN organizations o ON o.id=r.owner_organization_id
+          LEFT JOIN (${endedPermissions('d.person_id=$1')}) t ON t.everything AND t.application_id=d.application_id AND t.purpose_code=d.purpose_code AND d.choice<>'allowed'
           WHERE d.person_id=$1 AND ${latest} ORDER BY d.decided_at DESC,d.application_id,d.purpose_code LIMIT 201`, [personId, this.limits.unusedDays, companyTerms.version])).rows;
       await this.person(db, personId, actor, 'share');
       return { contract: sharingPermissionsContract, truncated: rows.length > 200, permissions: rows.slice(0, 200).map(row => ({ applicationId: row.application_id, app: row.app, company: row.company,
         purposeCode: row.purpose_code, purpose: row.purpose, name: row.share_name, email: row.share_email, state: row.state,
-        decidedAt: row.decided_at.toISOString(), askAgainAt: row.ask_again_at?.toISOString() ?? null })) };
+        decidedAt: row.decided_at.toISOString(), askAgainAt: row.ask_again_at?.toISOString() ?? null,
+        privacyContact: row.privacy_contact, deleteBy: row.delete_by?.toISOString() ?? null, deletedAt: row.confirmed_at?.toISOString() ?? null })) };
     }, actor.expiresAt);
   }
 

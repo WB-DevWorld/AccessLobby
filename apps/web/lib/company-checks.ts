@@ -33,11 +33,12 @@ function parseRequest(value: unknown): AppRequest | null {
   return { id: value.id, purposeCode: value.purposeCode, version: value.version as number, purpose: value.purpose, name: value.name, email: value.email, status: value.status };
 }
 
-export type Company = { organization: Named; state: CompanyState; latest: CompanyCheck | null; approved: CompanyCheck | null; terms: { version: string; lines: string[] };
+const count = (value: unknown): value is number => Number.isSafeInteger(value) && (value as number) >= 0;
+export type Company = { organization: Named; stops: { open: number; overdue: number }; state: CompanyState; latest: CompanyCheck | null; approved: CompanyCheck | null; terms: { version: string; lines: string[] };
   applications: (Named & { provenHost: string | null; requests: AppRequest[] })[] };
 export function parseCompany(value: unknown, organizationId: string): Company | null {
   if (!record(value) || value.contract !== companyChecksContract || !named(value.organization) || value.organization.id !== organizationId || !oneOf(value.state, states) ||
-      !record(value.terms) || !text(value.terms.version, 40) || !Array.isArray(value.terms.lines) || !value.terms.lines.every(line => text(line, 1000)) ||
+      !record(value.stops) || !count(value.stops.open) || !count(value.stops.overdue) || !record(value.terms) || !text(value.terms.version, 40) || !Array.isArray(value.terms.lines) || !value.terms.lines.every(line => text(line, 1000)) ||
       !Array.isArray(value.applications) || value.applications.length > 50) return null;
   const latest = value.latest === null ? null : parseCheck(value.latest), approved = value.approved === null ? null : parseCheck(value.approved);
   if ((value.latest !== null && !latest) || (value.approved !== null && !approved)) return null;
@@ -48,13 +49,13 @@ export function parseCompany(value: unknown, organizationId: string): Company | 
     if (requests.some(item => !item)) return null;
     applications.push({ id: app.id as string, name: app.name as string, provenHost: app.provenHost, requests: requests as AppRequest[] });
   }
-  return { organization: { id: organizationId, name: value.organization.name }, state: value.state, latest, approved, terms: { version: value.terms.version, lines: value.terms.lines }, applications };
+  return { organization: { id: organizationId, name: value.organization.name }, stops: { open: value.stops.open, overdue: value.stops.overdue }, state: value.state, latest, approved, terms: { version: value.terms.version, lines: value.terms.lines }, applications };
 }
 
-export type CompanyQueue = { truncated: boolean; checks: (CompanyCheck & { organization: Named })[];
+export type CompanyQueue = { truncated: boolean; overdue: { organization: Named; waiting: number; oldestDeleteBy: string }[]; checks: (CompanyCheck & { organization: Named })[];
   requests: (Omit<AppRequest, 'status'> & { application: Named; organization: Named; neededReason: string | null; companyChecked: boolean })[] };
 export function parseCompanyQueue(value: unknown): CompanyQueue | null {
-  if (!record(value) || value.contract !== companyChecksContract || typeof value.truncated !== 'boolean' || !Array.isArray(value.checks) || !Array.isArray(value.requests)) return null;
+  if (!record(value) || value.contract !== companyChecksContract || typeof value.truncated !== 'boolean' || !Array.isArray(value.checks) || !Array.isArray(value.requests) || !Array.isArray(value.overdue)) return null;
   const checks: CompanyQueue['checks'] = [], requests: CompanyQueue['requests'] = [];
   for (const item of value.checks) {
     const check = parseCheck(item);
@@ -66,7 +67,12 @@ export function parseCompanyQueue(value: unknown): CompanyQueue | null {
     if (!request || !record(item) || !named(item.organization) || !named(item.application) || !(item.neededReason === null || text(item.neededReason, 500)) || typeof item.companyChecked !== 'boolean') return null;
     requests.push({ ...request, application: item.application, organization: item.organization, neededReason: item.neededReason, companyChecked: item.companyChecked });
   }
-  return { truncated: value.truncated, checks, requests };
+  const overdue: CompanyQueue['overdue'] = [];
+  for (const item of value.overdue) {
+    if (!record(item) || !named(item.organization) || !count(item.waiting) || !when(item.oldestDeleteBy)) return null;
+    overdue.push({ organization: { id: item.organization.id, name: item.organization.name }, waiting: item.waiting, oldestDeleteBy: item.oldestDeleteBy });
+  }
+  return { truncated: value.truncated, overdue, checks, requests };
 }
 
 export function companyStatus(state: CompanyState): { label: string; tone: 'success' | 'neutral' | 'warning'; detail: string } {

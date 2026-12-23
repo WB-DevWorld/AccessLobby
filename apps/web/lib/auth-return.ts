@@ -25,7 +25,7 @@ export function accountLoginReturn(value: unknown): string | null {
   if (agent && agent[0] === value) return value.toLowerCase();
   const permission = /^\/apps\/sharing\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\/[a-z][a-z0-9_]{1,39}(?:\?continue=[A-Za-z0-9_-]{10,64})?$/.exec(value);
   if (permission) return permission[0] === value ? value : null;
-  const company = /^\/organizations\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\/outside-apps$/.exec(value);
+  const company = /^\/organizations\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\/outside-apps(?:\/stopped)?$/.exec(value);
   if (company) return company[0] === value ? value : null;
   // The chosen people are not carried through sign-in, so return to the organization to choose again.
   const change = /^(\/organizations\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/members\/change$/i.exec(value);
@@ -44,6 +44,7 @@ export function accountLoginReturn(value: unknown): string | null {
 /** Names the task without displaying an identifier or accepting caller-supplied copy. */
 export function accountLoginDestination(value: unknown): string {
   const path = accountLoginReturn(value);
+  if (path?.endsWith('/outside-apps/stopped')) return 'the people who stopped sharing';
   if (path?.endsWith('/outside-apps')) return 'your company’s outside apps';
   // First: a purpose may be named like the last part of another page.
   if (path?.startsWith('/apps/sharing/')) return 'the permission request';

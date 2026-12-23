@@ -135,7 +135,7 @@ test('a person decides on the exact words shown, for their own account only', as
     const saved = (await f.pool.query('SELECT * FROM sharing_decisions')).rows;
     assert.equal(saved.length, 1);
     assert.equal(saved[0].wording, screen.wording);
-    for (const sql of ["UPDATE sharing_decisions SET share_name=true", 'DELETE FROM sharing_decisions', 'TRUNCATE sharing_decisions']) {
+    for (const sql of ["UPDATE sharing_decisions SET share_name=true", 'DELETE FROM sharing_decisions', 'TRUNCATE sharing_decisions CASCADE']) {
       await assert.rejects(f.pool.query(sql), /append-only|permission denied/);
     }
     assert.equal((await f.store.mine(f.other.id, f.other.actor)).permissions.length, 0);
