@@ -1,0 +1,70 @@
+# AccessLobby's production databases on their own servers (HOST-002, ADR 038).
+# The same file runs twice, each as its own Dokploy Compose service:
+#   DATABASE_ROLE=primary  on server 3: the main databases
+#   DATABASE_ROLE=standby  on server 2: a live copy, read-only until promoted
+# Ports are published only on NODE_PRIVATE_IP, and only encrypted connections
+# are accepted. The role matters only while a volume is empty: a promoted copy
+# stays the main database when it restarts, whatever DATABASE_ROLE says.
+# No domains. Steps: docs/runbooks/three-server-production.md.
+x-database: &database
+  image: postgres:17.12@sha256:1b1eb5b6a5814539681da4115da7c68dba070af277f94e0a771b05d3b2ff4b3a
+  restart: unless-stopped
+  entrypoint: ["bash", "/opt/accesslobby/database-start.sh"]
+  networks: [database]
+  cpus: 1.0
+
+services:
+  iam-db:
+    <<: *database
+    environment:
+      POSTGRES_DB: keycloak
+      POSTGRES_USER: keycloak
+      POSTGRES_PASSWORD: ${IAM_DB_PASSWORD:?}
+      REPLICATION_PASSWORD: ${REPLICATION_PASSWORD:?}
+      DATABASE_ROLE: ${DATABASE_ROLE:?primary or standby}
+      PRIMARY_HOST: ${PRIMARY_PRIVATE_IP:-}
+      PRIMARY_PORT: "5432"
+    volumes:
+      - "iam_data:/var/lib/postgresql/data"
+      - "./infra/production/database-start.sh:/opt/accesslobby/database-start.sh:ro"
+      - "../files/private-tls:/opt/accesslobby/tls:ro"
+    ports: ["${NODE_PRIVATE_IP:?this server's private address}:5432:5432"]
+    mem_limit: 768m
+    memswap_limit: 768m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U keycloak -d keycloak"]
+      interval: 10s
+      retries: 10
+      # The first start of a standby copies the whole database.
+      start_period: 600s
+
+  identity-db:
+    <<: *database
+    environment:
+      POSTGRES_DB: accesslobby
+      POSTGRES_USER: accesslobby
+      POSTGRES_PASSWORD: ${IDENTITY_DB_PASSWORD:?}
+      REPLICATION_PASSWORD: ${REPLICATION_PASSWORD:?}
+      DATABASE_ROLE: ${DATABASE_ROLE:?primary or standby}
+      PRIMARY_HOST: ${PRIMARY_PRIVATE_IP:-}
+      PRIMARY_PORT: "5433"
+    volumes:
+      - "identity_data:/var/lib/postgresql/data"
+      - "./infra/production/database-start.sh:/opt/accesslobby/database-start.sh:ro"
+      - "../files/private-tls:/opt/accesslobby/tls:ro"
+    ports: ["${NODE_PRIVATE_IP:?this server's private address}:5433:5432"]
+    mem_limit: 512m
+    memswap_limit: 512m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U accesslobby -d accesslobby"]
+      interval: 10s
+      retries: 10
+      start_period: 600s
+
+networks:
+  database:
+    driver: bridge
+    internal: false
+volumes:
+  iam_data:
+  identity_data:

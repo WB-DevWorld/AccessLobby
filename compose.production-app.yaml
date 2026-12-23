@@ -1,0 +1,469 @@
+# One of AccessLobby's two production application servers (HOST-002, ADR 038).
+# The same file runs on both, as one Dokploy Compose service per server. The
+# databases are on their own servers: compose.production-database.yaml.
+# compose.dokploy.yaml stays the single-server file (staging, and production
+# until the switch). infra/scripts/test_production_topology.py keeps every
+# service that both files have the same, apart from the differences listed there.
+#
+# Different on each server: NODE_PRIVATE_IP. Everything else, secrets included,
+# is the same on both: people move between the servers during one sign-in.
+# Host ports are published only on NODE_PRIVATE_IP, never on a public address.
+services:
+  # The only way from this server to the databases. It passes PostgreSQL's own
+  # encrypted connection through and cannot read it. After the standby is
+  # promoted, only DATABASE_PRIVATE_IP changes, and with it only this container.
+  database-route:
+    image: ${IAM_GATEWAY_IMAGE:?pin qualified image digest}
+    restart: unless-stopped
+    entrypoint: ["nginx", "-c", "/etc/accesslobby/database-route.conf", "-g", "daemon off;"]
+    volumes: ["./infra/production/database-route.conf:/etc/accesslobby/database-route.conf:ro"]
+    extra_hosts: ["primary-database:${DATABASE_PRIVATE_IP:?private address of the server with the main databases}"]
+    mem_limit: 64m
+    memswap_limit: 64m
+    cpus: 0.5
+    networks:
+      backend:
+        aliases: [iam-db, identity-db]
+      database-egress: {}
+    # Both databases accept a connection through this route.
+    healthcheck:
+      test: ["CMD", "sh", "-c", "nc -z -w 3 primary-database 5432 && nc -z -w 3 primary-database 5433"]
+      interval: 10s
+      timeout: 8s
+      retries: 6
+
+  # The website and the API reach sign-in on their own server, under its public
+  # name and with a certificate they check. Through the load balancer, a server
+  # would need another healthy one before it could become healthy itself, and
+  # after a full stop none ever would.
+  sign-in-route:
+    image: ${IAM_GATEWAY_IMAGE:?pin qualified image digest}
+    restart: unless-stopped
+    entrypoint: ["nginx", "-c", "/etc/accesslobby/sign-in-route.conf", "-g", "daemon off;"]
+    volumes:
+      - "./infra/production/sign-in-route.conf:/etc/accesslobby/sign-in-route.conf:ro"
+      - "../files/private-tls:/etc/accesslobby/tls:ro"
+    mem_limit: 64m
+    memswap_limit: 64m
+    cpus: 0.25
+    networks:
+      backend:
+        aliases: ["${IAM_PUBLIC_HOST:?host name in IAM_PUBLIC_ORIGIN}"]
+      iam-edge: {}
+    healthcheck:
+      test: ["CMD", "nc", "-z", "-w", "3", "127.0.0.1", "443"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+  iam:
+    image: ${IAM_IMAGE:?pin qualified image digest}
+    restart: unless-stopped
+    # Official Keycloak image built by infra/keycloak/Dockerfile with
+    # `kc.sh build` (PostgreSQL, health, metrics), so it starts --optimized.
+    # Do NOT start an older, non-optimized image with this command: see the
+    # rollback section of docs/runbooks/iam-official-image-staging-plan.md.
+    command: ["start", "--optimized", "--import-realm"]
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://iam-db:5432/keycloak?sslmode=verify-full&sslrootcert=/opt/accesslobby/private-ca.crt
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: ${IAM_DB_PASSWORD:?}
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${IAM_ADMIN_USERNAME:?}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${IAM_ADMIN_PASSWORD:?}
+      KC_HOSTNAME: ${IAM_PUBLIC_ORIGIN:?}
+      ACCESSLOBBY_WEB_ORIGIN: ${WEB_BASE_URL:?}
+      # The two Keycloaks find each other through the shared database and share
+      # sign-ins over the private network, encrypted with keys they make themselves.
+      KC_CACHE_EMBEDDED_NETWORK_BIND_ADDRESS: match-address:10.213.48.*
+      KC_CACHE_EMBEDDED_NETWORK_EXTERNAL_ADDRESS: ${NODE_PRIVATE_IP:?this server's private address}
+      KC_HTTP_ENABLED: "true"
+      KC_PROXY_HEADERS: xforwarded
+      KC_HEALTH_ENABLED: "true"
+      KC_METRICS_ENABLED: "true"
+      # Pin the container heap sizing kc.sh 26.8.2 would otherwise default to, so the
+      # heap (70% of mem_limit, about 1.4 GiB) always stays below the limit.
+      JAVA_OPTS_KC_HEAP: -XX:MaxRAMPercentage=70 -XX:MinRAMPercentage=70 -XX:InitialRAMPercentage=50
+    # Shared with both databases, API, web, gateway and other apps on the host.
+    # The heap leaves about 600 MiB for metaspace, threads and buffers. Raise
+    # the limit, not the heap percentage, if IAM needs more.
+    mem_limit: 2g
+    memswap_limit: 2g
+    cpus: 2.0
+    volumes:
+      - "../files/keycloak-import:/opt/keycloak/data/import:ro"
+      - "../files/private-tls/ca.crt:/opt/accesslobby/private-ca.crt:ro"
+    expose: ["8080"]
+    # For the other server's Keycloak only: cluster traffic and failure detection.
+    ports:
+      - "${NODE_PRIVATE_IP:?this server's private address}:7800:7800"
+      - "${NODE_PRIVATE_IP:?this server's private address}:57800:57800"
+    # Outbound DNS/HTTPS is required for signed logout delivery to registered peers.
+    # This dedicated bridge is not the shared Dokploy proxy network. Publish no ports.
+    networks:
+      backend:
+        # The API reads /metrics here. It also joins the shared proxy network,
+        # where another project may answer to "iam", so it uses this name.
+        aliases: [accesslobby-iam]
+      iam-edge: {}
+      iam-egress: {}
+    # Readiness on the private management port (KC_HEALTH_ENABLED). The image
+    # has bash but no curl or wget, so the probe speaks HTTP over /dev/tcp.
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n' >&3 && read -r status <&3 && [[ $$status == *' 200 '* ]]"]
+      interval: 15s
+      timeout: 10s
+      retries: 4
+      start_period: 180s
+    depends_on:
+      database-route: { condition: service_healthy }
+
+  iam-config:
+    image: ${IAM_IMAGE:?pin qualified image digest}
+    restart: "no"
+    entrypoint: ["/bin/bash", "/opt/accesslobby/reconcile-realm.sh"]
+    environment:
+      IAM_INTERNAL_URL: http://iam:8080
+      IAM_REALM: accesslobby-first-party
+      IAM_ADMIN_USERNAME: ${IAM_ADMIN_USERNAME:?}
+      IAM_ADMIN_PASSWORD: ${IAM_ADMIN_PASSWORD:?}
+      IAM_LOGIN_THEME: accesslobby
+      IAM_DISPLAY_NAME: AccessLobby
+      PUBLIC_REGISTRATION_ENABLED: ${PUBLIC_REGISTRATION_ENABLED:-false}
+      IAM_VERIFY_EMAIL: ${IAM_VERIFY_EMAIL:-false}
+      IAM_RESET_PASSWORD_ENABLED: ${IAM_RESET_PASSWORD_ENABLED:-false}
+      IAM_TERMS_ACCEPTANCE_REQUIRED: ${IAM_TERMS_ACCEPTANCE_REQUIRED:-false}
+      IAM_ACCESS_TOKEN_LIFESPAN: ${IAM_ACCESS_TOKEN_LIFESPAN:-900}
+      IAM_PUBLIC_ORIGIN: ${IAM_PUBLIC_ORIGIN:?}
+      IAM_OPTIONAL_SIGN_IN_METHODS: ${IAM_OPTIONAL_SIGN_IN_METHODS:-true}
+      # Companies whose staff may sign in through the company's own system (SSO-001).
+      # Empty is off. Setting it for a company is the owner's approval; it holds secrets.
+      COMPANY_SIGN_IN_PROVIDERS: ${COMPANY_SIGN_IN_PROVIDERS:-}
+      # Same value as the API's: the website gets the sign-in steps the API asks for (MFA-001).
+      OPERATOR_MFA_REQUIRED: ${OPERATOR_MFA_REQUIRED:-false}
+      # ADR 034: the activation worker's own service account; no file switches it off.
+      ACTIVATION_WORKER_SECRET_FILE: /var/lib/accesslobby/activation-worker/client-secret
+    volumes:
+      - "./infra/keycloak/reconcile-realm.sh:/opt/accesslobby/reconcile-realm.sh:ro"
+      - "activation_worker_secret:/var/lib/accesslobby/activation-worker:ro"
+    # One-shot kcadm (JVM) job; exits after reconciling the realm. Every kcadm
+    # call is a JVM start that uses about two cores; with one, each call took a
+    # third longer, and the gateway, API and website wait for this job.
+    mem_limit: 512m
+    memswap_limit: 512m
+    cpus: 2.0
+    networks: [backend]
+    depends_on:
+      iam: { condition: service_started }
+      migrate: { condition: service_completed_successfully }
+
+  iam-gateway:
+    image: ${IAM_GATEWAY_IMAGE:?pin qualified image digest}
+    restart: unless-stopped
+    mem_limit: 128m
+    memswap_limit: 128m
+    cpus: 0.5
+    expose: ["8080"]
+    # The gateway asks the API whether registration is open. It has no route
+    # to the databases.
+    networks: [iam-edge, registration-gate]
+    # Healthy once the public discovery document comes back through this
+    # gateway, the same path the API and every sign-in use.
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-T", "8", "-O", "/dev/null", "http://127.0.0.1:8080/realms/accesslobby-first-party/.well-known/openid-configuration"]
+      interval: 5s
+      timeout: 10s
+      retries: 12
+      start_period: 60s
+    depends_on:
+      iam: { condition: service_healthy }
+      iam-config: { condition: service_completed_successfully }
+
+  migrate:
+    image: ${API_IMAGE:?pin qualified image digest}
+    restart: "no"
+    command: ["node", "dist/migrate.js"]
+    mem_limit: 256m
+    memswap_limit: 256m
+    cpus: 0.5
+    environment:
+      DATABASE_URL: postgres://accesslobby:${IDENTITY_DB_PASSWORD:?}@identity-db:5433/accesslobby?sslmode=verify-full&sslrootcert=/opt/accesslobby/private-ca.crt
+      # The API's least-privilege role (SEC-002). This job makes its password and
+      # keeps the connection on a volume only the API also reads (SEC-004).
+      RUNTIME_DATABASE_USER: accesslobby_api
+      # Set here, not made by the job: both servers must use the same ones.
+      RUNTIME_DATABASE_PASSWORD: ${API_DATABASE_PASSWORD:?}
+      ACTIVATION_WORKER_SECRET: ${ACTIVATION_WORKER_SECRET:?}
+      RUNTIME_DATABASE_URL_FILE: /var/lib/accesslobby/database/api-url
+      # The activation worker's secret (ACT-002). `false` removes it, which
+      # switches the worker's sign-in off on the same deploy.
+      ACTIVATION_WORKER_SECRET_FILE: /var/lib/accesslobby/activation-worker/client-secret
+      ACTIVATION_WORKER_ENABLED: ${ACTIVATION_WORKER_ENABLED:-true}
+    volumes:
+      - "api_database_url:/var/lib/accesslobby/database"
+      - "../files/private-tls/ca.crt:/opt/accesslobby/private-ca.crt:ro"
+      - "activation_worker_secret:/var/lib/accesslobby/activation-worker"
+    networks: [backend]
+    depends_on:
+      database-route: { condition: service_healthy }
+
+  api:
+    image: ${API_IMAGE:?pin qualified image digest}
+    restart: unless-stopped
+    environment:
+      # The least-privilege role written by migrate (SEC-004), never the owner's
+      # password. API_DATABASE_URL overrides it only for an emergency.
+      DATABASE_URL: ${API_DATABASE_URL:-}
+      DATABASE_URL_FILE: /var/lib/accesslobby/database/api-url
+      OIDC_ISSUER: ${OIDC_ISSUER:?}
+      OIDC_API_AUDIENCE: accesslobby-api
+      # Trusts the certificate of sign-in-route, besides the public ones.
+      NODE_EXTRA_CA_CERTS: /opt/accesslobby/private-ca.crt
+      ALLOWED_CLIENT_IDS: ${ALLOWED_CLIENT_IDS:?}
+      OPERATOR_MFA_REQUIRED: ${OPERATOR_MFA_REQUIRED:-false}
+      # Only whether the description writer has its key, never the key (DIR-002).
+      DESCRIPTION_WRITER_ENABLED: ${ANTHROPIC_API_KEY:+true}
+      # Same value as iam-config's: the registration answer never exceeds the realm (ADR 031/033).
+      PUBLIC_REGISTRATION_ENABLED: ${PUBLIC_REGISTRATION_ENABLED:-false}
+      # A company's own staff directory may connect (SCIM-001). Off unless exactly "true"; then an
+      # operator still turns it on for each organization. API_PUBLIC_ORIGIN is the address it calls.
+      STAFF_IMPORT_ENABLED: ${STAFF_IMPORT_ENABLED:-false}
+      API_PUBLIC_ORIGIN: ${API_PUBLIC_ORIGIN:-}
+      # Alarm state for the uptime check (ADR 036): failures per half hour.
+      IAM_METRICS_URL: http://accesslobby-iam:9000/metrics
+      ALERT_SERVER_ERRORS: ${ALERT_SERVER_ERRORS:-5}
+      ALERT_SIGN_IN_FAILURES: ${ALERT_SIGN_IN_FAILURES:-30}
+      GIT_SHA: ${GIT_SHA:?}
+    volumes:
+      - "api_database_url:/var/lib/accesslobby/database:ro"
+      - "../files/private-tls/ca.crt:/opt/accesslobby/private-ca.crt:ro"
+    mem_limit: 512m
+    memswap_limit: 512m
+    cpus: 1.0
+    expose: ["3001"]
+    # Dokploy also attaches api and web to the proxy network shared by every
+    # project on the host, where another app may answer to the name "api".
+    # Web must use this alias, which exists only on this project's backend.
+    networks:
+      backend:
+        aliases: [accesslobby-api]
+      registration-gate:
+        aliases: [accesslobby-registration]
+    # Ready means the API answers and its database query works.
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/health/ready',{signal:AbortSignal.timeout(8000)}).then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 5s
+      timeout: 10s
+      retries: 12
+      start_period: 180s
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      iam-config: { condition: service_completed_successfully }
+      iam-gateway: { condition: service_healthy }
+      sign-in-route: { condition: service_healthy }
+
+  # ADR 034: runs the activation jobs operators queue in the console. Same API
+  # image, its own process. No port and no domain: it is on the private backend
+  # with the database and IAM, plus its own outbound bridge for the DNS proof
+  # check. It never receives the IAM admin password, only its own service
+  # account secret, and the public API never receives that secret.
+  activation-worker:
+    image: ${API_IMAGE:?pin qualified image digest}
+    restart: unless-stopped
+    command: ["node", "dist/activation-service.js"]
+    environment:
+      # The same least-privilege database role as the API (SEC-004).
+      DATABASE_URL: ${API_DATABASE_URL:-}
+      DATABASE_URL_FILE: /var/lib/accesslobby/database/api-url
+      OIDC_ISSUER: ${OIDC_ISSUER:?}
+      IAM_INTERNAL_URL: http://iam:8080
+      ACTIVATION_WORKER_SECRET_FILE: /var/lib/accesslobby/activation-worker/client-secret
+      ACTIVATION_WORKER_MAX_JOBS_PER_HOUR: ${ACTIVATION_WORKER_MAX_JOBS_PER_HOUR:-6}
+    volumes:
+      - "api_database_url:/var/lib/accesslobby/database:ro"
+      - "../files/private-tls/ca.crt:/opt/accesslobby/private-ca.crt:ro"
+      - "activation_worker_secret:/var/lib/accesslobby/activation-worker:ro"
+    mem_limit: 128m
+    memswap_limit: 128m
+    cpus: 0.25
+    networks: [backend, activation-egress]
+    # Healthy while its loop keeps reporting (every 15 seconds).
+    healthcheck:
+      test: ["CMD", "node", "-e", "const t=Number(require('fs').readFileSync(require('path').join(require('os').homedir(),'.accesslobby-activation-worker.alive'),'utf8'));process.exit(Date.now()-t<90000?0:1)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      iam-config: { condition: service_completed_successfully }
+
+  # DIR-002: writes the longer description of apps whose owner listed them. Same
+  # API image, its own process, no port and no domain. It alone receives the AI
+  # provider's key, and nothing of IAM; its outbound bridge is shared with
+  # nothing. Without the key it runs and writes nothing.
+  description-writer:
+    image: ${API_IMAGE:?pin qualified image digest}
+    restart: unless-stopped
+    command: ["node", "dist/description-service.js"]
+    environment:
+      # The same least-privilege database role as the API (SEC-004).
+      DATABASE_URL: ${API_DATABASE_URL:-}
+      DATABASE_URL_FILE: /var/lib/accesslobby/database/api-url
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      # New texts started each UTC day. The monthly limit is set at the provider.
+      DESCRIPTION_WRITER_MAX_PER_DAY: ${DESCRIPTION_WRITER_MAX_PER_DAY:-3}
+    volumes:
+      - "api_database_url:/var/lib/accesslobby/database:ro"
+      - "../files/private-tls/ca.crt:/opt/accesslobby/private-ca.crt:ro"
+    mem_limit: 256m
+    memswap_limit: 256m
+    cpus: 0.25
+    networks: [backend, writer-egress]
+    # Healthy while its loop keeps running (every 15 seconds, also during a long answer).
+    healthcheck:
+      test: ["CMD", "node", "-e", "const t=Number(require('fs').readFileSync(require('path').join(require('os').homedir(),'.accesslobby-description-writer.alive'),'utf8'));process.exit(Date.now()-t<90000?0:1)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  # ADR 037: sends AccessLobby's own emails (organization invitations). Same API
+  # image, its own process, no port and no domain. It alone receives the mail
+  # account, and its outbound bridge is shared with nothing. Without the
+  # MAIL_* values it runs, sends nothing, and invitations are shared as links.
+  mail-worker:
+    image: ${API_IMAGE:?pin qualified image digest}
+    restart: unless-stopped
+    command: ["node", "dist/mail-worker.js"]
+    environment:
+      # The same least-privilege database role as the API (SEC-004).
+      DATABASE_URL: ${API_DATABASE_URL:-}
+      DATABASE_URL_FILE: /var/lib/accesslobby/database/api-url
+      WEB_BASE_URL: ${WEB_BASE_URL:?}
+      MAIL_SMTP_HOST: ${MAIL_SMTP_HOST:-}
+      MAIL_SMTP_PORT: ${MAIL_SMTP_PORT:-587}
+      MAIL_SMTP_USERNAME: ${MAIL_SMTP_USERNAME:-}
+      MAIL_SMTP_PASSWORD: ${MAIL_SMTP_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+      MAIL_MAX_PER_HOUR: ${MAIL_MAX_PER_HOUR:-60}
+    volumes:
+      - "api_database_url:/var/lib/accesslobby/database:ro"
+      - "../files/private-tls/ca.crt:/opt/accesslobby/private-ca.crt:ro"
+    mem_limit: 128m
+    memswap_limit: 128m
+    cpus: 0.25
+    networks: [backend, mail-egress]
+    # Healthy while its loop keeps running (every 10 seconds, or every minute while the mail account fails).
+    healthcheck:
+      test: ["CMD", "node", "-e", "const t=Number(require('fs').readFileSync(require('path').join(require('os').homedir(),'.accesslobby-mail-worker.alive'),'utf8'));process.exit(Date.now()-t<180000?0:1)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  web:
+    image: ${WEB_IMAGE:?pin qualified image digest}
+    restart: unless-stopped
+    environment:
+      HOSTNAME: 0.0.0.0
+      PORT: "3000"
+      WEB_BASE_URL: ${WEB_BASE_URL:?}
+      OIDC_ISSUER: ${OIDC_ISSUER:?}
+      OIDC_CLIENT_ID: accesslobby-web
+      # Trusts the certificate of sign-in-route, besides the public ones.
+      NODE_EXTRA_CA_CERTS: /opt/accesslobby/private-ca.crt
+      GIT_SHA: ${GIT_SHA:?}
+      SESSION_SECRET: ${SESSION_SECRET:?}
+      API_INTERNAL_URL: http://accesslobby-api:3001
+      PUBLIC_REGISTRATION_ENABLED: ${PUBLIC_REGISTRATION_ENABLED:-false}
+      # Only `allow` lets search engines index the public pages (production). Unset keeps them out.
+      WEB_SEARCH_INDEXING: ${WEB_SEARCH_INDEXING:-}
+    volumes: ["../files/private-tls/ca.crt:/opt/accesslobby/private-ca.crt:ro"]
+    mem_limit: 512m
+    memswap_limit: 512m
+    cpus: 1.0
+    expose: ["3000"]
+    networks: [backend]
+    # A static route that needs neither the API nor a session.
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/robots.txt',{signal:AbortSignal.timeout(8000)}).then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 5s
+      timeout: 10s
+      retries: 12
+      start_period: 60s
+    depends_on:
+      api: { condition: service_healthy }
+      iam-config: { condition: service_completed_successfully }
+
+  # What the load balancer asks before it sends people to this server. Healthy
+  # only while this server's website, API and sign-in all answer. Stopping this
+  # one container takes the server out of use without stopping anything else,
+  # which is how an install starts (docs/runbooks/three-server-production.md).
+  node-health:
+    image: ${API_IMAGE:?pin qualified image digest}
+    restart: unless-stopped
+    command: ["node", "/opt/accesslobby/node-health.mjs"]
+    volumes: ["./infra/production/node-health.mjs:/opt/accesslobby/node-health.mjs:ro"]
+    ports: ["${NODE_PRIVATE_IP:?this server's private address}:8081:8081"]
+    mem_limit: 64m
+    memswap_limit: 64m
+    cpus: 0.25
+    networks: [backend, iam-edge, node-edge]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8081/live',{signal:AbortSignal.timeout(4000)}).then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 4
+    # Last to start, so a server never gets visitors while it is still installing.
+    depends_on:
+      web: { condition: service_healthy }
+      api: { condition: service_healthy }
+      iam-gateway: { condition: service_healthy }
+
+networks:
+  backend:
+    internal: true
+  iam-edge:
+    internal: true
+  registration-gate:
+    internal: true
+  # Fixed, because Keycloak must bind its cluster port to its address here.
+  iam-egress:
+    driver: bridge
+    internal: false
+    ipam:
+      config:
+        - subnet: 10.213.48.0/28
+  # The database route's way to the private network.
+  database-egress:
+    driver: bridge
+    internal: false
+  # The health answer for the load balancer. A published port needs a bridge that is not internal.
+  node-edge:
+    driver: bridge
+    internal: false
+  # The activation worker's outbound DNS lookups for domain proof. Not the shared proxy network.
+  activation-egress:
+    driver: bridge
+    internal: false
+  # The description writer's outbound connection to the AI provider. Not the shared proxy network.
+  # It has its own fixed range because a server shared by many projects can run out of Docker's
+  # automatic ones, and then nothing installs. A second copy on one server needs another range.
+  writer-egress:
+    driver: bridge
+    internal: false
+    ipam:
+      config:
+        - subnet: ${WRITER_EGRESS_SUBNET:-10.213.47.0/28}
+  # The mail worker's outbound connection to the mail provider. Not the shared proxy network.
+  mail-egress:
+    driver: bridge
+    internal: false
+volumes:
+  activation_worker_secret:
+  api_database_url:

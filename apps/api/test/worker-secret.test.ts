@@ -23,3 +23,16 @@ test('the worker secret is made once, kept across deploys, replaced when damaged
   assert.equal(workerSecret(env), undefined);
   assert.equal(workerSecret({ ...env, ACTIVATION_WORKER_CLIENT_SECRET: 'x'.repeat(40) }), 'x'.repeat(40));
 });
+
+test('two servers given the same worker secret both hold it, and a damaged one is refused', t => {
+  const directory = mkdtempSync(join(tmpdir(), 'worker-secret-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const path = join(directory, 'client-secret'), env = { ACTIVATION_WORKER_SECRET_FILE: path }, shared = 'ab'.repeat(32);
+  assert.equal(ensureWorkerSecret(path, undefined), 'created');
+  assert.equal(ensureWorkerSecret(path, undefined, shared), 'created', 'the shared secret replaces one this server made');
+  assert.equal(workerSecret(env), shared);
+  assert.equal(ensureWorkerSecret(path, undefined, shared), 'kept');
+  assert.throws(() => ensureWorkerSecret(path, undefined, 'short'), /invalid_worker_secret/);
+  assert.equal(workerSecret(env), shared);
+  assert.equal(ensureWorkerSecret(path, 'false', shared), 'removed');
+});
