@@ -131,7 +131,7 @@ test('the baseline gives existing active members one open period and ended membe
   try {
     // Simulate a database from before 036: no periods yet.
     await f.pool.query('ALTER TABLE organization_membership_periods DISABLE TRIGGER organization_membership_periods_guard');
-    await f.pool.query('TRUNCATE organization_membership_periods');
+    await f.pool.query('TRUNCATE organization_membership_periods CASCADE');
     await f.pool.query('ALTER TABLE organization_membership_periods ENABLE TRIGGER organization_membership_periods_guard');
     await f.pool.query('ALTER TABLE organization_memberships DISABLE TRIGGER organization_memberships_period');
     await f.pool.query("UPDATE organization_memberships SET status='left',ended_at=now() WHERE organization_id=$1 AND person_id=$2", [f.companyA.id, f.aStaff]);
