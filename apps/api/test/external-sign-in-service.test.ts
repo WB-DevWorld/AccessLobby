@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { closeSync, fstatSync, mkdtempSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -32,18 +32,20 @@ test('the service refuses to start unless the switch is exactly true and every a
 
 test('keys are made once, private to the service, and the next key is published before it signs', () => temporary(async path => {
   const day = 86_400_000, start = Date.now(), first = await signInKeys(path, start);
-  assert.equal(statSync(path).mode & 0o777, 0o600);
   assert.deepEqual(await signInKeys(path, start + (signingKeyDays - 1) * day), first);
   const second = await signInKeys(path, start + signingKeyDays * day);
   assert.equal(second.jwks.keys[0]!.kid, first.jwks.keys[1]!.kid);
   assert.equal(second.jwks.keys[2]!.kid, first.jwks.keys[0]!.kid);
   assert.equal(second.cookieKeys[1], first.cookieKeys[0]);
   assert.deepEqual(await signInKeys(path, start + (signingKeyDays + 1) * day), second);
-  const good = readFileSync(path, 'utf8');
-  for (const damaged of ['', '{}', 'null', good.replace('RS256', 'none')]) {
-    writeFileSync(path, damaged);
-    await assert.rejects(signInKeys(path), /invalid_outside_sign_in_keys/);
-    assert.equal(readFileSync(path, 'utf8'), damaged);
+  const file = openSync(path, 'r'), mode = fstatSync(file).mode & 0o777, good = readFileSync(file, 'utf8');
+  closeSync(file);
+  assert.equal(mode, 0o600);
+  for (const [index, damaged] of ['', '{}', 'null', good.replace('RS256', 'none')].entries()) {
+    const other = `${path}.damaged-${index}`;
+    writeFileSync(other, damaged, { flag: 'wx' });
+    await assert.rejects(signInKeys(other), /invalid_outside_sign_in_keys/);
+    assert.equal(readFileSync(other, 'utf8'), damaged);
   }
 }));
 
