@@ -40,6 +40,7 @@ export const migrationFiles = [
   '044_account_recovery.sql',
   '045_long_descriptions.sql',
   '054_invitation_reports.sql',
+  '055_organization_contacts.sql',
   '066_organization_units.sql',
   '068_staff_import.sql',
   '070_organization_choices.sql',

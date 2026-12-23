@@ -1,5 +1,6 @@
 import type { AuthenticatedSubject } from './auth.js';
 import { OrganizationError, OrganizationStore, validId, type OrganizationRole } from './organizations.js';
+import { readOrganizationContacts } from './organization-contacts.js';
 import { organizationProfile, organizationProfileColumns, type OrganizationProfileRow } from './organization-profile.js';
 
 export const organizationOverviewContract = 'accesslobby.organization-overview.v0.1' as const;
@@ -79,7 +80,9 @@ export class OrganizationWorkspaceStore {
       return { contract: organizationOverviewContract, person: { id: personId },
         organization: { id: row.id, name: row.name, ...organizationProfile(row) }, viewerRole,
         // SCIM-001: only an owner of an organization that has it on learns that the page exists.
-        ...(this.staffImport && viewerRole === 'owner' && row.staff_import ? { staffImport: true as const } : {}) };
+        ...(this.staffImport && viewerRole === 'owner' && row.staff_import ? { staffImport: true as const } : {}),
+        // ORG-002: owners and administrators only.
+        ...(viewerRole === 'member' ? {} : { contacts: await readOrganizationContacts(db, organizationId) }) };
     });
   }
 

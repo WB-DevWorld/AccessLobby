@@ -139,9 +139,12 @@ const api = createServer(async (req, res) => {
       grantStatus = 'revoked';
       return json({ applicationId: appId, personId: otherId, status: 'revoked' });
     }
-    if (req.url === `/v1/organizations/${organizationId}/members/${otherId}` && req.method === 'DELETE') {
-      return json({ personId: otherId, status: 'removed' });
+    if (req.url === `/v1/organizations/${organizationId}/member-changes` && req.method === 'POST') {
+      const { change, people } = mutations.at(-1).body;
+      return json({ contract: 'accesslobby.organization-member-changes.v0.1', organizationId, change, results: people.map(({ personId }) => ({ personId, status: 'changed' })) });
     }
+    if (req.url === `/v1/organizations/${organizationId}/email-invitations/batch`) return json({ contract: 'accesslobby.organization-email-invitation-batch.v0.1',
+      organizationId, role: 'member', created: mutations.at(-1).body.emails.length, alreadyWaiting: 0, leftOutYourself: false });
     if (req.url === `/v1/organizations/${organizationId}/staff-import/keys`) return json({ contract: 'accesslobby.staff-import.v0.1', organizationId,
       id: otherId, key: staffKey, expiresAt: '2027-12-01T00:00:00.000Z' });
     if (req.url === `/v1/admin/organizations/${organizationId}/staff-import`) { adminStaffStatus = mutations.at(-1).body.status; return json(adminStaffImport()); }
@@ -178,10 +181,17 @@ const api = createServer(async (req, res) => {
   if (req.url === `/v1/invitations/${invitationId}`) return json({ contract: 'accesslobby.invitation-link.v0.1', canRespond: true, invitation: { id: invitationId, organizationId: personId,
     organizationName: 'Sample organization', role: 'member', status: 'pending', expiresAt: '2026-12-08T00:00:00.000Z', decidedAt: null, organization: organizationFacts,
     inviter: { name: 'Ama Mensah', role: 'owner' }, sameNameAsYours: true, reported: false } });
+  if (requestUrl.pathname === `/v1/organizations/${organizationId}/member-changes`) {
+    const people = requestUrl.searchParams.getAll('person'), change = requestUrl.searchParams.get('change');
+    return json({ contract: 'accesslobby.organization-member-changes.v0.1', organizationId, viewerRole: organizationRole, change, organizationApps: { total: 12, names: ['Stock app', 'Payroll'] },
+      people: people.map(id => ({ personId: id, role: id === personId ? 'owner' : 'administrator', joinedAt: recordedAt, blocked: id === personId ? 'last_owner' : null,
+        invitationsWithdrawn: id === personId ? 0 : 2, stopsManagingApps: id !== personId, companyAccess: id === personId ? [] : [{ application: 'Stock app', permission: 'sales.read' }], unitsLeft: id === personId ? [] : ['Kumasi branch', 'Night team'] })) });
+  }
   if (req.url === `/v1/organizations/${organizationId}`) return json({ id: organizationId, name: 'Sample organization', role: organizationRole, members: [{ personId, role: 'owner' }, { personId: otherId, role: 'member' }], invitations: [] });
   if (requestUrl.pathname === `/v1/organizations/${organizationId}/overview`) return json({
     contract: 'accesslobby.organization-overview.v0.1', person: { id: personId },
-    organization: { id: organizationId, name: 'Sample organization' }, viewerRole: organizationRole, ...(organizationRole === 'owner' && staffImport === 'on' ? { staffImport: true } : {}) });
+    organization: { id: organizationId, name: 'Sample organization' }, viewerRole: organizationRole, ...(organizationRole === 'owner' && staffImport === 'on' ? { staffImport: true } : {}),
+    contacts: [{ kind: 'billing', name: 'Accounts team', email: 'accounts.with.a.long.address@sample-organization.example.test', updatedAt: recordedAt }] });
   if (requestUrl.pathname === `/v1/organizations/${organizationId}/members`) return json({
     contract: 'accesslobby.organization-members.v0.1', person: { id: personId }, organizationId, viewerRole: organizationRole,
     members: [{ personId, role: organizationRole }, { personId: otherId, role: 'member' }], nextCursor: null });
@@ -451,7 +461,7 @@ try {
   await check('every public and account page fits 320–1920 px with 24 px targets and readable text', async () => {
     const problems = [];
     const paths = ['/', '/products', '/directory', '/directory/lunch-finder', '/help', '/privacy', '/recovery', '/verify-email', '/sign-out', '/account', '/apps', '/apps/manage',
-      `/apps/manage/${appId}/grants`, `/apps/manage/${appId}/insights`, `/apps/manage/${appId}/listing`, '/switch', '/apps/access', '/apps/connected', '/apps/connected/connected-sample-app/organization', '/contexts', `/organizations/${organizationId}`, structure, `${structure}/${unitIds[1]}`, `/organizations/${organizationId}?section=email-invitations`, `/invitations/${invitationId}`, `/organizations/${organizationId}/staff-import`, `/admin/organizations/${organizationId}/staff-import`, '/identity', '/identity/responsibilities', '/security', '/security/history',
+      `/apps/manage/${appId}/grants`, `/apps/manage/${appId}/insights`, `/apps/manage/${appId}/listing`, '/switch', '/apps/access', '/apps/connected', '/apps/connected/connected-sample-app/organization', '/contexts', `/organizations/${organizationId}`, structure, `${structure}/${unitIds[1]}`, `/organizations/${organizationId}?section=email-invitations`, `/organizations/${organizationId}/members/change?change=remove&person=${otherId}`, `/invitations/${invitationId}`, `/organizations/${organizationId}/staff-import`, `/admin/organizations/${organizationId}/staff-import`, '/identity', '/identity/responsibilities', '/security', '/security/history',
       '/security/recovery-key', '/recovery/request'];
     for (const width of [320, 390, 768, 1024, 1920]) {
       await page.setViewportSize({ width, height: 900 });
@@ -763,10 +773,16 @@ try {
     assert.equal(await page.getByRole('button', { name: 'Save role', exact: true }).count(), 0);
     assert.equal(await page.getByRole('button', { name: 'Create invitation', exact: true }).count(), 0);
     organizationRole = 'owner'; await page.reload();
-    const remove = page.getByRole('button', { name: 'Remove member', exact: true }); await remove.click();
-    await page.getByRole('dialog').getByRole('button', { name: 'Cancel', exact: true }).click(); assert.equal(mutations.length, 2);
-    await remove.click(); await page.getByRole('dialog').getByRole('button', { name: 'Confirm change', exact: true }).click();
-    await page.waitForURL('**/organizations/*?notice=remove'); assert.equal(mutations[2].method, 'DELETE'); assert.equal(mutations[2].path, `/v1/organizations/${organizationId}/members/${otherId}`);
+    const remove = page.getByRole('link', { name: `Remove member ${otherId}`, exact: true }); await remove.click();
+    await page.getByText('They lose “See sales” in Stock app.', { exact: true }).waitFor();
+    for (const width of [320, 1366]) { await page.setViewportSize({ width, height: 900 }); await page.screenshot({ path: resolve(artifacts, `member-changes-${width}.png`), fullPage: true }); }
+    await page.locator('main').getByRole('link', { name: 'Cancel', exact: true }).click(); await remove.waitFor(); assert.equal(mutations.length, 2);
+    await remove.click(); await page.getByRole('button', { name: 'Remove 1 person', exact: true }).dblclick();
+    await page.waitForURL('**/organizations/*?section=members&notice=remove'); assert.equal(mutations.length, 3);
+    assert.deepEqual(mutations[2], { method: 'POST', path: `/v1/organizations/${organizationId}/member-changes`, body: { change: 'remove', people: [{ personId: otherId, expectedRole: 'administrator' }] } });
+    await page.goto(`${origin}/organizations/${organizationId}`);
+    await page.getByRole('link', { name: 'Leave organization', exact: true }).click();
+    await page.getByRole('heading', { name: 'You cannot leave yet', exact: true }).waitFor();
   });
   await check('organizations with the same name, and an invitation from one, can be told apart', async () => {
     sameName = true;
@@ -796,6 +812,14 @@ try {
     assert.equal(mutations.length, count + 1);
     assert.deepEqual(mutations.at(-1), { path: `/v1/organizations/${organizationId}/email-invitations`, method: 'POST', body: { email: 'grace@example.test', role: 'member' } });
     assert(!page.url().includes('grace'), 'the address reached the page link');
+    await page.goto(list); await page.getByText('Invite several people at once', { exact: true }).click();
+    const many = page.getByLabel('Email addresses', { exact: true }), send = page.getByRole('button', { name: 'Send invitations', exact: true });
+    await many.fill('ama@example.test\nkofi@example'); await send.click();
+    await page.getByRole('alert').filter({ hasText: 'Check “kofi@example”' }).waitFor(); assert.equal(mutations.length, count + 1);
+    for (const width of [320, 1366]) { await page.setViewportSize({ width, height: 900 }); await page.screenshot({ path: resolve(artifacts, `invite-many-${width}.png`), fullPage: true }); }
+    await many.fill('ama@example.test\nkofi@example.test'); await page.getByText('2 different addresses.', { exact: true }).waitFor(); await send.click();
+    await page.getByText('Everyone on your list was invited.', { exact: true }).waitFor(); assert(!page.url().includes('ama'));
+    assert.deepEqual(mutations.pop().body, { emails: ['ama@example.test', 'kofi@example.test'], role: 'member' });
     await page.goto(list);
     const withdraw = page.getByRole('button', { name: /^Withdraw invitation for ada/ }); await withdraw.click();
     await page.getByRole('dialog').getByRole('button', { name: 'Cancel', exact: true }).click(); assert.equal(mutations.length, count + 1);
@@ -1018,7 +1042,7 @@ try {
     const results = [];
     for (const scheme of ['light', 'dark']) {
       await page.emulateMedia({ colorScheme: scheme });
-      for (const path of ['/', '/account', '/apps', '/apps/connected', '/apps/manage', `/apps/manage/${appId}/insights`, `/apps/manage/${appId}/listing`, '/switch', '/contexts', `/organizations/${organizationId}`, structure, `${structure}/${unitIds[1]}`, `/organizations/${organizationId}?section=email-invitations`, `/invitations/${invitationId}`, `/organizations/${organizationId}/staff-import`, `/admin/organizations/${organizationId}/staff-import`, '/identity', '/identity/responsibilities', '/security', '/security/recovery-key', '/recovery', '/recovery/request', '/sign-out', '/help', '/products', '/directory', '/directory/lunch-finder', '/privacy']) {
+      for (const path of ['/', '/account', '/apps', '/apps/connected', '/apps/manage', `/apps/manage/${appId}/insights`, `/apps/manage/${appId}/listing`, '/switch', '/contexts', `/organizations/${organizationId}`, structure, `${structure}/${unitIds[1]}`, `/organizations/${organizationId}?section=email-invitations`, `/organizations/${organizationId}/members/change?change=remove&person=${otherId}`, `/invitations/${invitationId}`, `/organizations/${organizationId}/staff-import`, `/admin/organizations/${organizationId}/staff-import`, '/identity', '/identity/responsibilities', '/security', '/security/recovery-key', '/recovery', '/recovery/request', '/sign-out', '/help', '/products', '/directory', '/directory/lunch-finder', '/privacy']) {
         if (path === '/apps/manage') await openAppManagement(page);
         else {
           await page.goto(origin + path);

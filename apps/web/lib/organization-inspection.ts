@@ -2,7 +2,8 @@ import { adminContract, adminUuid } from './admin-model';
 
 export type OrganizationSection = 'members' | 'invitations' | 'events';
 export type OrganizationInspection = { id: string; name: string; status: 'active' | 'suspended'; createdByPersonId: string;
-  createdAt: string; activeMemberCount: number; activeOwnerCount: number; totalMembershipCount: number; totalInvitationCount: number };
+  createdAt: string; activeMemberCount: number; activeOwnerCount: number; totalMembershipCount: number; totalInvitationCount: number;
+  contacts: { kind: string; name: string | null; email: string }[] | null };
 export type OrganizationMember = { personId: string; personStatus: 'active' | 'suspended'; role: 'owner' | 'administrator' | 'member';
   membershipStatus: 'active' | 'left' | 'removed'; joinedAt: string; endedAt: string | null };
 export type OrganizationInvitation = { id: string; personId: string; invitedByPersonId: string; role: 'administrator' | 'member';
@@ -17,7 +18,9 @@ export const organizationEventLabels = {
   'membership.role.administrator': 'Administrator role assigned', 'membership.role.member': 'Member role assigned',
   'staff_import.key_created': 'Staff import key created', 'staff_import.key_ended': 'Staff import key ended',
   'staff_import.invited': 'Invited by staff import', 'staff_import.removed': 'Stopped by staff import',
-  'membership.left': 'Member left', 'membership.removed': 'Member removed', 'organization.event': 'Other recorded event',
+  'membership.left': 'Member left', 'membership.removed': 'Member removed', 'organization.type_declared': 'Organization type set',
+  'organization.type_cleared': 'Organization type cleared', 'organization.category_changed': 'Business category changed',
+  'organization.contact_changed': 'Contact changed', 'organization.event': 'Other recorded event',
 } as const;
 export const organizationSectionLabels = { members: 'Members', invitations: 'Invitations', events: 'Organization history' } as const;
 
@@ -67,7 +70,10 @@ export function parseOrganizationInspection(value: unknown, organizationId: unkn
       item.activeOwnerCount > item.activeMemberCount || item.activeMemberCount > item.totalMembershipCount) return null;
   return { id: item.id, name: item.name, status: item.status, createdByPersonId: item.createdByPersonId, createdAt: item.createdAt,
     activeMemberCount: item.activeMemberCount, activeOwnerCount: item.activeOwnerCount,
-    totalMembershipCount: item.totalMembershipCount, totalInvitationCount: item.totalInvitationCount };
+    totalMembershipCount: item.totalMembershipCount, totalInvitationCount: item.totalInvitationCount,
+    contacts: Array.isArray(item.contacts) && item.contacts.every(contact => record(contact) && typeof contact.kind === 'string' &&
+      typeof contact.email === 'string' && (contact.name === null || typeof contact.name === 'string'))
+      ? item.contacts.map(({ kind, name, email }) => ({ kind, name, email })) : null };
 }
 
 function page<T>(value: unknown, organizationId: string, key: OrganizationSection, parse: (value: unknown) => T | null): OrganizationInspectionPage<T> | null {
@@ -119,9 +125,10 @@ export function parseOrganizationInvitations(value: unknown, organizationId: str
 export function parseOrganizationEvents(value: unknown, organizationId: string) {
   return page<OrganizationEvent>(value, organizationId, 'events', item => {
     if (!record(item) || !eventId(item.id) || !adminUuid(item.actorPersonId) || !(item.targetPersonId === null || adminUuid(item.targetPersonId)) ||
-        typeof item.action !== 'string' || !Object.hasOwn(organizationEventLabels, item.action) || !date(item.occurredAt)) return null;
+        typeof item.action !== 'string' || !/^[a-z]+(\.[a-z_]+)+$/.test(item.action) || !date(item.occurredAt)) return null;
     return { id: item.id, actorPersonId: item.actorPersonId, targetPersonId: item.targetPersonId,
-      action: item.action as OrganizationEvent['action'], occurredAt: item.occurredAt };
+      // A newer API may record actions this page has no words for. The rest of the history still shows.
+      action: Object.hasOwn(organizationEventLabels, item.action) ? item.action as OrganizationEvent['action'] : 'organization.event', occurredAt: item.occurredAt };
   });
 }
 
