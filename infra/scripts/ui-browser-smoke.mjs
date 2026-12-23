@@ -498,7 +498,7 @@ try {
       '/security/recovery-key', '/recovery/request'];
     for (const width of [320, 390, 768, 1024, 1920]) {
       await page.setViewportSize({ width, height: 900 });
-      for (const path of [...developerPaths, ...paths]) {
+      for (const path of [...developerPaths, ...paths, '/trust']) {
         await page.goto(origin + path);
         await page.waitForFunction(() => !document.querySelector('.skeleton') && document.querySelectorAll('main').length === 1);
         const found = await page.evaluate(() => {
@@ -1117,7 +1117,7 @@ try {
     }
     for (const scheme of ['light', 'dark']) {
       await page.emulateMedia({ colorScheme: scheme });
-      for (const path of developerPaths) {
+      for (const path of [...developerPaths, '/trust']) {
         await page.goto(origin + path);
         results.push({ scheme, path, violations: await scanAccessibility() });
       }

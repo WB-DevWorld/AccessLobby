@@ -385,6 +385,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
       - name: Verify production PWA offline and update lifecycle
+        timeout-minutes: 3
         run: node infra/scripts/pwa-browser-smoke.mjs
       - name: Verify Enben Notes browser story and responsive forms
         run: node infra/scripts/enben-browser-smoke.mjs
