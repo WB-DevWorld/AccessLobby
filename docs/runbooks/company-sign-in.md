@@ -35,4 +35,5 @@ Not yet tried with a live Entra ID or Okta: the first company is the acceptance 
 
 - New client secret: replace it in the setting and deploy. The company keeps the old one until then.
 - Stop a company: remove its entry and deploy. Its staff can no longer arrive that way, and accounts stay. Someone without a password sets one with **Forgot your password?**. Sessions already open last until they end.
+- In an [account recovery](account-recovery.md), also look at the person's linked companies in the private console. Recovery removes the password, not a company link, so remove a link the person does not recognise before completing it.
 - Before going back to a release without this feature, stop every company and delete the `company-*` providers in the [private console](private-iam-console.md). Older releases refuse to deploy while one exists.
