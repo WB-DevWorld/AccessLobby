@@ -1,6 +1,6 @@
 # AccessLobby status for the 26 December 2026 launch
 
-**Updated: 23 December 2026, 11:22 (Accra time, which is UTC).** Refreshed about every 15 minutes until the launch is finished. The other teams' repositories were last read at 11:05.
+**Updated: 23 December 2026, 11:35 (Accra time, which is UTC).** Refreshed about every 15 minutes until the launch is finished. The other teams' repositories were last read at 11:05.
 
 **The newest version is on the branch `claude/project-thread-2wrvl3`.** The file on `main` is a copy from the day it was merged. Updates stay on the branch because every merge to `main` installs a new release on staging and interrupts sign-in there for more than a minute. To read the newest version:
 
@@ -38,7 +38,7 @@ Sign-in, sign-up, email verification, password reset, two-step sign-in, the pers
 
 ## In progress
 
-- Normal AccessLobby development continues on `main` and staging: pull request 312 is merged and on staging, 313 and 314 are in the merge queue, and 315 and 283 are open. None is needed for the launch, and none reaches production.
+- Normal AccessLobby development continues on `main` and staging: pull request 312 is merged and on staging, 313 is in the merge queue, and 314, 315 and 283 are open. None is needed for the launch, and none reaches production.
 
 ## Left to do on AccessLobby's side
 
@@ -106,6 +106,7 @@ Read from their branches and documents. AccessLobby has not checked their live s
 
 | Time | What |
 | --- | --- |
+| 23 Dec 11:35 | Updates from 10:50 to now reached GitHub late, together, because the pull request on this branch was in the merge queue. It was taken out after a browser check hung |
 | 23 Dec 11:22 | The owner approved the client secret step on production. It now waits only for Matlao to confirm its side. Public addresses all answered |
 | 23 Dec 11:06 | Answered Matlao's question about used renewal tokens. Read all five other repositories; Matlao, Medusa and ERPNext now publish their own launch status. Staging moved to `bf99af1` |
 | 23 Dec 10:50 | Public addresses for sign-in, staging, Matlao and Medusa staging all answered. Pull request 312 merged; staging is still on `ea81bb0` while it is built |
