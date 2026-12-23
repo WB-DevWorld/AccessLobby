@@ -51,14 +51,19 @@ import { EmailInvitationStore } from './email-invitations.js';
 import { OwnedApplicationPageStore } from './owned-application-page.js';
 import { OwnerApplicationProgressStore } from './owner-application-progress.js';
 import { PlatformRoleStore } from './platform-roles.js';
+import { PlatformDirectoryStore } from './platform-directory.js';
 import { PlatformRegistrationStore, registrationOpen } from './platform-registration.js';
 import { ApplicationSignupStore, validSignupClientId } from './application-signup.js';
+import { ApplicationDirectoryStore } from './application-directory.js';
 import { ApplicationInsightsStore } from './application-insights.js';
 import { LegalLinksStore } from './legal-links.js';
 import { AlertStatus, alertSettings } from './alert-status.js';
 
 const settings = config();
 const requestBudgets = new RequestBudgets(loadRequestBudgetConfig());
+// Same limits, own counters: people browsing the public directory cannot use up
+// the anonymous allowance of the capability document and the legal links.
+const directoryBudgets = new RequestBudgets(loadRequestBudgetConfig());
 const pool = createDatabasePool(settings.databaseUrl, event => console.error(JSON.stringify(event)));
 const jwksUri = await awaitDiscovery(settings.issuer, {
   waitMs: (settings.discoveryWaitSeconds ?? 180) * 1000, log: event => console.error(JSON.stringify(event))
@@ -117,6 +122,8 @@ const platformRegistration = new PlatformRegistrationStore(pool, operators);
 const applicationSignup = new ApplicationSignupStore(pool, operators);
 const applicationInsights = new ApplicationInsightsStore(pool);
 const legalLinks = new LegalLinksStore(pool, operators);
+const applicationDirectory = new ApplicationDirectoryStore(pool);
+const platformDirectory = new PlatformDirectoryStore(pool, operators);
 const alerts = new AlertStatus(alertSettings(process.env, settings.issuer));
 alerts.start();
 
@@ -180,6 +187,19 @@ class ApiController {
     } catch {
       res.setHeader('cache-control', 'no-store');
       return res.status(503).json({ error: 'legal_links_unavailable', requestId: randomUUID() });
+    }
+  }
+
+  /** DIR-001. Public, unauthenticated: only apps whose owner chose to be listed.
+   * Never stored by shared caches, so taking an app down shows at once. */
+  @Get('v1/public/applications')
+  async publicApplications(@Req() req: any, @Res() res: any) {
+    res.setHeader('cache-control', 'no-store');
+    if (!this.acceptBudget(res, directoryBudgets.decideAnonymous('capability', req.socket?.remoteAddress))) return;
+    try { return res.json(await applicationDirectory.published(req.query)); }
+    catch (error) {
+      if (error instanceof ApplicationError) return res.status(error.status).json({ error: error.code });
+      return res.status(503).json({ error: 'directory_unavailable', requestId: randomUUID() });
     }
   }
 
@@ -565,6 +585,18 @@ class ApiController {
     return this.withOperatorPerson(req, res, (id, _requestId, actor) => platformRegistration.change(id, body, actor));
   }
 
+  // DIR-001: whether people can read the app directory without signing in.
+  @Get('v1/admin/directory')
+  operatorDirectory(@Req() req: any, @Res() res: any) {
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => platformDirectory.detail(id, actor));
+  }
+
+  @Post('v1/admin/directory')
+  @HttpCode(200)
+  operatorDirectoryChange(@Req() req: any, @Res() res: any, @Body() body: any) {
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => platformDirectory.change(id, body, actor));
+  }
+
   // ADR 033: app sign-up, for platform owners, admins and application operators. Changes need step-up.
   @Get('v1/admin/application-signups')
   operatorApplicationSignups(@Req() req: any, @Res() res: any, @Query('after') after?: string) {
@@ -809,6 +841,12 @@ class ApiController {
     return this.withPerson(req, res, (id, _requestId, actor) => applications.verifyOrigin(id, appId, actor), true);
   }
 
+  /** DIR-001. The same directory for a signed-in person, also while it is closed to visitors. */
+  @Get('v1/applications/directory')
+  signedInDirectory(@Req() req: any, @Res() res: any) {
+    return this.withPerson(req, res, () => applicationDirectory.published(req.query, true), true);
+  }
+
   @Get('v1/applications/visible')
   visibleApplications(@Req() req: any, @Res() res: any) {
     // The final response check precedes this fully fenced metadata transaction;
@@ -836,6 +874,18 @@ class ApiController {
   @HttpCode(200)
   ownerApplicationSignupChange(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string, @Body() body: any) {
     return this.withPerson(req, res, (id, _requestId, actor) => applicationSignup.ownerChange(id, appId, body, actor), true);
+  }
+
+  // DIR-001: the app owner's description and public listing.
+  @Get('v1/applications/:applicationId/listing')
+  ownerApplicationListing(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => applicationDirectory.detail(id, appId, actor), true);
+  }
+
+  @Post('v1/applications/:applicationId/listing')
+  @HttpCode(200)
+  ownerApplicationListingChange(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string, @Body() body: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => applicationDirectory.change(id, appId, body, actor), true);
   }
 
   // OWN-002: hand a personal app to an organization, which accepts or declines.

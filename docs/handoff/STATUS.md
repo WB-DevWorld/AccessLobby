@@ -34,7 +34,7 @@ Workstreams that span several pull requests, one bullet each, with a blank line 
 
 - **Open experience gaps** ([XQG-002](DECISIONS_LOG.md#xqg-002)). [Experience audit](../ui/EXPERIENCE-AUDIT.md): next a signed-in load test (EA-009), and a staging recheck of the signed-in pages (EA-013 to EA-017).
 
-- **Seven product families** ([PRD-002](decisions/PRD-002.md)). Named on the home page, the signed-in home page and `/products`, each with its real state. Next: a public app directory, and app descriptions.
+- **Seven product families** ([PRD-002](decisions/PRD-002.md)). Named on the home page, the signed-in home page and `/products`, each with its real state. The public app directory at `/directory` shows only apps whose owner chose to be listed ([DIR-001](decisions/DIR-001.md)). Next: long descriptions written by AI.
 
 - **Developer documentation and tools.** Public guide and API reference at `/developers` ([DEV-001](decisions/DEV-001.md)). Node.js and Next.js kit in `packages/node-kit`, not on npm ([DEV-005](decisions/DEV-005.md)). Other apps link to `/switch` for switching apps ([DEV-007](decisions/DEV-007.md)). Next: a connection health page for app owners, then owner-managed keys.
 

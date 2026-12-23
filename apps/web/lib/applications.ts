@@ -1,8 +1,10 @@
 import { identityApi } from '@/lib/current-identity';
+import { validDescription } from '@/lib/application-directory';
 import { safeApplicationLaunchUrl } from '@/lib/application-launch';
 export type AvailableApplication = { id: string; name: string; admission: 'authenticated_open' | 'grant_required';
-  admitted?: boolean; signupClosed?: true; membersOnly?: true; grantEnded?: 'expired' | 'revoked'; launchUrl?: string };
+  admitted?: boolean; signupClosed?: true; membersOnly?: true; grantEnded?: 'expired' | 'revoked'; launchUrl?: string; description?: string };
 
+/** Optional text: an answer without it, or with text this page would not show, still lists the app. */
 export function parseAvailableApplications(value: unknown): AvailableApplication[] | null {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
   const body = value as Record<string, unknown>;
@@ -25,7 +27,8 @@ export function parseAvailableApplications(value: unknown): AvailableApplication
     result.push({ id: app.id, name: app.name, admission: app.admission, admitted,
       ...(app.signupClosed === true ? { signupClosed: true as const } : {}),
       ...(app.membersOnly === true ? { membersOnly: true as const } : {}),
-      ...(app.grantEnded ? { grantEnded: app.grantEnded as 'expired' | 'revoked' } : {}), ...(launchUrl ? { launchUrl } : {}) });
+      ...(app.grantEnded ? { grantEnded: app.grantEnded as 'expired' | 'revoked' } : {}), ...(launchUrl ? { launchUrl } : {}),
+      ...(validDescription(app.description) ? { description: app.description } : {}) });
   }
   return result;
 }

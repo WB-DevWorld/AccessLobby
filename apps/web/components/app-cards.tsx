@@ -36,7 +36,7 @@ export function AppCards({ applications, compact = false, initialQuery = '' }: {
       const launchUrl = applicationLaunchLink(app);
       return <li key={app.id}>
         <span className="app-monogram" aria-hidden="true">{app.name.slice(0, 1).toUpperCase()}</span>
-        <div><strong>{app.name}</strong><small>{entryDescription(app)}</small>
+        <div><strong>{app.name}</strong>{app.description && <p className="app-card-description">{app.description}</p>}<small>{entryDescription(app)}</small>
           {launchUrl ? <a className="text-link" href={launchUrl} rel="noreferrer">Open {app.name}</a> :
             needsEntryGrant(app) ? <a className="text-link" href={compact ? '/apps#getting-in' : '#getting-in'}>How to get into {app.name}</a> :
             app.admitted === true && <small>Use the app’s usual sign-in page.</small>}
