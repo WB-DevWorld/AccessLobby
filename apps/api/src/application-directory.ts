@@ -3,7 +3,6 @@ import type { AuthenticatedSubject } from './auth.js';
 import { applicationLaunchUrl } from './application-launch.js';
 import { lockApplicationManager } from './application-managers.js';
 import { authenticateApplicationOwnerRead, lockApplicationOwnerReadClient } from './application-owner-read.js';
-import { aiSetting } from './ai-spending.js';
 import { ApplicationError, applicationDescription, wellFormed } from './applications.js';
 import { longDescription, longDescriptionView, parseLongDescriptionChange, publicLongDescription, queueLongDescription,
   saveOwnerLongDescription, type LongDescriptionRow } from './long-descriptions.js';
@@ -87,9 +86,6 @@ export class ApplicationDirectoryStore {
   /** aiWriter: whether this deployment runs the private description writer (DIR-002). */
   constructor(private readonly pool: Pool, private readonly aiWriter = false) {}
 
-  /** Nobody is told to expect an AI text while operators have AI switched off (AIC-001). */
-  private async aiAvailable(db: PoolClient) { return this.aiWriter && (await aiSetting(db)).enabled; }
-
   /** Without signing in, unless operators keep the directory for signed-in
    * people. Either way nobody is told more. Every condition is in the one statement that selects rows, so
    * an unlisted, hidden, restricted or inactive app gives the same answer as
@@ -162,7 +158,7 @@ export class ApplicationDirectoryStore {
       if (protectedApplicationClients.includes(app.client_id)) return fail(403, 'protected_application');
       if (app.status === 'cancelled') return fail(409, 'application_listing_unavailable');
       const changed = await saveOwnerLongDescription(db, app.id, actor.toLowerCase(), change);
-      return { ...view(app, await this.entry(db, app.id), await directoryOpenToEveryone(db), await longDescription(db, app.id), await this.aiAvailable(db)), changed };
+      return { ...view(app, await this.entry(db, app.id), await directoryOpenToEveryone(db), await longDescription(db, app.id), this.aiWriter), changed };
     });
   }
 
@@ -172,7 +168,7 @@ export class ApplicationDirectoryStore {
 
   async detail(actor: string, appId: string, auth: AuthenticatedSubject) {
     return this.transaction(actor, appId, auth, 'SHARE', async (db, app) =>
-      view(app, await this.entry(db, app.id), await directoryOpenToEveryone(db), await longDescription(db, app.id), await this.aiAvailable(db)));
+      view(app, await this.entry(db, app.id), await directoryOpenToEveryone(db), await longDescription(db, app.id), this.aiWriter));
   }
 
   async change(actor: string, appId: string, input: unknown, auth: AuthenticatedSubject) {
@@ -193,7 +189,7 @@ export class ApplicationDirectoryStore {
       const retry = same && entry?.changed_by === actor.toLowerCase() && BigInt(version) === BigInt(expectedVersion) + 1n;
       if (version !== expectedVersion && !retry) return fail(409, 'stale_application_listing');
       const openToEveryone = await directoryOpenToEveryone(db), long = await longDescription(db, app.id);
-      if (same) return { ...view(app, entry, openToEveryone, long, await this.aiAvailable(db)), changed: false };
+      if (same) return { ...view(app, entry, openToEveryone, long, this.aiWriter), changed: false };
       const block = listingBlock(app);
       // Turning a listing off, or editing the text of one already chosen, always stays possible.
       if (listed && !entry?.listed && block !== null) return fail(409, `application_listing_${block}`);
@@ -206,7 +202,7 @@ export class ApplicationDirectoryStore {
       for (const action of actions) await db.query('INSERT INTO application_events(application_id,actor_person_id,action) VALUES($1,$2,$3)', [app.id, actor, action]);
       // Only a listed app is researched, and only while it has no longer text.
       if (listed) await queueLongDescription(db, app.id);
-      return { ...view(app, saved, openToEveryone, await longDescription(db, app.id), await this.aiAvailable(db)), changed: true };
+      return { ...view(app, saved, openToEveryone, await longDescription(db, app.id), this.aiWriter), changed: true };
     });
   }
 }

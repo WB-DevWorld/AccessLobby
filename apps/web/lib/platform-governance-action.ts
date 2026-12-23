@@ -7,10 +7,10 @@ import { validPersonReference, validPersonVersion } from './person-controls-mode
 import { activationContract } from './activation-model';
 
 type AccessResult = { state: 'ready'; access: AdminAccess } | OperatorDeniedState;
-export type Dependencies = { getAccess: () => Promise<AccessResult>; api: (path: string, init: { method: string; body: object }) => Promise<Response> };
+type Dependencies = { getAccess: () => Promise<AccessResult>; api: (path: string, init: { method: string; body: object }) => Promise<Response> };
 const headers = { 'cache-control': 'private, no-store, max-age=0' };
-export const error = (text: string, status: number) => actionFailurePage(text, status, headers);
-export const redirect = (path: string, expectedOrigin: string) => new Response(null,
+const error = (text: string, status: number) => actionFailurePage(text, status, headers);
+const redirect = (path: string, expectedOrigin: string) => new Response(null,
   { status: 303, headers: { ...headers, location: new URL(path, expectedOrigin).href } });
 
 /** ADR 031 notices. Step-up is asked for on the page itself, because these
@@ -38,7 +38,7 @@ export const registrationNotices: Record<string, string> = {
   unavailable: 'The result could not be confirmed. Reload the page before retrying.',
 };
 
-export async function gate(request: Request, expectedOrigin: string, dependencies: Dependencies, page: string,
+async function gate(request: Request, expectedOrigin: string, dependencies: Dependencies, page: string,
   allowed: (access: AdminAccess) => boolean): Promise<Response | URLSearchParams> {
   if (request.method !== 'POST') return error('Method not allowed', 405);
   if (request.headers.get('origin') !== expectedOrigin) return error('Origin rejected', 403);
@@ -53,7 +53,7 @@ export async function gate(request: Request, expectedOrigin: string, dependencie
   return form ?? error('Invalid change', 400);
 }
 
-export function exactFields(form: URLSearchParams, keys: string[]) {
+function exactFields(form: URLSearchParams, keys: string[]) {
   return keys.every(key => form.getAll(key).length === 1) && Array.from(form.keys()).every(key => keys.includes(key));
 }
 
