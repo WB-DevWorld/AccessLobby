@@ -126,7 +126,7 @@ Automated staging promotion (`promote-staging.yml`) is still enrolled for the **
 4. **Render the realm** with `WEB_BASE_URL=https://app.accesslobby.com API_PUBLIC_ORIGIN=https://api.accesslobby.com` and review it as in 5.4. **[OWNER]** Add it as the file mount.
 5. **[OWNER] Domains:** `app.accesslobby.com` → `web:3000`, `api.accesslobby.com` → `api:3001`, `accounts.accesslobby.com` → `iam-gateway:8080`. HTTPS only, as in 5.5.
 6. Preview Compose as in 5.6.
-7. **[OWNER] First deploy**, using the same digests and `GIT_SHA` that passed staging. The first install is manual through Dokploy. The promotion workflow (section 10) handles later API/web releases once the service is enrolled.
+7. **[OWNER] First deploy**, using the same digests and `GIT_SHA` that passed staging. The first install is manual through Dokploy. Before every manual deploy, including later ones, check that the Containers tab lists no name starting with 12 characters and an underscore: [remove such leftovers first](staging-auto-promotion.md). The promotion workflow (section 10) handles later API/web releases once the service is enrolled.
 8. **Smoke tests.** Run the **Promote audited production application** workflow with the publisher run, attempt and source SHA, and with `smoke_only` set to true. Nothing is installed and no approval is needed. Or run the two section 5.8 commands with the production origins. **[OWNER]** Then sign in, view the account page and sign out at `https://app.accesslobby.com` with a private test account.
 9. Sections 8 and 9 for production.
 

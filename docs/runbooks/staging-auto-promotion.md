@@ -4,12 +4,18 @@
 
 Every merge to main that CI and the publisher accept installs itself on staging (`https://staging.accesslobby.com`). `promote-staging.yml` runs on GitHub-hosted runners and `infra/operations/staging_autoinstall.py`:
 
-1. Checks the service is the staging one: origins, repository, Compose path, auto-deploy off, explicit policy switches, no Dokploy patches, nothing else deploying, and an installed release that is an ancestor of the new one.
+1. Checks the service is the staging one: origins, repository, Compose path, auto-deploy off, explicit policy switches, no Dokploy patches, nothing else deploying, no containers left by a failed install ([REL-004](../handoff/decisions/REL-004.md)), and an installed release that is an ancestor of the new one.
 2. Runs Dokploy's own off-host backup of `iam-db` and `identity-db` and confirms both finished. A failed backup stops the install before any change.
 3. Sets `GIT_SHA` and all four image digests from the audited release identity, sets the switches in `SWITCHES` (`OPERATOR_MFA_REQUIRED=true`, [MFA-001](../handoff/DECISIONS_LOG.md#mfa-001)), points the service at the tag `accesslobby-staging-<sha>`, and deploys once.
 4. Waits for Dokploy to report that exact commit, then runs the public API, issuer, web and PWA checks.
 
 A newer merge that lands meanwhile ends the run as `superseded`; its own run installs it. A failed run emails whoever merged. Nothing rolls back by itself: fix forward, or restore from the backup taken in step 2.
+
+**After a failed install.** The run log only says `dokploy_deployment_failed`; the reason is in Dokploy, on the service's Deployments tab, under View. Then look at the Containers tab before anything is deployed again:
+
+1. If `iam` is stopped, sign-in is down. Use **Start** on the container named `<project>-iam-1`. It is the old release, so nothing needs restoring unless `migrate` or the new `iam` has run.
+2. A name that starts with 12 characters and an underscore, such as `32c3d8769936_<project>-iam-1`, is a replacement that Compose never finished. While one exists, the next run stops with `leftover_containers_from_failed_install` before it changes anything. Check that its state is Created, which means it never ran, and compare its ID with the one in the dialog. Remove it from Dokploy's Docker page. Reload that page before the next removal, because an open menu moves to another app's row. If its state is anything else, stop and find out why first.
+3. Fix the cause, then re-run the failed job, or merge the fix.
 
 - **Switch.** Repository variable `ACCESSLOBBY_STAGING_CD_ENABLED`. Set it to `false` to pause; publishing continues.
 - **Settings.** GitHub environment `accesslobby-staging` (main only): secrets `DOKPLOY_ORIGIN`, `DOKPLOY_STAGING_COMPOSE_ID` and `DOKPLOY_API_KEY`. The first two are not passwords, but GitHub prints variables in the public job log and hides secrets. The key expires; renew it in Dokploy under the owner's profile before then.
