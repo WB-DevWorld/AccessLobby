@@ -149,6 +149,9 @@ test('completing an account deletion takes two identity operators; declining tak
     assert.equal(done.changed, true); assert.equal(done.request.status, 'completed');
     assert.equal((await f.deletions.decide(b, id, completed)).changed, false, 'a repeat changes nothing');
     assert.equal((await f.deletions.decide(a, await deletionFor(f.pool, staying), { decision: 'declined', reference: 'deletion-no' })).changed, true);
+    // Declining skips the second person because it also skips everything the second person guards.
+    assert.equal((await f.pool.query('SELECT status FROM persons WHERE id=$1', [staying])).rows[0].status, 'active');
+    assert.equal((await f.pool.query("SELECT status FROM account_deletion_requests WHERE person_id=$1", [staying])).rows[0].status, 'declined');
   } finally { await f.close(); }
 });
 
