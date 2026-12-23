@@ -5,7 +5,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import { createDatabasePool } from './database.js';
 import { lockRequestAuthentication, RequestAuthenticationError } from './request-authentication.js';
 import { RequestBudgets, loadRequestBudgetConfig, type PrivateBudgetClass, type RequestBudgetDecision } from './request-budget.js';
-import { attemptCapability, authenticateBearer, failedCredential, sendRejection } from './request-budget-gate.js';
+import { attemptCapability, authenticateBearer, budgetRejection, failedCredential, sendRejection } from './request-budget-gate.js';
 import { createHash, randomUUID } from 'node:crypto';
 import { config } from './config.js';
 import { awaitDiscovery, tokenVerifier, type AuthenticatedSubject, type VerifyToken } from './auth.js';
@@ -77,7 +77,8 @@ import { ApplicationInsightsStore } from './application-insights.js';
 import { ApplicationConnectionStore, ConnectionSignals, type ConnectionSignal } from './application-connection.js';
 import { ApplicationKeyStore } from './application-keys.js';
 import { ApplicationSupportStore } from './application-support.js';
-import { AdminMachineIdentityStore, MachineIdentityStore } from './machine-identities.js';
+import { AdminMachineIdentityStore } from './machine-identities.js';
+import { MachineSignInStore, machineClientId, machineEntry, machineTokenVerifier } from './machine-sign-in.js';
 import { LegalLinksStore } from './legal-links.js';
 import { AlertStatus, alertSettings } from './alert-status.js';
 
@@ -165,7 +166,8 @@ const applicationKeys = new ApplicationKeyStore(pool);
 const applicationSupport = new ApplicationSupportStore(pool);
 const applicationConnection = new ApplicationConnectionStore(pool);
 const connectionSignals = new ConnectionSignals(pool);
-const machineIdentities = new MachineIdentityStore(pool);
+const machineIdentities = new MachineSignInStore(pool);
+const verifyMachine = machineTokenVerifier(settings.issuer, jwksUri);
 const adminMachineIdentities = new AdminMachineIdentityStore(pool, operators);
 const legalLinks = new LegalLinksStore(pool, operators);
 const applicationDirectory = new ApplicationDirectoryStore(pool, process.env.DESCRIPTION_WRITER_ENABLED === 'true');
@@ -1063,6 +1065,34 @@ class ApiController {
   @HttpCode(200)
   machineIdentityResponsible(@Req() req: any, @Res() res: any, @Param('identityId') identityId: string, @Body() body: any) {
     return this.withPerson(req, res, (id, _requestId, actor) => machineIdentities.takeResponsibility(id, actor, identityId, body), true);
+  }
+
+  @Post('v1/machine-identities/:identityId/key')
+  @HttpCode(200)
+  machineIdentityKey(@Req() req: any, @Res() res: any, @Param('identityId') identityId: string, @Body() body: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => machineIdentities.setKey(id, actor, identityId, body), true);
+  }
+
+  /** MID-002: an app asks what the service or agent holding this token may do in it. Never a person route. */
+  @Get('v1/machine-entry')
+  async machineEntry(@Req() req: any, @Res() res: any) {
+    const requestId = randomUUID();
+    res.setHeader('x-request-id', requestId);
+    res.setHeader('cache-control', 'no-store');
+    const token = /^Bearer ([^\s]+)$/.exec(req.headers.authorization ?? '')?.[1];
+    if (!token) return sendRejection(res, { status: 401, error: 'unauthorized' }, requestId);
+    try {
+      const machine = await verifyMachine(token).catch(() => null);
+      if (!machine) return sendRejection(res, failedCredential(requestBudgets, 'auth-resolution', req.socket?.remoteAddress, 401, 'unauthorized'), requestId);
+      const budget = requestBudgets.decidePrivate('private-read', { personId: machine.identityId, clientId: machineClientId(machine.identityId) });
+      if (!budget.allowed) return sendRejection(res, budgetRejection(budget), requestId);
+      if (Object.keys(req.query).join() !== 'clientId') throw new OperatorError(400, 'invalid_machine_entry_query');
+      return res.json(await machineEntry(pool, machine, req.query.clientId));
+    } catch (error) {
+      if (error instanceof OperatorError) return res.status(error.status).json({ error: error.code, requestId });
+      console.error(JSON.stringify({ event: 'machine_entry.unavailable', requestId }));
+      return res.status(503).json({ error: 'identity_unavailable', requestId });
+    }
   }
 
   @Get('v1/admin/machine-identities')

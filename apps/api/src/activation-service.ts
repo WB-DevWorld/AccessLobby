@@ -24,6 +24,7 @@ import { internalBase } from './provision-app.js';
 import { databaseUrl } from './database-url.js';
 import { workerSecret } from './worker-secret.js';
 import { applicationKeysTick } from './application-keys-worker.js';
+import { machineSignInTick } from './machine-sign-in-worker.js';
 import { workerReportSeconds, type WorkerState } from './activation-automation.js';
 
 export const workerClientId = 'accesslobby-activation-worker';
@@ -163,6 +164,9 @@ async function main() {
       if (!['paused', 'not_set_up', 'iam_unavailable'].includes(result.state)) {
         const keys = await applicationKeysTick(config, () => workerToken(config));
         if (keys.keys !== 'idle') { console.info(JSON.stringify(keys)); delay = 1000; }
+        // MID-002: and services and AI agents.
+        const machine = await machineSignInTick(config, () => workerToken(config));
+        if (machine.machine !== 'idle') { console.info(JSON.stringify(machine)); delay = 1000; }
       }
     } catch {
       console.error(JSON.stringify({ state: 'database_unavailable' }));

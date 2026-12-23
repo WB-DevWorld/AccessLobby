@@ -83,9 +83,12 @@ export const productFamilies: readonly ProductFamily[] = [
     action: { href: '/apps/manage', label: 'Open developer tools' },
   },
   {
-    slug: 'machine-identity', name: 'Machine Identity', state: 'planned',
+    slug: 'machine-identity', name: 'Machine Identity', state: 'partial',
     summary: 'Separate identities for software, services and AI agents.',
     audience: 'For developers and organizations',
-    now: [], later: ['Identities for services and AI agents', 'Limits on what an agent may do for a person'],
+    now: ['Give a service or AI agent its own identity, with an owner and an end date', 'Choose which of your apps it may use',
+      'Let it sign in with its own key, and stop it at any time'],
+    later: ['Using apps that belong to someone else', 'Limits on what an agent may do for a person'],
+    action: { href: '/apps/manage/agents', label: 'Open services and agents' },
   },
 ];

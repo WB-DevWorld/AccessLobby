@@ -31,7 +31,7 @@ export type MachineIdentityState = MachineIdentityStatus | 'expired' | 'owner_un
  * SQL for an app row `a` that identity `m` may use now: it is active and still
  * has the same owner. An app that moves to another owner drops out by itself.
  */
-const usableApplication = `a.status='active' AND a.owner_organization_id IS NOT DISTINCT FROM m.owner_organization_id
+export const usableApplication = `a.status='active' AND a.owner_organization_id IS NOT DISTINCT FROM m.owner_organization_id
   AND (m.owner_organization_id IS NOT NULL OR a.owner_person_id=m.owner_person_id)`;
 
 /**
@@ -60,12 +60,15 @@ interface MachineIdentityRow {
   status: MachineIdentityStatus; state: MachineIdentityState; version: number;
   decided_at: Date | null; stopped_at: Date | null; approvable: boolean;
   applications: { id: string; name: string; access: 'read' | 'write'; available: boolean }[];
+  sign_in: { status: 'waiting' | 'ready' | 'failed' | 'closed'; keyId: string; problem: string | null } | null;
 }
 const selection = `SELECT m.*,(SELECT name FROM organizations o WHERE o.id=m.owner_organization_id) AS organization_name,
   ${machineIdentityState} AS state,
   (${stateFor("'approved'")}) IN ('approved','no_app_available') AS approvable,
   (SELECT json_agg(json_build_object('id',a.id,'name',a.name,'access',x.access,'available',(${usableApplication})) ORDER BY a.name,a.id)
-    FROM machine_identity_applications x JOIN applications a ON a.id=x.application_id WHERE x.machine_identity_id=m.id) AS applications
+    FROM machine_identity_applications x JOIN applications a ON a.id=x.application_id WHERE x.machine_identity_id=m.id) AS applications,
+  (SELECT json_build_object('status',s.status,'keyId',s.key_id,'problem',s.last_error)
+    FROM machine_identity_sign_in s WHERE s.machine_identity_id=m.id) AS sign_in
   FROM machine_identities m`;
 const view = (row: MachineIdentityRow) => ({ id: row.id, kind: row.kind, name: row.name, purpose: row.purpose,
   owner: row.owner_organization_id ? { type: 'organization' as const, id: row.owner_organization_id, name: row.organization_name }
@@ -73,7 +76,9 @@ const view = (row: MachineIdentityRow) => ({ id: row.id, kind: row.kind, name: r
   responsiblePersonId: row.responsible_person_id, state: row.state, version: row.version,
   createdAt: row.created_at.toISOString(), expiresAt: row.expires_at.toISOString(),
   decidedAt: row.decided_at?.toISOString() ?? null, stoppedAt: row.stopped_at?.toISOString() ?? null,
-  applications: row.applications });
+  applications: row.applications,
+  // MID-002: null until its owner registers a public key.
+  signIn: row.sign_in ? { clientId: `machine-${row.id}`, ...row.sign_in } : null });
 
 const text = (value: unknown, minimum: number, maximum: number): string | null => {
   const trimmed = typeof value === 'string' ? value.trim() : '';
@@ -117,7 +122,7 @@ async function event(db: PoolClient, id: string, actor: string, action: string) 
 export class MachineIdentityStore extends AccountSessionsStore {
   constructor(private readonly identityPool: Pool) { super(identityPool); }
 
-  private async inTransaction<T>(actor: AuthenticatedSubject, work: (db: PoolClient) => Promise<T>): Promise<T> {
+  protected async inTransaction<T>(actor: AuthenticatedSubject, work: (db: PoolClient) => Promise<T>): Promise<T> {
     const db = await this.identityPool.connect();
     try {
       await db.query('BEGIN');
@@ -132,7 +137,7 @@ export class MachineIdentityStore extends AccountSessionsStore {
   }
 
   /** Identity row, then its organization, then the person: the shared lock order. */
-  private async managed(db: PoolClient, personId: string, actor: AuthenticatedSubject, id: unknown, lock: 'SHARE' | 'UPDATE') {
+  protected async managed(db: PoolClient, personId: string, actor: AuthenticatedSubject, id: unknown, lock: 'SHARE' | 'UPDATE') {
     const missing = () => fail(404, 'machine_identity_not_found');
     if (!validId(personId) || !validId(id)) return missing();
     const row = (await db.query<{ id: string; owner_person_id: string | null; owner_organization_id: string | null;
@@ -143,8 +148,14 @@ export class MachineIdentityStore extends AccountSessionsStore {
     return row;
   }
 
-  private async read(db: PoolClient, id: string) {
+  protected async read(db: PoolClient, id: string) {
     return view((await db.query<MachineIdentityRow>(`${selection} WHERE m.id=$1`, [id])).rows[0]!);
+  }
+
+  /** A change that is not a decision or a stop: a new version, with its history event. */
+  protected async changed(db: PoolClient, id: string, actor: string, action: 'key_set') {
+    await db.query('UPDATE machine_identities SET version=version+1 WHERE id=$1', [id]);
+    await event(db, id, actor, action);
   }
 
   async identities(personId: string, actor: AuthenticatedSubject) {
@@ -152,8 +163,15 @@ export class MachineIdentityStore extends AccountSessionsStore {
       await this.person(db, personId, actor, 'share');
       const rows = (await db.query<MachineIdentityRow>(`${selection} WHERE ${managedApplicationPredicate('m', '$1')}
         ORDER BY (m.status IN ('requested','approved')) DESC,m.created_at DESC,m.id LIMIT $2`, [personId, listLimit + 1])).rows;
+      // Who the person may register one for, with that owner's apps: the form needs both, in one call.
+      const owners = (await db.query<{ id: string | null; name: string | null; applications: { id: string; name: string }[] }>(`WITH owners AS (
+          SELECT NULL::uuid AS id,NULL::text AS name UNION ALL SELECT o.id,o.name FROM organizations o JOIN organization_memberships r ON r.organization_id=o.id
+            WHERE r.person_id=$1 AND r.status='active' AND r.role IN ('owner','administrator') AND o.status='active')
+        SELECT w.id,w.name,coalesce((SELECT json_agg(json_build_object('id',a.id,'name',a.name) ORDER BY a.name,a.id) FROM (SELECT id,name FROM applications
+          WHERE status IN ('requested','active') AND owner_organization_id IS NOT DISTINCT FROM w.id AND (w.id IS NOT NULL OR owner_person_id=$1)
+          ORDER BY name,id LIMIT $2) a),'[]') AS applications FROM owners w ORDER BY w.id IS NOT NULL,w.name,w.id LIMIT $2`, [personId, listLimit])).rows;
       await this.person(db, personId, actor, 'share');
-      return { contract: machineIdentitiesContract, truncated: rows.length > listLimit, identities: rows.slice(0, listLimit).map(view) };
+      return { contract: machineIdentitiesContract, owners: owners.map(row => ({ organizationId: row.id, name: row.name, applications: row.applications })), truncated: rows.length > listLimit, identities: rows.slice(0, listLimit).map(view) };
     });
   }
 

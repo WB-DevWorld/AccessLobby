@@ -131,6 +131,10 @@ export default async function AppsPage({ searchParams }: { searchParams: Promise
         </ActionForm>
       </SurfaceCard>
     </section>
+    <SurfaceCard title="Services and AI agents">
+      <p>Let a program or an AI agent use your apps with its own identity, an end date and a stop switch.</p>
+      <Link className="button button-secondary" href="/apps/manage/agents">Manage services and agents</Link>
+    </SurfaceCard>
     <details className="information-details"><summary>External integrations</summary><p>External apps require a separate identity and data-sharing contract before activation.</p></details>
   </AppShell>;
 }
