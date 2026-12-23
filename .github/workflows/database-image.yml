@@ -37,7 +37,7 @@ jobs:
       - run: docker build --platform linux/amd64 -f infra/production/database/Dockerfile -t accesslobby-database:ci .
       - name: Pull the public images the simulated servers use
         run: |
-          for image in $(sed -n 's/^ *image: \(\(gcr\.io\|haproxy\).*\)$/\1/p' compose.production-voter.yaml compose.production-app.yaml); do
+          for image in $(sed -n 's/^ *image: \(\(quay\.io\|haproxy\).*\)$/\1/p' compose.production-voter.yaml compose.production-app.yaml); do
             docker pull --quiet "$image" && docker tag "$image" "${image%@*}"
           done
       - name: Lose, cut off and freeze each server

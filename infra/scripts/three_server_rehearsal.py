@@ -51,7 +51,7 @@ def pinned(file, name):
     return next(line.split("image: ", 1)[1].strip() for line in (ROOT / file).read_text().splitlines() if f"image: {name}" in line)
 
 
-VOTER, ROUTE = pinned("compose.production-voter.yaml", "gcr.io/"), pinned("compose.production-app.yaml", "haproxy:")
+VOTER, ROUTE = pinned("compose.production-voter.yaml", "quay.io/"), pinned("compose.production-app.yaml", "haproxy:")
 
 
 def run(*command, check=True, stdin=None, timeout=600):
