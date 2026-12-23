@@ -50,10 +50,14 @@ const publicApps = [
   { clientId: 'shop-ledger', name: 'Shop ledger with a longer name for small businesses', signupOpen: false, logo: false, launchUrl: null,
     description: 'Record sales, purchases and what customers owe. Share the books with your accountant, and see at the end of each day what came in, what went out and which bills are due this week.' },
 ];
+const aiText = 'Lunch finder shows kitchens within two kilometres. People choose a dish and a delivery time, and the kitchen confirms each order itself.\n\nIt takes orders until noon on working days. Offices can order for a whole team at once.';
+const aiSources = [{ url: 'https://lunch.example.org/about', title: 'About Lunch finder' }, { url: 'https://news.example.net/a-very-long-address-for-a-page/lunch', title: 'Lunch apps in three cities compared by people who work there' }];
 const listing = { description: null, listed: false, version: 0 };
+const long = { text: null, origin: null, sources: [], version: 0 };
 const listingAnswer = () => ({ contract: 'accesslobby.application-listing.v0.1',
   application: { id: appId, name: 'Owned sample app', status: 'active' }, canChange: true, listing: { description: listing.description, listed: listing.listed,
-    shown: listing.listed, openToEveryone: directoryOpen, block: null, version: String(listing.version), changedAt: listing.version ? recordedAt : null, changedAutomatically: false } });
+    shown: listing.listed, openToEveryone: directoryOpen, block: null, version: String(listing.version), changedAt: listing.version ? recordedAt : null, changedAutomatically: false },
+  longDescription: { ...long, version: String(long.version), changedAt: long.version ? recordedAt : null, aiAvailable: true, waiting: long.origin === null && listing.listed } });
 const directoryAnswer = url => {
   const q = url.searchParams.get('q') ?? '';
   return { contract: 'accesslobby.application-directory.v0.1', query: q, nextCursor: null,
@@ -66,11 +70,22 @@ const api = createServer(async (req, res) => {
   if (req.url === '/iam/.well-known/openid-configuration') return json({ issuer: `${apiOrigin}/iam`, authorization_endpoint: `${apiOrigin}/iam/auth`, token_endpoint: `${apiOrigin}/iam/token`, jwks_uri: `${apiOrigin}/iam/certs`, end_session_endpoint: `${apiOrigin}/iam/logout` });
   if (req.url?.startsWith('/iam/logout')) { res.end('Synthetic issuer sign-out endpoint'); return; }
   if (!req.url?.startsWith('/v1/')) { res.statusCode = 404; return json({ error: 'fixture_route_missing' }); }
+  const appAnswer = () => {
+    const app = publicApps.find(item => requestUrl.pathname.endsWith(`/${item.clientId}`));
+    if (!app) { res.statusCode = 404; return json({ error: 'application_not_found' }); }
+    return json({ contract: 'accesslobby.application-directory.v0.1', application: { ...app,
+      longDescription: app.clientId === 'lunch-finder' ? { text: aiText, writtenByAi: true, sources: aiSources } : null } });
+  };
   if (requestUrl.pathname === '/v1/public/applications') {
     // Anonymous by contract: the website must not send anyone's token here.
     if (unavailable || req.headers.authorization) { res.statusCode = 503; return json({ error: 'directory_unavailable' }); }
     if (!directoryOpen) { res.statusCode = 403; return json({ error: 'directory_sign_in_required' }); }
     return json(directoryAnswer(requestUrl));
+  }
+  if (requestUrl.pathname.startsWith('/v1/public/applications/')) {
+    if (unavailable || req.headers.authorization) { res.statusCode = 503; return json({ error: 'directory_unavailable' }); }
+    if (!directoryOpen) { res.statusCode = 403; return json({ error: 'directory_sign_in_required' }); }
+    return appAnswer();
   }
   if (req.method === 'POST' && req.url.startsWith('/v1/public/account-recovery')) {
     let data = ''; for await (const chunk of req) data += chunk;
@@ -97,6 +112,11 @@ const api = createServer(async (req, res) => {
     if (req.url === `/v1/applications/${appId}/listing` && req.method === 'POST') {
       const { description, listed } = mutations.at(-1).body;
       Object.assign(listing, { description, listed, version: listing.version + 1 });
+      return json({ ...listingAnswer(), changed: true });
+    }
+    if (req.url === `/v1/applications/${appId}/long-description` && req.method === 'POST') {
+      const { action, text } = mutations.at(-1).body;
+      Object.assign(long, action === 'accept' ? { origin: 'accepted' } : { text, origin: 'owner', sources: [] }, { version: long.version + 1 });
       return json({ ...listingAnswer(), changed: true });
     }
     if (req.url === '/v1/account/connections/connected-sample-app/organization') {
@@ -135,6 +155,7 @@ const api = createServer(async (req, res) => {
   if (operatorRecords && req.url.startsWith('/v1/admin/')) { res.statusCode = operatorRecords; return json({ error: 'fixture_record' }); }
   if (unavailable || (sectionsUnavailable && req.url !== '/v1/me')) { res.statusCode = 503; return json({ error: 'unavailable' }); }
   if (req.url === '/v1/me') return json({ contract: 'accesslobby.identity.v0.1', person: { id: personId, status: 'active' }, ...(recoveryOpen ? { accountRecoveryOpen: true } : {}) });
+  if (requestUrl.pathname.startsWith('/v1/applications/directory/')) return appAnswer();
   if (requestUrl.pathname === '/v1/applications/directory') return json(directoryAnswer(requestUrl));
   if (req.url === '/v1/account/recovery') return json(recoveryState());
   if (req.url === '/v1/contexts') return json({ person: { id: personId }, contexts: [{ type: 'personal' }, ...(membership ? [{ type: 'organization', id: organizationId, name: 'Sample organization', role: 'owner' }] : [])], invitations: [] });
@@ -306,9 +327,28 @@ try {
         assert.equal(await page.locator('.directory-list, .directory-search').count(), 0);
         await page.screenshot({ path: resolve(artifacts, `directory-closed-${width}.png`), fullPage: true });
       }
+      // An app's own page answers the same for a listed app and one that is not.
+      for (const id of ['lunch-finder', 'owned-sample-app']) {
+        assert.equal((await page.goto(`${origin}/directory/${id}`)).status(), 200);
+        await page.getByRole('heading', { name: 'Sign in to see the app directory', exact: true }).waitFor();
+        assert.equal(await page.getByText('Lunch finder').count(), 0);
+      }
       assert.equal(await page.locator('.directory').getByRole('link', { name: 'Sign in', exact: true }).getAttribute('href'), '/auth/login?returnTo=%2Fdirectory');
       assert.match(await page.locator('meta[name="robots"]').first().getAttribute('content'), /noindex/);
     } finally { directoryOpen = true; }
+  });
+  await check('an app page labels text written by AI and names its sources; an unlisted app is simply not found', async () => {
+    await page.goto(`${origin}/directory`); await page.getByRole('link', { name: 'Lunch finder', exact: true }).click();
+    await page.waitForURL(`${origin}/directory/lunch-finder`);
+    await page.getByText('Written by AI', { exact: true }).filter({ visible: true }).waitFor();
+    assert.equal(await page.getByRole('link', { name: 'About Lunch finder', exact: true }).getAttribute('rel'), 'nofollow noreferrer');
+    for (const width of [390, 1366]) { await page.setViewportSize({ width, height: 900 }); await page.screenshot({ path: resolve(artifacts, `directory-app-${width}.png`), fullPage: true }); }
+    await page.goto(`${origin}/directory/shop-ledger`); await page.getByRole('heading', { level: 1, name: /^Shop ledger/ }).waitFor();
+    assert.equal(await page.getByText('Written by AI').count(), 0);
+    assert.equal((await page.goto(`${origin}/directory/owned-sample-app`)).status(), 404);
+    unavailable = true;
+    try { await page.goto(`${origin}/directory/lunch-finder`); await page.getByRole('heading', { name: 'This app could not be checked', exact: true }).waitFor(); }
+    finally { unavailable = false; }
   });
   await check('developer documentation: a visitor gets from the guide to one error and to the API file', async () => {
     for (const width of [390, 1366]) {
@@ -358,12 +398,13 @@ try {
   await session();
   await check('a directory closed to visitors still opens for signed-in people', async () => {
     directoryOpen = false;
-    try { await page.goto(`${origin}/directory`); await page.getByRole('heading', { name: 'Lunch finder', exact: true }).waitFor(); }
+    try { await page.goto(`${origin}/directory`); await page.getByRole('heading', { name: 'Lunch finder', exact: true }).waitFor();
+      await page.goto(`${origin}/directory/lunch-finder`); await page.getByText('Written by AI', { exact: true }).filter({ visible: true }).waitFor(); }
     finally { directoryOpen = true; }
   });
   await check('every public and account page fits 320–1920 px with 24 px targets and readable text', async () => {
     const problems = [];
-    const paths = ['/', '/products', '/directory', '/help', '/privacy', '/recovery', '/verify-email', '/sign-out', '/account', '/apps', '/apps/manage',
+    const paths = ['/', '/products', '/directory', '/directory/lunch-finder', '/help', '/privacy', '/recovery', '/verify-email', '/sign-out', '/account', '/apps', '/apps/manage',
       `/apps/manage/${appId}/grants`, `/apps/manage/${appId}/insights`, `/apps/manage/${appId}/listing`, '/switch', '/apps/access', '/apps/connected', '/apps/connected/connected-sample-app/organization', '/contexts', `/organizations/${organizationId}`, structure, `${structure}/${unitIds[1]}`, `/organizations/${organizationId}?section=email-invitations`, '/identity', '/security', '/security/history',
       '/security/recovery-key', '/recovery/request'];
     for (const width of [320, 390, 768, 1024, 1920]) {
@@ -591,7 +632,7 @@ try {
     // Compressed bytes on a cold cache. Raise a budget only with a reason in the pull request.
     // Baseline 22 December 2026: 166 to 178 KB, of which 147 to 152 KB is script.
     const budget = 200_000;
-    for (const path of ['/', '/products', '/directory', '/account', '/apps', '/security', '/security/recovery-key', '/recovery/request']) {
+    for (const path of ['/', '/products', '/directory', '/directory/lunch-finder', '/account', '/apps', '/security', '/security/recovery-key', '/recovery/request']) {
       const cold = await browser.newContext({ serviceWorkers: 'block' });
       if (path !== '/') await cold.addCookies(await context.cookies());
       const visit = await cold.newPage(), requests = [];
@@ -713,6 +754,21 @@ try {
     await page.setViewportSize({ width: 390, height: 844 }); await page.screenshot({ path: resolve(artifacts, 'listing-phone.png'), fullPage: true });
     await page.setViewportSize({ width: 1366, height: 900 });
   });
+  await check('an app owner accepts the AI text or replaces it, and the label goes', async () => {
+    await page.goto(`${origin}/apps/manage/${appId}/listing`); await page.getByText(/^AI will research your app/).filter({ visible: true }).waitFor();
+    Object.assign(long, { text: aiText, origin: 'ai', sources: aiSources, version: 1 });
+    await page.reload(); await page.getByText('Written by AI', { exact: true }).filter({ visible: true }).waitFor();
+    for (const width of [390, 1366]) { await page.setViewportSize({ width, height: 900 }); await page.screenshot({ path: resolve(artifacts, `listing-ai-${width}.png`), fullPage: true }); }
+    await page.getByRole('button', { name: 'Accept as it is', exact: true }).click();
+    await page.waitForURL('**/listing?notice=long_accepted');
+    assert.deepEqual(mutations.at(-1).body, { action: 'accept', expectedVersion: '1' });
+    assert.equal(await page.getByText('Written by AI', { exact: true }).filter({ visible: true }).count(), 0);
+    await page.getByLabel('Long description', { exact: true }).fill('We cook lunch for offices in three cities.\n\nOrder from any phone before noon.');
+    await page.getByRole('button', { name: 'Save my text', exact: true }).click();
+    await page.waitForURL('**/listing?notice=long_saved');
+    assert.deepEqual(mutations.at(-1).body, { action: 'save', text: 'We cook lunch for offices in three cities.\n\nOrder from any phone before noon.', expectedVersion: '2' });
+    Object.assign(long, { text: aiText, origin: 'ai', sources: aiSources, version: 4 });
+  });
   await check('keyboard menus, 200% text resize, labels and narrow identity', async () => {
     await page.goto(`${origin}/account`); await page.getByText('Sample app 4', { exact: true }).filter({ visible: true }).waitFor();
     await page.setViewportSize({ width: 390, height: 844 });
@@ -814,7 +870,7 @@ try {
     const results = [];
     for (const scheme of ['light', 'dark']) {
       await page.emulateMedia({ colorScheme: scheme });
-      for (const path of ['/', '/account', '/apps', '/apps/connected', '/apps/manage', `/apps/manage/${appId}/insights`, `/apps/manage/${appId}/listing`, '/switch', '/contexts', `/organizations/${organizationId}`, structure, `${structure}/${unitIds[1]}`, `/organizations/${organizationId}?section=email-invitations`, '/identity', '/security', '/security/recovery-key', '/recovery', '/recovery/request', '/sign-out', '/help', '/products', '/directory', '/privacy']) {
+      for (const path of ['/', '/account', '/apps', '/apps/connected', '/apps/manage', `/apps/manage/${appId}/insights`, `/apps/manage/${appId}/listing`, '/switch', '/contexts', `/organizations/${organizationId}`, structure, `${structure}/${unitIds[1]}`, `/organizations/${organizationId}?section=email-invitations`, '/identity', '/security', '/security/recovery-key', '/recovery', '/recovery/request', '/sign-out', '/help', '/products', '/directory', '/directory/lunch-finder', '/privacy']) {
         if (path === '/apps/manage') await openAppManagement(page);
         else {
           await page.goto(origin + path);

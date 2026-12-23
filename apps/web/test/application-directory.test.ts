@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { applicationListingNotices, directoryHref, directoryQuery, getApplicationDirectory, handleListingChange, listingState,
-  parseApplicationDirectory, parseApplicationListing } from '../lib/application-directory';
+import { applicationListingNotices, directoryHref, directoryQuery, getApplicationDirectory, getDirectoryApplication, handleListingChange, handleLongDescriptionChange, listingState,
+  parseApplicationDirectory, parseDirectoryApplicationDetail, parseApplicationListing } from '../lib/application-directory';
 import { parseAvailableApplications } from '../lib/applications';
 
 const id = '11111111-1111-4111-8111-111111111111', origin = 'https://web.example';
@@ -9,7 +9,8 @@ const description = 'Order lunch from places near you.';
 const app = { clientId: 'lunch', name: 'Lunch', description, signupOpen: true, logo: false, launchUrl: 'https://lunch.example.org/' };
 const directory = (change = {}) => ({ contract: 'accesslobby.application-directory.v0.1', query: '', applications: [app], nextCursor: null, ...change });
 const listing = (change = {}, top = {}) => ({ contract: 'accesslobby.application-listing.v0.1', application: { id, name: 'Lunch', status: 'active' }, canChange: true,
-  listing: { description, listed: true, shown: true, openToEveryone: true, block: null, version: '3', changedAt: '2026-12-22T15:00:00.000Z', changedAutomatically: false, ...change }, ...top });
+  listing: { description, listed: true, shown: true, openToEveryone: true, block: null, version: '3', changedAt: '2026-12-22T15:00:00.000Z', changedAutomatically: false, ...change },
+  longDescription: { text: null, origin: null, sources: [], version: '0', changedAt: null, waiting: false, aiAvailable: true }, ...top });
 
 test('the directory page accepts only complete public entries for the search it asked for', () => {
   assert.deepEqual(parseApplicationDirectory(directory(), ''), { applications: [app], nextCursor: null });
@@ -94,4 +95,50 @@ test('the signed-in list shows a valid description and still lists an app withou
     applications: [{ id, name: 'Lunch', admission: 'authenticated_open', admitted: true, ...(value === undefined ? {} : { description: value }) }] })?.[0];
   assert.equal(answer(description)?.description, description);
   for (const value of [undefined, 5, 'short']) assert.equal('description' in answer(value)!, false);
+});
+
+const longText = 'Lunch shows kitchens nearby and what they cook.\n\nPeople choose a dish and a delivery time.';
+const detail = (longDescription: unknown, change = {}) => ({ contract: 'accesslobby.application-directory.v0.1', application: { ...app, longDescription, ...change } });
+
+test('an app page shows a long text only with a known author, and only safe source links', async () => {
+  const sources = [{ url: 'https://lunch.example.org/about', title: 'About' }];
+  assert.equal(parseDirectoryApplicationDetail(detail(null), 'lunch')?.longDescription, null);
+  assert.deepEqual(parseDirectoryApplicationDetail(detail({ text: longText, writtenByAi: true, sources: [...sources, { url: 'javascript:alert(1)', title: 'x' }, { url: 'http://plain.example/', title: 'x' },
+    { url: 'https://user:pass@x.example/', title: 'x' }] }), 'lunch')?.longDescription, { text: longText, writtenByAi: true, sources });
+  for (const bad of [undefined, { text: longText, sources }, { text: longText, writtenByAi: 'false', sources }, { text: 'short', writtenByAi: true, sources }, { text: longText, writtenByAi: true }]) {
+    assert.equal(parseDirectoryApplicationDetail(detail(bad), 'lunch'), null, JSON.stringify(bad));
+  }
+  assert.equal(parseDirectoryApplicationDetail(detail(null), 'other-app'), null, 'the answer must be for the app asked about');
+
+  const answer = (response: () => Response) => getDirectoryApplication('lunch', async () => assert.fail('an open directory needs no session'), async () => response());
+  assert.equal(await answer(() => Response.json({ error: 'application_not_found' }, { status: 404 })), 'missing');
+  assert.equal(await answer(() => Response.json({}, { status: 503 })), 'unavailable');
+  assert.equal(await answer(() => Response.json({})), 'unavailable');
+  assert.equal(await answer(() => { throw new Error('down'); }), 'unavailable');
+  assert.equal(await getDirectoryApplication('../admin', async () => null, async () => assert.fail('no request for an impossible ID')), 'missing');
+  const closed = (own: (path: string) => Promise<Response | null>) => getDirectoryApplication('lunch', own, async () => Response.json({ error: 'directory_sign_in_required' }, { status: 403 }));
+  assert.equal(await closed(async () => null), 'sign_in');
+  assert.equal(await closed(async path => { assert.equal(path, '/v1/applications/directory/lunch'); return Response.json({ error: 'application_not_found' }, { status: 404 }); }), 'missing');
+});
+
+test('accepting or editing the AI text reports only what the API confirmed', async () => {
+  const long = (change = {}) => ({ text: longText, origin: 'accepted', sources: [], version: '2', changedAt: '2026-12-22T15:00:00.000Z', waiting: false, aiAvailable: true, ...change });
+  const post = async (body: Record<string, string>, reply: object, status = 200) => {
+    let sent: unknown;
+    const response = await handleLongDescriptionChange(new Request(`${origin}/x`, { method: 'POST', headers: { origin, 'content-type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams(body) }), origin, id, { hasSession: async () => true, api: async (path, init) => { sent = [path, init.body]; return Response.json(reply, { status }); } });
+    return { sent, status: response.status, notice: response.status === 303 ? new URL(response.headers.get('location')!).searchParams.get('notice') : null };
+  };
+  const saved = (change = {}, changed = true) => ({ ...listing({}, { longDescription: long(change) }), changed }), path = `/v1/applications/${id}/long-description`;
+  assert.deepEqual(await post({ action: 'accept', expectedVersion: '1' }, saved()), { sent: [path, { action: 'accept', expectedVersion: '1' }], status: 303, notice: 'long_accepted' });
+  assert.equal((await post({ action: 'accept', expectedVersion: '1' }, saved({}, false))).notice, 'unchanged');
+  assert.equal((await post({ action: 'accept', expectedVersion: '1' }, saved({ origin: 'ai' }))).notice, 'unavailable', 'the label is still there');
+  assert.deepEqual(await post({ action: 'save', text: ` ${longText.replace('\n\n', '\r\n\r\n')} `, expectedVersion: '1' }, saved({ origin: 'owner' })),
+    { sent: [path, { action: 'save', text: longText, expectedVersion: '1' }], status: 303, notice: 'long_saved' });
+  assert.equal((await post({ action: 'save', text: longText, expectedVersion: '1' }, saved({ origin: 'owner', text: `${longText} More.` }))).notice, 'unavailable');
+  assert.equal((await post({ action: 'save', text: ' ', expectedVersion: '1' }, saved({ origin: 'owner', text: null }))).notice, 'long_removed');
+  assert.equal((await post({ action: 'save', text: 'x', expectedVersion: '1' }, { error: 'stale_long_description' }, 409)).notice, 'stale_long_description');
+  for (const bad of [{ action: 'save', expectedVersion: '1' }, { action: 'accept', text: longText, expectedVersion: '1' }, { action: 'other', text: '', expectedVersion: '1' }, { action: 'accept', expectedVersion: 'x' }]) {
+    assert.deepEqual(await post(bad as Record<string, string>, {}), { sent: undefined, status: 400, notice: null }, JSON.stringify(bad));
+  }
 });

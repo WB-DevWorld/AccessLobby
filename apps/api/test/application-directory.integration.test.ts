@@ -257,6 +257,11 @@ test('operators close the directory to visitors and open it again, without listi
     for (const query of [{}, { q: 'Lunch' }, { q: 'Secret' }, { q: 'nothing' }]) {
       await assert.rejects(directory.published(query), refused(403, 'directory_sign_in_required'));
     }
+    for (const id of [lunch.clientId, hidden.clientId, 'no-such-app', '../x']) {
+      await assert.rejects(directory.publishedApplication(id), refused(403, 'directory_sign_in_required'));
+    }
+    assert.equal((await directory.publishedApplication(lunch.clientId, true)).application.name, 'Lunch');
+    await assert.rejects(directory.publishedApplication(hidden.clientId, true), refused(404, 'application_not_found'));
     assert.deepEqual((await directory.published({}, true)).applications.map(row => row.name), ['Lunch']);
     assert.deepEqual((await directory.published({ q: 'Secret' }, true)).applications, []);
     const seen = (await directory.detail(owner.id, lunch.id, owner.actor)).listing;

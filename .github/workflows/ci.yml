@@ -413,7 +413,7 @@ jobs:
           import json, os, subprocess
           with open('/tmp/accesslobby-compose.json') as source:
               config = json.load(source)
-          assert set(config['networks']) == {'backend', 'iam-edge', 'iam-egress', 'registration-gate', 'activation-egress', 'mail-egress'}, 'No shared proxy network belongs in source Compose'
+          assert set(config['networks']) == {'backend', 'iam-edge', 'iam-egress', 'registration-gate', 'activation-egress', 'mail-egress', 'writer-egress'}, 'No shared proxy network belongs in source Compose'
           assert config['networks']['backend']['internal'] is True
           assert config['networks']['iam-edge']['internal'] is True
           assert config['networks']['registration-gate']['internal'] is True
@@ -425,6 +425,9 @@ jobs:
           # ADR 037: the mail worker's own outbound bridge, for the mail provider.
           assert config['networks']['mail-egress'].get('internal', False) is False
           assert config['networks']['mail-egress']['driver'] == 'bridge'
+          # DIR-002: the description writer's own outbound bridge, for the AI provider.
+          assert config['networks']['writer-egress'].get('internal', False) is False
+          assert config['networks']['writer-egress']['driver'] == 'bridge'
           assert not any(network.get('external') for network in config['networks'].values())
           expected = {
               'iam-db': {'backend'}, 'identity-db': {'backend'},
@@ -433,6 +436,7 @@ jobs:
               'api': {'backend', 'registration-gate'}, 'web': {'backend'},
               'activation-worker': {'backend', 'activation-egress'},
               'mail-worker': {'backend', 'mail-egress'},
+              'description-writer': {'backend', 'writer-egress'},
           }
           assert set(config['services']) == set(expected)
           for name, service in config['services'].items():
@@ -447,7 +451,7 @@ jobs:
           assert api_service['environment']['DATABASE_URL_FILE'].startswith(credential + '/')
           assert api_service['environment']['DATABASE_URL_FILE'] == config['services']['migrate']['environment']['RUNTIME_DATABASE_URL_FILE']
           mounts = {name: mount for name, service in config['services'].items() for mount in service.get('volumes', []) if mount['target'] == credential}
-          assert set(mounts) == {'migrate', 'api', 'activation-worker', 'mail-worker'} and mounts['api'].get('read_only') is True
+          assert set(mounts) == {'migrate', 'api', 'activation-worker', 'mail-worker', 'description-writer'} and mounts['api'].get('read_only') is True
           # ADR 034: the activation worker uses the same least-privilege role, read-only.
           worker_service = config['services']['activation-worker']
           assert mounts['activation-worker'].get('read_only') is True
@@ -460,6 +464,14 @@ jobs:
           assert mail_service['environment']['DATABASE_URL'] == '' and 'postgres://' not in json.dumps(mail_service)
           assert mail_service['environment']['DATABASE_URL_FILE'] == api_service['environment']['DATABASE_URL_FILE']
           assert {name for name, service in config['services'].items() if 'MAIL_SMTP_PASSWORD' in (service.get('environment') or {})} == {'mail-worker'}
+          # DIR-002: so does the description writer, and it alone receives the AI provider's key.
+          writer_service = config['services']['description-writer']
+          assert mounts['description-writer'].get('read_only') is True
+          assert writer_service['command'] == ['node', 'dist/description-service.js'] and writer_service['image'] == api_service['image']
+          assert writer_service['environment']['DATABASE_URL'] == '' and 'postgres://' not in json.dumps(writer_service)
+          assert writer_service['environment']['DATABASE_URL_FILE'] == api_service['environment']['DATABASE_URL_FILE']
+          assert {name for name, service in config['services'].items() if 'ANTHROPIC_API_KEY' in (service.get('environment') or {})} == {'description-writer'}
+          assert not api_service['environment'].get('DESCRIPTION_WRITER_ENABLED'), 'Owners are told to expect a text only when a key is set'
           assert config['services']['iam-config']['image'] == config['services']['iam']['image']
           iam_service = config['services']['iam']
           assert iam_service['command'] == ['start', '--optimized', '--import-realm'], 'IAM must start the prebuilt optimized image'
@@ -470,17 +482,17 @@ jobs:
           # Shared hosts: every service is capped (memory without swap, and CPU).
           limits = {'iam-db': 768, 'identity-db': 512, 'iam': 2048, 'iam-config': 512,
                     'iam-gateway': 128, 'migrate': 256, 'api': 512, 'web': 512, 'activation-worker': 128,
-                    'mail-worker': 128}
+                    'mail-worker': 128, 'description-writer': 256}
           for name, service in config['services'].items():
               memory = int(service.get('mem_limit') or 0)
               assert memory == limits[name] * 1024 ** 2, f'{name} needs its reviewed memory limit'
               assert int(service.get('memswap_limit') or 0) == memory, f'{name} must not use swap beyond its limit'
               assert 0 < float(service.get('cpus') or 0) <= 2, f'{name} needs a CPU limit'
-          running = sum(limits[name] for name in ('iam-db', 'identity-db', 'iam', 'iam-gateway', 'api', 'web', 'activation-worker', 'mail-worker'))
-          assert running <= 4736, 'Long-running AccessLobby services must fit the shared-host budget'
+          running = sum(limits[name] for name in ('iam-db', 'identity-db', 'iam', 'iam-gateway', 'api', 'web', 'activation-worker', 'mail-worker', 'description-writer'))
+          assert running <= 4992, 'Long-running AccessLobby services must fit the shared-host budget'
           assert iam_service['environment']['KC_DB'] == 'postgres'
           # Long-running services report health, and start in order on it (Traefik routes only healthy ones).
-          for name in ('iam-db', 'identity-db', 'iam', 'iam-gateway', 'api', 'web', 'activation-worker', 'mail-worker'):
+          for name in ('iam-db', 'identity-db', 'iam', 'iam-gateway', 'api', 'web', 'activation-worker', 'mail-worker', 'description-writer'):
               check = config['services'][name].get('healthcheck') or {}
               assert check.get('test') and not check.get('disable'), f'{name} needs a health check'
           assert '/health/ready' in ' '.join(iam_service['healthcheck']['test']) and '9000' in ' '.join(iam_service['healthcheck']['test'])

@@ -4,6 +4,8 @@ import { applicationLaunchUrl } from './application-launch.js';
 import { lockApplicationManager } from './application-managers.js';
 import { authenticateApplicationOwnerRead, lockApplicationOwnerReadClient } from './application-owner-read.js';
 import { ApplicationError, applicationDescription, wellFormed } from './applications.js';
+import { longDescription, longDescriptionView, parseLongDescriptionChange, publicLongDescription, queueLongDescription,
+  saveOwnerLongDescription, type LongDescriptionRow } from './long-descriptions.js';
 import { validId } from './organizations.js';
 import { directoryOpenToEveryone } from './platform-directory.js';
 
@@ -13,7 +15,7 @@ import { directoryOpenToEveryone } from './platform-directory.js';
 export const applicationListingContract = 'accesslobby.application-listing.v0.1' as const;
 export const applicationDirectoryContract = 'accesslobby.application-directory.v0.1' as const;
 export const applicationDirectoryPageSize = 25;
-const protectedClients = ['accesslobby-web', 'accesslobby-api'];
+export const protectedApplicationClients = ['accesslobby-web', 'accesslobby-api'];
 const fail = (status: number, code: string): never => { throw new ApplicationError(status, code); };
 const validVersion = (value: unknown): value is string => typeof value === 'string' &&
   /^(0|[1-9][0-9]{0,18})$/.test(value) && BigInt(value) < 9223372036854775807n;
@@ -28,20 +30,29 @@ interface EntryRow { description: string | null; listed: boolean; version: strin
 /** Why the app cannot be public now, or null when only the owner's choice is left. */
 export type ListingBlock = 'protected' | 'hidden' | 'restricted' | 'inactive';
 export function listingBlock(app: Pick<ListingRow, 'client_id' | 'status' | 'trust_class' | 'visibility' | 'admission'>): ListingBlock | null {
-  if (protectedClients.includes(app.client_id)) return 'protected';
+  if (protectedApplicationClients.includes(app.client_id)) return 'protected';
   if (app.visibility !== 'discoverable') return 'hidden';
   if (app.admission !== 'authenticated_open') return 'restricted';
   return app.status === 'active' && app.trust_class === 'first_party' ? null : 'inactive';
 }
 
-function view(app: ListingRow, entry: EntryRow | undefined, openToEveryone: boolean) {
+function view(app: ListingRow, entry: EntryRow | undefined, openToEveryone: boolean, long: LongDescriptionRow | undefined, aiWriter: boolean) {
   const block = listingBlock(app), listed = entry?.listed ?? false;
   return { contract: applicationListingContract, application: { id: app.id, name: app.name, status: app.status },
     listing: { description: entry?.description ?? null, listed, shown: listed && block === null, openToEveryone, block,
       version: entry?.version ?? '0', changedAt: entry?.changed_at.toISOString() ?? null,
       changedAutomatically: entry !== undefined && entry.changed_by === null },
+    longDescription: longDescriptionView(long, aiWriter),
     canChange: app.status !== 'cancelled' && block !== 'protected' };
 }
+
+/** SQL for "the public may see this app", for applications a joined with
+ * application_directory_entries e. $param holds protectedApplicationClients. */
+export const publicApplicationCondition = (param: string) => `e.listed AND a.status='active' AND a.trust_class='first_party'
+        AND a.visibility='discoverable' AND a.admission='authenticated_open' AND a.client_id <> ALL(${param}::text[])
+        AND CASE WHEN a.owner_organization_id IS NULL
+          THEN EXISTS (SELECT 1 FROM persons p WHERE p.id=a.owner_person_id AND p.status='active')
+          ELSE EXISTS (SELECT 1 FROM organizations o WHERE o.id=a.owner_organization_id AND o.status='active') END`;
 
 const entryColumns = 'description,listed,version::text AS version,changed_at,changed_by';
 
@@ -64,8 +75,16 @@ export function parseDirectoryQuery(value: unknown): { q: string; after: { key: 
   return invalid();
 }
 
+interface PublicRow { client_id: string; name: string; description: string; signup_open: boolean; redirect_uri: string; launch_url: string | null; logo: boolean }
+function publicFields(row: PublicRow) {
+  let launchUrl: string | null = null;
+  try { if (row.launch_url) launchUrl = applicationLaunchUrl(row.launch_url, row.redirect_uri); } catch { /* Obsolete metadata supplies no link. */ }
+  return { clientId: row.client_id, name: row.name, description: row.description, signupOpen: row.signup_open, logo: row.logo, launchUrl };
+}
+
 export class ApplicationDirectoryStore {
-  constructor(private readonly pool: Pool) {}
+  /** aiWriter: whether this deployment runs the private description writer (DIR-002). */
+  constructor(private readonly pool: Pool, private readonly aiWriter = false) {}
 
   /** Without signing in, unless operators keep the directory for signed-in
    * people. Either way nobody is told more. Every condition is in the one statement that selects rows, so
@@ -82,24 +101,33 @@ export class ApplicationDirectoryStore {
         EXISTS (SELECT 1 FROM application_logos g WHERE g.application_id=a.id AND g.png IS NOT NULL) AS logo
       FROM application_directory_entries e JOIN applications a ON a.id=e.application_id
         LEFT JOIN application_launches l ON l.application_id=a.id
-      WHERE e.listed AND a.status='active' AND a.trust_class='first_party' AND a.visibility='discoverable'
-        AND a.admission='authenticated_open' AND a.client_id <> ALL($1::text[])
-        AND CASE WHEN a.owner_organization_id IS NULL
-          THEN EXISTS (SELECT 1 FROM persons p WHERE p.id=a.owner_person_id AND p.status='active')
-          ELSE EXISTS (SELECT 1 FROM organizations o WHERE o.id=a.owner_organization_id AND o.status='active') END
+      WHERE ${publicApplicationCondition('$1')}
         AND ($2::text='' OR a.name ILIKE '%' || $2 || '%' ESCAPE '\\')
         AND ($3::text IS NULL OR (lower(a.name) COLLATE "C", a.id) > ($3::text COLLATE "C", $4::uuid))
       ORDER BY lower(a.name) COLLATE "C", a.id LIMIT $5`,
-    [protectedClients, search, after?.key ?? null, after?.id ?? null, applicationDirectoryPageSize + 1])).rows;
+    [protectedApplicationClients, search, after?.key ?? null, after?.id ?? null, applicationDirectoryPageSize + 1])).rows;
     const page = rows.slice(0, applicationDirectoryPageSize), last = page.at(-1);
     return { contract: applicationDirectoryContract, query: q,
-      applications: page.map(row => {
-        let launchUrl: string | null = null;
-        try { if (row.launch_url) launchUrl = applicationLaunchUrl(row.launch_url, row.redirect_uri); } catch { /* Obsolete metadata supplies no link. */ }
-        return { clientId: row.client_id, name: row.name, description: row.description, signupOpen: row.signup_open, logo: row.logo, launchUrl };
-      }),
+      applications: page.map(publicFields),
       nextCursor: rows.length > applicationDirectoryPageSize && last
         ? Buffer.from(JSON.stringify([last.sort_key, last.id])).toString('base64url') : null };
+  }
+
+  /** Anonymous. One listed app with its longer text. Every other client ID, real or not, is the same 404. */
+  async publishedApplication(clientId: unknown, signedIn = false) {
+    // First, so that a closed directory answers the same whether or not the app exists.
+    if (!signedIn && !await directoryOpenToEveryone(this.pool)) return fail(403, 'directory_sign_in_required');
+    if (typeof clientId !== 'string' || !/^[a-z0-9_-]{1,80}$/.test(clientId)) return fail(404, 'application_not_found');
+    const row = (await this.pool.query<{ id: string; client_id: string; name: string; description: string; signup_open: boolean;
+      redirect_uri: string; launch_url: string | null; logo: boolean } & LongDescriptionRow>(`SELECT a.id,a.client_id,a.name,e.description,a.signup_open,
+        a.redirect_uri,l.launch_url,EXISTS (SELECT 1 FROM application_logos g WHERE g.application_id=a.id AND g.png IS NOT NULL) AS logo,
+        d.body,d.origin,d.sources
+      FROM application_directory_entries e JOIN applications a ON a.id=e.application_id
+        LEFT JOIN application_launches l ON l.application_id=a.id
+        LEFT JOIN application_long_descriptions d ON d.application_id=a.id
+      WHERE a.client_id=$2 AND ${publicApplicationCondition('$1')}`, [protectedApplicationClients, clientId])).rows[0];
+    if (!row) return fail(404, 'application_not_found');
+    return { contract: applicationDirectoryContract, application: { ...publicFields(row), longDescription: publicLongDescription(row) } };
   }
 
   /** Calling client, application, then owner: the order other app writers use. */
@@ -123,13 +151,24 @@ export class ApplicationDirectoryStore {
     finally { db.release(); }
   }
 
+  /** The owner's own text, or their acceptance of the AI's. Either ends the "Written by AI" label. */
+  async changeLongDescription(actor: string, appId: string, input: unknown, auth: AuthenticatedSubject) {
+    const change = parseLongDescriptionChange(input);
+    return this.transaction(actor, appId, auth, 'UPDATE', async (db, app) => {
+      if (protectedApplicationClients.includes(app.client_id)) return fail(403, 'protected_application');
+      if (app.status === 'cancelled') return fail(409, 'application_listing_unavailable');
+      const changed = await saveOwnerLongDescription(db, app.id, actor.toLowerCase(), change);
+      return { ...view(app, await this.entry(db, app.id), await directoryOpenToEveryone(db), await longDescription(db, app.id), this.aiWriter), changed };
+    });
+  }
+
   private async entry(db: PoolClient, appId: string) {
     return (await db.query<EntryRow>(`SELECT ${entryColumns} FROM application_directory_entries WHERE application_id=$1`, [appId])).rows[0];
   }
 
   async detail(actor: string, appId: string, auth: AuthenticatedSubject) {
     return this.transaction(actor, appId, auth, 'SHARE', async (db, app) =>
-      view(app, await this.entry(db, app.id), await directoryOpenToEveryone(db)));
+      view(app, await this.entry(db, app.id), await directoryOpenToEveryone(db), await longDescription(db, app.id), this.aiWriter));
   }
 
   async change(actor: string, appId: string, input: unknown, auth: AuthenticatedSubject) {
@@ -141,7 +180,7 @@ export class ApplicationDirectoryStore {
     const description = applicationDescription(body.description), { listed, expectedVersion } = body as { listed: boolean; expectedVersion: string };
     if (listed && description === null) return fail(400, 'application_description_required');
     return this.transaction(actor, appId, auth, 'UPDATE', async (db, app) => {
-      if (protectedClients.includes(app.client_id)) return fail(403, 'protected_application');
+      if (protectedApplicationClients.includes(app.client_id)) return fail(403, 'protected_application');
       if (app.status === 'cancelled') return fail(409, 'application_listing_unavailable');
       // The application row is locked, so its entry cannot change underneath.
       const entry = await this.entry(db, app.id), version = entry?.version ?? '0';
@@ -149,8 +188,8 @@ export class ApplicationDirectoryStore {
       // The same change sent twice is confirmed, not repeated.
       const retry = same && entry?.changed_by === actor.toLowerCase() && BigInt(version) === BigInt(expectedVersion) + 1n;
       if (version !== expectedVersion && !retry) return fail(409, 'stale_application_listing');
-      const openToEveryone = await directoryOpenToEveryone(db);
-      if (same) return { ...view(app, entry, openToEveryone), changed: false };
+      const openToEveryone = await directoryOpenToEveryone(db), long = await longDescription(db, app.id);
+      if (same) return { ...view(app, entry, openToEveryone, long, this.aiWriter), changed: false };
       const block = listingBlock(app);
       // Turning a listing off, or editing the text of one already chosen, always stays possible.
       if (listed && !entry?.listed && block !== null) return fail(409, `application_listing_${block}`);
@@ -161,7 +200,9 @@ export class ApplicationDirectoryStore {
       const actions = [...((entry?.description ?? null) !== description ? ['application.description_changed'] : []),
         ...((entry?.listed ?? false) !== listed ? [listed ? 'application.listed_publicly' : 'application.unlisted'] : [])];
       for (const action of actions) await db.query('INSERT INTO application_events(application_id,actor_person_id,action) VALUES($1,$2,$3)', [app.id, actor, action]);
-      return { ...view(app, saved, openToEveryone), changed: true };
+      // Only a listed app is researched, and only while it has no longer text.
+      if (listed) await queueLongDescription(db, app.id);
+      return { ...view(app, saved, openToEveryone, await longDescription(db, app.id), this.aiWriter), changed: true };
     });
   }
 }
