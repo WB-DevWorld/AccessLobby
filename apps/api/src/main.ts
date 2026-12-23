@@ -38,6 +38,7 @@ import { accountSessionQuery } from './account-session-query.js';
 import { ApplicationLaunchStore } from './application-launch.js';
 import { ApplicationTransferStore } from './application-transfers.js';
 import { OrganizationInstallationStore } from './organization-installations.js';
+import { OrganizationAssignmentStore } from './organization-assignments.js';
 import { ApplicationLogoStore } from './application-logo.js';
 import { AuditToolsStore, auditCsvFilename } from './audit-tools.js';
 import { ApplicationGrantsStore, applicationGrantsCsvFilename } from './application-grants.js';
@@ -108,6 +109,7 @@ const applicationLaunch = new ApplicationLaunchStore(pool, operators);
 const organizationChoices = new OrganizationChoiceStore(pool, applicationLaunch);
 const applicationTransfers = new ApplicationTransferStore(pool);
 const organizationInstallations = new OrganizationInstallationStore(pool);
+const organizationAssignments = new OrganizationAssignmentStore(pool);
 const applicationLogo = new ApplicationLogoStore(pool, operators);
 const auditTools = new AuditToolsStore(pool, operators);
 const applicationGrants = new ApplicationGrantsStore(pool);
@@ -987,6 +989,34 @@ class ApiController {
   @Get('v1/organization-installations/:installationId/members/:personId/term')
   installationMemberTerm(@Req() req: any, @Res() res: any, @Param('installationId') installationId: string, @Param('personId') personId: string) {
     return this.withPerson(req, res, (id, _requestId, actor) => organizationInstallations.currentTerm(id, installationId, personId, actor), true);
+  }
+
+  // ASSIGN-001: the customer's administrators give membership periods reasons to use a capability.
+  @Get('v1/organization-installations/:installationId/assignments')
+  installationAssignments(@Req() req: any, @Res() res: any, @Param('installationId') installationId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => organizationAssignments.list(id, installationId, actor), true);
+  }
+
+  @Post('v1/organization-installations/:installationId/groups')
+  createAssignmentGroup(@Req() req: any, @Res() res: any, @Param('installationId') installationId: string, @Body() body: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => organizationAssignments.createGroup(id, installationId, body, actor), true);
+  }
+
+  @Post('v1/organization-installations/:installationId/groups/:groupId/membership')
+  @HttpCode(200)
+  changeAssignmentGroupMember(@Req() req: any, @Res() res: any, @Param('installationId') installationId: string, @Param('groupId') groupId: string, @Body() body: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => organizationAssignments.changeGroupMember(id, installationId, groupId, body, actor), true);
+  }
+
+  @Post('v1/organization-installations/:installationId/assignments')
+  addAssignmentReason(@Req() req: any, @Res() res: any, @Param('installationId') installationId: string, @Body() body: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => organizationAssignments.addReason(id, installationId, body, actor), true);
+  }
+
+  @Post('v1/organization-installations/:installationId/assignments/:assignmentId/end')
+  @HttpCode(200)
+  endAssignmentReason(@Req() req: any, @Res() res: any, @Param('installationId') installationId: string, @Param('assignmentId') assignmentId: string, @Body() body: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => organizationAssignments.endReason(id, installationId, assignmentId, body, actor), true);
   }
 
   @Get('v1/applications/:applicationId')
