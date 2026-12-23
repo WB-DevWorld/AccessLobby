@@ -100,6 +100,7 @@ const api = createServer(async (req, res) => {
     if (body.recoveryKey !== recoveryKey) { res.statusCode = 401; return json({ error: 'recovery_key_not_accepted' }); }
     return json({ contract: 'accesslobby.public-account-recovery.v0.1', policy: recoveryPolicy, request: recoveryView(), changed: true, requestId: 'fixture' });
   }
+  if (req.url === `/v1/app-support/${ownedApp.clientId}`) return json({ contract: 'accesslobby.public-application-support.v0.1', clientId: ownedApp.clientId, name: ownedApp.name, contact: 'mailto:help@shop.com' });
   if (req.headers.authorization !== 'Bearer ui-test-only') { res.statusCode = 401; return json({ error: 'fixture_token_required' }); }
   if (req.method !== 'GET') {
     let data = ''; for await (const chunk of req) data += chunk;
@@ -320,6 +321,8 @@ const api = createServer(async (req, res) => {
   if (req.url === `/v1/applications/${appId}/insights`) return json({ contract: 'accesslobby.application-insights.v0.1',
     application: { id: appId, name: ownedApp.name }, countedAt: recordedAt, periodDays: 28, minimum: 5,
     totals: { connected: { value: 1204 }, joined: { value: 37 }, joinedBefore: { value: 0 }, seen: { value: 512 }, returned: { value: null } } });
+  if (req.url === `/v1/applications/${appId}/support`) return json({ contract: 'accesslobby.application-support.v0.1',
+    application: { id: appId, clientId: ownedApp.clientId, name: ownedApp.name }, siteHost: 'app.shop.com', contact: 'mailto:help@shop.com', version: 1, updatedAt: recordedAt, hidden: false, canChange: true });
   if (req.url === `/v1/applications/${appId}/keys`) return json({ contract: 'accesslobby.application-keys.v0.1',
     application: { id: appId, clientId: ownedApp.clientId, name: ownedApp.name }, revision: 3, required: true, state: 'in_place', problem: null, canChange: true, maximumKeys: 2,
     keys: [{ id: otherId, keyId: 'puF7UW8dBM2AUh5YPHGQGktmd0Sins-PN8XUXDlb2gg', algorithm: 'ES256', addedAt: recordedAt, addedByCurrentManager: false }] });
@@ -506,6 +509,8 @@ try {
     assert.equal(await page.getByRole('link', { name: 'Open sign-in', exact: true }).getAttribute('href'), '/auth/login?intent=switch');
   });
   const token = await new EncryptJWT({ accessToken: 'ui-test-only' }).setProtectedHeader({ alg: 'dir', enc: 'A256GCM' }).setIssuedAt().setExpirationTime('1h').encrypt(key);
+  // Its own line, so that two changes adding pages do not clash on the long lists below.
+  const appToolPaths = [`/apps/manage/${appId}/support`, `/help/app/${ownedApp.clientId}`];
   const session = () => context.addCookies([{ name: 'al-session', value: token, url: origin, httpOnly: true, sameSite: 'Lax' }]);
   await session();
   await check('a directory closed to visitors still opens for signed-in people', async () => {
@@ -521,7 +526,7 @@ try {
       '/security/recovery-key', '/recovery/request'];
     for (const width of [320, 390, 768, 1024, 1920]) {
       await page.setViewportSize({ width, height: 900 });
-      for (const path of [...developerPaths, ...paths, '/trust']) {
+      for (const path of [...developerPaths, ...appToolPaths, ...paths, '/trust']) {
         await page.goto(origin + path);
         await page.waitForFunction(() => !document.querySelector('.skeleton') && document.querySelectorAll('main').length === 1);
         const found = await page.evaluate(() => {
@@ -722,11 +727,25 @@ try {
     await page.getByRole('button', { name: 'Stop requiring a key', exact: true }).waitFor();
     await page.getByRole('textbox', { name: 'Public key', exact: true }).waitFor();
   });
+  await check('app support: the contact an app gave is shown beside AccessLobby help, and an unknown app still gets help', async () => {
+    for (const width of [390, 1366]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(`${origin}/apps/manage/${appId}/support`);
+      await page.screenshot({ path: resolve(artifacts, `app-support-${width}.png`), fullPage: true });
+      await page.goto(`${origin}/help/app/${ownedApp.clientId}`);
+      await page.screenshot({ path: resolve(artifacts, `app-help-${width}.png`), fullPage: true });
+    }
+    await page.getByRole('heading', { name: `Help signing in to ${ownedApp.name}`, exact: true }).waitFor();
+    assert.equal(await page.getByRole('link', { name: 'help@shop.com', exact: true }).getAttribute('href'), 'mailto:help@shop.com');
+    await page.goto(`${origin}/help/app/not-registered`);
+    await page.getByRole('heading', { name: 'Help signing in', exact: true }).waitFor();
+    await page.getByRole('link', { name: 'get sign-in help', exact: true }).waitFor();
+  });
   await check('an outage never reads as empty, and a refusal never reads as an outage', async () => {
     sectionsUnavailable = true;
     try {
       for (const path of ['/account', '/contexts', '/apps', '/apps/access', '/apps/connected', '/apps/connected/connected-sample-app/organization', '/apps/manage', `/apps/manage/${appId}`,
-        `/apps/manage/${appId}/grants`, `/apps/manage/${appId}/insights`, `/apps/manage/${appId}/connection`, `/apps/manage/${appId}/keys`, `/apps/manage/${appId}/listing`, '/switch', '/security', '/security/history', `/organizations/${organizationId}`, structure, `${structure}/${unitIds[1]}`]) {
+        `/apps/manage/${appId}/grants`, `/apps/manage/${appId}/insights`, `/apps/manage/${appId}/connection`, `/apps/manage/${appId}/keys`, `/apps/manage/${appId}/support`, `/apps/manage/${appId}/listing`, '/switch', '/security', '/security/history', `/organizations/${organizationId}`, structure, `${structure}/${unitIds[1]}`]) {
         await page.goto(`${origin}${path}`);
         await page.getByText(/could not be (checked|loaded|confirmed)|cannot be checked/).filter({ visible: true }).first().waitFor();
         await page.getByRole('button', { name: /^(Try|Check) again$/ }).filter({ visible: true }).first().waitFor();
@@ -1140,7 +1159,7 @@ try {
     }
     for (const scheme of ['light', 'dark']) {
       await page.emulateMedia({ colorScheme: scheme });
-      for (const path of [...developerPaths, '/trust']) {
+      for (const path of [...developerPaths, ...appToolPaths, '/trust']) {
         await page.goto(origin + path);
         results.push({ scheme, path, violations: await scanAccessibility() });
       }

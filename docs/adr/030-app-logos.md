@@ -21,5 +21,6 @@ Status: **Accepted — 12 December 2026**, when the owner approved merging PR 17
 ## Limits
 
 - Owners cannot upload a logo themselves. They ask the operator, as for other changes to an active app.
+- The support contact is separate: app managers set it themselves ([DEV-004](../handoff/decisions/DEV-004.md)).
 - Emails name the app but do not show its logo. Many mail apps block images.
 - An app known only through the older client list, without a registry entry, cannot have a logo.
