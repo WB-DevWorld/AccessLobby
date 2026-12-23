@@ -33,6 +33,18 @@ export default async function RecoveryPage() {
         <Link className="text-link" href="/recovery/request">Recover your account →</Link>
         <p>For other sign-in problems: <SupportContact legal={legal} fallback="Contact the administrator of the app or organization that gave you access" />. An app administrator cannot change your AccessLobby email or password. Do not send passwords or sign-in links, and never send your recovery key.</p>
       </SurfaceCard>
+      <SurfaceCard title="Is your information missing?" id="missing-information">
+        <p>You may be signed in with a different account. Compare the ID on your identity page with the one you used before, if you saved it.</p>
+        <Link className="text-link" href="/identity">Check which account this is →</Link>
+        <p>If it is another account, sign in again with the email address you used before.</p>
+        <a className="text-link" href="/auth/login?intent=switch">Sign in with another account →</a>
+        <p>If it is the right account, check whether you are using the app for yourself or for an organization. Each app keeps its own information, so ask the team that runs the app if something is still missing there.</p>
+      </SurfaceCard>
+      <SurfaceCard title="Do you have two accounts?" id="two-accounts">
+        <p>Accounts are never joined automatically, even when their names or email addresses look alike. AccessLobby cannot combine two accounts yet.</p>
+        <p>Choose the account that holds your organizations and app information, and keep using that one. Sign in to the other account to see what it holds before you stop using it.</p>
+        <p>Do not ask for either account to be deleted until you have moved what you need. Each app has its own way to move or delete its information.</p>
+      </SurfaceCard>
     </section>
     <Link className="text-link" href="/help#support">More account help →</Link>
   </PublicShell>;
