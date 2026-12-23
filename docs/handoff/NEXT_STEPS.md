@@ -2,7 +2,28 @@
 
 [Shared memory](README.md) · [Current status](STATUS.md) · [Decisions](DECISIONS_LOG.md)
 
-Use [the current next action](STATUS.md#next-action) to set priority. These identifiers preserve the work breakdown from [PR 141](https://github.com/WB-DevWorld/AccessLobby/pull/141). They are separate from mission ledger IDs. A dependency describes needed evidence and confers no operational permission.
+Use [the current next action](STATUS.md#next-action) to set priority.
+
+## Recommendations
+
+Advice from the [retrospective](PROJECT_RETROSPECTIVE.md), 23 December 2026, in the order we would do it. It is not approval: the owner decides on production, spending, legal text and contact with outside companies ([GOV-001](DECISIONS_LOG.md#gov-001)).
+
+| # | Recommendation | Gain | Needs |
+| --- | --- | --- | --- |
+| 1 | Finish the staging checks and bring production up to date | People receive two weeks of fixes and features | Test accounts, the owner's yes |
+| 2 | Create one ordinary person, one owner and one operator per environment | Unblocks acceptance, alerts on the sign-in journey, and issue 237 | The owner, once |
+| 3 | Pause new features until what exists has been tried | Smaller risk and less upkeep | Agreement on a limit |
+| 4 | Release to production weekly, security updates sooner | Small, reversible steps | A fixed slot |
+| 5 | Split `main.ts` and the shared lists by feature | Parallel work without conflicts | A quiet slot after 26 December |
+| 6 | Watch five people use it, on their own phones and with a screen reader | Evidence we do not have | Participants |
+| 7 | Move production to three servers, with a restore test and a rehearsed way back | Sign-in survives the loss of one server | The owner's yes and the remaining orders |
+| 8 | Give connected apps a small test set for the contract | Contract changes are noticed at once | Agreement with the app teams |
+| 9 | Give each switched-off feature a trial date or remove it | Less code to look after | Product decisions |
+| 10 | Refresh the overview and architecture guides, and tidy the old issues | New people start from the truth | One documentation task |
+
+## Task dependencies from 11 December
+
+These identifiers preserve the work breakdown from [PR 141](https://github.com/WB-DevWorld/AccessLobby/pull/141). They are separate from mission ledger IDs. A dependency describes needed evidence and confers no operational permission.
 
 | ID | Work and dependency | Evidence to collect and when to stop |
 | --- | --- | --- |

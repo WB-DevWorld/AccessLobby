@@ -66,9 +66,12 @@ Read these as needed **after** `AGENTS.md` and `STATUS.md`. Keep decisions in th
 | Purpose, scope, actors, stack versions and product boundaries | [Project overview](PROJECT_OVERVIEW.md) |
 | Repository paths, request flow, API, migrations and deployment boundaries | [Architecture](ARCHITECTURE.md) |
 | Local startup, build, tests, diagnostics and release procedures | [Development guide](DEVELOPMENT_GUIDE.md) |
-| GitHub issues, outstanding verification, earlier failures and review findings | [Issues and known limitations](ISSUES_AND_KNOWN_LIMITATIONS.md) |
-| Task dependencies, prior task IDs and proof required | [Next steps](NEXT_STEPS.md) |
-| Which files to inspect for a given task | [AI task guide](AI_HANDOFF_INSTRUCTIONS.md) |
+| Known issues, technical debt, outstanding verification and earlier findings | [Issues and known limitations](ISSUES_AND_KNOWN_LIMITATIONS.md) |
+| Recommendations, task dependencies and proof required | [Next steps](NEXT_STEPS.md) |
+| Which files to inspect for a given task, and how to work well here | [AI task guide](AI_HANDOFF_INSTRUCTIONS.md) |
+| What was built since September 2026, task by task, and why | [Project history](PROJECT_HISTORY.md) |
+| What we would do differently, and what to keep | [Retrospective](PROJECT_RETROSPECTIVE.md) |
+| Practical lessons from each task | [Lessons learned](LESSONS_LEARNED.md) |
 | Multiple local worktrees, generated files and private archives | [Workspace guide](../../WORKSPACE-GUIDE.md) |
 
 Use **VERIFIED** for a direct observation with its exact scope, **LEDGER** for dated evidence recorded elsewhere, **ATTRIBUTED** for an operator or agent report and **UNKNOWN** for missing proof. Never promote a report to direct observation by copying it. Keep the date and reference with the claim.
