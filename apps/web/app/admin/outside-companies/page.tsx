@@ -48,7 +48,7 @@ export default async function OutsideCompanies({ searchParams }: { searchParams:
             {canReview && <Decide kind="company" id={item.id} name={item.legalName} blocked={item.websiteProven ? null : 'It cannot be approved until one of its apps proves the website.'} />}</SurfaceCard>)}
           {data.requests.map(item => <SurfaceCard key={item.id} title={item.application.name} eyebrow="What an app asks for"><p>{item.purpose}</p><dl className="admin-detail">
             <DataRow label="Organization">{organization(item.organization)}</DataRow><DataRow label="Purpose code" mono>{item.purposeCode}</DataRow><DataRow label="Version">{item.version}</DataRow>
-            <DataRow label="Name">{needLabel[item.name]}</DataRow><DataRow label="Email address">{needLabel[item.email]}</DataRow>
+            <DataRow label="Name">{needLabel[item.name]}</DataRow><DataRow label="Email address">{needLabel[item.email]}</DataRow><DataRow label="Work details">{needLabel[item.work]}</DataRow>
             {item.neededReason && <DataRow label="Why it is needed">{item.neededReason}</DataRow>}
             <DataRow label="Company check">{item.companyChecked ? 'Complete' : 'Not complete: people are not asked yet'}</DataRow></dl>
             {canReview && <Decide kind="request" id={item.id} name={`what ${item.application.name} asks for`} blocked={null} />}</SurfaceCard>)}

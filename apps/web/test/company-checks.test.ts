@@ -9,7 +9,7 @@ const origin = 'https://web.example.test', organization = 'c81b1db0-98b3-4e61-99
 const contract = 'accesslobby.company-checks.v0.1', at = '2026-12-22T10:00:00.000Z';
 const check = { id, legalName: 'Outside Shop Ltd', website: 'shop.example.test', websiteProven: true, privacyNoticeUrl: 'https://shop.example.test/privacy', privacyContact: 'privacy@shop.example.test',
   submittedAt: at, status: 'requested', confirmBy: null };
-const request = { id, purposeCode: 'orders', version: 1, purpose: 'Order news.', name: 'none', email: 'needed', status: 'requested' };
+const request = { id, purposeCode: 'orders', version: 1, purpose: 'Order news.', name: 'none', email: 'needed', work: 'none', status: 'requested' };
 const company = { contract, organization: { id: organization, name: 'Outside shop' }, stops: { open: 0, overdue: 0 }, state: 'waiting', latest: check, approved: null, terms: { version: 't1', lines: ['One.'] },
   applications: [{ id, name: 'Shop', provenHost: null, requests: [request] }] };
 const post = (path: string, form: Record<string, string>, from = origin) => new Request(origin + path, { method: 'POST',
@@ -45,9 +45,9 @@ test('a company sends only its own details and requests', async () => {
   const details = { legalName: 'Outside Shop Ltd', website: 'shop.example.test', privacyNoticeUrl: check.privacyNoticeUrl, privacyContact: check.privacyContact, acceptedTerms: 't1' };
   assert.equal(await location({ intent: 'check', ...details }), `${path}?notice=submitted`);
   assert.deepEqual(sent.at(-1), [`/v1/organizations/${organization}/company-checks`, details]);
-  const ask = { intent: 'request', applicationId: id, purposeCode: 'orders', purpose: 'Send you  order news.', name: 'none', email: 'optional', neededReason: ' ' };
+  const ask = { intent: 'request', applicationId: id, purposeCode: 'orders', purpose: 'Send you  order news.', name: 'none', email: 'optional', work: 'needed', neededReason: ' ' };
   assert.equal(await location(ask, () => Response.json({ contract: 'accesslobby.sharing-permissions.v0.1' })), `${path}?notice=proposed`);
-  assert.deepEqual(sent.at(-1), [`/v1/applications/${id}/sharing-requests`, { purposeCode: 'orders', purpose: 'Send you order news.', name: 'none', email: 'optional', neededReason: null }]);
+  assert.deepEqual(sent.at(-1), [`/v1/applications/${id}/sharing-requests`, { purposeCode: 'orders', purpose: 'Send you order news.', name: 'none', email: 'optional', work: 'needed', neededReason: null }]);
   assert.equal(await location({ intent: 'check', ...details }, () => Response.json({ error: 'invalid_website' }, { status: 400 })), `${path}?notice=invalid_website`);
   assert.equal(await location({ intent: 'check', ...details }, () => { throw new Error('lost'); }), `${path}?notice=unavailable`);
   assert.equal(await location({ intent: 'check', ...details }, () => new Response('<html>')), `${path}?notice=unavailable`);

@@ -13,7 +13,7 @@ import { deletionDays, endedPermissions } from './sharing-ended.js';
 export const sharingStopsContract = 'accesslobby.sharing-stops.v0.1' as const;
 const fail = (status: number, code: string): never => { throw new OperatorError(status, code); };
 
-interface StopRow { application_id: string; app: string; purpose_code: string; version: number; subject: string; ended_at: Date; delete_by: Date; overdue: boolean; everything: boolean; name: boolean; email: boolean }
+interface StopRow { application_id: string; app: string; purpose_code: string; version: number; subject: string; ended_at: Date; delete_by: Date; overdue: boolean; everything: boolean; name: boolean; email: boolean; work: boolean }
 interface StopReference { applicationId: string; purposeCode: string; version: number; subject: string }
 const record = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === 'object' && !Array.isArray(value);
 
@@ -39,7 +39,7 @@ export class SharingStopStore extends CompanyCheckStore {
       await this.person(db, personId, actor, 'share');
       return { contract: sharingStopsContract, organization: { id: organization.id, name: organization.name }, deletionDays, truncated: rows.length > 100,
         stops: rows.slice(0, 100).map(row => ({ applicationId: row.application_id, app: row.app, purposeCode: row.purpose_code, version: row.version, subject: row.subject,
-          stoppedAt: row.ended_at.toISOString(), deleteBy: row.delete_by.toISOString(), overdue: row.overdue, everything: row.everything, name: row.name, email: row.email })) };
+          stoppedAt: row.ended_at.toISOString(), deleteBy: row.delete_by.toISOString(), overdue: row.overdue, everything: row.everything, name: row.name, email: row.email, work: row.work })) };
     }, actor.expiresAt);
   }
 

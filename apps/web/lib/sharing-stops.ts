@@ -9,7 +9,7 @@ const subject = (value: unknown): value is string => typeof value === 'string' &
 const version = (value: unknown): value is number => Number.isSafeInteger(value) && (value as number) > 0 && (value as number) <= 2_147_483_647;
 
 export type SharingStop = { applicationId: string; app: string; purposeCode: string; version: number; subject: string; stoppedAt: string; deleteBy: string;
-  overdue: boolean; everything: boolean; name: boolean; email: boolean };
+  overdue: boolean; everything: boolean; name: boolean; email: boolean; work: boolean };
 export type SharingStops = { organization: { id: string; name: string }; deletionDays: number; truncated: boolean; stops: SharingStop[] };
 export function parseSharingStops(value: unknown, organizationId: string): SharingStops | null {
   if (!record(value) || value.contract !== sharingStopsContract || !record(value.organization) || value.organization.id !== organizationId || typeof value.organization.name !== 'string' ||
@@ -17,15 +17,15 @@ export function parseSharingStops(value: unknown, organizationId: string): Shari
   const stops: SharingStop[] = [];
   for (const item of value.stops) {
     if (!record(item) || !sharingAppId(item.applicationId) || typeof item.app !== 'string' || !item.app || !sharingPurpose(item.purposeCode) || !version(item.version) || !subject(item.subject) ||
-        !when(item.stoppedAt) || !when(item.deleteBy) || [item.overdue, item.everything, item.name, item.email].some(flag => typeof flag !== 'boolean') ||
-        !(item.everything || item.name || item.email)) return null;
+        !when(item.stoppedAt) || !when(item.deleteBy) || [item.overdue, item.everything, item.name, item.email, item.work].some(flag => typeof flag !== 'boolean') ||
+        !(item.everything || item.name || item.email || item.work)) return null;
     stops.push({ applicationId: item.applicationId, app: item.app, purposeCode: item.purposeCode, version: item.version, subject: item.subject, stoppedAt: item.stoppedAt, deleteBy: item.deleteBy,
-      overdue: item.overdue as boolean, everything: item.everything as boolean, name: item.name as boolean, email: item.email as boolean });
+      overdue: item.overdue as boolean, everything: item.everything as boolean, name: item.name as boolean, email: item.email as boolean, work: item.work as boolean });
   }
   return { organization: { id: organizationId, name: value.organization.name }, deletionDays: value.deletionDays, truncated: value.truncated, stops };
 }
 export const toDelete = (stop: SharingStop) => stop.everything ? 'Everything AccessLobby gave you for this purpose' :
-  [stop.name && 'Name', stop.email && 'Email address'].filter(Boolean).join(' and ');
+  [stop.name && 'Name', stop.email && 'Email address', stop.work && 'Work details'].filter(Boolean).join(', ');
 
 /** One checkbox value names one exact stop. */
 export const stopValue = (stop: Pick<SharingStop, 'applicationId' | 'purposeCode' | 'version' | 'subject'>) => [stop.applicationId, stop.purposeCode, stop.version, stop.subject].join(':');

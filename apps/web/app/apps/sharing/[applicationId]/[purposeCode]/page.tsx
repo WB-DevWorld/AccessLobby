@@ -34,6 +34,7 @@ export default async function PermissionPage({ params, searchParams }: {
   const notice = typeof query.notice === 'string' && Object.hasOwn(sharingNotices, query.notice) ? sharingNotices[query.notice]! : null;
   const now = screen.state === 'not_asked' ? null : sharingStatus(screen.state);
   const items = [{ key: 'name', label: 'your name', need: screen.name }, { key: 'email', label: 'your email address', need: screen.email }] as const;
+  const blocked = screen.work === 'needed' && !screen.organizations.length;
   return <AppShell active="apps" title={`${screen.company} asks for your permission`} description={`For ${screen.app}. You decide, and you can change your mind.`} actions={back}>
     {notice && <p className="context-alert" role={notice.good ? 'status' : 'alert'}>{notice.text}</p>}
     <SurfaceCard title="The request">
@@ -47,9 +48,13 @@ export default async function PermissionPage({ params, searchParams }: {
         {items.map(item => item.need === 'needed' ? <div key={item.key}><input type="hidden" name={item.key} value="yes" /><p>“Allow” includes {item.label}, because the app needs it.</p></div> :
           item.need === 'optional' ? <label key={item.key} htmlFor={`share-${item.key}`} className="recorded-session-confirm">
             <input id={`share-${item.key}`} type="checkbox" name={item.key} value="yes" /> Also share {item.label} (optional)</label> : null)}
+        {screen.work !== 'none' && (screen.organizations.length ? <><label htmlFor="share-organization">Organization to share {screen.work === 'needed' ? '(needed)' : '(optional)'}</label>
+          <select id="share-organization" name="organizationId" defaultValue="" required={screen.work === 'needed'}><option value="">{screen.work === 'needed' ? 'Choose one' : 'None'}</option>
+            {screen.organizations.map(item => <option key={item.id} value={item.id}>{item.name} (you are {item.role === 'member' ? 'a member' : `an ${item.role}`})</option>)}</select></> :
+          <p>No organization of yours allows this app to receive work details.{screen.work === 'needed' ? ' You cannot use it until an owner or administrator allows it.' : ''}</p>)}
         <div className="permission-choices">
-          <button className="button button-secondary" type="submit" name="choice" value="allowed">Allow</button>
-          <button className="button button-secondary" type="submit" name="choice" value="refused">Don’t allow</button>
+          {!blocked && <button className="button button-secondary" type="submit" name="choice" value="allowed">Allow</button>}
+          <button className="button button-secondary" type="submit" name="choice" value="refused" formNoValidate>Don’t allow</button>
         </div>
       </ActionForm>
     </SurfaceCard>

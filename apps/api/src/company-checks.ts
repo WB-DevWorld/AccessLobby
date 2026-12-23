@@ -123,7 +123,7 @@ export class CompanyCheckStore extends AccountSessionsStore {
       const organization = await this.manager(db, personId, actor, organizationId, 'SHARE');
       const check = await this.read(db, organization.id);
       const apps = (await db.query<{ id: string; name: string; host: string | null; requests: object[] }>(`SELECT a.id,a.name,CASE WHEN a.origin_verified_at IS NOT NULL THEN a.origin_verified_host END AS host,
-          coalesce((SELECT json_agg(json_build_object('id',r.id,'purposeCode',r.purpose_code,'version',r.version,'purpose',r.purpose,'name',r.name_need,'email',r.email_need,'status',r.status)
+          coalesce((SELECT json_agg(json_build_object('id',r.id,'purposeCode',r.purpose_code,'version',r.version,'purpose',r.purpose,'name',r.name_need,'email',r.email_need,'work',r.work_need,'status',r.status)
             ORDER BY r.purpose_code,r.version DESC) FROM (SELECT * FROM sharing_requests q WHERE q.application_id=a.id AND q.owner_organization_id=a.owner_organization_id
               AND NOT EXISTS(SELECT 1 FROM sharing_requests n WHERE n.application_id=q.application_id AND n.purpose_code=q.purpose_code AND n.version>q.version
                 AND (n.status='approved' OR q.status<>'approved')) ORDER BY q.purpose_code,q.version DESC LIMIT 100) r),'[]') AS requests
@@ -157,14 +157,14 @@ export class CompanyCheckStore extends AccountSessionsStore {
     return this.operators.read(actor, async db => {
       const checks = (await db.query<CheckRow>(`${selection} WHERE c.status='requested' ORDER BY c.submitted_at,c.id LIMIT 51`)).rows;
       const requests = (await db.query<{ id: string; application_id: string; app: string; organization_id: string; organization: string; purpose_code: string; version: number; purpose: string;
-        name_need: string; email_need: string; needed_reason: string | null; created_at: Date; stands: boolean }>(`SELECT r.id,r.application_id,a.name AS app,o.id AS organization_id,o.name AS organization,
-          r.purpose_code,r.version,r.purpose,r.name_need,r.email_need,r.needed_reason,r.created_at,${companyCheckStands('r.owner_organization_id', '$1')} AS stands
+        name_need: string; email_need: string; work_need: string; needed_reason: string | null; created_at: Date; stands: boolean }>(`SELECT r.id,r.application_id,a.name AS app,o.id AS organization_id,o.name AS organization,
+          r.purpose_code,r.version,r.purpose,r.name_need,r.email_need,r.work_need,r.needed_reason,r.created_at,${companyCheckStands('r.owner_organization_id', '$1')} AS stands
         FROM sharing_requests r JOIN applications a ON a.id=r.application_id JOIN organizations o ON o.id=r.owner_organization_id
         WHERE r.status='requested' ORDER BY r.created_at,r.id LIMIT 51`, [companyTerms.version])).rows;
       return { contract: companyChecksContract, truncated: checks.length > 50 || requests.length > 50,
         checks: checks.slice(0, 50).map(row => ({ ...view(row), organization: { id: row.organization_id, name: row.organization } })),
         requests: requests.slice(0, 50).map(row => ({ id: row.id, application: { id: row.application_id, name: row.app }, organization: { id: row.organization_id, name: row.organization },
-          purposeCode: row.purpose_code, version: row.version, purpose: row.purpose, name: row.name_need, email: row.email_need, neededReason: row.needed_reason,
+          purposeCode: row.purpose_code, version: row.version, purpose: row.purpose, name: row.name_need, email: row.email_need, work: row.work_need, neededReason: row.needed_reason,
           createdAt: row.created_at.toISOString(), companyChecked: row.stands })) };
     }, auth);
   }

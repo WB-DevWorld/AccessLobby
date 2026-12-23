@@ -49,7 +49,7 @@ function RequestForm({ app, action }: { app: Company['applications'][number]; ac
       <small id={field('code-help')}>Small letters, numbers and _. Signing in is always sign_in. Use the same code to send a new version.</small>
       <label htmlFor={field('purpose')}>Purpose, as people will read it</label>
       <input id={field('purpose')} name="purpose" required minLength={10} maxLength={300} />
-      {(['name', 'email'] as const).map(item => <div className="request-item" key={item}><label htmlFor={field(item)}>{item === 'name' ? 'Name' : 'Email address'}</label>
+      {(['name', 'email', 'work'] as const).map(item => <div className="request-item" key={item}><label htmlFor={field(item)}>{{ name: 'Name', email: 'Email address', work: 'Work details (organization and role)' }[item]}</label>
         <select id={field(item)} name={item} defaultValue="none"><option value="none">Do not ask</option><option value="optional">Ask, optional</option><option value="needed">Needed to use the app</option></select></div>)}
       <label htmlFor={field('neededReason')}>Why it is needed (only if you chose “Needed”)</label>
       <input id={field('neededReason')} name="neededReason" minLength={10} maxLength={500} />
@@ -96,8 +96,16 @@ export default async function OutsideAppsPage({ params, searchParams }: { params
       company.applications.map(app => <SurfaceCard title={`What ${app.name} asks for`} key={app.id}>
         {!app.requests.length ? <p>It asks for nothing yet. People cannot sign in to it until a sign-in request is approved.</p> :
           <ul className="context-list">{app.requests.map(item => <li key={item.id}><strong>{item.purpose}</strong>
-            <p>{item.purposeCode}, version {item.version} · Name: {needLabel[item.name].toLowerCase()} · Email address: {needLabel[item.email].toLowerCase()} · {requestLabel[item.status]}</p></li>)}</ul>}
+            <p>{item.purposeCode}, version {item.version} · Name: {needLabel[item.name].toLowerCase()} · Email address: {needLabel[item.email].toLowerCase()} · Work details: {needLabel[item.work].toLowerCase()} · {requestLabel[item.status]}</p></li>)}</ul>}
         <RequestForm app={app} action={action} />
+        {app.requests.some(item => item.work !== 'none') && <details className="information-details"><summary>Offer it to an organization</summary>
+          <p>Work details need the organization’s permission first. Ask it for its AccessLobby ID.</p>
+          <ActionForm action={action} method="post" className="context-form" pendingLabel="Sending…">
+            <input type="hidden" name="intent" value="offer" /><input type="hidden" name="applicationId" value={app.id} />
+            <label htmlFor={`customer-${app.id}`}>The organization’s AccessLobby ID</label>
+            <input id={`customer-${app.id}`} name="customerOrganizationId" required minLength={36} maxLength={36} autoCapitalize="none" spellCheck={false} />
+            <button className="button button-secondary" type="submit">Send the offer</button>
+          </ActionForm></details>}
       </SurfaceCard>)}</div>
   </AppShell>;
 }

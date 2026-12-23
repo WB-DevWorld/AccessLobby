@@ -12,7 +12,7 @@ import { openIsolatedDatabase } from './isolated-database.js';
 
 const now = () => Math.floor(Date.now() / 1000);
 const fails = (status: number, code: string) => (error: unknown) => error instanceof OperatorError && error.status === status && error.code === code;
-const request = (over: Record<string, unknown> = {}) => ({ purposeCode: 'orders', purpose: 'Send you news about your own orders.', name: 'optional', email: 'needed',
+const request = (over: Record<string, unknown> = {}) => ({ purposeCode: 'orders', purpose: 'Send you news about your own orders.', name: 'optional', email: 'needed', work: 'none',
   neededReason: 'Order updates are sent by email.', ...over });
 
 /** `open` lifts, in this throwaway schema only, the rule that no outside app can be active. */
@@ -52,7 +52,7 @@ async function fixture(open = true) {
   };
   const answer = async (who: typeof person, applicationId: string, choice: 'allowed' | 'refused', name = false, email = choice === 'allowed') => {
     const screen = await store.screen(who.id, who.actor, applicationId, 'orders');
-    return store.decide(who.id, who.actor, applicationId, 'orders', { requestId: screen.requestId, wordingHash: screen.wordingHash, choice, name, email });
+    return store.decide(who.id, who.actor, applicationId, 'orders', { requestId: screen.requestId, wordingHash: screen.wordingHash, choice, name, email, organizationId: null });
   };
   return { check, checks, pool, close, owner, person, other, reviewer, company, app, store, approve, answer };
 }
@@ -86,7 +86,7 @@ test('while AccessLobby is closed to outside companies, nobody can be asked and 
     await f.approve(app);
     await assert.rejects(f.pool.query("UPDATE applications SET status='active',activated_at=now(),origin_verified_at=now() WHERE id=$1", [app]), /violates check constraint/);
     await assert.rejects(f.store.screen(f.person.id, f.person.actor, app, 'orders'), fails(404, 'sharing_request_not_found'));
-    assert.deepEqual(await f.store.release(f.person.id, app, 'orders'), { state: 'not_asked', name: false, email: false });
+    assert.deepEqual(await f.store.release(f.person.id, app, 'orders'), { state: 'not_asked', name: false, email: false, work: null });
     // AccessLobby's own apps never use this.
     await f.pool.query("UPDATE applications SET trust_class='unreviewed' WHERE id=$1", [app]);
     await assert.rejects(f.store.propose(f.owner.id, f.owner.actor, app, request({ purposeCode: 'other' })), fails(409, 'sharing_not_available'));
@@ -123,7 +123,7 @@ test('a person decides on the exact words shown, for their own account only', as
     assert.equal(screen.state, 'not_asked');
     assert(screen.wording.startsWith('Outside Shop Limited asks'), 'The checked legal name is shown');
     assert.equal(screen.privacyNoticeUrl, 'https://example.test/privacy');
-    const body = { requestId: screen.requestId, wordingHash: screen.wordingHash, choice: 'allowed', name: false, email: true };
+    const body = { requestId: screen.requestId, wordingHash: screen.wordingHash, choice: 'allowed', name: false, email: true, organizationId: null };
     await assert.rejects(f.store.decide(f.person.id, f.person.actor, app, 'orders', { ...body, email: false }), fails(400, 'needed_item_missing'));
     await assert.rejects(f.store.decide(f.person.id, f.person.actor, app, 'orders', { ...body, choice: 'refused' }), fails(400, 'invalid_sharing_decision'));
     await assert.rejects(f.store.decide(f.person.id, f.person.actor, app, 'orders', { ...body, wordingHash: '0'.repeat(64) }), fails(409, 'sharing_request_changed'));
@@ -150,16 +150,16 @@ test('stopping works at once and always; agreeing again starts from nothing chos
     const app = await f.app('stop-app');
     await f.approve(app);
     await f.answer(f.person, app, 'allowed', true);
-    assert.deepEqual(await f.store.release(f.person.id, app, 'orders'), { state: 'allowed', name: true, email: true });
+    assert.deepEqual(await f.store.release(f.person.id, app, 'orders'), { state: 'allowed', name: true, email: true, work: null });
     // Also while the app is suspended.
     await f.pool.query("UPDATE applications SET status='suspended' WHERE id=$1", [app]);
     assert.equal((await f.store.release(f.person.id, app, 'orders')).state, 'app_unavailable');
     assert.equal((await f.store.withdraw(f.person.id, f.person.actor, app, 'orders')).changed, true);
     assert.equal((await f.store.withdraw(f.person.id, f.person.actor, app, 'orders')).changed, false);
     await f.pool.query("UPDATE applications SET status='active' WHERE id=$1", [app]);
-    assert.deepEqual(await f.store.release(f.person.id, app, 'orders'), { state: 'withdrawn', name: false, email: false });
+    assert.deepEqual(await f.store.release(f.person.id, app, 'orders'), { state: 'withdrawn', name: false, email: false, work: null });
     await f.answer(f.person, app, 'allowed');
-    assert.deepEqual(await f.store.release(f.person.id, app, 'orders'), { state: 'allowed', name: false, email: true });
+    assert.deepEqual(await f.store.release(f.person.id, app, 'orders'), { state: 'allowed', name: false, email: true, work: null });
     await f.answer(f.person, app, 'refused');
     assert.equal((await f.store.release(f.person.id, app, 'orders')).state, 'refused');
     await assert.rejects(f.store.withdraw(f.other.id, f.other.actor, app, 'orders'), fails(404, 'sharing_permission_not_found'));

@@ -7,7 +7,7 @@ import { outsideAppsEnabled, outsideSignInUrl, parseSharingPermissions, parseSha
 const origin = 'https://web.example.test', app = 'c81b1db0-98b3-4e61-9922-e1bedfefba12', requestId = 'd81b1db0-98b3-4e61-9922-e1bedfefba13', hash = 'a'.repeat(64);
 const contract = 'accesslobby.sharing-permissions.v0.1', page = `/apps/sharing/${app}/orders`;
 const screen = { contract, applicationId: app, purposeCode: 'orders', company: 'Outside Shop Ltd', app: 'Shop', requestId, language: 'en', privacyNoticeUrl: 'https://shop.example.test/privacy', wording: 'One.\nTwo.', wordingHash: hash,
-  name: 'optional', email: 'needed', state: 'not_asked' };
+  name: 'optional', email: 'needed', work: 'optional', organizations: [{ id: app, name: 'Clinic', role: 'member' }], state: 'not_asked' };
 const answer = { choice: 'allowed', applicationId: app, purposeCode: 'orders', requestId, wordingHash: hash };
 
 test('the pages stay closed unless the switch is exactly true', () => {
@@ -17,10 +17,10 @@ test('the pages stay closed unless the switch is exactly true', () => {
 
 test('the API answer is checked before anything is shown', () => {
   assert.equal(parseSharingScreen(screen, app, 'orders')?.company, 'Outside Shop Ltd');
-  for (const bad of [{ contract: 'x' }, { applicationId: requestId }, { purposeCode: 'other' }, { wording: '' }, { privacyNoticeUrl: 'http://shop.example.test' }, { privacyNoticeUrl: 'javascript:alert(1)' }, { wordingHash: 'x' }, { state: 'fine' }, { email: 'always' }]) {
+  for (const bad of [{ contract: 'x' }, { applicationId: requestId }, { purposeCode: 'other' }, { wording: '' }, { privacyNoticeUrl: 'http://shop.example.test' }, { privacyNoticeUrl: 'javascript:alert(1)' }, { wordingHash: 'x' }, { state: 'fine' }, { email: 'always' }, { work: 'always' }, { organizations: [{ id: 'x', name: 'Clinic', role: 'member' }] }]) {
     assert.equal(parseSharingScreen({ ...screen, ...bad }, app, 'orders'), null, JSON.stringify(bad));
   }
-  const item = { applicationId: app, app: 'Shop', company: 'Outside Shop Ltd', purposeCode: 'orders', purpose: 'Order news.', name: false, email: true, state: 'allowed',
+  const item = { applicationId: app, app: 'Shop', company: 'Outside Shop Ltd', purposeCode: 'orders', purpose: 'Order news.', name: false, email: true, organization: null, state: 'allowed',
     decidedAt: '2026-12-22T10:00:00.000Z', askAgainAt: '2027-12-22T10:00:00.000Z',
     privacyContact: 'privacy@shop.example.test', deleteBy: null, deletedAt: null };
   assert.equal(parseSharingPermissions({ contract, truncated: false, permissions: [item] })?.permissions.length, 1);
@@ -46,10 +46,15 @@ test('an answer carries only what the person chose, and an unconfirmed result is
       body: new URLSearchParams(form) }), origin, { hasSession: async () => session, api: async (path, init) => { sent.push([path, init.body]); return reply(); } });
   const location = async (...args: Parameters<typeof run>) => (await run(...args)).headers.get('location')?.replace(origin, '');
   assert.equal(await location({ ...answer, email: 'yes' }), '/apps/sharing?notice=allowed');
-  assert.deepEqual(sent.at(-1), [`/v1/sharing-permissions/${app}/orders`, { requestId, wordingHash: hash, choice: 'allowed', name: false, email: true }]);
+  assert.deepEqual(sent.at(-1), [`/v1/sharing-permissions/${app}/orders`, { requestId, wordingHash: hash, choice: 'allowed', name: false, email: true, organizationId: null }]);
   // The needed item sits in the same form; refusing never sends it.
   assert.equal(await location({ ...answer, choice: 'refused', email: 'yes', name: 'yes' }), '/apps/sharing?notice=refused');
-  assert.deepEqual((sent.at(-1) as [string, object])[1], { requestId, wordingHash: hash, choice: 'refused', name: false, email: false });
+  assert.deepEqual((sent.at(-1) as [string, object])[1], { requestId, wordingHash: hash, choice: 'refused', name: false, email: false, organizationId: null });
+  // An organization goes only with a yes.
+  await run({ ...answer, email: 'yes', organizationId: app });
+  assert.equal((sent.at(-1) as [string, { organizationId: string }])[1].organizationId, app);
+  await run({ ...answer, choice: 'refused', organizationId: app });
+  assert.equal((sent.at(-1) as [string, { organizationId: null }])[1].organizationId, null);
   assert.equal(await location({ choice: 'withdrawn', applicationId: app, purposeCode: 'orders' }), '/apps/sharing?notice=withdrawn');
   assert.deepEqual(sent.at(-1), [`/v1/sharing-permissions/${app}/orders/withdrawal`, {}]);
   const refusal = (error: string, status: number) => () => Response.json({ error }, { status });
@@ -58,7 +63,7 @@ test('an answer carries only what the person chose, and an unconfirmed result is
   assert.equal(await location(answer, () => { throw new Error('lost'); }), '/apps/sharing?notice=unavailable');
   const calls = sent.length;
   assert.equal((await run(answer, undefined, 'https://evil.example')).status, 403);
-  for (const bad of [{ ...answer, choice: 'maybe' }, { ...answer, applicationId: '../x' }, { ...answer, name: 'on' }, { ...answer, personId: app }]) assert.equal((await run(bad)).status, 400);
+  for (const bad of [{ ...answer, choice: 'maybe' }, { ...answer, applicationId: '../x' }, { ...answer, name: 'on' }, { ...answer, organizationId: 'x' }, { ...answer, personId: app }]) assert.equal((await run(bad)).status, 400);
   assert.match((await location(answer, undefined, origin, false))!, /^\/\?notice=action_not_saved&returnTo=/);
   assert.equal(sent.length, calls);
 });
