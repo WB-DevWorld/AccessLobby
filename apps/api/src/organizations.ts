@@ -46,12 +46,15 @@ export class OrganizationStore {
   }
 
   /** Owner or administrator change under the organization's write lock, with the
-   * same authentication checks before and after as every other membership writer. */
+   * same authentication checks before and after as every other membership writer.
+   * `before` only takes locks that come earlier in the lock order. */
   async manageWorkspace<T>(personId: string, orgId: string, auth: AuthenticatedSubject | undefined,
-    work: (db: PoolClient, role: 'owner' | 'administrator', event: (action: string) => Promise<void>) => Promise<T>): Promise<T> {
+    work: (db: PoolClient, role: 'owner' | 'administrator', event: (action: string) => Promise<void>) => Promise<T>,
+    before?: (db: PoolClient) => Promise<unknown>): Promise<T> {
     if (!auth) return fail(401, 'session_ended');
     if (!validId(orgId)) return fail(404, 'organization_not_found');
     return this.transaction(auth, async db => {
+      await before?.(db);
       const role = await this.membership(db, orgId, personId, 'update');
       const { person } = await this.people(db, personId, auth);
       if (role === 'member') return fail(403, 'membership_permission_denied');

@@ -157,6 +157,8 @@ const api = createServer(async (req, res) => {
     }
     if (req.url === `/v1/organizations/${organizationId}/units/${unitIds[1]}/people` && req.method === 'POST') return json({
       contract: 'accesslobby.organization-units.v0.1', organizationId, unitId: unitIds[1], change: mutations.at(-1).body.change, changed: 1 });
+    if (req.url.startsWith(`/v1/organizations/${organizationId}/units/${unitIds[1]}/app-rules`) && req.method === 'POST') return json({
+      contract: 'accesslobby.unit-app-rules.v0.1', organizationId, unitId: unitIds[1], id: offerId, changed: true });
     return json({ id: organizationId });
   }
   await new Promise(resolve => setTimeout(resolve, req.url === '/v1/me' ? identityDelay : sectionDelay));
@@ -205,6 +207,10 @@ const api = createServer(async (req, res) => {
   if (requestUrl.pathname === `/v1/organizations/${organizationId}/units`) return json({ contract: 'accesslobby.organization-units.v0.1',
     organization: { id: organizationId, name: 'Sample organization' }, viewerRole: organizationRole, units: empty ? [] : [['branch', 'Accra'], ['department', 'Sales and customer care'], ['team', 'Van drivers']]
       .map(([kind, name], i) => ({ id: unitIds[i], parentId: i ? unitIds[i - 1] : null, kind, name, revision: '1', memberCount: i, viewerIsMember: i === 1, viewerIsLead: i === 1 })) });
+  // UNIT-002: one app given to the whole department and one that could be.
+  if (requestUrl.pathname === `/v1/organizations/${organizationId}/units/${unitIds[1]}/app-rules`) return json({ contract: 'accesslobby.unit-app-rules.v0.1',
+    organizationId, unitId: unitIds[1], rules: [{ id: offerId, installationId, applicationName: 'Sample shop', capabilities: ['finance', 'sales.read'], days: 90, createdAt: recordedAt }],
+    available: [{ installationId: appId, applicationName: 'Delivery planner' }] });
   if (requestUrl.pathname.startsWith(`/v1/organizations/${organizationId}/units/`)) {
     const list = requestUrl.searchParams.get('list');
     if (list === 'candidates' && organizationRole === 'member') { res.statusCode = 403; return json({ error: 'membership_permission_denied' }); }
@@ -276,7 +282,8 @@ const api = createServer(async (req, res) => {
     myAccess: [{ installationId, capability: 'studio.read', sourceKind: 'direct', expiresAt: '2099-01-01T00:00:00.000Z' }],
     myRequests: [{ id: offerId, installationId, capability: 'studio.write', reason: 'Spring catalogue', days: 30, state: 'requested', requestedAt: recordedAt }] });
   if (requestUrl.pathname === `/v1/organization-installations/${installationId}/assignments`) return json({ contract: 'accesslobby.organization-assignments.v0.1',
-    installationId, authorityRevision: '4', groups: [{ id: offerId, label: 'Sales team', revision: '1', termIds: [appId] }],
+    installationId, authorityRevision: '4', groups: [{ id: offerId, label: 'Sales team', revision: '1', termIds: [appId], followsUnit: false },
+      { id: appId, label: 'Van drivers', revision: '1', termIds: [appId], followsUnit: true }],
     assignments: [{ id: appId, termId: appId, personId: otherId, capability: 'finance', sourceKind: 'direct', groupId: null, startsAt: recordedAt,
       expiresAt: '2099-01-01T00:00:00.000Z', expired: false }] });
   if (requestUrl.pathname === `/v1/organization-installations/${installationId}/access-requests`) return json({ contract: 'accesslobby.access-requests.v0.1',
@@ -610,6 +617,14 @@ try {
     await page.getByRole('button', { name: `Remove from Sales and customer care: ${personId}`, exact: true }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Cancel', exact: true }).click();
     assert.equal(mutations.length, count + 3, 'a cancelled removal sends nothing');
+    // UNIT-002: the whole department gets an app, and stopping asks first.
+    await page.getByRole('checkbox', { name: 'See projects', exact: true }).check();
+    await page.getByRole('button', { name: 'Give to everyone here', exact: true }).click();
+    await page.waitForURL('**/structure/*?notice=given');
+    assert.deepEqual(mutations[count + 3].body, { installationId: appId, capabilities: ['project.read'], days: 90 });
+    await page.getByRole('button', { name: 'Stop giving Sample shop', exact: true }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Cancel', exact: true }).click();
+    assert.equal(mutations.length, count + 4, 'a cancelled stop sends nothing');
     // Later checks count the requests they cause themselves.
     mutations.length = count;
     organizationRole = 'member';

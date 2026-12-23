@@ -32,7 +32,7 @@ Workstreams that span several pull requests, one bullet each, with a blank line 
 
 - **Invitations by email** ([INV-001](decisions/INV-001.md)). Merged (PR 277, migration 035, a private mail worker) and part of the releases installed on staging since 22 December. Next: the owner adds the mail account (below) and one invitation is sent to a test address. Inviter names and invitation reports: [INV-002](decisions/INV-002.md), migration 054. Organization contacts ([ORG-002](decisions/ORG-002.md), 055), a check page before membership changes ([MBR-001](decisions/MBR-001.md)) and inviting a list ([INV-003](decisions/INV-003.md)).
 
-- **Branches, departments and teams** ([UNIT-001](decisions/UNIT-001.md), migration 066). Pages and API in review. Next: give an app to a whole unit (067), after the installed-app migrations it builds on.
+- **Branches, departments and teams** ([UNIT-001](decisions/UNIT-001.md), migration 066). Giving an app to everyone in one ([UNIT-002](decisions/UNIT-002.md), 067) follows. PR 286 has been on staging since 23 December 00:46 UTC; the pages still need a signed-in look there.
 
 - **Large companies: staff import** ([SCIM-001](decisions/SCIM-001.md)). Built with migration 068 and off everywhere (`STAFF_IMPORT_ENABLED`). Next: staging installs it, then one test directory connects ([runbook](../runbooks/staff-import.md)).
 
