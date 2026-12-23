@@ -1,0 +1,3 @@
+# Patroni and its PostgreSQL driver. Remake requirements.txt with the command at its top.
+patroni[etcd3]==4.1.6
+psycopg2-binary==2.9.13

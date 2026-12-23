@@ -1,6 +1,6 @@
 # One of AccessLobby's two production application servers (HOST-002, ADR 038).
 # The same file runs on both, as one Dokploy Compose service per server. The
-# databases are on their own servers: compose.production-database.yaml.
+# databases have their own file: compose.production-database.yaml.
 # compose.dokploy.yaml stays the single-server file (staging, and production
 # until the switch). infra/scripts/test_production_topology.py keeps every
 # service that both files have the same, apart from the differences listed there.
@@ -9,15 +9,18 @@
 # is the same on both: people move between the servers during one sign-in.
 # Host ports are published only on NODE_PRIVATE_IP, never on a public address.
 services:
-  # The only way from this server to the databases. It passes PostgreSQL's own
-  # encrypted connection through and cannot read it. After the standby is
-  # promoted, only DATABASE_PRIVATE_IP changes, and with it only this container.
+  # The only way from this server to the databases. It follows the main copy by
+  # itself: every second it asks both copies which one that is. It passes
+  # PostgreSQL's own encrypted connection through and cannot read it.
   database-route:
-    image: ${IAM_GATEWAY_IMAGE:?pin qualified image digest}
+    image: haproxy:3.2-alpine@sha256:b0277d2d1dd31051fc74fe5f81b3ed1c9df10046b43a5ec3cf7eb3ce1e7a7d62
     restart: unless-stopped
-    entrypoint: ["nginx", "-c", "/etc/accesslobby/database-route.conf", "-g", "daemon off;"]
-    volumes: ["./infra/production/database-route.conf:/etc/accesslobby/database-route.conf:ro"]
-    extra_hosts: ["primary-database:${DATABASE_PRIVATE_IP:?private address of the server with the main databases}"]
+    environment:
+      SERVER_2_PRIVATE_IP: ${SERVER_2_PRIVATE_IP:?private address of server 2}
+      SERVER_3_PRIVATE_IP: ${SERVER_3_PRIVATE_IP:?private address of server 3}
+    volumes:
+      - "./infra/production/database-route.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro"
+      - "../files/private-tls/ca.crt:/etc/accesslobby/private-ca.crt:ro"
     mem_limit: 64m
     memswap_limit: 64m
     cpus: 0.5
@@ -25,11 +28,11 @@ services:
       backend:
         aliases: [iam-db, identity-db]
       database-egress: {}
-    # Both databases accept a connection through this route.
+    # Both databases have a main copy that this route can reach.
     healthcheck:
-      test: ["CMD", "sh", "-c", "nc -z -w 3 primary-database 5432 && nc -z -w 3 primary-database 5433"]
-      interval: 10s
-      timeout: 8s
+      test: ["CMD", "wget", "-q", "-T", "3", "-O", "/dev/null", "http://127.0.0.1:8404/health"]
+      interval: 5s
+      timeout: 5s
       retries: 6
 
   # The website and the API reach sign-in on their own server, under its public

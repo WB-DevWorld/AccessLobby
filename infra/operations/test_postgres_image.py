@@ -14,7 +14,7 @@ REFERENCE = re.compile(r'(?<![\w./-])postgres:\d[\w.@:-]*')
 class PostgresImageTests(unittest.TestCase):
     def test_every_compose_file_workflow_and_fixture_names_the_pinned_image(self):
         files = [*ROOT.glob('compose*.yaml'), *ROOT.glob('infra/compose*.yaml'), *ROOT.glob('.github/workflows/*.yml'),
-                 ROOT / 'infra/operations/native-postgres-fixture/Dockerfile']
+                 ROOT / 'infra/operations/native-postgres-fixture/Dockerfile', ROOT / 'infra/production/database/Dockerfile']
         found = {str(path.relative_to(ROOT)): set(REFERENCE.findall(path.read_text())) for path in files}
         found = {path: references for path, references in found.items() if references}
         self.assertGreaterEqual(len(found), 6)

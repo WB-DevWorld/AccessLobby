@@ -1,0 +1,76 @@
+name: Production database image
+# PostgreSQL with automatic takeover (HOST-003). Every change to it, or to how the
+# databases run, first loses, cuts off and freezes simulated servers. Only main publishes.
+on:
+  pull_request:
+    paths:
+      - infra/production/database/**
+      - infra/production/database-route.cfg
+      - infra/production/make-private-certificates.sh
+      - infra/scripts/three_server_rehearsal.py
+      - compose.production-database.yaml
+      - compose.production-voter.yaml
+      - .github/workflows/database-image.yml
+  push:
+    branches: [main]
+    paths:
+      - infra/production/database/**
+      - infra/production/database-route.cfg
+      - infra/production/make-private-certificates.sh
+      - infra/scripts/three_server_rehearsal.py
+      - compose.production-database.yaml
+      - compose.production-voter.yaml
+      - .github/workflows/database-image.yml
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  takeover-rehearsal:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - run: docker build --platform linux/amd64 -f infra/production/database/Dockerfile -t accesslobby-database:ci .
+      - name: Pull the public images the simulated servers use
+        run: |
+          for image in $(sed -n 's/^ *image: \(\(gcr\.io\|haproxy\).*\)$/\1/p' compose.production-voter.yaml compose.production-app.yaml); do
+            docker pull --quiet "$image" && docker tag "$image" "${image%@*}"
+          done
+      - name: Lose, cut off and freeze each server
+        env:
+          DATABASE_IMAGE: accesslobby-database:ci
+        run: |
+          python3 -u infra/scripts/three_server_rehearsal.py up databases
+          python3 -u infra/scripts/three_server_rehearsal.py test databases
+  publish:
+    if: github.event_name == 'push'
+    needs: takeover-rehearsal
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
+        id: database
+        with:
+          context: .
+          file: infra/production/database/Dockerfile
+          platforms: linux/amd64
+          push: true
+          tags: ghcr.io/wb-devworld/accesslobby-database:sha-${{ github.sha }}
+      - name: Record the immutable image reference
+        run: echo "Database image - ghcr.io/wb-devworld/accesslobby-database@${{ steps.database.outputs.digest }}" >> "$GITHUB_STEP_SUMMARY"

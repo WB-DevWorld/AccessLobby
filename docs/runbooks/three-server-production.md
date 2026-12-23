@@ -7,8 +7,11 @@ Keep real addresses, server IDs and secrets in Dokploy and the password manager,
 | | Server 1 | Server 2 | Server 3 |
 | --- | --- | --- | --- |
 | `compose.production-app.yaml` | yes | yes | |
-| `compose.production-database.yaml` | | `standby` | `primary` |
-| Memory limits in total | about 3.8 GiB | about 5 GiB | about 1.3 GiB |
+| `compose.production-database.yaml` | | live copy | main databases |
+| `compose.production-voter.yaml` | yes | yes | yes |
+| Memory limits in total | about 4 GiB | about 5.5 GiB | about 1.8 GiB |
+
+The main databases can also be on server 2, with the live copy on server 3. The voters decide, not a setting.
 
 ## 1. Servers
 
@@ -28,6 +31,7 @@ In Dokploy, add file mounts to each service, all under `private-tls/`:
 | --- | --- |
 | Application (servers 1 and 2) | everything in `application/` |
 | Databases (servers 2 and 3) | everything in `database/` |
+| Voter (all three servers) | everything in `voter/` |
 
 The application services also need the realm file from the [go-live runbook](go-live-accesslobby-com.md) (section 5, step 4) at `keycloak-import/`.
 
@@ -35,21 +39,21 @@ Environment values are those of the go-live runbook, section 3, plus:
 
 | Name | Where | Value |
 | --- | --- | --- |
-| `NODE_PRIVATE_IP` | all four services | that server's own private address |
-| `DATABASE_PRIVATE_IP` | both application services | `<server 3>` |
+| `NODE_PRIVATE_IP` | all seven services | that server's own private address |
+| `NODE_NAME` | voter and database services | `server-1`, `server-2` or `server-3` |
+| `SERVER_1_PRIVATE_IP`, `SERVER_2_PRIVATE_IP`, `SERVER_3_PRIVATE_IP` | all seven services | `<server 1>`, `<server 2>`, `<server 3>` |
+| `DATABASE_IMAGE` | both database services | the digest in the summary of the `Production database image` run |
 | `IAM_PUBLIC_HOST` | both application services | host name in `IAM_PUBLIC_ORIGIN` |
 | `API_DATABASE_PASSWORD` | both application services | `openssl rand -hex 32` |
 | `ACTIVATION_WORKER_SECRET` | both application services | `openssl rand -hex 32` |
 | `REPLICATION_PASSWORD` | both database services | `openssl rand -hex 32` |
-| `DATABASE_ROLE` | database services | `primary` on server 3, `standby` on server 2 |
-| `PRIMARY_PRIVATE_IP` | database service on server 2 | `<server 3>` |
 
 **Every secret must be the same on both application servers**, `SESSION_SECRET` above all. The two database services share `IAM_DB_PASSWORD`, `IDENTITY_DB_PASSWORD` and `REPLICATION_PASSWORD` with each other, and the first two with the application servers.
 
 ## 3. First install, beside live production
 
-1. Databases on server 3. Wait until both are healthy.
-2. Databases on server 2. The first start copies everything. Then, on server 3, both of these must answer `streaming`: `SELECT state FROM pg_stat_replication` in `iam-db` and in `identity-db`.
+1. The voter on all three servers. Each waits until a second one is there, so do not wait for the first to become healthy.
+2. Databases on server 3, and once both are healthy, on server 2. The first start there copies everything. Then `patronictl list` (below) must show `Leader` on server 3 and `Sync Standby`, `streaming`, on server 2 for both databases.
 3. The application on server 1. Wait until `node-health` is running.
 4. The application on server 2. Then Keycloak's `vendor_cluster_size` on its private metrics port must be 2 on both.
 5. Domains in Dokploy on both application services, as in the go-live runbook. Let's Encrypt's check would reach the wrong server about half the time, so both use the same Cloudflare Origin certificate, with Cloudflare set to Full (strict).
@@ -70,6 +74,8 @@ Traefik on both servers must accept the PROXY protocol from the load balancer's 
 
 One application server at a time. Never both.
 
+**Databases and voters** change rarely, and never in the same step as the application. One server at a time: first the one with the live copy, then `patronictl list` until it is `Sync Standby` again, then the other. Deploying the main one moves the main databases to the other server, with a pause of a few seconds.
+
 1. Check that the other server is healthy and that Dokploy shows no [leftover containers](staging-auto-promotion.md).
 2. Stop the `node-health` container on this server. Wait 20 seconds: visitors now use the other one.
 3. Install. `node-health` starts by itself, last, once everything else is healthy.
@@ -79,30 +85,39 @@ The database changes in a release run at the first server's install, while the o
 
 ## 6. When a server is lost
 
-**Server 1 or 2:** nothing to do at once. Repair or replace it, then install the same release. If server 2 is lost there is no live copy until it returns, so check the latest backup.
+Nothing has to be done at once.
 
-**Server 3:** sign-in stops until this is done.
+| Lost | What happens by itself | Meanwhile |
+| --- | --- | --- |
+| Server 1 | Visitors use server 2 | One voter fewer: a second loss would not be covered |
+| Server 2 | Visitors use server 1. Saving pauses for a few seconds | No live copy: check the latest backup |
+| The server with the main databases | The live copy takes over in 20 to 30 seconds | No live copy: check the latest backup |
 
-1. Make sure server 3 is really off. In the provider's console, stop it if in doubt. Two main databases at once would each take part of the changes.
-2. On server 2, run `sh infra/production/promote-standby.sh` from the database service's `code` folder. It refuses while the main databases still answer.
-3. In Dokploy, set `DATABASE_PRIVATE_IP` to `<server 2>` on **both** application services and deploy both.
-4. Check one sign-in. Point the scheduled backups at server 2.
+A server that comes back joins again by itself, and its databases catch up. If it stays away, repair it soon: nothing takes over from a database that has no complete copy.
 
-**Bringing server 3 back:** it must return as the copy, never as it was. Delete its two database volumes, set `DATABASE_ROLE=standby` and `PRIMARY_PRIVATE_IP=<server 2>`, and deploy. Moving the main databases back to server 3 is the same promotion in the other direction, at a quiet time: stop the application on both servers first, so that nothing is lost.
+**See the state.** On server 2 or 3, in the `iam-db` container and again in `identity-db`:
+
+`docker exec -u postgres <container> patronictl -c /opt/accesslobby/patroni.yml list`
+
+**A server is rebuilt with empty disks.** On another server run `sh infra/production/replace-voter.sh server-N` from the voter service's `code` folder. Deploy the rebuilt server's voter with `VOTER_STATE=existing`, then its databases, which copy everything again. Remove `VOTER_STATE` afterwards.
+
+**Move the main databases back** (optional, a pause of a few seconds each): the same `patronictl` command with `switchover` in place of `list`.
+
+**Two servers are lost, and only server 2 or 3 is left.** There is no majority, so its databases take no changes. Bring one of the others back if at all possible: that is enough. Taking over by hand from here can lose changes and needs the owner's yes.
 
 ## 7. Backups
 
-Unchanged: both databases every 6 hours to another region, taken from the server with the main databases. The live copy is not a backup, because it copies mistakes too. Do one restore test before the switch.
+Unchanged: both databases every 6 hours to another region, taken on server 2 whether its databases are the main ones or the live copy. The live copy is not a backup, because it copies mistakes too. Do one restore test before the switch.
 
 ## 8. The switch (needs the owner's yes)
 
 1. Rehearse this whole section with a copy of the data and note the time it takes.
 2. Announce a short stop. Stop the application on the old server.
-3. Dump both databases there, restore them on server 3, and compare the number of people, apps and sign-in clients.
+3. Dump both databases there, restore them into the main databases on server 3, and compare the number of people, apps and sign-in clients.
 4. Install the same release on servers 1 and 2. Check `node-health`, and one sign-in by a test host name.
 5. Point Cloudflare's three names at the load balancer. Check one sign-in through each connected app.
 6. Keep the old server stopped but whole. **Way back:** point Cloudflare at it again and start it. Anything changed since step 2 would be lost, so decide within the first hour.
 
 ## Rehearsal
 
-`infra/scripts/three_server_rehearsal.py` builds three simulated servers on one computer from the real Compose files and loses each in turn. Run `up`, `test`, then `down`.
+`infra/scripts/three_server_rehearsal.py` builds three simulated servers on one computer from the real Compose files and loses each in turn. Run `up`, `test`, then `down`. `up databases` and `test databases` leave the applications out; the `Production database image` workflow runs those on every change to the databases.

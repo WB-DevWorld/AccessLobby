@@ -22,7 +22,7 @@ Workstreams that span several pull requests, one bullet each, with a blank line 
 
 - **26 December launch of the Matlao shop.** AccessLobby's production stays on `94baac1`. Left: Matlao's client secret step (owner's yes), and no staging installs during the teams' joint test on 24 December. Current state: the launch file linked at the top.
 
-- **Production on three servers** ([HOST-002](decisions/HOST-002.md), [ADR 038](../adr/038-three-server-production.md)). Compose files, scripts and [runbook](../runbooks/three-server-production.md) in source, rehearsed on simulated servers only. Next: the owner orders three OVH d2-8 in SBG5, then tests on them beside live production. Moving live traffic or data needs the owner's separate yes, after the 26 December launch.
+- **Production on three servers** ([HOST-002](decisions/HOST-002.md), [HOST-003](decisions/HOST-003.md), [ADR 038](../adr/038-three-server-production.md)). The databases' live copy takes over by itself. Compose files, scripts and [runbook](../runbooks/three-server-production.md) in source, rehearsed on simulated servers only. Next: the owner orders three OVH d2-8 in SBG5, then tests on them beside live production. Moving live traffic or data needs the owner's separate yes, after the 26 December launch.
 
 - **Staging checks before the production list.** Seen on `ddae1b9`, 22 December: both databases on the PostgreSQL 17.12 image, Keycloak 26.8.4, the activation worker healthy and "On" in the console, and an operator sign-in with an authenticator app. The longer time for a setup step ([MFA-002](decisions/MFA-002.md)) and the reset that returns to sign-in ([RST-001](decisions/RST-001.md)) are installed there. Left: one password reset there. Then one production list goes to the owner.
 
