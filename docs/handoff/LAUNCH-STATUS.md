@@ -1,6 +1,6 @@
 # AccessLobby status for the 26 December 2026 launch
 
-**Updated: 23 December 2026, 18:50 (Accra time, which is UTC).** Refreshed about every 15 minutes until the launch is finished. The other teams' repositories were last read at 18:34.
+**Updated: 23 December 2026, 19:06 (Accra time, which is UTC).** Refreshed about every 15 minutes until the launch is finished. The other teams' repositories were last read at 19:06.
 
 **The newest version is on the branch `claude/project-thread-2wrvl3`.** The file on `main` is a copy from the day it was merged. Updates stay on the branch because every merge to `main` installs a new release on staging and interrupts sign-in there for more than a minute. To read the newest version:
 
@@ -12,7 +12,7 @@ or open [this file on GitHub](https://github.com/WB-DevWorld/AccessLobby/blob/cl
 
 The launch: a small opening of the Matlao shop to invited members, with 5 to 20 products. Matlao, Medusa and ERPNext do the selling. AccessLobby does the sign-in.
 
-**For Matlao:** your question about used renewal tokens is answered: yes, they are refused. [Details](#answer-to-matlao-used-renewal-tokens). We saw that your client secret check passed. Please send the full reply that the 13:53 note asked for, through the owner and not in a public repository.
+**For Matlao:** your question about used renewal tokens is answered: yes, they are refused. [Details](#answer-to-matlao-used-renewal-tokens). We saw that your client secret check passed. Please send the full reply that the 13:53 note asked for, through the owner and not in a public repository. We saw the order you suggest (your release, a sign-in check, then our change). The time is not agreed yet.
 
 ## Readiness
 
@@ -22,7 +22,7 @@ The launch: a small opening of the Matlao shop to invited members, with 5 to 20 
 | --- | --- | --- |
 | Production website, API and sign-in answer from outside | Passed | [Public check](https://github.com/WB-DevWorld/AccessLobby/actions/workflows/public-uptime.yml), 23 December 18:18 |
 | Production sign-in page opens | Passed. A full sign-in is not checked by machine, because no test account is stored | [Sign-in check](https://github.com/WB-DevWorld/AccessLobby/actions/workflows/sign-in-journey.yml), 23 December 07:10 |
-| Staging runs main's newest release | Yes, `31df2ab` | `/health/ready`, 23 December 18:50 |
+| Staging runs main's newest release | Yes, `31df2ab` | `/health/ready`, 23 December 19:06 |
 | Matlao's new sign-in code works with the older AccessLobby on production | Yes, by reading both sources. Not tried signed in | 23 December, Matlao `7f0bdd2` against AccessLobby `94baac1` |
 
 ## What AccessLobby owns
@@ -44,7 +44,7 @@ Sign-in, sign-up, email verification, password reset, two-step sign-in, the pers
 
 ## Left to do on AccessLobby's side
 
-1. Finish Matlao's client secret on production. The owner said yes on 23 December. **Blocked:** Matlao's page says its check passed (16:46), and we wait for its full reply: the results the note asked for, and a time to test. The Matlao team was sent a note at 13:53 with what to check and send back.
+1. Finish Matlao's client secret on production. The owner said yes on 23 December. **Blocked:** Matlao's page says its check passed (16:46), and we wait for its full reply: the results the note asked for, and a time to test. Matlao suggests this order: its release, a sign-in check, then this step. The Matlao team was sent a note at 13:53 with what to check and send back.
 2. Pause staging updates during Thursday's joint test. **Planned:** no merges or staging installs on Thursday 24 December from 08:00 to 18:00. The teams have not confirmed the test's time yet, so this can still move.
 3. Confirm four of Matlao's eleven staging registration values. **Blocked:** needs someone signed in on staging.
 4. One account check on staging. **Blocked:** needs the owner to do it.
@@ -89,7 +89,7 @@ Read from their branches and documents. AccessLobby has not checked their live s
 | Medusa (`CETECH_Medusa`), `3469d6b`, [status](https://github.com/WB-DevWorld/CETECH_Medusa/blob/claude/project-thread-vemhgr/docs/handover/LAUNCH-STATUS.md) | Manual Mobile Money and its fix merged, switched off (PRs 33 and 39). Its staging can't yet be shown to run the newest version. That update now waits only for access to Dokploy | Mobile Money, delivery and plan tests wait for that staging update |
 | ERPNext (`CETECH-ERPNext`), `8d22891`, [status](https://github.com/WB-DevWorld/CETECH-ERPNext/blob/claude/launch-status/docs/status/LAUNCH_STATUS.md) | **Production is not updated.** The Deploy did not come by 12:00, so the old versions run on. A new time waits for the owner. Six launch products were sent to staging Medusa as drafts. Practice orders wait until someone publishes them there. The stock count is back (39 products), and the costs are still needed. No launch stock or products on production yet | Products on production depend on it |
 | Bridge (`cetech_commerce_bridge`), `fe39c59` | The launch stays on 0.21.0. Later work (PRs 67 and 68) is merged, not released | Reaches production with the ERPNext update |
-| PIM (`cetech_pim`), `433d0dc` | The launch stays on 0.28.0. Later work is merged, not released | Reaches production with the ERPNext update |
+| PIM (`cetech_pim`), `4a9cd3c` | The launch stays on 0.28.0. Later work is merged, not released | Reaches production with the ERPNext update |
 
 ## Risks
 
@@ -109,6 +109,7 @@ Read from their branches and documents. AccessLobby has not checked their live s
 
 | Time | What |
 | --- | --- |
+| 23 Dec 19:06 | Matlao recorded our answer on used renewal tokens, and says its renewal code never sends a token twice. It suggests an order for the client secret step: its release, a sign-in check, then our change. The time is not agreed yet |
 | 23 Dec 18:20 | Public check passed: production and staging both answer from outside |
 | 23 Dec 17:30 | Matlao's dry run of its production release (`517dcdc`) passed, by its own page. The release waits for the owner. The six launch products show in Matlao's staging shop. The first practice order needs someone signed in. AccessLobby staging can take that sign-in now, except for a minute or two during an install |
 | 23 Dec 16:59 | Matlao's page says the check of its production client secret passed. The step stays pending until we have Matlao's full reply. Matlao merged clearer sign-in and join links (`0e87f6a`); read in code, they change nothing between Matlao and AccessLobby. Staging runs `35a608c`; sign-in there stopped briefly for the install |
