@@ -463,19 +463,20 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Read-only active memberships of the signed-in person (optional)",
-        "description": "For display and context choice only. Grants no entry, role or permission; recheck before context-sensitive actions. Send `x-accesslobby-memberships-contract: accesslobby.memberships.v0.2` to also receive each organization's status and profile (`organizationStatus`, `organizationType`, `typeStatus`, `businessCategory`); v0.2 also lists memberships in suspended organizations. Without the header the response is exactly v0.1.",
+        "summary": "Read-only organizations the signed-in person lets this app see (optional)",
+        "description": "For display and context choice only. Grants no entry, role or permission; recheck before context-sensitive actions. Send `x-accesslobby-memberships-contract: accesslobby.memberships.v0.2` to also receive each organization's status and profile (`organizationStatus`, `organizationType`, `typeStatus`, `businessCategory`); v0.2 also lists memberships in suspended organizations. Without the header the response is exactly v0.1. After a person chooses one organization, or none, for the app, every version returns only that. Send `accesslobby.memberships.v0.3` to receive nothing until the person has chosen, plus `choice.state` and `choice.path`, the page on the AccessLobby website where they choose.",
         "parameters": [
           {
             "name": "x-accesslobby-memberships-contract",
             "in": "header",
             "required": false,
-            "description": "Optional contract negotiation. Omit it, or send `accesslobby.memberships.v0.1`, for the unchanged v0.1 response. Send `accesslobby.memberships.v0.2` for the organisation profile. Any other value returns 400 `unsupported_memberships_contract`.",
+            "description": "Optional contract negotiation. Omit it, or send `accesslobby.memberships.v0.1`, for the unchanged v0.1 response. Send `accesslobby.memberships.v0.2` for the organisation profile. Send `accesslobby.memberships.v0.3` for only the organization the person chose for this app. Any other value returns 400 `unsupported_memberships_contract`.",
             "schema": {
               "type": "string",
               "enum": [
                 "accesslobby.memberships.v0.1",
-                "accesslobby.memberships.v0.2"
+                "accesslobby.memberships.v0.2",
+                "accesslobby.memberships.v0.3"
               ]
             }
           },
@@ -492,7 +493,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Memberships: v0.1 by default, v0.2 when negotiated.",
+            "description": "Memberships: v0.1 by default, v0.2 or v0.3 when negotiated.",
             "headers": {
               "x-request-id": {
                 "$ref": "#/components/headers/RequestId"
@@ -510,6 +511,9 @@
                     },
                     {
                       "$ref": "#/components/schemas/MembershipsProfile"
+                    },
+                    {
+                      "$ref": "#/components/schemas/SharedOrganization"
                     }
                   ]
                 }
@@ -1658,6 +1662,66 @@
             "items": {
               "$ref": "#/components/schemas/MembershipProfile"
             }
+          },
+          "requestId": {
+            "type": "string"
+          }
+        }
+      },
+      "SharedOrganization": {
+        "type": "object",
+        "required": [
+          "contract",
+          "person",
+          "choice",
+          "organizations",
+          "requestId"
+        ],
+        "properties": {
+          "contract": {
+            "type": "string",
+            "const": "accesslobby.memberships.v0.3"
+          },
+          "person": {
+            "type": "object",
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
+          "choice": {
+            "type": "object",
+            "required": [
+              "state",
+              "path"
+            ],
+            "properties": {
+              "state": {
+                "type": "string",
+                "enum": [
+                  "not_chosen",
+                  "chosen",
+                  "none",
+                  "ended"
+                ]
+              },
+              "path": {
+                "type": "string",
+                "description": "Path on the AccessLobby website where the person chooses or changes the organization."
+              }
+            }
+          },
+          "organizations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MembershipProfile"
+            },
+            "maxItems": 1
           },
           "requestId": {
             "type": "string"

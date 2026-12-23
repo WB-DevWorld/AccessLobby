@@ -6,6 +6,7 @@ import { AccountAccessState, AvailabilityPanel, DataRow, SurfaceCard } from '@/c
 import { RetryButton } from '@/components/retry-button';
 import { getCurrentIdentity, identityApi } from '@/lib/current-identity';
 import { accountConnectionNotices, accountConnectionsPath, parseAccountConnections, type AppConnections } from '@/lib/account-connections';
+import { organizationChoicePage } from '@/lib/organization-choice';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Connected apps', robots: { index: false, follow: false } };
@@ -45,6 +46,7 @@ export default async function ConnectedApps({ searchParams }: { searchParams: Pr
               <dl><DataRow label="First signed in"><When value={app.firstConnectedAt} /></DataRow>
                 <DataRow label="Last signed in"><When value={app.lastSignedInAt} /></DataRow>
                 <DataRow label="Signed-in sessions">{app.currentSessions === 0 ? 'None recorded' : app.currentSessions}</DataRow></dl>
+              <p><Link className="text-link" href={organizationChoicePage(app.clientId)}>Choose which organization {label} sees</Link></p>
               <details className="information-details"><summary>Disconnect {label}</summary>
                 <p id={scope}>This ends your recorded sign-ins to <strong>{label}</strong> on every device. {label} signs you out when it next checks with AccessLobby. Your data in {label} stays there. To remove it, delete your account inside {label}. To undo this, sign in to {label} again.</p>
                 <ActionForm action="/apps/connected/action" method="post" className="context-form recorded-session-form" pendingLabel="Disconnecting…"

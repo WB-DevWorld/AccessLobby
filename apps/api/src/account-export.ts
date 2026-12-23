@@ -67,6 +67,9 @@ export class AccountExportStore extends AccountSessionsStore {
       const events = await db.query<{ action: string; client_id: string; receipt_count: number; occurred_at: Date }>(
         `SELECT action,client_id,receipt_count,occurred_at FROM account_security_events
           WHERE person_id=$1 ORDER BY occurred_at DESC,id DESC LIMIT $2`, [personId, limit]);
+      const choices = await db.query<{ client_id: string; organization_id: string | null; name: string | null; chosen_at: Date }>(
+        `SELECT c.client_id,c.organization_id,o.name,c.chosen_at FROM person_application_organization_choices c
+          LEFT JOIN organizations o ON o.id=c.organization_id WHERE c.person_id=$1 ORDER BY c.chosen_at,c.client_id,c.version LIMIT $2`, [personId, limit]);
       const roles = await db.query<{ role: string; granted_at: Date; revoked_at: Date | null }>(
         'SELECT role,granted_at,revoked_at FROM platform_operator_roles WHERE person_id=$1 ORDER BY granted_at,role LIMIT $2', [personId, limit]);
       // REC-001: that a key exists or was asked for, never the key, its hash or an address.
@@ -78,7 +81,7 @@ export class AccountExportStore extends AccountSessionsStore {
       await db.query('COMMIT');
       if (actor.expiresAt! <= Math.floor(Date.now() / 1000)) return fail(401, 'account_session_unauthorized');
       const list = <T, R>(rows: T[], map: (row: T) => R) => rows.slice(0, accountExportListLimit).map(map);
-      const truncated = [links, memberships, units, invitations, connections, grants, members, owned, sessions, events, roles, recoveryKeys, recoveryRequests]
+      const truncated = [links, memberships, units, invitations, connections, grants, members, owned, sessions, events, roles, recoveryKeys, recoveryRequests, choices]
         .some(result => result.rows.length > accountExportListLimit);
       return {
         contract: accountExportContract,
@@ -103,6 +106,8 @@ export class AccountExportStore extends AccountSessionsStore {
           callbackUrl: row.redirect_uri, logoutReturnUrl: row.logout_uri, createdAt: iso(row.created_at) })),
         currentAppSessions: list(sessions.rows, row => ({ clientId: row.client_id, startedAt: iso(row.created_at), expiresAt: iso(row.expires_at) })),
         securityHistory: list(events.rows, row => ({ action: row.action, clientId: row.client_id, sessionsEnded: row.receipt_count, occurredAt: iso(row.occurred_at) })),
+        organizationChoicesForApps: list(choices.rows, row => ({ clientId: row.client_id, organizationId: row.organization_id,
+          organizationName: row.name, chosenAt: iso(row.chosen_at) })),
         recoveryKeys: list(recoveryKeys.rows, row => ({ status: row.status, createdAt: iso(row.created_at), endedAt: iso(row.ended_at) })),
         recoveryRequests: list(recoveryRequests.rows, row => ({ requestId: row.id, status: row.status, requestedAt: iso(row.requested_at), closedAt: iso(row.closed_at) })),
         operatorRoles: list(roles.rows, row => ({ role: row.role, grantedAt: iso(row.granted_at), revokedAt: iso(row.revoked_at) })),

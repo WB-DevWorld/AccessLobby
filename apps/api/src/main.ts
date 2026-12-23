@@ -29,6 +29,7 @@ import { SessionInspectionStore } from './session-inspection.js';
 import { OrganizationInspectionStore } from './organization-inspection.js';
 import { AccountSessionsStore } from './account-sessions.js';
 import { AccountConnectionsStore } from './account-connections.js';
+import { OrganizationChoiceStore } from './organization-choices.js';
 import { AccountExportStore, accountExportFilename } from './account-export.js';
 import { AccountDeletionStore, AdminDeletionRequestsStore } from './account-deletion.js';
 import { AccountRecoveryStore, AdminRecoveryRequestsStore, PublicRecoveryStore } from './account-recovery.js';
@@ -103,6 +104,7 @@ const publicRecovery = new PublicRecoveryStore(pool);
 const adminRecoveryRequests = new AdminRecoveryRequestsStore(pool, operators);
 const accountDevices = new AccountDevicesStore(pool);
 const applicationLaunch = new ApplicationLaunchStore(pool, operators);
+const organizationChoices = new OrganizationChoiceStore(pool, applicationLaunch);
 const applicationTransfers = new ApplicationTransferStore(pool);
 const organizationInstallations = new OrganizationInstallationStore(pool);
 const applicationLogo = new ApplicationLogoStore(pool, operators);
@@ -458,6 +460,21 @@ class ApiController {
     return this.withPerson(req, res, (id, _requestId, actor) => accountConnections.disconnect(id, actor, clientId, body), true);
   }
 
+  /** ORG-001: the one organization, or none, that a connected app may see. */
+  @Get('v1/account/connections/:clientId/organization')
+  organizationChoice(@Req() req: any, @Res() res: any, @Param('clientId') clientId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => {
+      if (Object.keys(req.query).length) throw new OperatorError(400, 'invalid_organization_choice');
+      return organizationChoices.get(id, actor, clientId);
+    }, true);
+  }
+
+  @Post('v1/account/connections/:clientId/organization')
+  @HttpCode(200)
+  chooseOrganization(@Req() req: any, @Res() res: any, @Param('clientId') clientId: string, @Body() body: unknown) {
+    return this.withPerson(req, res, (id, _requestId, actor) => organizationChoices.choose(id, actor, clientId, body), true);
+  }
+
   @Post('v1/account/devices/end-others')
   @HttpCode(200)
   endOtherDevices(@Req() req: any, @Res() res: any, @Body() body: unknown) {
@@ -780,6 +797,9 @@ class ApiController {
       // v0.1 stays byte-identical. A peer opts in to the organisation profile
       // (ADR 023) explicitly; an unknown request fails closed, never downgrades.
       const contract = membershipsContract(req.headers[membershipsContractHeader]);
+      if (contract === 'accesslobby.memberships.v0.3') {
+        return { contract, person: { id }, ...await organizations.sharedOrganization(id, actor), requestId };
+      }
       return contract === 'accesslobby.memberships.v0.1'
         ? { contract, person: { id }, organizations: await organizations.activeMemberships(id, actor), requestId }
         : { contract, person: { id }, organizations: await organizations.activeMemberships(id, actor, true), requestId };
