@@ -8,7 +8,7 @@ export function invitationLoginReturn(value: unknown): string | null {
 /** Account continuation is a finite set of read-only pages, never a command or URL. */
 const accountPages = new Map<string, string>([
   ['/account', 'your account'], ['/identity', 'your identity details'],
-  ['/contexts', 'your personal and organization choices'], ['/apps', 'your apps'],
+  ['/contexts', 'your personal and organization choices'], ['/apps', 'your apps'], ['/directory', 'the app directory'],
   ['/apps/access', 'your app access'], ['/apps/connected', 'your connected apps'], ['/apps/manage', 'developer tools'],
   ['/verify-email', 'email verification'], ['/two-step', 'two-step sign-in'], ['/switch', 'your apps'],
   ['/security', 'your sign-in methods and app sessions'], ['/security/history', 'your session history'],
@@ -22,7 +22,7 @@ export function accountLoginReturn(value: unknown): string | null {
   if (unit && unit.slice(1).every(id => id === undefined || uuid.test(id))) return value.toLowerCase();
   const choice = /^\/apps\/connected\/[a-z0-9_-]{1,80}\/organization$/.exec(value);
   if (choice) return choice[0] === value ? value : null;
-  const detail = /^\/(organizations|apps\/manage)\/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})(\/(?:grants|insights))?$/.exec(value);
+  const detail = /^\/(organizations|apps\/manage)\/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})(\/(?:grants|insights|listing))?$/.exec(value);
   if (!detail || detail[0] !== value || (detail[3] && detail[1] !== 'apps/manage')) return null;
   return `/${detail[1]}/${detail[2]!.toLowerCase()}${detail[3] ?? ''}`;
 }
@@ -34,6 +34,7 @@ export function accountLoginDestination(value: unknown): string {
   if (path?.endsWith('/grants')) return 'the app’s entry grants';
   if (path?.startsWith('/apps/connected/')) return 'your choice of organization';
   if (path?.endsWith('/insights')) return 'the app’s insights';
+  if (path?.endsWith('/listing')) return 'the app’s description and listing';
   if (path?.startsWith('/apps/manage/')) return 'the application request';
   return accountPages.get(path ?? '') ?? 'your account';
 }
@@ -48,7 +49,7 @@ export function accountLoginHref(value?: unknown, switchPerson = false): string 
 /** Queryless console pages only: never an action, export, or arbitrary URL. */
 export function operatorLoginReturn(value: unknown): string | null {
   if (typeof value !== 'string' || value.length > 160) return null;
-  if (/^\/admin(?:\/(?:people|operators|organizations|applications|activations|audit|registration|legal|deletion-requests|recovery-requests))?$/.test(value)) return value;
+  if (/^\/admin(?:\/(?:people|operators|organizations|applications|activations|audit|registration|directory|legal|deletion-requests|recovery-requests))?$/.test(value)) return value;
   const match = /^\/admin\/(people|organizations|applications|activations)\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\/(sessions|relationships|readiness|launch|logo|signup|suspension))?$/i.exec(value);
   if (!match) return null;
   const [, section, id, child] = match.map(part => part?.toLowerCase());

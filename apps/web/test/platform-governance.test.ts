@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { adminContract, parseAdminAccess, type AdminAccess } from '../lib/admin-model';
 import { operatorLoginReturn } from '../lib/auth-return';
 import { parseOperatorDirectory } from '../lib/operator-access-directory';
-import { assignableRoles, handleRegistrationChange, handleRoleChange, parseRegistration } from '../lib/platform-governance-action';
+import { assignableRoles, handleDirectoryChange, handleRegistrationChange, handleRoleChange, parseRegistration } from '../lib/platform-governance-action';
 
 const id = '18b72d01-8ac8-4afe-b75b-779c2ec09745', origin = 'https://accesslobby.example.test';
 const admin: AdminAccess = { contract: adminContract, roles: ['platform_admin'], capabilities: { read: true, reviewApplications: false,
@@ -32,6 +32,7 @@ test('the operator directory accepts all six roles and the sign-up page returns 
   assert.ok(parseOperatorDirectory({ contract: 'accesslobby.operator-directory.v0.1', operators: [{ personId: id, personStatus: 'active', grants: six }], nextCursor: null }));
   assert.equal(operatorLoginReturn('/admin/registration'), '/admin/registration');
   assert.equal(operatorLoginReturn('/admin/registration/action'), null);
+  assert.equal(operatorLoginReturn('/admin/directory'), '/admin/directory');
 });
 
 test('role changes refuse foreign origins, readers and extra fields before calling the API', async () => {
@@ -86,4 +87,24 @@ test('sign-up view parsing keeps saved, applied and unset states distinct', () =
   assert.equal(parseRegistration({ contract: adminContract, registration: saved })?.applied?.current, false);
   assert.equal(parseRegistration({ contract: adminContract, registration: { ...saved, enabled: 'true' } }), null);
   assert.equal(parseRegistration({ contract: 'other', registration: saved }), null);
+});
+
+test('the directory switch forwards one exact change and reports only the choice that was saved', async () => {
+  const form = { openToEveryone: 'false', reference: 'close-directory-001', expectedVersion: '0' }, writes: unknown[] = [];
+  const saved = (openToEveryone: boolean, changed = true) => Response.json({ contract: adminContract, changed,
+    directory: { openToEveryone, version: '1', reference: form.reference, changedAt: '2026-12-22T17:30:00.000Z' } });
+  const send = async (body: Record<string, string>, reply: () => Response, access = admin) => handleDirectoryChange(post('/admin/directory/action', body), origin,
+    { getAccess: async () => ({ state: 'ready', access }), api: async (path, init) => { writes.push({ path, init }); return reply(); } });
+  const notice = (response: Response) => new URL(response.headers.get('location')!).searchParams.get('notice');
+  assert.equal(notice(await send(form, () => saved(false))), 'closed');
+  assert.deepEqual(writes, [{ path: '/v1/admin/directory', init: { method: 'POST', body: { openToEveryone: false, reference: form.reference, expectedVersion: '0' } } }]);
+  assert.equal(notice(await send({ ...form, openToEveryone: 'true' }, () => saved(true))), 'opened');
+  assert.equal(notice(await send(form, () => saved(false, false))), 'unchanged');
+  assert.equal(notice(await send(form, () => saved(true))), 'unavailable', 'a different saved choice is not success');
+  assert.equal(notice(await send(form, () => Response.json({ error: 'stale_directory_change' }, { status: 409 }))), 'stale_directory_change');
+  assert.equal(notice(await send(form, () => Response.json({ error: 'operator_step_up_required' }, { status: 403 }))), 'operator_step_up_required');
+  const before = writes.length;
+  for (const body of [{ ...form, openToEveryone: 'maybe' }, { ...form, expectedVersion: '-1' }, { ...form, extra: 'x' }]) assert.equal((await send(body, () => saved(false))).status, 400);
+  assert.equal((await send(form, () => saved(false), reader)).status, 403);
+  assert.equal(writes.length, before);
 });

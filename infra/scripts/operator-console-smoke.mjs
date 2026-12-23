@@ -344,6 +344,19 @@ try {
     await axe(operatorPage, 'sign-up overview');
     await operatorPage.screenshot({ path: resolve(artifacts, 'app-signup-overview.png'), fullPage: true });
     noPrivateValues(await operatorPage.content());
+    // DIR-001: hide the app directory from visitors, then show it to everyone again.
+    for (const [button, state, action] of [['Hide from visitors', 'Signed-in people only', 'closed'], ['Show to everyone', 'Everyone', 'opened']]) {
+      await operatorPage.goto(`${origin}/admin/directory`);
+      await operatorPage.getByLabel('Change reference').fill(`console-directory-${action}`);
+      await axe(operatorPage, 'app directory setting');
+      await operatorPage.getByRole('button', { name: button, exact: true }).click();
+      await confirm(operatorPage);
+      await operatorPage.waitForURL(`**notice=${action}**`);
+      await operatorPage.getByText(state, { exact: true }).first().waitFor();
+      await operatorPage.screenshot({ path: resolve(artifacts, `app-directory-${action}.png`), fullPage: true });
+      assert.equal((await fetch(`${apiOrigin}/v1/public/applications`)).status, action === 'closed' ? 403 : 200);
+    }
+    await page.goto(`${origin}/admin/directory`); await page.getByText('Only a platform owner, platform administrator or application operator can change this.').waitFor();
     // A reviewer without a sign-up role sees the state but no switch.
     await page.goto(`${origin}/admin/applications/${app.id}/signup`);
     await page.getByText('Open', { exact: true }).first().waitFor();
