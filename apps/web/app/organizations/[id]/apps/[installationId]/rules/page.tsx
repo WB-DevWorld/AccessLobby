@@ -31,7 +31,7 @@ function Rules({ action, rules, groups }: { action: string; rules: JobRule[]; gr
 
 function AddRule({ action, groups, groupsPage }: { action: string; groups: AssignmentGroup[]; groupsPage: string }) {
   return <SurfaceCard title="Add a rule" id="add">
-    {groups.length === 0 ? <p>Rules put people with a job into a group. <Link className="text-link" href={groupsPage}>Create a group first</Link>.</p> :
+    {groups.length === 0 ? <p>Rules put people with a job into one of this app’s own groups, not one that follows a branch, department or team. <Link className="text-link" href={groupsPage}>Create a group first</Link>.</p> :
       <ActionForm className="context-form" action={action} method="post" pendingLabel="Adding rule…">
         <input type="hidden" name="intent" value="add-rule" />
         <label htmlFor="rule-job">Job</label>
@@ -87,7 +87,7 @@ export default async function JobRulesPage({ params, searchParams }: {
     <nav className="context-actions" aria-label="Related"><Link className="button button-secondary button-compact" href={`${path}/apps/people`}>Jobs, guests and suppliers</Link></nav>
     <section className="context-grid">
       <Rules action={action} rules={rules.data} groups={access.data.groups} />
-      <AddRule action={action} groups={access.data.groups} groupsPage={`${app}#groups`} />
+      <AddRule action={action} groups={access.data.groups.filter(group => !group.followsUnit)} groupsPage={`${app}#groups`} />
     </section>
   </AppShell>;
 }
