@@ -1,6 +1,6 @@
 # Three-server production
 
-**Prepared 23 December 2026. Rehearsed on simulated servers only; never run on real ones.** Design: [ADR 038](../adr/038-three-server-production.md). Decision: [HOST-002](../handoff/decisions/HOST-002.md). This runbook gives no permission to operate a host. Moving live traffic or data needs the owner's own yes.
+**Prepared 23 December 2026. Rehearsed on simulated servers only; not yet installed on real ones.** Design: [ADR 038](../adr/038-three-server-production.md). Decision: [HOST-002](../handoff/decisions/HOST-002.md). This runbook gives no permission to operate a host. Moving live traffic or data needs the owner's own yes.
 
 Keep real addresses, server IDs and secrets in Dokploy and the password manager, never in Git, issues or pull requests. `<server 1>` and so on below mean private addresses.
 
@@ -49,6 +49,26 @@ Environment values are those of the go-live runbook, section 3, plus:
 | `REPLICATION_PASSWORD` | both database services | `openssl rand -hex 32` |
 
 **Every secret must be the same on both application servers**, `SESSION_SECRET` above all. The two database services share `IAM_DB_PASSWORD`, `IDENTITY_DB_PASSWORD` and `REPLICATION_PASSWORD` with each other, and the first two with the application servers.
+
+**With the script.** `infra/operations/setup_three_servers.py` makes all seven services in Dokploy with these values, files and domains, and makes every secret itself. The secrets live only in Dokploy: copy them to the password manager afterwards. It never overwrites anything that exists, and it deploys nothing until asked. It needs a `settings.json` outside Git:
+
+```json
+{
+  "dokploy": "https://<panel>", "project": "AccessLobby production (three servers)",
+  "source": "<full commit of the release>", "ref": "<tag or branch at that commit>",
+  "servers": {"1": {"dokploy": "<name in Dokploy>", "private": "<server 1>"}, "2": {}, "3": {}},
+  "hosts": {"web": "app.example.com", "accounts": "accounts.example.com", "api": "api.example.com"},
+  "images": {"IAM_IMAGE": "ghcr.io/...@sha256:...", "IAM_GATEWAY_IMAGE": "", "API_IMAGE": "", "WEB_IMAGE": "", "DATABASE_IMAGE": ""}
+}
+```
+
+Fill in every value the same way as the first of its kind. Then, with an API key from Dokploy in `DOKPLOY_API_KEY`:
+
+1. `setup_three_servers.py settings.json --certificates <folder> --apply`
+2. `setup_three_servers.py settings.json` lists anything that differs from the plan.
+3. `setup_three_servers.py settings.json --deploy voter-1`, and so on in the order of section 3.
+
+Each server also needs a sign-in to the image registry in Dokploy, because the images are private.
 
 ## 3. First install, beside live production
 
