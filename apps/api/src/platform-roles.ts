@@ -6,6 +6,7 @@ import { currentOperatorRole } from './operator-role-status.js';
 import { governanceRoles, OperatorError, operatorContract, OperatorStore, validOperatorReference, validOperatorRole,
   type OperatorRole } from './operators.js';
 import { validId } from './organizations.js';
+import { secondPerson, secondPersonViews, type HighRiskAction } from './second-person.js';
 
 const fail = (status: number, code: string): never => { throw new OperatorError(status, code); };
 export const personRolesContract = 'accesslobby.person-roles.v0.1' as const;
@@ -127,6 +128,21 @@ const effectOf = (change: RoleChange, held: HeldRole | undefined) =>
   change.operation === 'revoke' ? held ? 'revoke' as const : 'none' as const
     : !held ? 'grant' as const : (held.expires_at?.getTime() ?? null) === (change.expiresAt?.getTime() ?? null) ? 'none' as const : 'change_end' as const;
 
+/** ROL-002. Changes that could hand over AccessLobby itself: giving, or
+ * giving for longer, a role that manages roles or people, and removing an
+ * owner. Taking any other role away stays immediate, for emergencies. */
+function highRisk(target: string, change: RoleChange, now: Situation): HighRiskAction | null {
+  const held = now.held.find(row => row.current && row.role === change.role), effect = effectOf(change, held);
+  const longer = effect === 'change_end' && (!change.expiresAt || (held!.expires_at !== null && change.expiresAt > held!.expires_at));
+  const risky = effect === 'revoke' ? change.role === 'platform_owner'
+    : (effect === 'grant' || longer) && ['platform_admin', 'platform_owner', 'identity_operator'].includes(change.role);
+  if (!risky) return null;
+  const ownerOnly = governanceRoles.includes(change.role) || now.held.some(row => row.current && governanceRoles.includes(row.role));
+  return { kind: 'role_change', key: `role:${target.toLowerCase()}:${change.role}`, exact: [stateOf(target, change, now)], subject: target.toLowerCase(),
+    details: { personId: target.toLowerCase(), operation: change.operation, role: change.role, lastDay: change.lastDay },
+    roles: ownerOnly ? ['platform_owner'] : governanceRoles };
+}
+
 async function readSituation(db: PoolClient, actor: string, target: string, role: OperatorRole | null, lock: '' | 'FOR SHARE'): Promise<Situation> {
   const actorRoles = (await db.query<{ role: OperatorRole }>(`SELECT role FROM platform_operator_roles
     WHERE person_id=$1 AND ${currentOperatorRole()} AND role=ANY($2::text[]) ORDER BY role ${lock}`, [actor, governanceRoles])).rows.map(row => row.role);
@@ -158,13 +174,14 @@ export class PlatformRoleStore {
       if (!now.target) return fail(404, 'person_not_found');
       const refused = change && refusal(actor, target, change, now);
       const held = change ? now.held.find(row => row.current && row.role === change.role) : undefined;
+      const risky = change && !refused ? highRisk(target, change, now) : null;
       return { contract: personRolesContract, personId: now.target.id, personStatus: now.target.status,
         self: now.target.id === actor.toLowerCase(),
         roles: now.held.filter(row => row.current).map(row => ({ role: row.role, grantedAt: row.granted_at.toISOString(),
           expiresAt: row.expires_at?.toISOString() ?? null, grantReference: row.grant_reference })),
         preview: change ? { operation: change.operation, role: change.role, lastDay: change.lastDay, effect: effectOf(change, held),
           expiresAt: change.expiresAt?.toISOString() ?? null, otherHolders: now.otherHolders, refusal: refused?.[1] ?? null,
-          state: stateOf(target, change, now) } : null };
+          state: stateOf(target, change, now), secondPerson: risky ? (await secondPersonViews(db, [risky], actor)).get(risky.key) ?? null : null } : null };
     }, auth);
   }
 
@@ -192,6 +209,12 @@ export class PlatformRoleStore {
       if (refused) return fail(...refused);
       if (change.expectedState && change.expectedState !== stateOf(target, change, now)) return fail(409, 'stale_role_change');
       const effect = effectOf(change, now.held.find(row => row.current && row.role === role));
+      const risky = highRisk(target, change, now), second = risky && await secondPerson(db, risky, actor, change.reference);
+      if (second && !second.go) {
+        await currentOperatorAuthentication(db, actor, auth);
+        await db.query('COMMIT');
+        return { contract: operatorContract, personId: target.toLowerCase(), role, operation, effect: 'waiting' as const, changed: false, waiting: second.waiting };
+      }
       const changed = await writeRoleChange(db, target, operation, role, change.reference, actor.toLowerCase(), change.expiresAt);
       await currentOperatorAuthentication(db, actor, auth);
       await db.query('COMMIT');

@@ -1,10 +1,11 @@
+import { parseSecondPerson, type SecondPerson } from './operator-approvals';
 import { adminUuid, validOperatorRole, type OperatorRole } from './admin-model';
 
 export const personRolesContract = 'accesslobby.person-roles.v0.1';
 export const roleEffects = ['grant', 'revoke', 'change_end', 'none'] as const;
 export type RoleEffect = typeof roleEffects[number];
 export type RolePreview = { operation: 'grant' | 'revoke'; role: OperatorRole; lastDay: string | null; effect: RoleEffect;
-  expiresAt: string | null; otherHolders: number; refusal: string | null; state: string };
+  expiresAt: string | null; otherHolders: number; refusal: string | null; state: string; secondPerson: SecondPerson | null };
 export type PersonRoles = { personId: string; personStatus: 'active' | 'suspended'; self: boolean;
   roles: { role: OperatorRole; grantedAt: string; expiresAt: string | null; grantReference: string }[]; preview: RolePreview | null };
 
@@ -67,7 +68,9 @@ export function parsePersonRoles(value: unknown): PersonRoles | null {
   if (p !== null && (typeof p !== 'object' || (p.operation !== 'grant' && p.operation !== 'revoke') || !validOperatorRole(p.role) ||
       !(p.lastDay === null || validLastDay(p.lastDay)) || !roleEffects.includes(p.effect) || !(p.expiresAt === null || date(p.expiresAt)) ||
       !Number.isSafeInteger(p.otherHolders) || p.otherHolders < 0 || !(p.refusal === null || typeof p.refusal === 'string') || !validRoleState(p.state))) return null;
-  return { personId: v.personId, personStatus: v.personStatus, self: v.self, roles: v.roles, preview: p };
+  const secondPerson = p === null ? null : parseSecondPerson(p.secondPerson);
+  if (secondPerson === undefined) return null;
+  return { personId: v.personId, personStatus: v.personStatus, self: v.self, roles: v.roles, preview: p && { ...p, secondPerson } };
 }
 
 /** Consequences the person confirming should know about, beyond the change itself. */

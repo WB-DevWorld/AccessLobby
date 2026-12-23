@@ -17,7 +17,7 @@ This deletes the AccessLobby account only. Each connected app keeps its own data
    - **Owned organizations:** ask the person to give each one another owner, or to remove the other members. Completing is refused (`deletion_sole_owner`) while they are the only owner of an active organization that has other members. If the person cannot be reached within the 30 days, decline with a reference that records why.
    - **Registered apps:** suspend each active app the person owns from **Applications**, or move it to another owner first if the app's team asks for that. An app owned by an organization stays with that organization.
 3. **Operator roles.** If the person holds any operator role, revoke it in **Operator access** first. Completing is refused while a role is held.
-4. **Complete in the console.** Open **Deletion requests**, then **Complete or decline**. Enter the reference and choose **Complete deletion**. In one transaction this:
+4. **Complete in the console.** Open **Deletion requests**, then **Complete or decline**. Enter the reference and choose **Complete deletion**. While another identity operator exists, the button says **Ask to complete** and nothing changes until that other operator also completes the request ([ROL-002](../handoff/decisions/ROL-002.md)). Agree on who does it before the 30 days run out. Completing does this in one transaction:
    - marks the request completed,
    - suspends the person and ends every AccessLobby and app session (apps that check session status sign them out),
    - captures every sign-in binding the person has (issuer and subject) for the removal record ([DAT-002](../handoff/decisions/DAT-002.md)),

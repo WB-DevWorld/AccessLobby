@@ -22,6 +22,7 @@ export const roleChangeNotices: Record<string, string> = {
   end_changed: 'End date saved. The person keeps the role until then.',
   end_removed: 'End date removed. The person keeps the role until someone removes it.',
   unchanged: 'Nothing changed: the person already had that state.',
+  waiting: 'Not changed yet. A second operator must approve this, under Approvals.',
   stale_role_change: 'Something changed after you opened the preview. Nothing was saved. Check it again below.',
   role_preview_required: 'Preview the change before you save it. Nothing was saved.',
   owner_role_cannot_end: 'The owner role cannot have an end date, so that AccessLobby always has an owner.',
@@ -37,7 +38,7 @@ export const roleChangeNotices: Record<string, string> = {
   unavailable: 'The result could not be confirmed. Check the current grants before retrying.',
 };
 
-export const roleChangeSucceeded = (notice: string) => ['granted', 'revoked', 'end_changed', 'end_removed', 'unchanged'].includes(notice);
+export const roleChangeSucceeded = (notice: string) => ['granted', 'revoked', 'end_changed', 'end_removed', 'unchanged', 'waiting'].includes(notice);
 
 export const registrationNotices: Record<string, string> = {
   saved: 'Saved. Sign-up follows this setting within a few seconds.',
@@ -84,13 +85,14 @@ export async function handleRoleChange(request: Request, expectedOrigin: string,
     if (response.status === 401) return actionNotSavedRedirect(page, expectedOrigin);
     const body = await response.json().catch(() => ({})) as { contract?: string; personId?: string; role?: string; effect?: unknown; error?: string };
     if (operatorStepUpDenied(response.status, body)) notice = 'operator_step_up_required';
+    else if (response.ok && body.contract === adminContract && body.personId === personId && body.role === role && body.effect === 'waiting') notice = 'waiting';
     else if (response.ok && body.contract === adminContract && body.personId === personId && body.role === role && (roleEffects as readonly unknown[]).includes(body.effect)) {
       notice = body.effect === 'grant' ? 'granted' : body.effect === 'revoke' ? 'revoked' : body.effect === 'none' ? 'unchanged' : lastDay ? 'end_changed' : 'end_removed';
     } else if (!response.ok && typeof body.error === 'string' && Object.hasOwn(roleChangeNotices, body.error)) notice = body.error;
     else if (response.status === 403) return error('Platform administrator access required', 403);
   } catch { /* A response lost after commit is uncertain; inspect before retry. */ }
   // A stale preview is shown again with its current facts; anything else returns to the person's roles.
-  return redirect(personRolesPath(personId, notice === 'stale_role_change' ? { operation, role, lastDay } : null, true, notice), expectedOrigin);
+  return redirect(personRolesPath(personId, notice === 'stale_role_change' || notice === 'waiting' ? { operation, role, lastDay } : null, true, notice), expectedOrigin);
 }
 
 export async function handleRegistrationChange(request: Request, expectedOrigin: string, dependencies: Dependencies) {

@@ -65,6 +65,7 @@ import { InvitationReportsStore } from './invitation-reports.js';
 import { parseInviterName } from './inviter-name.js';
 import { OwnedApplicationPageStore } from './owned-application-page.js';
 import { OwnerApplicationProgressStore } from './owner-application-progress.js';
+import { OperatorApprovalStore } from './second-person.js';
 import { PlatformRoleStore } from './platform-roles.js';
 import { PlatformDirectoryStore } from './platform-directory.js';
 import { PlatformAiStore } from './platform-ai.js';
@@ -152,6 +153,7 @@ const invitationLinks = new InvitationLinksStore(pool);
 const ownedApplicationPage = new OwnedApplicationPageStore(pool);
 const ownerApplicationProgress = new OwnerApplicationProgressStore(pool);
 const platformRoles = new PlatformRoleStore(pool);
+const operatorApprovals = new OperatorApprovalStore(pool, operators);
 const platformRegistration = new PlatformRegistrationStore(pool, operators);
 const applicationSignup = new ApplicationSignupStore(pool, operators);
 const applicationInsights = new ApplicationInsightsStore(pool);
@@ -662,6 +664,18 @@ class ApiController {
   @HttpCode(200)
   operatorPersonRoles(@Req() req: any, @Res() res: any, @Param('personId') personId: string, @Body() body: any) {
     return this.withOperatorPerson(req, res, (id, _requestId, actor) => platformRoles.change(id, personId, body, actor));
+  }
+
+  // ROL-002: approving is making the same change again; this only lists and turns down.
+  @Get('v1/admin/approvals')
+  operatorApprovalList(@Req() req: any, @Res() res: any) {
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => operatorApprovals.list(id, actor));
+  }
+
+  @Post('v1/admin/approvals/:approvalId/close')
+  @HttpCode(200)
+  operatorApprovalClose(@Req() req: any, @Res() res: any, @Param('approvalId') approvalId: string, @Body() body: unknown) {
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => operatorApprovals.close(id, approvalId, body, actor));
   }
 
   @Get('v1/admin/registration')
