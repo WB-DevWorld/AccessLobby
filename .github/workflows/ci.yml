@@ -428,6 +428,8 @@ jobs:
           # DIR-002: the description writer's own outbound bridge, for the AI provider.
           assert config['networks']['writer-egress'].get('internal', False) is False
           assert config['networks']['writer-egress']['driver'] == 'bridge'
+          # A fixed range: the staging server has no automatic Docker address ranges left.
+          assert config['networks']['writer-egress']['ipam']['config'] == [{'subnet': '10.213.47.0/28'}]
           assert not any(network.get('external') for network in config['networks'].values())
           expected = {
               'iam-db': {'backend'}, 'identity-db': {'backend'},
