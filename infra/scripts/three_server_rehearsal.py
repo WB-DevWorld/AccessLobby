@@ -172,7 +172,8 @@ def up():
     saved = {**images, "GIT_SHA": "0" * 40, "WEB_BASE_URL": f"https://{APP}", "IAM_PUBLIC_ORIGIN": f"https://{ACCOUNTS}", "IAM_PUBLIC_HOST": ACCOUNTS,
              "OIDC_ISSUER": ISSUER, "ALLOWED_CLIENT_IDS": "accesslobby-web", "IAM_ADMIN_USERNAME": "rehearsal-admin",
              **{key: secrets.token_hex(32) for key in ("IAM_DB_PASSWORD", "IDENTITY_DB_PASSWORD", "IAM_ADMIN_PASSWORD",
-                "API_DATABASE_PASSWORD", "ACTIVATION_WORKER_SECRET", "REPLICATION_PASSWORD", "SESSION_SECRET")}}
+                "API_DATABASE_PASSWORD", "ACTIVATION_WORKER_SECRET", "REPLICATION_PASSWORD")},
+             "SESSION_SECRET": secrets.token_urlsafe(32)}
     (STATE / "saved.json").write_text(json.dumps(saved))
     start_nodes(images)
     (STATE / "haproxy.cfg").write_text(haproxy())
