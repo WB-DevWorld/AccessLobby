@@ -4,7 +4,7 @@
 # Keycloak Dockerfile"). Builder and final use the same digest-pinned official image.
 # The retained owned source build lives in infra/keycloak/source-build/ and is
 # not built by default. Building this image deploys nothing.
-FROM quay.io/keycloak/keycloak:26.8.4-0@sha256:787cf57bff6f1b363a17e15bb87e08b9807159c67c22dc643cf794b740157504 AS builder
+FROM quay.io/keycloak/keycloak:26.8.4-2@sha256:d6fa62cdbf02f731d58ecc23d26dc90d3696a7bd839d6452189ad19b454bb165 AS builder
 # Build-time options, matching the runtime settings in the Compose files.
 # PAR is off: no AccessLobby client uses it, and from 26.8.3 a disabled
 # feature is no longer advertised in discovery. The gateway refuses it too.
@@ -31,7 +31,7 @@ RUN set -eu; \
     rpm --dbpath /removal/rpm -e --justdb --nodeps --noscripts $unused; \
     rm -f /removal/rpm/rpmdb.sqlite-* /removal/rpm/.rpm.lock
 
-FROM quay.io/keycloak/keycloak:26.8.4-0@sha256:787cf57bff6f1b363a17e15bb87e08b9807159c67c22dc643cf794b740157504
+FROM quay.io/keycloak/keycloak:26.8.4-2@sha256:d6fa62cdbf02f731d58ecc23d26dc90d3696a7bd839d6452189ad19b454bb165
 COPY --from=builder --chown=1000:0 /opt/keycloak/ /opt/keycloak/
 USER root
 RUN --mount=type=bind,from=packages,source=/removal,target=/removal \
