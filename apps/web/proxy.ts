@@ -14,9 +14,12 @@ export function protectedPath(pathname: string): boolean {
   return protectedPrefixes.some(prefix => pathname === prefix || pathname.startsWith(prefix + '/'));
 }
 
+/** Queryless account pages, plus the one query the finite list accepts: an unfinished outside sign-in. */
+const accountReturn = (request: NextRequest) =>
+  accountLoginReturn(request.url.includes('?') ? `${request.nextUrl.pathname}${request.nextUrl.search || '?'}` : request.nextUrl.pathname);
+
 function resumableAccountGet(request: NextRequest): boolean {
-  return request.method === 'GET' && !request.url.includes('?') &&
-    accountLoginReturn(request.nextUrl.pathname) !== null &&
+  return request.method === 'GET' && accountReturn(request) !== null &&
     !request.headers.has('rsc') && !request.headers.has('next-router-prefetch') &&
     !['purpose', 'sec-purpose'].some(name =>
       (request.headers.get(name) ?? '').toLowerCase().split(/[;,\s]+/).includes('prefetch'));
@@ -38,7 +41,7 @@ async function sessionGate(request: NextRequest, next: () => NextResponse): Prom
   const navigation = request.headers.get('sec-fetch-mode') === 'navigate' &&
     request.headers.get('sec-fetch-dest') === 'document';
   if (expired && navigation && resumableAccountGet(request)) {
-    const returnTo = accountLoginReturn(request.nextUrl.pathname);
+    const returnTo = accountReturn(request);
     if (returnTo && !request.cookies.has(flowCookie())) {
       const response = NextResponse.redirect(new URL(`/auth/login?${new URLSearchParams({ intent: 'renew', returnTo })}`, origin()), 303);
       response.headers.set('cache-control', noStore);

@@ -1,6 +1,7 @@
 /** CNS-001: what a person shares with outside companies. Closed until the owner opens AccessLobby to them. */
 export const sharingContract = 'accesslobby.sharing-permissions.v0.1';
 export const sharingPath = '/apps/sharing';
+export const sharingReturnPath = '/apps/sharing/return';
 export const outsideAppsEnabled = (value = process.env.OUTSIDE_APPS_ENABLED) => value === 'true';
 
 const record = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value);
@@ -8,18 +9,30 @@ const text = (value: unknown, maximum: number): value is string => typeof value 
 const when = (value: unknown): value is string => typeof value === 'string' && value.length <= 40 && Number.isFinite(Date.parse(value));
 const oneOf = <T extends string>(value: unknown, allowed: readonly T[]): value is T => typeof value === 'string' && (allowed as readonly string[]).includes(value);
 export const sharingAppId = (value: unknown): value is string => typeof value === 'string' && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(value);
+/** The number of an unfinished sign-in at the outside sign-in service. Anything else is ignored. */
+export const sharingContinue = (value: unknown): value is string => typeof value === 'string' && /^[A-Za-z0-9_-]{10,64}$/.test(value);
+/** Only the configured service, and only its permission step, is ever a way out of this site. */
+export function outsideSignInUrl(value: unknown, configured = process.env.OUTSIDE_SIGN_IN_ORIGIN): string | null {
+  if (!sharingContinue(value) || !configured) return null;
+  try {
+    const url = new URL(configured), local = url.protocol === 'http:' && url.hostname === '127.0.0.1';
+    return url.origin === configured && (url.protocol === 'https:' || local) ? `${configured}/interaction/${value}/permission` : null;
+  } catch { return null; }
+}
 export const sharingPurpose = (value: unknown): value is string => typeof value === 'string' && /^[a-z][a-z0-9_]{1,39}$/.test(value);
+
+const link = (value: unknown): value is string => { try { return text(value, 500) && new URL(value).protocol === 'https:'; } catch { return false; } };
 
 const states = ['allowed', 'not_asked', 'refused', 'withdrawn', 'request_changed', 'confirm_again', 'app_unavailable'] as const;
 const needs = ['none', 'optional', 'needed'] as const;
 export type SharingState = typeof states[number];
 export type SharingScreen = { applicationId: string; purposeCode: string; company: string; app: string; requestId: string; language: string;
-  wording: string; wordingHash: string; name: typeof needs[number]; email: typeof needs[number]; state: SharingState };
+  privacyNoticeUrl: string; wording: string; wordingHash: string; name: typeof needs[number]; email: typeof needs[number]; state: SharingState };
 export function parseSharingScreen(value: unknown, applicationId: string, purposeCode: string): SharingScreen | null {
-  if (!record(value) || value.contract !== sharingContract || value.applicationId !== applicationId || value.purposeCode !== purposeCode || !text(value.company, 120) ||
-      !text(value.app, 120) || !sharingAppId(value.requestId) || !text(value.language, 5) || !text(value.wording, 6000) || typeof value.wordingHash !== 'string' ||
+  if (!record(value) || value.contract !== sharingContract || value.applicationId !== applicationId || value.purposeCode !== purposeCode || !text(value.company, 200) ||
+      !text(value.app, 120) || !sharingAppId(value.requestId) || !text(value.language, 5) || !link(value.privacyNoticeUrl) || !text(value.wording, 6000) || typeof value.wordingHash !== 'string' ||
       !/^[0-9a-f]{64}$/.test(value.wordingHash) || !oneOf(value.name, needs) || !oneOf(value.email, needs) || !oneOf(value.state, states)) return null;
-  return { applicationId, purposeCode, company: value.company, app: value.app, requestId: value.requestId, language: value.language, wording: value.wording,
+  return { applicationId, purposeCode, company: value.company, app: value.app, requestId: value.requestId, language: value.language, privacyNoticeUrl: value.privacyNoticeUrl, wording: value.wording,
     wordingHash: value.wordingHash, name: value.name, email: value.email, state: value.state };
 }
 
@@ -29,7 +42,7 @@ export function parseSharingPermissions(value: unknown): { truncated: boolean; p
   if (!record(value) || value.contract !== sharingContract || typeof value.truncated !== 'boolean' || !Array.isArray(value.permissions) || value.permissions.length > 200) return null;
   const permissions: SharingPermission[] = [];
   for (const item of value.permissions) {
-    if (!record(item) || !sharingAppId(item.applicationId) || !text(item.app, 120) || !text(item.company, 120) || !sharingPurpose(item.purposeCode) || !text(item.purpose, 300) ||
+    if (!record(item) || !sharingAppId(item.applicationId) || !text(item.app, 120) || !text(item.company, 200) || !sharingPurpose(item.purposeCode) || !text(item.purpose, 300) ||
         typeof item.name !== 'boolean' || typeof item.email !== 'boolean' || !oneOf(item.state, states) || !when(item.decidedAt) || !(item.askAgainAt === null || when(item.askAgainAt))) return null;
     permissions.push({ applicationId: item.applicationId, app: item.app, company: item.company, purposeCode: item.purposeCode, purpose: item.purpose, name: item.name,
       email: item.email, state: item.state, decidedAt: item.decidedAt, askAgainAt: item.askAgainAt });

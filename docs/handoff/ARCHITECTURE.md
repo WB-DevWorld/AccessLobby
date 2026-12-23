@@ -159,6 +159,7 @@ Migrations are applied in the order in `apps/api/src/migration-files.ts`. Versio
 | `043_machine_sign_in` | The one public key of a service or AI agent and the state of its sign-in client (MID-002). Public keys only. |
 | `044_account_recovery` | Account recovery without email (REC-001): `account_recovery_keys` (hash only), `account_recovery_requests` and `account_recovery_approvals` (one row per operator, so nobody approves twice). Gaps in the numbers are reserved for other open work. |
 | `045_long_descriptions` | DIR-002: `application_long_descriptions`, the append-only `application_description_history`, and `application_description_jobs` for the private writer. |
+| `048_company_checks` | The yearly check of an outside company (CNS-002): legal name, proven website, privacy notice and contact, accepted terms and an operator's decision. Unused while `OUTSIDE_APPS_ENABLED` is off. |
 | `051_job_onboarding_rules` | Onboarding rules by job ([JOB-001](decisions/JOB-001.md)): a job per membership period; rules give a group stay and group reasons to everyone with the job, recorded as effects that a job change or retired rule ends. |
 | `052_external_participants` | Guests and suppliers ([GUEST-001](decisions/GUEST-001.md)): a sponsor and an end date per membership period; past it, company reasons stop counting and the access check refuses. |
 | `053_delegations` | Limited delegation ([DLG-001](decisions/DLG-001.md)): a member lends one capability they hold to a colleague for up to 30 days; it counts only while the giver holds it and is never passed on. |

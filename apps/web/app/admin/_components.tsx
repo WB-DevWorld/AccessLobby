@@ -8,6 +8,7 @@ import { OperatorStepUp } from './_step-up';
 import type { AdminContext } from '@/lib/admin';
 import { adminNextHref, type AdminListKind, type AdminRecordMissing } from '@/lib/admin-model';
 import { consoleLoginHref } from '@/lib/auth-return';
+import { outsideAppsEnabled } from '@/lib/sharing-permissions';
 import './admin.css';
 
 export const adminMetadata = { title: 'Operator console', robots: { index: false, follow: false } };
@@ -19,6 +20,7 @@ const sections = [
   { key: 'organizations', href: '/admin/organizations', label: 'Organizations' },
   { key: 'applications', href: '/admin/applications', label: 'Applications' },
   { key: 'agents', href: '/admin/agents', label: 'Services and agents' },
+  { key: 'outside', href: '/admin/outside-companies', label: 'Outside companies' },
   { key: 'activations', href: '/admin/activations', label: 'Activation progress' },
   { key: 'audit', href: '/admin/audit', label: 'Operator history' },
   { key: 'registration', href: '/admin/registration', label: 'Sign-up' },
@@ -40,7 +42,7 @@ export function AdminFrame({ active, title, description, children }: {
   // navigation hint needs no second /v1/admin/access call.
   return <AppShell active="admin" title={title} description={description} operatorVisible>
     <nav className="admin-sections" aria-label="Operator console sections">
-      {sections.map(section => <Link key={section.key} href={section.href} className={`button button-secondary button-compact${section.key === active ? ' admin-section-active' : ''}`}
+      {sections.filter(section => section.key !== 'outside' || outsideAppsEnabled()).map(section => <Link key={section.key} href={section.href} className={`button button-secondary button-compact${section.key === active ? ' admin-section-active' : ''}`}
         aria-current={section.key === active ? 'page' : undefined}>{section.label}</Link>)}
     </nav>
     {children}

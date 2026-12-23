@@ -5,6 +5,7 @@ import { lockApplicationManager } from './application-managers.js';
 import { lockApplicationOwnerReadClient } from './application-owner-read.js';
 import { lockCurrentReviewer } from './application-reviews.js';
 import type { AuthenticatedSubject } from './auth.js';
+import { companyCheckStands, companyTerms } from './company-checks.js';
 import { currentOperatorAuthentication, lockOperatorClientAuthentication } from './operator-authentication.js';
 import { OperatorError, OperatorStore, validOperatorReference } from './operators.js';
 import { validId } from './organizations.js';
@@ -72,21 +73,22 @@ export const wordingHash = (wording: string) => createHash('sha256').update(word
 
 interface RequestRow {
   id: string; application_id: string; purpose_code: string; version: number; purpose: string; name_need: Need; email_need: Need;
-  company: string; app: string; redirect_uri: string;
+  company: string; privacy_notice_url: string; app: string; redirect_uri: string;
 }
 /** The newest approved request of an app that may really ask: external, active, and still owned by the same active organization. */
-const currentRequest = `SELECT r.id,r.application_id,r.purpose_code,r.version,r.purpose,r.name_need,r.email_need,o.name AS company,a.name AS app,a.redirect_uri
+const currentRequest = `SELECT r.id,r.application_id,r.purpose_code,r.version,r.purpose,r.name_need,r.email_need,k.legal_name AS company,k.privacy_notice_url,a.name AS app,a.redirect_uri
   FROM sharing_requests r JOIN applications a ON a.id=r.application_id JOIN organizations o ON o.id=r.owner_organization_id
+  JOIN company_checks k ON k.organization_id=o.id AND k.status='approved' AND NOT EXISTS(SELECT 1 FROM company_checks l WHERE l.organization_id=k.organization_id AND l.status='approved' AND l.version>k.version)
   WHERE r.application_id=$1 AND r.purpose_code=$2 AND r.status='approved' AND a.status='active' AND a.trust_class='external'
-    AND a.owner_organization_id=r.owner_organization_id AND o.status='active'
+    AND a.owner_organization_id=r.owner_organization_id AND o.status='active' AND ${companyCheckStands('o.id', '$3')}
     AND NOT EXISTS (SELECT 1 FROM sharing_requests n WHERE n.application_id=r.application_id AND n.purpose_code=r.purpose_code
       AND n.status='approved' AND n.version>r.version)`;
 
-/** The live state of decision `d`, worked out on every read. $limit is the number of unused days. */
-const decisionState = (limit: string) => `CASE
+/** The live state of decision `d`, worked out on every read. `limit` binds the unused days, `terms` the current company terms. */
+const decisionState = (limit: string, terms: string) => `CASE
   WHEN d.choice<>'allowed' THEN d.choice
   WHEN NOT EXISTS(SELECT 1 FROM applications a JOIN organizations o ON o.id=a.owner_organization_id
-    WHERE a.id=d.application_id AND a.status='active' AND a.trust_class='external' AND o.status='active') THEN 'app_unavailable'
+    WHERE a.id=d.application_id AND a.status='active' AND a.trust_class='external' AND o.status='active' AND ${companyCheckStands('o.id', terms)}) THEN 'app_unavailable'
   WHEN NOT EXISTS(SELECT 1 FROM sharing_requests r JOIN applications a ON a.id=r.application_id WHERE r.id=d.request_id AND r.owner_organization_id=a.owner_organization_id
     AND NOT EXISTS(SELECT 1 FROM sharing_requests n WHERE n.application_id=r.application_id AND n.purpose_code=r.purpose_code
       AND n.status='approved' AND n.version>r.version)) THEN 'request_changed'
@@ -140,7 +142,7 @@ export class SharingPermissionStore extends AccountSessionsStore {
       await db.query(`INSERT INTO sharing_requests(id,application_id,owner_organization_id,purpose_code,version,purpose,name_need,email_need,needed_reason,created_by)
         VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`, [id, app.id, app.owner_organization_id, request.purposeCode, version, request.purpose,
         request.name, request.email, request.neededReason, personId]);
-      return { id, version, status: 'requested' as const };
+      return { contract: sharingPermissionsContract, id, version, status: 'requested' as const };
     }, actor.expiresAt);
   }
 
@@ -163,14 +165,14 @@ export class SharingPermissionStore extends AccountSessionsStore {
       await lockCurrentReviewer(db, actor, [row.created_by]);
       const member = await db.query("SELECT 1 FROM organization_memberships WHERE organization_id=$1 AND person_id=$2 AND status='active'", [row.owner_organization_id, actor]);
       if (row.created_by === actor.toLowerCase() || member.rowCount) return fail(403, 'independent_reviewer_required');
-      if (row.status === decision && row.decided_by === actor.toLowerCase() && row.decision_reference === reference) return { id: row.id, status: decision, changed: false };
+      if (row.status === decision && row.decided_by === actor.toLowerCase() && row.decision_reference === reference) return { contract: sharingPermissionsContract, id: row.id, status: decision, changed: false };
       if (row.status !== 'requested') return fail(409, 'sharing_request_closed');
       if (decision === 'approved' && (app.trust_class !== 'external' || app.owner_organization_id !== row.owner_organization_id)) return fail(409, 'sharing_not_available');
       await db.query('UPDATE sharing_requests SET status=$2,decided_by=$3,decided_at=clock_timestamp(),decision_reference=$4 WHERE id=$1', [row.id, decision, actor, reference]);
       await db.query(`INSERT INTO operator_audit_events(actor_person_id,action,target_type,target_id,reference) VALUES($1,$2,'application',$3,$4)`,
         [actor, `application.sharing_${decision}`, found.application_id, reference]);
       await currentOperatorAuthentication(db, actor, auth);
-      return { id: row.id, status: decision, changed: true };
+      return { contract: sharingPermissionsContract, id: row.id, status: decision, changed: true };
     });
   }
 
@@ -178,7 +180,7 @@ export class SharingPermissionStore extends AccountSessionsStore {
     if (!validId(applicationId) || !purposeCode(code)) return fail(404, 'sharing_request_not_found');
     // The app row is locked first, as everywhere, so it cannot be suspended or change owner meanwhile.
     await db.query('SELECT 1 FROM applications WHERE id=$1 FOR SHARE', [applicationId]);
-    const row = (await db.query<RequestRow>(currentRequest, [applicationId, code])).rows[0];
+    const row = (await db.query<RequestRow>(currentRequest, [applicationId, code, companyTerms.version])).rows[0];
     if (!row) return fail(404, 'sharing_request_not_found');
     const wording = permissionWording({ company: row.company, app: row.app, website: new URL(row.redirect_uri).hostname,
       purpose: row.purpose, name: row.name_need, email: row.email_need }, this.limits);
@@ -186,9 +188,9 @@ export class SharingPermissionStore extends AccountSessionsStore {
   }
 
   private async last(db: PoolClient, personId: string, applicationId: string, code: string) {
-    return (await db.query<DecisionRow>(`SELECT d.request_id,d.version,d.choice,d.share_name,d.share_email,d.wording,d.language,${decisionState('$4')} AS state
+    return (await db.query<DecisionRow>(`SELECT d.request_id,d.version,d.choice,d.share_name,d.share_email,d.wording,d.language,${decisionState('$4', '$5')} AS state
       FROM sharing_decisions d WHERE d.person_id=$1 AND d.application_id=$2 AND d.purpose_code=$3 ORDER BY d.version DESC LIMIT 1`,
-      [personId, applicationId, code, this.limits.unusedDays])).rows[0];
+      [personId, applicationId, code, this.limits.unusedDays, companyTerms.version])).rows[0];
   }
 
   /** What the permission screen shows. Nothing is chosen in advance. */
@@ -197,7 +199,7 @@ export class SharingPermissionStore extends AccountSessionsStore {
       const { row, wording } = await this.current(db, applicationId, code);
       await this.person(db, personId, actor, 'share');
       const state: SharingState = (await this.last(db, personId, row.application_id, row.purpose_code))?.state ?? 'not_asked';
-      return { contract: sharingPermissionsContract, applicationId: row.application_id, purposeCode: row.purpose_code, company: row.company, app: row.app,
+      return { contract: sharingPermissionsContract, applicationId: row.application_id, purposeCode: row.purpose_code, company: row.company, privacyNoticeUrl: row.privacy_notice_url, app: row.app,
         requestId: row.id, language: 'en', wording, wordingHash: wordingHash(wording), name: row.name_need, email: row.email_need, state };
     }, actor.expiresAt);
   }
@@ -250,9 +252,9 @@ export class SharingPermissionStore extends AccountSessionsStore {
       await this.person(db, personId, actor, 'share');
       const rows = (await db.query<{ application_id: string; app: string; company: string; purpose_code: string; purpose: string; share_name: boolean; share_email: boolean;
         state: SharingState; decided_at: Date; ask_again_at: Date | null }>(`SELECT d.application_id,a.name AS app,o.name AS company,d.purpose_code,r.purpose,d.share_name,d.share_email,
-          ${decisionState('$2')} AS state,d.decided_at,d.ask_again_at FROM sharing_decisions d JOIN sharing_requests r ON r.id=d.request_id
+          ${decisionState('$2', '$3')} AS state,d.decided_at,d.ask_again_at FROM sharing_decisions d JOIN sharing_requests r ON r.id=d.request_id
           JOIN applications a ON a.id=d.application_id JOIN organizations o ON o.id=r.owner_organization_id
-          WHERE d.person_id=$1 AND ${latest} ORDER BY d.decided_at DESC,d.application_id,d.purpose_code LIMIT 201`, [personId, this.limits.unusedDays])).rows;
+          WHERE d.person_id=$1 AND ${latest} ORDER BY d.decided_at DESC,d.application_id,d.purpose_code LIMIT 201`, [personId, this.limits.unusedDays, companyTerms.version])).rows;
       await this.person(db, personId, actor, 'share');
       return { contract: sharingPermissionsContract, truncated: rows.length > 200, permissions: rows.slice(0, 200).map(row => ({ applicationId: row.application_id, app: row.app, company: row.company,
         purposeCode: row.purpose_code, purpose: row.purpose, name: row.share_name, email: row.share_email, state: row.state,

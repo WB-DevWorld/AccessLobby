@@ -2,11 +2,11 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { accountLoginDestination, accountLoginReturn } from '../lib/auth-return';
 import { handleSharingAction } from '../lib/sharing-permission-action';
-import { outsideAppsEnabled, parseSharingPermissions, parseSharingScreen, sharingStatus } from '../lib/sharing-permissions';
+import { outsideAppsEnabled, outsideSignInUrl, parseSharingPermissions, parseSharingScreen, sharingStatus } from '../lib/sharing-permissions';
 
 const origin = 'https://web.example.test', app = 'c81b1db0-98b3-4e61-9922-e1bedfefba12', requestId = 'd81b1db0-98b3-4e61-9922-e1bedfefba13', hash = 'a'.repeat(64);
 const contract = 'accesslobby.sharing-permissions.v0.1', page = `/apps/sharing/${app}/orders`;
-const screen = { contract, applicationId: app, purposeCode: 'orders', company: 'Outside Shop Ltd', app: 'Shop', requestId, language: 'en', wording: 'One.\nTwo.', wordingHash: hash,
+const screen = { contract, applicationId: app, purposeCode: 'orders', company: 'Outside Shop Ltd', app: 'Shop', requestId, language: 'en', privacyNoticeUrl: 'https://shop.example.test/privacy', wording: 'One.\nTwo.', wordingHash: hash,
   name: 'optional', email: 'needed', state: 'not_asked' };
 const answer = { choice: 'allowed', applicationId: app, purposeCode: 'orders', requestId, wordingHash: hash };
 
@@ -17,7 +17,7 @@ test('the pages stay closed unless the switch is exactly true', () => {
 
 test('the API answer is checked before anything is shown', () => {
   assert.equal(parseSharingScreen(screen, app, 'orders')?.company, 'Outside Shop Ltd');
-  for (const bad of [{ contract: 'x' }, { applicationId: requestId }, { purposeCode: 'other' }, { wording: '' }, { wordingHash: 'x' }, { state: 'fine' }, { email: 'always' }]) {
+  for (const bad of [{ contract: 'x' }, { applicationId: requestId }, { purposeCode: 'other' }, { wording: '' }, { privacyNoticeUrl: 'http://shop.example.test' }, { privacyNoticeUrl: 'javascript:alert(1)' }, { wordingHash: 'x' }, { state: 'fine' }, { email: 'always' }]) {
     assert.equal(parseSharingScreen({ ...screen, ...bad }, app, 'orders'), null, JSON.stringify(bad));
   }
   const item = { applicationId: app, app: 'Shop', company: 'Outside Shop Ltd', purposeCode: 'orders', purpose: 'Order news.', name: false, email: true, state: 'allowed',
@@ -34,7 +34,8 @@ test('only an allowed permission reads as sharing, and everything once allowed c
 test('sign-in returns to the exact request and nowhere else', () => {
   assert.equal(accountLoginReturn(page), page);
   assert.equal(accountLoginDestination(page), 'the permission request');
-  for (const bad of [`${page}/`, `${page}\n`, `/apps/sharing/${app}`, `/apps/sharing/${app}/Orders`, '/apps/sharing/action', `${page}?notice=allowed`]) assert.equal(accountLoginReturn(bad), null, bad);
+  for (const bad of [`${page}/`, `${page}\n`, `/apps/sharing/${app}`, `/apps/sharing/${app}/Orders`, '/apps/sharing/action', `${page}?notice=allowed`, `${page}?continue=short`, `${page}?continue=abcdefghij&x=1`, `/apps/sharing?continue=abcdefghij`]) assert.equal(accountLoginReturn(bad), null, bad);
+  assert.equal(accountLoginReturn(`${page}?continue=abcdefghij_-1`), `${page}?continue=abcdefghij_-1`);
 });
 
 test('an answer carries only what the person chose, and an unconfirmed result is never called saved', async () => {
@@ -59,4 +60,23 @@ test('an answer carries only what the person chose, and an unconfirmed result is
   for (const bad of [{ ...answer, choice: 'maybe' }, { ...answer, applicationId: '../x' }, { ...answer, name: 'on' }, { ...answer, personId: app }]) assert.equal((await run(bad)).status, 400);
   assert.match((await location(answer, undefined, origin, false))!, /^\/\?notice=action_not_saved&returnTo=/);
   assert.equal(sent.length, calls);
+});
+
+test('an unfinished outside sign-in goes on only at the configured service, and only once an answer is saved', async () => {
+  const number = 'abcdefghij_-123', service = 'https://connect.example.test';
+  assert.equal(outsideSignInUrl(number, service), `${service}/interaction/${number}/permission`);
+  for (const bad of ['short', '../../admin', `${number}/x`, 'a'.repeat(65), [number], undefined]) assert.equal(outsideSignInUrl(bad, service), null);
+  for (const bad of [undefined, '', 'http://connect.example.test', `${service}/`, `${service}/path`, 'javascript:alert(1)']) assert.equal(outsideSignInUrl(number, bad ?? ''), null, bad);
+  const location = async (form: Record<string, string>, reply: () => Response, session = true) =>
+    (await handleSharingAction(new Request(`${origin}/apps/sharing/action`, { method: 'POST', headers: { origin, 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(form) }),
+      origin, { hasSession: async () => session, api: async () => reply() })).headers.get('location')?.replace(origin, '');
+  const saved = (state: string, changed = true) => () => Response.json({ contract, state, changed });
+  const next = `/apps/sharing/return?continue=${number}`, form = { ...answer, continue: number };
+  assert.equal(await location(form, saved('allowed')), next);
+  assert.equal(await location(form, saved('allowed', false)), next);
+  assert.equal(await location({ ...form, choice: 'refused' }, saved('refused')), next);
+  assert.equal(await location(form, () => Response.json({ error: 'sharing_request_changed' }, { status: 409 })), `${page}?continue=${number}&notice=sharing_request_changed`);
+  assert.equal(await location(form, () => { throw new Error('lost'); }), `${page}?continue=${number}&notice=unavailable`);
+  assert.equal(await location(form, saved('allowed'), false), `/?${new URLSearchParams({ notice: 'action_not_saved', returnTo: `${page}?continue=${number}` })}`);
+  assert.equal(await location({ ...form, continue: '../x' }, saved('allowed')), undefined);
 });
