@@ -357,6 +357,33 @@ try {
       assert.equal((await fetch(`${apiOrigin}/v1/public/applications`)).status, action === 'closed' ? 403 : 200);
     }
     await page.goto(`${origin}/admin/directory`); await page.getByText('Only a platform owner, platform administrator or application operator can change this.').waitFor();
+    // AIC-001: health, spending, one failed text queued again, then AI off.
+    await pool.query("INSERT INTO application_description_jobs(application_id,status,attempts) VALUES($1,'failed',3)", [app.id]);
+    await pool.query("INSERT INTO application_description_history(application_id,action,detail) VALUES($1,'failed','not_enough_sources')", [app.id]);
+    await pool.query("INSERT INTO ai_requests(feature,application_id,state,cost_micros,settled_at) VALUES('app_description',$1,'answered',412300,now())", [app.id]);
+    await pool.query("INSERT INTO ai_writer_report(state,daily_limit) VALUES('idle',3)");
+    for (const width of [320, 360, 1440]) {
+      await operatorPage.setViewportSize({ width, height: 900 });
+      await operatorPage.goto(`${origin}/admin/ai`);
+      await operatorPage.getByText('$0.42 of $20.00').waitFor();
+      assert(await operatorPage.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `AI page overflow at ${width}`);
+      if (width !== 320) await operatorPage.screenshot({ path: resolve(artifacts, `ai-${width}.png`), fullPage: true });
+    }
+    await axe(operatorPage, 'AI');
+    await operatorPage.getByRole('button', { name: `Try again for ${appName}`, exact: true }).click();
+    await operatorPage.waitForURL('**notice=retried**');
+    assert.deepEqual((await pool.query('SELECT status,attempts FROM application_description_jobs WHERE application_id=$1', [app.id])).rows, [{ status: 'queued', attempts: 0 }]);
+    await operatorPage.goto(`${origin}/admin/ai`);
+    await operatorPage.getByLabel('Monthly limit in US dollars').fill('5');
+    await operatorPage.getByLabel('Change reference').fill('console-ai-off');
+    await operatorPage.getByRole('button', { name: 'Turn AI off', exact: true }).click();
+    await confirm(operatorPage);
+    await operatorPage.waitForURL('**notice=saved**');
+    await operatorPage.getByText('Off', { exact: true }).first().waitFor();
+    await axe(operatorPage, 'AI switched off');
+    await operatorPage.screenshot({ path: resolve(artifacts, 'ai-off.png'), fullPage: true });
+    assert.deepEqual((await pool.query('SELECT enabled,monthly_limit_usd FROM platform_ai_setting')).rows, [{ enabled: false, monthly_limit_usd: 5 }]);
+    await page.goto(`${origin}/admin/ai`); await page.getByText('Only a platform owner, platform administrator or application operator can change this.').waitFor();
     // A reviewer without a sign-up role sees the state but no switch.
     await page.goto(`${origin}/admin/applications/${app.id}/signup`);
     await page.getByText('Open', { exact: true }).first().waitFor();

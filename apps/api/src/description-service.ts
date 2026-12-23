@@ -10,6 +10,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import Anthropic from '@anthropic-ai/sdk';
 import { Pool } from 'pg';
+import { AiSpending, notBilled, type WriterState } from './ai-spending.js';
 import { databaseUrl } from './database-url.js';
 import { anthropicAsk, DescriptionError, writeDescription, type Ask } from './description-writer.js';
 import { DescriptionQueue } from './long-descriptions.js';
@@ -34,31 +35,55 @@ export function providerKey(env: NodeJS.ProcessEnv = process.env): string | null
   return value || null;
 }
 
-export type TickResult = { state: 'not_set_up' | 'limited' | 'idle' } | { state: 'written' | 'not_published' | 'failed'; appId: string; reason?: string; usage?: object };
+export type TickResult = { state: 'not_set_up' | 'key_not_usable' | 'switched_off' | 'month_limit' | 'limited' | 'idle' } |
+  { state: 'written' | 'not_published' | 'failed'; appId: string; reason?: string; usage?: object };
 
-/** One pass: at most one app, within the daily limit. */
-export async function tick(queue: DescriptionQueue, ask: Ask | null, dailyLimit: number): Promise<TickResult> {
-  if (!ask) return { state: 'not_set_up' };
-  if (await queue.startedToday() >= dailyLimit) return { state: 'limited' };
-  const lease = await queue.claim();
-  if (!lease) return { state: 'idle' };
-  let result;
-  try { result = await writeDescription(lease, ask); }
-  catch (error) {
-    const reason = error instanceof DescriptionError ? error.code
-      : error instanceof Anthropic.AuthenticationError || error instanceof Anthropic.PermissionDeniedError ? 'provider_refused_key'
-      : error instanceof Anthropic.APIError ? 'provider_unavailable' : 'unexpected';
-    // A wrong key, an empty balance or an outage is no fault of the app, which keeps its place.
-    await queue.fail(lease, reason, error instanceof DescriptionError ? error.retry ? 'retry' : 'stop' : error instanceof Anthropic.APIError ? 'provider' : 'stop');
-    return { state: 'failed', appId: lease.appId, reason };
+/** In words an operator can act on; the provider's own message is never kept. */
+export function failureReason(error: unknown): string {
+  if (error instanceof DescriptionError) return error.code;
+  if (error instanceof Anthropic.AuthenticationError || error instanceof Anthropic.PermissionDeniedError) return 'provider_refused_key';
+  if (error instanceof Anthropic.APIError) {
+    if (error.status === 402 || (error.status === 400 && /credit balance|billing|quota/i.test(error.message))) return 'provider_no_credit';
+    if (error.status === 429) return 'provider_rate_limit';
+    if (error.status === 503 || error.status === 529) return 'provider_overloaded';
   }
+  return error instanceof Anthropic.AnthropicError ? 'provider_unavailable' : 'unexpected';
+}
+
+/** One pass: at most one app, within the operators' switch, the monthly and the daily limit. */
+export async function tick(queue: DescriptionQueue, ask: Ask | null, dailyLimit: number, spending: AiSpending,
+  withoutKey: 'not_set_up' | 'key_not_usable' = 'not_set_up'): Promise<TickResult> {
+  const waiting = async <T extends WriterState & TickResult['state']>(state: T) => { await spending.report(state, dailyLimit); return { state } as TickResult; };
+  if (!ask) return waiting(withoutKey);
+  const blocked = await spending.blocked();
+  if (blocked) return waiting(blocked);
+  if (await queue.startedToday() >= dailyLimit) return waiting('limited');
+  const lease = await queue.claim();
+  if (!lease) return waiting('idle');
+  await spending.report('writing', dailyLimit);
+  // One answer can take longer than the lease.
+  const pulse = setInterval(() => { Promise.all([queue.renew(lease), spending.report('writing', dailyLimit)]).catch(() => { /* The next one may succeed. */ }); }, 60_000);
+  let result;
+  try {
+    result = await writeDescription(lease, async params => {
+      if (!await queue.renew(lease)) throw new DescriptionError('not_needed', false);
+      return spending.record('app_description', lease.appId, () => ask(params));
+    });
+  } catch (error) {
+    const reason = failureReason(error);
+    // A wrong key, an empty balance or an outage is no fault of the app, which keeps
+    // its place. An answer that broke off may have cost money, so it counts as a try.
+    await queue.fail(lease, reason, error instanceof DescriptionError ? error.retry ? 'retry' : 'stop'
+      : notBilled(error) ? 'provider' : error instanceof Anthropic.AnthropicError ? 'retry' : 'stop');
+    return { state: 'failed', appId: lease.appId, reason };
+  } finally { clearInterval(pulse); }
   return { state: await queue.finish(lease, result.written) ? 'written' : 'not_published', appId: lease.appId, usage: result.usage };
 }
 
 async function main() {
   const connection = databaseUrl();
   if (!connection) throw new Error('DATABASE_URL (or DATABASE_URL_FILE) is required');
-  const pool = new Pool({ connectionString: connection, max: 2 }), queue = new DescriptionQueue(pool);
+  const pool = new Pool({ connectionString: connection, max: 2 }), queue = new DescriptionQueue(pool), spending = new AiSpending(pool);
   pool.on('error', () => { /* A dropped idle connection is retried on the next pass. */ });
   const dailyLimit = parseDailyLimit(process.env.DESCRIPTION_WRITER_MAX_PER_DAY);
   // A mistyped key must not make a whole deployment look broken: say so and wait.
@@ -75,7 +100,7 @@ async function main() {
   let last = '';
   while (!stopping) {
     try {
-      const line = JSON.stringify(await tick(queue, ask, dailyLimit));
+      const line = JSON.stringify(await tick(queue, ask, dailyLimit, spending, keyState === 'not_usable' ? 'key_not_usable' : 'not_set_up'));
       if (line !== last) console.info(line);
       last = line;
     } catch { console.error(JSON.stringify({ state: 'database_unavailable' })); }
