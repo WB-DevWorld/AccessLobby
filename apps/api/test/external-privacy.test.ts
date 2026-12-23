@@ -25,3 +25,22 @@ test('privacy gate checks all surfaces and permits only independent minimal iden
   const report = JSON.stringify(audit);
   for (const secret of [a.subject, 'shared-session-identifier', 'private@example.test', 'internal-person-identifier']) assert(!report.includes(secret));
 });
+
+test('apps of one confirmed company share a subject but never a session identifier', () => {
+  const a = { ...exposure('a'), companyGroup: 'company-1' }, b = exposure('b');
+  const sister: ExternalExposure = { ...a, clientId: 'external-sister', idToken: { ...a.idToken, aud: 'external-sister' } };
+  assert.equal(auditExternalPrivacy([a, sister, b], []).passed, true);
+  // One company alone proves nothing about separation between companies.
+  assert.deepEqual(auditExternalPrivacy([a, sister], []).findings.map(f => f.code), ['independent_clients_required']);
+  // Without the confirmed group, the shared subject is a leak.
+  const ungrouped = auditExternalPrivacy([a, { ...sister, companyGroup: undefined }, b], []);
+  assert(ungrouped.findings.some(f => f.code === 'cross_client_identifier' && f.claim === 'sub'));
+  // A group named like another app's client ID does not join that app.
+  const imitation = auditExternalPrivacy([{ ...a, companyGroup: 'external-sister' }, { ...sister, companyGroup: undefined }], []);
+  assert(imitation.findings.some(f => f.code === 'cross_client_identifier' && f.claim === 'sub'));
+  const split = auditExternalPrivacy([a, { ...b, companyGroup: 'company-1' }, exposure('c')], []);
+  assert(split.findings.some(f => f.code === 'company_subject_mismatch'));
+  a.idToken.sid = 'shared-session-identifier';
+  sister.idToken.sid = 'shared-session-identifier';
+  assert(auditExternalPrivacy([a, sister, b], []).findings.some(f => f.code === 'cross_client_identifier' && f.claim === 'sid'));
+});
