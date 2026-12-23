@@ -16,6 +16,7 @@ Check the [implementation status](../handoff/IMPLEMENTATION_STATUS.md) for the d
 | --- | --- |
 | Day-to-day administration of people, apps and access | [Daily operator guide](accesslobby-operator-daily-guide.md), [operator console](operator-console.md) |
 | Complete or decline an account deletion request | [Account deletion](account-deletion.md) |
+| Recover an account whose email address is lost | [Account recovery](account-recovery.md) |
 | Test finding and opening a second app with real people | [Second app study](second-app-study.md) |
 | Grants, launch links and audit tools | [Round four](operator-round-4.md), extended by [round five](operator-round-5.md). Earlier controls: [round two](operator-round-2.md) (activation) and [round three](operator-round-3.md) (suspension) |
 | Activate one reviewed application privately | [Reviewed activation runner](reviewed-activation-runner.md) |
@@ -26,6 +27,7 @@ Check the [implementation status](../handoff/IMPLEMENTATION_STATUS.md) for the d
 | Prepare or rebuild a host | [Deployment](deployment.md), [Dokploy staging preparation](dokploy-staging.md) |
 | Back up, restore and roll back | [Recovery](recovery.md), [production backup and monitoring jobs](production-operations.md), [off-host object inspection](offhost-object-inspection.md), [provider key diagnostic](provider-current-key-diagnostic.md) |
 | Monitoring | [Native login monitoring](native-login-monitoring-qualification.md), [API request budgets](request-budgets.md) |
+| Large companies | [Connect a company's staff directory](staff-import.md), [let a company's staff use their own sign-in](company-sign-in.md) |
 | Authentication engine (IAM) | [IAM security upgrade](iam-security-upgrade.md), [private IAM console](private-iam-console.md), [certificate materialization](private-iam-certificate-materialization.md), [privileged MFA](privileged-mfa.md), [targeted recovery email](targeted-recovery-email.md) |
 | Connect a client application | [Consumer onboarding](../consumer-onboarding.md), [register POII](register-poii.md), [move Matlao to the new staging](move-matlao-to-new-staging.md), [app onboarding acceptance](app-onboarding-staging-acceptance.md), [reference consumer](reference-consumer-staging.md), [Enben Notes test app](enben-notes-staging.md), [external consent preview](external-consent-preview.md) (inactive) |
 | WordPress sites | [Consolidated WordPress staging](wordpress-consolidation-staging.md), [estate inventory](wordpress-estate-inventory.md), [Cloudflare qualification](wordpress-cloudflare-qualification.md), [verified Join diagnosis](wordpress-verified-join-qualification.md) |

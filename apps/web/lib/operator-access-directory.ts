@@ -5,7 +5,7 @@ export type DirectoryRole = typeof directoryRoles[number];
 export interface OperatorDirectory {
   contract: typeof operatorDirectoryContract;
   operators: { personId: string; personStatus: 'active' | 'suspended'; grants: {
-    role: DirectoryRole; grantedAt: string; revokedAt: string | null; grantReference: string; revokeReference: string | null; effective: boolean;
+    role: DirectoryRole; grantedAt: string; revokedAt: string | null; expiresAt: string | null; ended: boolean; grantReference: string; revokeReference: string | null; effective: boolean;
   }[] }[];
   nextCursor: string | null;
 }
@@ -18,7 +18,7 @@ export function operatorDirectoryPath(query: Record<string, unknown>, web = fals
   const q = typeof query.q === 'string' ? query.q.trim().toLowerCase() : '';
   const role = query.role || '', state = query.state || 'active', after = cursor ?? query.after;
   if ((q && !/^[0-9a-f][0-9a-f-]{3,35}$/.test(q)) || (role && !directoryRoles.includes(role as DirectoryRole)) ||
-      !['active', 'revoked', 'all'].includes(state as string) || (after && !uuid(after))) return null;
+      !['active', 'ended', 'revoked', 'all'].includes(state as string) || (after && !uuid(after))) return null;
   const params = new URLSearchParams();
   if (q) params.set('q', q);
   if (role) params.set('role', String(role));
@@ -38,9 +38,9 @@ export function parseOperatorDirectory(value: unknown): OperatorDirectory | null
     const roles = new Set<string>();
     for (const grant of person.grants) {
       if (!grant || !directoryRoles.includes(grant.role) || roles.has(grant.role) || !date(grant.grantedAt) ||
-          (grant.revokedAt !== null && !date(grant.revokedAt)) || !reference(grant.grantReference) ||
+          (grant.revokedAt !== null && !date(grant.revokedAt)) || (grant.expiresAt !== null && !date(grant.expiresAt)) || typeof grant.ended !== 'boolean' || !reference(grant.grantReference) ||
           (grant.revokeReference !== null && !reference(grant.revokeReference)) ||
-          grant.effective !== (person.personStatus === 'active' && grant.revokedAt === null)) return null;
+          grant.effective !== (person.personStatus === 'active' && grant.revokedAt === null && !grant.ended)) return null;
       roles.add(grant.role);
     }
   }

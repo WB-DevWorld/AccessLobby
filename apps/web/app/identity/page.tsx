@@ -6,6 +6,7 @@ import { getLegalLinks } from '@/lib/legal-links';
 import { AccountAccessState, DataRow, StatusBadge, SurfaceCard } from '@/components/ui';
 import { signInServiceAccountUrl } from '@/lib/sign-in-settings';
 import { getCurrentIdentity, identityApi } from '@/lib/current-identity';
+import { RecoveryAlert } from '@/components/recovery-alert';
 import { ActionForm } from '@/components/action-form';
 import { LocalTime } from '@/components/local-time';
 import { accountDeletionNotices, accountDeletionPath, parseAccountDeletion, type AccountDeletion } from '@/lib/account-deletion';
@@ -31,7 +32,7 @@ function DeletionControl({ deletion }: { deletion: AccountDeletion | null }) {
     </ActionForm>
   </div>;
   return <details className="information-details"><summary>Request deletion</summary>
-    <p id="deletion-scope">An operator deletes your AccessLobby account within {deletion.dueDays} days. You will no longer be able to sign in to any app with it, and your organizations will need another owner. Each app keeps its own data: delete your account inside an app to remove that data. You can cancel until the operator completes the request.</p>
+    <p id="deletion-scope">An operator deletes your AccessLobby account within {deletion.dueDays} days. You will no longer be able to sign in to any app with it, and your organizations will need another owner. <Link className="text-link inline-text-link" href="/identity/responsibilities">Check what depends on you</Link> first. Each app keeps its own data: delete your account inside an app to remove that data. You can cancel until the operator completes the request.</p>
     {deletion.request?.status === 'declined' && <p>Your last request was declined. Contact support if you still want your account deleted.</p>}
     <ActionForm action="/identity/deletion/action" method="post" className="context-form" pendingLabel="Sending request…"
       confirmMessage="Ask for your AccessLobby account to be deleted? You can cancel until an operator completes it.">
@@ -56,9 +57,10 @@ export default async function IdentityProfile({ searchParams }: { searchParams: 
     ? <a className="text-link" href={accountUrl} rel="noopener">Open sign-in settings <span aria-hidden="true">↗</span></a>
     : <span>Unavailable right now. <Link className="text-link inline-text-link" href="/recovery">Recovery &amp; help</Link></span>;
   return <AppShell active="identity" title="Your identity" description="Your AccessLobby ID, status and account settings." personStatus={identity.person.status}>
+    <RecoveryAlert person={identity.person} />
     <section className="identity-hero compact-identity"><div className="identity-avatar" aria-hidden="true">AL</div><div className="identity-hero-copy"><h2>Your personal identity</h2><StatusBadge>{formatIdentityStatus(identity.person.status)}</StatusBadge></div><CopyIdentifier label="AccessLobby ID" value={identity.person.id} description="Your lasting ID, separate from app account IDs." /></section>
     <section className="context-grid">
-      <SurfaceCard title="Identity details"><dl className="data-list"><DataRow label="Identity type">Individual</DataRow><DataRow label="Identity owner">AccessLobby</DataRow></dl></SurfaceCard>
+      <SurfaceCard title="Identity details"><dl className="data-list"><DataRow label="Identity type">Individual</DataRow><DataRow label="Managed by">AccessLobby</DataRow><DataRow label="What you look after"><Link className="text-link" href="/identity/responsibilities">My responsibilities →</Link></DataRow></dl></SurfaceCard>
     </section>
     <section id="account-settings" className="context-grid" aria-labelledby="account-settings-heading">
       <h2 id="account-settings-heading" className="sr-only">Account settings</h2>
@@ -66,6 +68,7 @@ export default async function IdentityProfile({ searchParams }: { searchParams: 
         <p>Name, email address, password, two-step sign-in and signed-in devices are managed on the AccessLobby sign-in service. It may ask for your password again before a change.</p>
         <dl className="data-list">
           <DataRow label="Name and email">{manage}</DataRow>
+          <DataRow label="If you lose your email"><Link className="text-link" href="/security/recovery-key">Set up a recovery key →</Link></DataRow>
           <DataRow label="Password">{manage}</DataRow>
           <DataRow label="Two-step sign-in and passkeys"><Link className="text-link" href="/security#sign-in-methods">Check or set up sign-in methods →</Link></DataRow>
           <DataRow label="Signed-in devices">{manage}</DataRow>

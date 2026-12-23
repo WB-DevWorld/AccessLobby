@@ -1,8 +1,17 @@
 const messages: Record<string, string> = {
   invalid_organization_name: 'Enter an organization name between 2 and 120 characters.',
   invalid_invitation: 'Enter a valid AccessLobby ID and choose a role.',
+  invalid_inviter_name: 'Enter your name in 2 to 80 characters without a link, email address or phone number, or leave it blank.',
   person_not_found: 'That active AccessLobby ID could not be found.',
   already_a_member: 'This person is already a member.',
+  invalid_email_invitation: 'Enter one complete email address, such as name@example.com, and choose a role.',
+  invalid_email_invitation_list: 'Nobody was invited. Enter 1 to 50 complete email addresses, one on each line.',
+  member_change_blocked: 'Nothing was changed, because one of these people can no longer be changed this way. Choose them again.',
+  members_partly_changed: 'Some people were changed and some were not, because something changed meanwhile. The list shows the current roles.',
+  email_invitation_pending: 'This address already has an invitation waiting for an answer. Share its link, or withdraw it and invite again.',
+  pending_invitation_limit: 'Nobody was invited. An organization can have 100 email invitations waiting. Withdraw some, or wait until they are answered or expire.',
+  daily_invitation_limit: 'Nobody was invited. This would pass the limit of 50 email invitations a day. Invite fewer people, or try again tomorrow.',
+  too_many_changes: 'Too many changes in a short time. Nothing was changed. Wait a minute, then try again.',
   invitation_pending: 'This person already has a pending invitation.',
   invitation_not_found: 'The invitation expired or is no longer available.',
   membership_permission_denied: 'Your current organization role cannot make this change.',
@@ -15,10 +24,16 @@ const messages: Record<string, string> = {
   identity_unavailable: 'Account information is temporarily unavailable. Please try again.',
   cannot_invite_self: 'You already belong to this organization.',
   action_unconfirmed: 'The change could not be confirmed. Check the current page before trying again.',
+  invalid_organization_contact: 'Enter one complete email address. The person or team is optional: 2 to 80 characters without a link, email address or phone number.',
+  stale_organization_contact: 'This contact was changed after you opened the page, so your change was not saved. Check it below, then try again.',
   invalid_organization_type: 'Choose one of the listed organization types, or leave it not set.',
   invalid_business_category: 'Enter a business category between 2 and 80 characters, or leave it blank.',
 };
 export function contextError(code?: string): string | null { return typeof code === 'string' && Object.hasOwn(messages, code) ? messages[code]! : null; }
 
-const notices: Record<string, string> = { selected: 'Account view updated.', created: 'Organization created. You are its first owner.', invite: 'Invitation created.', accept: 'Invitation accepted.', decline: 'Invitation declined.', revoke: 'Invitation revoked.', role: 'Organization role updated.', remove: 'Member removed.', leave: 'You have left the organization.', profile: 'Organization type and category saved.' };
+const notices: Record<string, string> = { selected: 'Account view updated.', created: 'Organization created. You are its first owner.', invite: 'Invitation created.', accept: 'Invitation accepted.', decline: 'Invitation declined.', revoke: 'Invitation revoked.', role: 'Organization role updated.', remove: 'Member removed.', leave: 'You have left the organization.', profile: 'Organization type and category saved.',
+  members_removed: 'Members removed.', members_role: 'Roles updated.', invited_all: 'Everyone on your list was invited.',
+  invited_some: 'Invitations created. Addresses that already had one waiting, and your own, were left out.',
+  invited_none: 'No new invitations. Every address already has one waiting, or is your own.',
+  contact: 'Contact saved.', contact_removed: 'Contact removed.' };
 export function contextNotice(code?: string): string | null { return typeof code === 'string' && Object.hasOwn(notices, code) ? notices[code]! : null; }

@@ -1,4 +1,5 @@
 import { currentOperatorAuthentication, lockOperatorClientAuthentication } from './operator-authentication.js';
+import { currentOperatorRole } from './operator-role-status.js';
 import type { AuthenticatedSubject } from './auth.js';
 import type { Pool, PoolClient } from 'pg';
 import { OperatorError, OperatorStore, validOperatorReference } from './operators.js';
@@ -34,7 +35,7 @@ export class ApplicationSuspensionStore {
       if (!validId(target)) return fail(404, 'application_not_found');
       const result = await db.query<ApplicationRow>(`SELECT ${columns} FROM applications WHERE id=$1`, [target]);
       if (!result.rows[0]) return fail(404, 'application_not_found');
-      const roles = (await db.query<{ role: string }>('SELECT role FROM platform_operator_roles WHERE person_id=$1 AND revoked_at IS NULL', [actor])).rows.map(row => row.role);
+      const roles = (await db.query<{ role: string }>(`SELECT role FROM platform_operator_roles WHERE person_id=$1 AND ${currentOperatorRole()}`, [actor])).rows.map(row => row.role);
       return envelope(result.rows[0], roles.includes('application_operator'));
     }, auth);
   }
@@ -94,7 +95,7 @@ export class ApplicationSuspensionStore {
     const person = await db.query<{ status: string }>('SELECT status FROM persons WHERE id=$1 ORDER BY id FOR SHARE', [actor]);
     if (person.rows[0]?.status !== 'active') return fail(403, 'operator_access_denied');
     const grant = await db.query(`SELECT person_id FROM platform_operator_roles
-      WHERE person_id=$1 AND role='application_operator' AND revoked_at IS NULL FOR SHARE`, [actor]);
+      WHERE person_id=$1 AND role='application_operator' AND ${currentOperatorRole()} FOR SHARE`, [actor]);
     if (!grant.rowCount) return fail(403, 'operator_access_denied');
   }
 }

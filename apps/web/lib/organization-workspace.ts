@@ -3,8 +3,8 @@ export type InvitationRole = 'administrator' | 'member';
 export type InvitationState = 'pending' | 'expired' | 'accepted' | 'declined' | 'revoked';
 export type MemberFilters = { role?: OrganizationRole; personIdPrefix?: string; after?: string };
 export type InvitationFilters = { role?: InvitationRole; personIdPrefix?: string; status?: InvitationState; after?: string; invitationId?: string };
-export type WorkspaceQuery = { section: 'overview' | 'members' | 'invitations';
-  members: MemberFilters; invitations: InvitationFilters; error?: string; notice?: string; transfer?: string };
+export type WorkspaceQuery = { section: 'overview' | 'members' | 'invitations' | 'email-invitations';
+  members: MemberFilters; invitations: InvitationFilters; emailInvitations?: { after?: string; status?: InvitationState }; error?: string; notice?: string; transfer?: string };
 /** ADR 023 version-1 organisation type codes. Labels live in organization-profile.ts.
  * Kept here, dependency-free, because smoke scripts import this module directly. */
 export const organizationTypeCodes = ['business', 'sole_proprietor', 'nonprofit', 'educational_institution', 'association',
@@ -36,7 +36,13 @@ export function parseOrganizationProfile(value: unknown): OrganizationProfile | 
   return { organizationType: item.organizationType, typeStatus: item.typeStatus as OrganizationTypeStatus, businessCategory: item.businessCategory };
 }
 /** profile is null when the API omitted or malformed the ADR 023 fields. */
-export type OrganizationOverview = { organization: { id: string; name: string }; viewerRole: OrganizationRole; profile: OrganizationProfile | null };
+export type OrganizationOverview = { organization: { id: string; name: string }; viewerRole: OrganizationRole; profile: OrganizationProfile | null;
+  /** SCIM-001: this owner can open the staff import page. */
+  staffImport: boolean;
+  /** ORG-002. Null for a member, and when the API left them out or one is malformed. */
+  contacts: OrganizationContact[] | null };
+export type OrganizationContactKind = 'billing' | 'technical' | 'security';
+export type OrganizationContact = { kind: OrganizationContactKind; name: string | null; email: string; updatedAt: string };
 export type OrganizationMember = { personId: string; role: OrganizationRole };
 export type OrganizationMembers = { viewerRole: OrganizationRole; members: OrganizationMember[]; nextCursor: string | null };
 export type OrganizationInvitation = { id: string; personId: string; role: InvitationRole;
@@ -82,7 +88,7 @@ export const parseInvitationFilters = (v?: unknown) => filters(v, true);
 export function parseWorkspaceQuery(value: unknown): WorkspaceQuery | null {
   if (!plain(value)) return null;
   const section = value.section ?? 'overview';
-  if (!['overview', 'members', 'invitations'].includes(String(section)) || typeof section !== 'string' ||
+  if (!['overview', 'members', 'invitations', 'email-invitations'].includes(String(section)) || typeof section !== 'string' ||
       Object.keys(value).some(key => !['section', 'role', 'personIdPrefix', 'after', 'status', 'invitationId', 'error', 'notice', 'transfer'].includes(key)) ||
       ['error', 'notice', 'transfer'].some(key => value[key] !== undefined && typeof value[key] !== 'string')) return null;
   const source = Object.fromEntries(Object.entries(value).filter(([key]) => !['section', 'error', 'notice', 'transfer'].includes(key)));
@@ -90,7 +96,10 @@ export function parseWorkspaceQuery(value: unknown): WorkspaceQuery | null {
   const members = section === 'members' ? filters(source, false) : {};
   const invitations = section === 'invitations' ? filters(source, true) : {};
   if (!members || !invitations) return null;
-  return { section: section as WorkspaceQuery['section'], members, invitations,
+  // Newest first, with fewer filters than the two ID-based lists.
+  const byEmail = section === 'email-invitations' ? filters(source, true) : null;
+  if (section === 'email-invitations' && (!byEmail || Object.keys(source).some(key => key !== 'after' && key !== 'status'))) return null;
+  return { section: section as WorkspaceQuery['section'], members, invitations, ...(byEmail ? { emailInvitations: byEmail } : {}),
     ...(typeof value.error === 'string' ? { error: value.error } : {}), ...(typeof value.notice === 'string' ? { notice: value.notice } : {}),
     ...(typeof value.transfer === 'string' ? { transfer: value.transfer } : {}) };
 }
@@ -113,12 +122,23 @@ function base(value: unknown, contract: string, orgId: string, personId: string)
   return workspaceUuid(orgId) && workspaceUuid(personId) && record(value) && value.contract === contract &&
     record(value.person) && value.person.id === personId.toLowerCase() && role(value.viewerRole);
 }
+function contacts(value: unknown): OrganizationContact[] | null {
+  if (!Array.isArray(value) || value.length > 3 || new Set(value.map(item => record(item) ? item.kind : null)).size !== value.length) return null;
+  const parsed: OrganizationContact[] = [];
+  for (const item of value) {
+    if (!record(item) || !['billing', 'technical', 'security'].includes(String(item.kind)) || !(item.name === null || typeof item.name === 'string') ||
+        typeof item.email !== 'string' || !item.email.includes('@') || !date(item.updatedAt)) return null;
+    parsed.push({ kind: item.kind as OrganizationContactKind, name: item.name, email: item.email, updatedAt: item.updatedAt });
+  }
+  return parsed;
+}
 export function parseOrganizationOverview(value: unknown, orgId: string, personId: string): OrganizationOverview | null {
   if (!base(value, 'accesslobby.organization-overview.v0.1', orgId, personId) || !record(value.organization) ||
       value.organization.id !== orgId.toLowerCase() || typeof value.organization.name !== 'string' ||
       value.organization.name.length < 2 || value.organization.name.length > 120 || /[\x00-\x1f\x7f]/.test(value.organization.name)) return null;
   return { organization: { id: value.organization.id, name: value.organization.name }, viewerRole: value.viewerRole,
-    profile: parseOrganizationProfile(value.organization) };
+    profile: parseOrganizationProfile(value.organization), staffImport: value.viewerRole === 'owner' && value.staffImport === true,
+    contacts: value.viewerRole === 'member' ? null : contacts(value.contacts) };
 }
 function cursor(value: unknown, ids: string[]): value is string | null {
   return value === null || canonicalId(value) && ids.length === 25 && value === ids.at(-1);

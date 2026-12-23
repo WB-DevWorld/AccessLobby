@@ -16,7 +16,10 @@ broker configurations, are excluded. Earlier optional social-provider and
 implicit enterprise-federation suggestions are superseded. This does not
 change the accepted WordPress migration modes or authorize removing existing
 identity data. [ADR021](docs/adr/021-own-authentication-policy.md) records the
-reconciliation guard and its limits. The default cross-ecosystem SSO direction
+reconciliation guard and its limits. On 22 December 2026 the owner allowed one
+exception, for the staff of companies the owner approves one by one
+([SSO-001](docs/handoff/decisions/SSO-001.md)); it is off until a company is
+approved. The default cross-ecosystem SSO direction
 remains accepted product intent; it does not prove a global realm topology has
 been implemented.
 

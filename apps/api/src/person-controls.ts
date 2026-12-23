@@ -1,4 +1,5 @@
 import { currentOperatorAuthentication, lockOperatorClientAuthentication } from './operator-authentication.js';
+import { currentOperatorRole } from './operator-role-status.js';
 import type { AuthenticatedSubject } from './auth.js';
 import type { Pool, PoolClient } from 'pg';
 import { OperatorError, OperatorStore, operatorContract, validOperatorReference } from './operators.js';
@@ -24,7 +25,7 @@ export class PersonControlStore {
       const result = await db.query<PersonRow & {
         protected_operator: boolean; organization_count: number; application_count: number;
       }>(`SELECT p.id,p.status,p.created_at,p.status_version,
-        EXISTS(SELECT 1 FROM platform_operator_roles r WHERE r.person_id=p.id AND r.revoked_at IS NULL) AS protected_operator,
+        EXISTS(SELECT 1 FROM platform_operator_roles r WHERE r.person_id=p.id AND ${currentOperatorRole('r')}) AS protected_operator,
         (SELECT count(*)::int FROM organization_memberships m JOIN organizations o ON o.id=m.organization_id
           WHERE m.person_id=p.id AND m.status='active' AND o.status='active') AS organization_count,
         (SELECT count(*)::int FROM applications a WHERE a.owner_person_id=p.id) AS application_count
@@ -62,7 +63,7 @@ export class PersonControlStore {
       await currentOperatorAuthentication(db, actor, auth);
       if (!row) return fail(404, 'person_not_found');
       const protectedTarget = await db.query(`SELECT person_id FROM platform_operator_roles
-        WHERE person_id=$1 AND revoked_at IS NULL FOR SHARE`, [target]);
+        WHERE person_id=$1 AND ${currentOperatorRole()} FOR SHARE`, [target]);
       if (protectedTarget.rowCount) return fail(403, 'protected_operator_person');
       // A retry only succeeds when it is the same actor/reference and transition
       // from the immediately previous version. Earlier requests cannot undo a
@@ -103,7 +104,7 @@ export class PersonControlStore {
 
   private async lockAuthority(db: PoolClient, actor: string) {
     const grant = await db.query(`SELECT person_id FROM platform_operator_roles
-      WHERE person_id=$1 AND role='identity_operator' AND revoked_at IS NULL FOR SHARE`, [actor]);
+      WHERE person_id=$1 AND role='identity_operator' AND ${currentOperatorRole()} FOR SHARE`, [actor]);
     if (!grant.rowCount) return fail(403, 'operator_access_denied');
   }
 }

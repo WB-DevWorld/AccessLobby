@@ -52,6 +52,7 @@ class StageTests(unittest.TestCase):
                            bootstrap={"phase": "installed", "pins": pins, "branch": "main"},
                            qualifiedSource=NEW, docker="/usr/bin/docker")
         self.rows, self.queue, self.posts = [], [], []
+        self.containers = [{"name": stage.PROJECT + "-api-1", "state": "running"}]
         self.runtime, self.refs, self.guard, self.smoke = Mock(), Mock(), Mock(), Mock()
 
     def call(self, name, params, *, write=False):
@@ -61,6 +62,9 @@ class StageTests(unittest.TestCase):
             return copy.deepcopy(self.row)
         if name == "patch.byEntityId":
             return []
+        if name == "docker.getContainersByAppNameMatch":
+            self.assertEqual(params, {"appName": stage.PROJECT, "appType": "docker-compose"})
+            return self.containers
         if name == "deployment.queueList":
             self.assertEqual(params, {})
             return self.queue
@@ -175,6 +179,12 @@ class StageTests(unittest.TestCase):
         self.queue = [{"data": {"composeId": "unrelated"}, "state": "waiting"},
                       {"data": {"composeId": "abc"}, "state": "completed"}]
         self.assertEqual(self.promote(), "installed")
+
+    def test_leftovers_of_a_failed_install_refuse_before_writes(self):
+        self.containers.append({"name": "32c3d8769936_" + stage.PROJECT + "-iam-1", "state": "created"})
+        with self.assertRaisesRegex(stage.OpsError, "leftover_containers_from_failed_install"):
+            self.promote()
+        self.assertEqual(self.posts, [])
 
     def test_unrecognized_queue_response_refuses_before_writes(self):
         self.queue = {"jobs": []}

@@ -1,4 +1,8 @@
-# Qualification record — source 0.1.0-alpha.10
+# Qualification record — source 0.2.0-beta.1
+
+Beta.1 changes session length, the settings page, error pages, privacy tools and updates (CHANGELOG.md). Its WordPress workflow run qualifies it on fixtures only: five independent two-site matrices and the nginx/PHP-FPM HTTPS smoke. It has not been installed on a live site; the first one needs the project owner to name it and agree.
+
+## Alpha.10
 
 Alpha.10 is prepared in source only. It changes enforced-mode API authentication, account-link removal and notices, the JIT role check, logout marker lifetime and schema-failure handling. None of the runtime passes below covers those changes. Only this revision's own WordPress workflow run qualifies them, and only within that fixture. Installing it on a site is a separate owner action with its own evidence.
 

@@ -1,16 +1,17 @@
 import { actionFailurePage } from './action-failure';
 import { boundedForm } from './admin-action';
-import { adminContract, adminUuid, governanceRoles, validOperatorRole, type AdminAccess } from './admin-model';
+import { adminContract, adminUuid, governanceRoles, validOperatorRole, type AdminAccess, type OperatorRole } from './admin-model';
 import { actionNotSavedRedirect } from './auth-return';
 import { needsOperatorVerification, operatorStepUpDenied, operatorStepUpRedirect, type OperatorDeniedState } from './operator-step-up-remedy';
 import { validPersonReference, validPersonVersion } from './person-controls-model';
 import { activationContract } from './activation-model';
+import { personRolesPath, roleEffects, validLastDay, validRoleState } from './person-roles';
 
 type AccessResult = { state: 'ready'; access: AdminAccess } | OperatorDeniedState;
-type Dependencies = { getAccess: () => Promise<AccessResult>; api: (path: string, init: { method: string; body: object }) => Promise<Response> };
+export type Dependencies = { getAccess: () => Promise<AccessResult>; api: (path: string, init: { method: string; body: object }) => Promise<Response> };
 const headers = { 'cache-control': 'private, no-store, max-age=0' };
-const error = (text: string, status: number) => actionFailurePage(text, status, headers);
-const redirect = (path: string, expectedOrigin: string) => new Response(null,
+export const error = (text: string, status: number) => actionFailurePage(text, status, headers);
+export const redirect = (path: string, expectedOrigin: string) => new Response(null,
   { status: 303, headers: { ...headers, location: new URL(path, expectedOrigin).href } });
 
 /** ADR 031 notices. Step-up is asked for on the page itself, because these
@@ -18,8 +19,15 @@ const redirect = (path: string, expectedOrigin: string) => new Response(null,
 export const roleChangeNotices: Record<string, string> = {
   granted: 'Role granted. The person’s next console request uses it.',
   revoked: 'Role revoked. The person’s next console request no longer has it.',
+  end_changed: 'End date saved. The person keeps the role until then.',
+  end_removed: 'End date removed. The person keeps the role until someone removes it.',
   unchanged: 'Nothing changed: the person already had that state.',
-  operator_step_up_required: 'Role changes need a fresh second sign-in step. Verify access, then submit the change again.',
+  stale_role_change: 'Something changed after you opened the preview. Nothing was saved. Check it again below.',
+  role_preview_required: 'Preview the change before you save it. Nothing was saved.',
+  owner_role_cannot_end: 'The owner role cannot have an end date, so that AccessLobby always has an owner.',
+  invalid_role_end: 'Choose a last day from today up to one year ahead.',
+  invalid_person_id: 'Enter a complete AccessLobby ID.',
+  operator_step_up_required: 'Role changes need a fresh second sign-in step. Verify access, then make the change again.',
   platform_owner_required: 'Only a platform owner can change administrator or owner roles, or the roles of an administrator or owner.',
   self_role_change_forbidden: 'You cannot change your own roles. Ask another administrator or owner.',
   last_platform_owner: 'This is the last platform owner. Grant the owner role to someone else first.',
@@ -28,6 +36,8 @@ export const roleChangeNotices: Record<string, string> = {
   invalid_role_change: 'Check the person ID, role and change reference, then try again.',
   unavailable: 'The result could not be confirmed. Check the current grants before retrying.',
 };
+
+export const roleChangeSucceeded = (notice: string) => ['granted', 'revoked', 'end_changed', 'end_removed', 'unchanged'].includes(notice);
 
 export const registrationNotices: Record<string, string> = {
   saved: 'Saved. Sign-up follows this setting within a few seconds.',
@@ -38,7 +48,7 @@ export const registrationNotices: Record<string, string> = {
   unavailable: 'The result could not be confirmed. Reload the page before retrying.',
 };
 
-async function gate(request: Request, expectedOrigin: string, dependencies: Dependencies, page: string,
+export async function gate(request: Request, expectedOrigin: string, dependencies: Dependencies, page: string,
   allowed: (access: AdminAccess) => boolean): Promise<Response | URLSearchParams> {
   if (request.method !== 'POST') return error('Method not allowed', 405);
   if (request.headers.get('origin') !== expectedOrigin) return error('Origin rejected', 403);
@@ -53,30 +63,34 @@ async function gate(request: Request, expectedOrigin: string, dependencies: Depe
   return form ?? error('Invalid change', 400);
 }
 
-function exactFields(form: URLSearchParams, keys: string[]) {
+export function exactFields(form: URLSearchParams, keys: string[]) {
   return keys.every(key => form.getAll(key).length === 1) && Array.from(form.keys()).every(key => keys.includes(key));
 }
 
 export async function handleRoleChange(request: Request, expectedOrigin: string, dependencies: Dependencies) {
   const form = await gate(request, expectedOrigin, dependencies, '/admin/operators', access => access.capabilities.manageRoles === true);
   if (form instanceof Response) return form;
-  if (!exactFields(form, ['intent', 'personId', 'operation', 'role', 'reference'])) return error('Invalid role change', 400);
+  if (!exactFields(form, ['intent', 'personId', 'operation', 'role', 'lastDay', 'expectedState', 'reference'])) return error('Invalid role change', 400);
   const personId = form.get('personId')?.trim().toLowerCase(), operation = form.get('operation'), role = form.get('role');
-  const reference = form.get('reference')?.trim();
+  const reference = form.get('reference')?.trim(), lastDay = form.get('lastDay') || null, expectedState = form.get('expectedState');
   if (form.get('intent') !== 'change-role' || !adminUuid(personId) || (operation !== 'grant' && operation !== 'revoke') ||
-      !validOperatorRole(role) || !validPersonReference(reference)) return error('Invalid role change', 400);
+      !validOperatorRole(role) || !validPersonReference(reference) || !validRoleState(expectedState) ||
+      (lastDay !== null && (operation === 'revoke' || !validLastDay(lastDay)))) return error('Invalid role change', 400);
+  const page = personRolesPath(personId, null, true);
   let notice = 'unavailable';
   try {
-    const response = await dependencies.api(`/v1/admin/people/${personId}/roles`, { method: 'POST', body: { operation, role, reference } });
-    if (response.status === 401) return actionNotSavedRedirect('/admin/operators', expectedOrigin);
-    const body = await response.json().catch(() => ({})) as { contract?: string; personId?: string; role?: string; changed?: unknown; error?: string };
+    const response = await dependencies.api(`/v1/admin/people/${personId}/roles`, { method: 'POST', 
+      body: { operation, role, reference, ...(lastDay ? { lastDay } : {}), expectedState } });
+    if (response.status === 401) return actionNotSavedRedirect(page, expectedOrigin);
+    const body = await response.json().catch(() => ({})) as { contract?: string; personId?: string; role?: string; effect?: unknown; error?: string };
     if (operatorStepUpDenied(response.status, body)) notice = 'operator_step_up_required';
-    else if (response.ok && body.contract === adminContract && body.personId === personId && body.role === role && typeof body.changed === 'boolean') {
-      notice = body.changed ? operation === 'grant' ? 'granted' : 'revoked' : 'unchanged';
+    else if (response.ok && body.contract === adminContract && body.personId === personId && body.role === role && (roleEffects as readonly unknown[]).includes(body.effect)) {
+      notice = body.effect === 'grant' ? 'granted' : body.effect === 'revoke' ? 'revoked' : body.effect === 'none' ? 'unchanged' : lastDay ? 'end_changed' : 'end_removed';
     } else if (!response.ok && typeof body.error === 'string' && Object.hasOwn(roleChangeNotices, body.error)) notice = body.error;
     else if (response.status === 403) return error('Platform administrator access required', 403);
   } catch { /* A response lost after commit is uncertain; inspect before retry. */ }
-  return redirect(`/admin/operators?${new URLSearchParams({ notice, q: personId, state: 'all' })}`, expectedOrigin);
+  // A stale preview is shown again with its current facts; anything else returns to the person's roles.
+  return redirect(personRolesPath(personId, notice === 'stale_role_change' ? { operation, role, lastDay } : null, true, notice), expectedOrigin);
 }
 
 export async function handleRegistrationChange(request: Request, expectedOrigin: string, dependencies: Dependencies) {
@@ -100,6 +114,53 @@ export async function handleRegistrationChange(request: Request, expectedOrigin:
   return redirect(`/admin/registration?notice=${encodeURIComponent(notice)}`, expectedOrigin);
 }
 
+/** DIR-001 notices for who may read the app directory. */
+export const directoryNotices: Record<string, string> = {
+  opened: 'Saved. Everyone can read the app directory now, without signing in.',
+  closed: 'Saved. Only signed-in people can read the app directory now.',
+  unchanged: 'Nothing changed: that is already the saved setting.',
+  operator_step_up_required: 'Changing who sees the directory needs a fresh second sign-in step. Verify access, then submit again.',
+  stale_directory_change: 'The setting changed after this page loaded. Review it and try again.',
+  invalid_directory_change: 'Check the change reference and try again.',
+  unavailable: 'The result could not be confirmed. Reload the page before retrying.',
+};
+
+export async function handleDirectoryChange(request: Request, expectedOrigin: string, dependencies: Dependencies) {
+  const page = '/admin/directory';
+  // The roles that open and close sign-up also decide this.
+  const form = await gate(request, expectedOrigin, dependencies, page, access => access.capabilities.manageRegistration === true);
+  if (form instanceof Response) return form;
+  if (!exactFields(form, ['openToEveryone', 'reference', 'expectedVersion'])) return error('Invalid directory change', 400);
+  const choice = form.get('openToEveryone'), reference = form.get('reference')?.trim(), expectedVersion = form.get('expectedVersion');
+  if ((choice !== 'true' && choice !== 'false') || !validPersonReference(reference) || !validPersonVersion(expectedVersion)) return error('Invalid directory change', 400);
+  const openToEveryone = choice === 'true';
+  let notice = 'unavailable';
+  try {
+    const response = await dependencies.api('/v1/admin/directory', { method: 'POST', body: { openToEveryone, reference, expectedVersion } });
+    if (response.status === 401) return actionNotSavedRedirect(page, expectedOrigin);
+    const body = await response.json().catch(() => ({})) as { changed?: unknown; error?: string };
+    // Only the choice that was asked for is reported as saved.
+    if (operatorStepUpDenied(response.status, body)) notice = 'operator_step_up_required';
+    else if (response.ok && typeof body.changed === 'boolean' && parseDirectorySetting(body)?.openToEveryone === openToEveryone) {
+      notice = !body.changed ? 'unchanged' : openToEveryone ? 'opened' : 'closed';
+    } else if (!response.ok && typeof body.error === 'string' && Object.hasOwn(directoryNotices, body.error)) notice = body.error;
+    else if (response.status === 403) return error('Platform administrator access required', 403);
+  } catch { /* Uncertain; the page shows the current saved state. */ }
+  return redirect(`${page}?notice=${encodeURIComponent(notice)}`, expectedOrigin);
+}
+
+export type DirectorySetting = { openToEveryone: boolean; version: string; reference: string | null; changedAt: string | null };
+export function parseDirectorySetting(value: unknown): DirectorySetting | null {
+  if (!value || typeof value !== 'object' || (value as { contract?: unknown }).contract !== adminContract) return null;
+  const d = (value as { directory?: Record<string, unknown> }).directory;
+  if (!d || typeof d !== 'object' || typeof d.openToEveryone !== 'boolean' || !validPersonVersion(d.version)) return null;
+  // Version 0 is the untouched default: open, with nobody's reference.
+  if (d.version === '0') return d.openToEveryone && d.reference === null && d.changedAt === null
+    ? { openToEveryone: true, version: '0', reference: null, changedAt: null } : null;
+  return validPersonReference(d.reference) && date(d.changedAt)
+    ? { openToEveryone: d.openToEveryone, version: d.version, reference: d.reference, changedAt: d.changedAt as string } : null;
+}
+
 export type RegistrationView = {
   recorded: boolean; version: string; enabled: boolean | null; reference: string | null; changedBy: string | null; changedAt: string | null;
   applied: { version: string; enabled: boolean; appliedAt: string; current: boolean } | null;
@@ -117,7 +178,7 @@ export function parseRegistration(value: unknown): RegistrationView | null {
     changedAt: r.changedAt as string, applied: a ? { version: a.version as string, enabled: a.enabled as boolean, appliedAt: a.appliedAt as string, current: a.current as boolean } : null };
 }
 
-export const assignableRoles = (access: AdminAccess) =>
+export const assignableRoles = (access: AdminAccess): OperatorRole[] =>
   access.capabilities.manageGovernanceRoles ? ['support_reader', 'application_reviewer', 'identity_operator', 'application_operator', ...governanceRoles]
     : ['support_reader', 'application_reviewer', 'identity_operator', 'application_operator'];
 

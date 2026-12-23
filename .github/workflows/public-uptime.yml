@@ -23,7 +23,7 @@ jobs:
   uptime:
     if: github.repository == 'WB-DevWorld/AccessLobby'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 12
     strategy:
       fail-fast: false
       matrix:
@@ -66,6 +66,31 @@ jobs:
           done
           echo "::error title=$TARGET is down::Public checks failed twice, 60 seconds apart. See the report artifact."
           exit 1
+      # The holding page (DEL-004) also answers plain http, at the lowest priority.
+      # Browsers that remember https skip this redirect, so only a plain client sees it.
+      - name: Check that plain http leads to https
+        if: steps.live.outputs.run == 'true'
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          if [ "$TARGET" = production ]; then
+            hosts='app.accesslobby.com api.accesslobby.com accounts.accesslobby.com'
+          else
+            hosts='staging.accesslobby.com stagingapi.accesslobby.com stagingiam.accesslobby.com'
+          fi
+          failed=0
+          for host in $hosts; do
+            # Three tries, a minute apart: an install takes the redirect away for about 80 seconds.
+            for attempt in 1 2 3; do
+              answer=$(curl -sS -o /dev/null -m 15 -w '%{http_code} %{redirect_url}' "http://$host/" || true)
+              echo "$host: $answer"
+              case "$answer" in 30[1278]\ "https://$host"/*) continue 2 ;; esac
+              [ "$attempt" = 3 ] || sleep 60
+            done
+            echo "::error title=$host over plain http::Expected a redirect to https, got: $answer"
+            failed=1
+          done
+          exit "$failed"
       # Too many server errors or failed sign-ins, now or in the last 12 hours (ADR 036).
       - name: Check the alarm state
         if: steps.live.outputs.run == 'true'

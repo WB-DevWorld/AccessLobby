@@ -40,6 +40,26 @@ export async function loadMemberships(api, session, fetcher = fetch, { organizat
   return result.organizations;
 }
 
+/** ORG-001: the one organization the person chose for this app. Returns { state, choosePath, organization }.
+ * choosePath is a path on the AccessLobby website; it is accepted only for this app's own client ID. */
+export const membershipsChoiceContract = 'accesslobby.memberships.v0.3';
+const choiceStates = new Set(['not_chosen', 'chosen', 'none', 'ended']);
+export async function loadSharedOrganization(api, session, clientId, fetcher = fetch) {
+  if (!session.accessToken) throw new Error('No membership credential');
+  const response = await fetcher(`${api}/v1/my-organizations`, {
+    redirect: 'error', headers: { authorization: `Bearer ${session.accessToken}`, [membershipsContractHeader]: membershipsChoiceContract },
+    signal: AbortSignal.timeout(5000),
+  });
+  if (!response.ok) throw new Error('Membership service unavailable');
+  const result = await response.json(), { choice, organizations } = result;
+  if (result.contract !== membershipsChoiceContract || result.person?.id !== session.personId || !choiceStates.has(choice?.state) ||
+      choice.path !== `/apps/connected/${clientId}/organization` || !Array.isArray(organizations) ||
+      organizations.length !== (choice.state === 'chosen' ? 1 : 0) ||
+      organizations.some(org => !uuid.test(org?.id) || typeof org.name !== 'string' || org.name.length < 2 || org.name.length > 120 ||
+        !roles.has(org.role) || !profileValid(org))) throw new Error('Membership response rejected');
+  return { state: choice.state, choosePath: choice.path, organization: organizations[0] ?? null };
+}
+
 export const selectedMembership = (session, organizations) =>
   organizations.find(org => org.id === session.selectedOrganizationId);
 

@@ -1,4 +1,5 @@
 import type { Pool } from 'pg';
+import { currentOperatorRole } from './operator-role-status.js';
 import type { AuthenticatedSubject } from './auth.js';
 import { ApplicationError, exactApplicationUrl } from './applications.js';
 import { applicationConfigurationHash, type ReviewApplicationRow } from './application-reviews.js';
@@ -27,14 +28,14 @@ export class OwnerApplicationProgressStore {
         CASE WHEN r.id IS NULL THEN NULL ELSE json_build_object('decision',r.decision,
           'configuration_hash',r.configuration_hash,'independent',r.reviewer_person_id<>a.owner_person_id,
           'authorization_current',COALESCE(reviewer.status='active' AND reviewer.status_version=r.reviewer_person_version
-            AND rr.revoked_at IS NULL AND rr.grant_version=r.reviewer_grant_version,false)) END AS review,
+            AND ${currentOperatorRole('rr')} AND rr.grant_version=r.reviewer_grant_version,false)) END AS review,
         CASE WHEN j.id IS NULL THEN NULL ELSE json_build_object('status',j.status,'configuration_hash',j.configuration_hash,
           'review_matches',COALESCE(r.id=j.review_id AND r.reference=j.review_reference AND r.decision='approved',false),
           'authority_current',COALESCE(owner.status='active' AND owner.status_version=j.owner_person_version
             AND requester.status='active' AND requester.status_version=j.requester_person_version
-            AND ar.revoked_at IS NULL AND ar.grant_version=j.requester_grant_version
+            AND ${currentOperatorRole('ar')} AND ar.grant_version=j.requester_grant_version
             AND reviewer.status='active' AND reviewer.status_version=j.reviewer_person_version
-            AND reviewer.status_version=r.reviewer_person_version AND rr.revoked_at IS NULL
+            AND reviewer.status_version=r.reviewer_person_version AND ${currentOperatorRole('rr')}
             AND rr.grant_version=j.reviewer_grant_version AND rr.grant_version=r.reviewer_grant_version,false)) END AS job
         FROM applications a JOIN persons owner ON owner.id=a.owner_person_id
         LEFT JOIN LATERAL (SELECT id,decision,reference,configuration_hash,reviewer_person_id,

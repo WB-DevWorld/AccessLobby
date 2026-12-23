@@ -1,4 +1,5 @@
 import { lockOperatorClientAuthentication } from './operator-authentication.js';
+import { currentOperatorRole } from './operator-role-status.js';
 import type { Pool, PoolClient } from 'pg';
 import type { AuthenticatedSubject } from './auth.js';
 import { isCurrentPersonAuthentication } from './identity.js';
@@ -65,7 +66,7 @@ export class OperatorStore {
       const person = await db.query<{ status: string; session_not_before: string }>(
         'SELECT status,session_not_before FROM persons WHERE id=$1 FOR SHARE', [personId]);
       const grants = await db.query<{ role: string }>(`SELECT role FROM platform_operator_roles
-        WHERE person_id=$1 AND revoked_at IS NULL ORDER BY role FOR SHARE`, [personId]);
+        WHERE person_id=$1 AND ${currentOperatorRole()} ORDER BY role FOR SHARE`, [personId]);
       if (person.rows[0]?.status !== 'active' || !grants.rows.some(row => validOperatorRole(row.role))) {
         return fail(403, 'operator_access_denied');
       }
@@ -102,7 +103,7 @@ export class OperatorStore {
     if (!validId(personId)) return fail(403, 'operator_access_denied');
     const result = await this.pool.query<{ role: OperatorRole }>(`SELECT r.role
       FROM platform_operator_roles r JOIN persons p ON p.id = r.person_id
-      WHERE r.person_id = $1 AND r.revoked_at IS NULL AND p.status = 'active'
+      WHERE r.person_id = $1 AND ${currentOperatorRole('r')} AND p.status = 'active'
       ORDER BY r.role`, [personId]);
     const roles = result.rows.map(row => row.role).filter(validOperatorRole);
     const needed = { review: ['application_reviewer'], people: ['identity_operator'], activate: ['application_operator'],
@@ -116,7 +117,7 @@ export class OperatorStore {
   async access(personId: string, auth?: AuthenticatedSubject) {
     return this.read(personId, async db => {
       const found = await db.query<{ role: OperatorRole }>(`SELECT role FROM platform_operator_roles
-        WHERE person_id=$1 AND revoked_at IS NULL ORDER BY role`, [personId]);
+        WHERE person_id=$1 AND ${currentOperatorRole()} ORDER BY role`, [personId]);
       const roles = found.rows.map(row => row.role).filter(validOperatorRole);
       return { contract: operatorContract, roles, capabilities: { read: true as const,
         reviewApplications: roles.includes('application_reviewer'), managePeople: roles.includes('identity_operator'),

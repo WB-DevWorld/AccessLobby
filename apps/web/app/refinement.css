@@ -150,7 +150,14 @@ p { text-wrap: pretty; }
 .context-list { max-height: none; }
 .context-list code, .context-list strong { overflow-wrap: anywhere; }
 .context-form label { font-size: .8rem; font-weight: 700; }
-.context-form input, .context-form select, .context-actions select, .app-search input { min-height: 46px; width: 100%; border: 1px solid var(--border-control); border-radius: .6rem; background: var(--surface); color: var(--text); padding: .65rem .8rem; }
+.context-form input, .context-form select, .context-form textarea, .context-actions select, .app-search input { min-height: 46px; width: 100%; border: 1px solid var(--border-control); border-radius: .6rem; background: var(--surface); color: var(--text); padding: .65rem .8rem; }
+.context-form input[type="checkbox"] { width: 1.5rem; height: 1.5rem; min-height: 1.5rem; padding: 0; vertical-align: middle; margin-inline-end: .4rem; }
+.context-form textarea { width: 100%; min-height: 8rem; border: 1px solid var(--border-control); border-radius: .6rem; background: var(--surface); color: var(--text); padding: .65rem .8rem; resize: vertical; }
+.context-form textarea[aria-invalid="true"] { border-color: var(--danger); outline-color: var(--danger); }
+.member-choice { display: inline-flex; align-items: center; gap: .5rem; min-height: 2.75rem; font-weight: 600; cursor: pointer; }
+.member-choice input { width: 1.5rem; height: 1.5rem; margin: 0; accent-color: var(--primary); }
+.context-list li > ul { margin: .5rem 0 0; padding-inline-start: 1.25rem; }
+.context-list li > ul > li { padding: .2rem 0; border-top: 0; }
 .context-form > small { color: var(--text-soft); font-size: .75rem; }
 .context-actions label { min-width: 0; }
 .context-actions select { min-width: 0; }
@@ -173,6 +180,40 @@ p { text-wrap: pretty; }
 .app-card-list strong { font-size: .9rem; color: var(--text); }
 .app-card-list small { font-size: .75rem; color: var(--text-soft); margin-top: .25rem; }
 .app-monogram { width: 2.4rem; height: 2.4rem; display: grid; place-items: center; flex: 0 0 2.4rem; border-radius: .65rem; color: var(--primary); background: var(--primary-soft); font-weight: 800; }
+.app-card-description { margin: .25rem 0 0; font-size: .82rem; color: var(--text); overflow-wrap: anywhere; }
+.context-form textarea { width: 100%; padding: .55rem .7rem; border: 1px solid var(--border-control); border-radius: .6rem; background: var(--surface); color: var(--text); font: inherit; line-height: 1.5; resize: vertical; }
+.context-form textarea[aria-invalid="true"] { border-color: var(--danger); outline-color: var(--danger); }
+.directory { max-width: 46rem; margin-block: 2rem 4rem; }
+.directory-search { margin-bottom: 1.5rem; }
+.directory-search-row { display: flex; gap: .65rem; }
+.directory-search-row input { min-width: 0; flex: 1; }
+.directory-list { list-style: none; margin: 0; padding: 0; }
+.directory-list li { display: flex; gap: 1rem; padding-block: 1.4rem; border-top: 1px solid var(--border); }
+.directory-list li > div { min-width: 0; overflow-wrap: anywhere; }
+.directory-list h2 { margin: 0; font-size: 1.1rem; line-height: 1.35; }
+.directory-list p { margin: .3rem 0 0; }
+.directory-logo { width: 3rem; height: 3rem; flex: 0 0 3rem; border-radius: .75rem; object-fit: contain; }
+.directory-list .directory-entry-note { font-size: .84rem; color: var(--text-soft); }
+.directory-list .text-link { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0 .35rem; min-height: 44px; font-size: .9rem; }
+.directory-host { font-weight: 400; color: var(--text-soft); }
+.directory-list h2 a { display: inline-block; min-height: 24px; color: inherit; }
+.directory-app-heading { display: flex; align-items: center; gap: 1rem; }
+.directory-app-heading > div { min-width: 0; overflow-wrap: anywhere; }
+.directory-about { margin-block: 2rem; padding-top: 1.5rem; border-top: 1px solid var(--border); overflow-wrap: anywhere; }
+.directory-about h2 { margin: 0 0 .75rem; font-size: 1.25rem; }
+.directory-about h3 { margin: 1.5rem 0 .5rem; font-size: .95rem; }
+.directory-about ul { margin: 0; padding-left: 1.1rem; }
+.directory-about li { padding-block: .3rem; font-size: .9rem; }
+.directory-about a { color: var(--primary); }
+.directory-ai-note { font-size: .84rem; color: var(--text-soft); }
+.directory-help { margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid var(--border); }
+.directory-help h2, .directory .empty-state h2 { margin: 0; font-size: 1.1rem; }
+.directory-help p { color: var(--text-soft); }
+.directory-help a { color: var(--primary); }
+.switch-panel { align-self: start; padding: clamp(1.25rem, 5vw, 2.5rem); }
+.switch-list { list-style: none; margin: 1.5rem 0; padding: 0; display: grid; gap: .6rem; text-align: left; }
+.switch-list a { min-height: 56px; display: flex; align-items: center; gap: .85rem; padding: .5rem .8rem; border: 1px solid var(--border); border-radius: .8rem; color: var(--text); font-weight: 650; text-decoration: none; overflow-wrap: anywhere; }
+.switch-list a:hover { border-color: var(--primary); background: var(--primary-soft); }
 .app-card-list-compact { grid-template-columns: 1fr; }
 .app-search { margin-bottom: 1.5rem; max-width: 28rem; }
 .app-search label { display: block; font-size: .8rem; margin-bottom: .4rem; }
@@ -322,6 +363,35 @@ p { text-wrap: pretty; }
 .sign-in-method-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .25rem .75rem; padding: .55rem .7rem; border: 1px solid var(--border); border-radius: .6rem; min-width: 0; }
 .sign-in-method-list strong { overflow-wrap: anywhere; }
 .sign-in-method-meta { color: var(--text-soft); font-size: .85rem; }
+
+/* Developer documentation (DEV-001) */
+.reading-page.developer-page { max-width: 52rem; }
+.developer-nav { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; margin-top: 1.5rem; border-bottom: 1px solid var(--border); }
+.developer-nav a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 650; text-decoration: none; border-bottom: 2px solid transparent; }
+.developer-nav a[aria-current] { border-bottom-color: var(--primary); color: var(--text); }
+.developer-contents ol { columns: 2; column-gap: 2rem; margin: 1rem 0 0; padding-left: 1.2rem; }
+.developer-page .developer-contents li { margin-block: 0; }
+.developer-contents a { display: inline-block; padding-block: .3rem; }
+.developer-page li { color: var(--text-soft); margin-block: .45rem; }
+.developer-page h3 { font-size: 1rem; margin: 1.5rem 0 .35rem; }
+.reading-page.developer-page code { font-size: .92em; }
+.reading-page.developer-page .developer-nav + section { border-top: 0; }
+.developer-code { margin: 1rem 0; padding: 1rem 1.15rem; overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-soft); color: var(--code-text); font-size: .86rem; line-height: 1.6; }
+.reading-page.developer-page .developer-code code { font-size: inherit; overflow-wrap: normal; }
+.developer-page dl { margin: .75rem 0 0; }
+.developer-page dl > div { display: grid; grid-template-columns: 6rem minmax(0, 1fr); gap: .25rem 1rem; padding-block: .3rem; }
+.developer-page dt { color: var(--text-faint); font-size: .88rem; }
+.developer-page dd { display: flex; flex-wrap: wrap; gap: .1rem .9rem; margin: 0; color: var(--text); }
+.developer-page dd a { min-height: 24px; }
+.reading-page .developer-endpoint { margin-top: 1.25rem; padding-top: 1rem; }
+.developer-errors > div { scroll-margin-top: 1rem; border-top: 1px solid var(--border); }
+.developer-page .developer-errors > div { grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); padding-block: .85rem; }
+.developer-errors dd p { flex-basis: 100%; margin: 0; }
+@media (max-width: 640px) {
+  .developer-contents ol { columns: 1; }
+  .developer-page .developer-errors > div { grid-template-columns: 1fr; }
+}
+
 /* DAT-002: sign-in removal evidence on a deletion request. */
 .admin-removal { margin-top: 1rem; padding-top: .75rem; border-top: 1px solid var(--border); }
 .admin-removal h3 { margin: 0 0 .35rem; font-size: .9rem; }
@@ -333,3 +403,33 @@ p { text-wrap: pretty; }
 .admin-binding-list .data-row { display: block; padding: .4rem 0; }
 .admin-binding-list .data-row dt { margin-bottom: .15rem; }
 .admin-binding-list .data-row dd { margin: 0; overflow-wrap: anywhere; word-break: normal; }
+/* UNIT-001: branches, departments and teams, nested as deep as six levels. */
+.unit-tree { list-style: none; margin: .75rem 0 0; padding: 0; }
+.unit-tree .unit-tree { margin: 0 0 0 .35rem; padding-left: clamp(.6rem, 2.5vw, 1.1rem); border-left: 1px solid var(--border); }
+.unit-row { display: flex; flex-wrap: wrap; align-items: center; gap: .15rem .75rem; padding: .5rem 0; }
+.unit-row .text-link { display: inline-flex; align-items: center; min-height: 1.75rem; overflow-wrap: anywhere; min-width: 0; }
+.unit-row > span:not(.status-badge) { color: var(--text-soft); font-size: .85rem; }
+.context-form .unit-choices input[type="checkbox"] { width: 1.5rem; min-height: 1.5rem; height: 1.5rem; margin: 0; padding: 0; flex: none; accent-color: var(--primary); }
+.unit-choices { min-width: 0; }
+.unit-choices code { overflow-wrap: anywhere; }
+/* ORG-001: one organization, or none, for a connected app. */
+.context-form .organization-choice input[type="radio"] { width: 1.5rem; min-height: 1.5rem; height: 1.5rem; }
+.context-form .organization-choice label { font-size: .95rem; overflow-wrap: anywhere; }
+.context-form .organization-choice small { font-size: .85rem; }
+
+/* Company access (INST-001, ASSIGN-001, AREQ-001): per-person capability lines with an inline end button. */
+.plain-list { list-style: none; margin: .5rem 0 0; padding: 0; display: grid; gap: .5rem; }
+.plain-list > li { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .5rem; line-height: 1.5; }
+.inline-form { display: inline-flex; margin-left: auto; }
+
+/* App connection (DEV-002) */
+.connection-checks { list-style: none; margin: 0 0 1rem; padding: 0; }
+.connection-checks > li { padding-block: .9rem; border-top: 1px solid var(--border); }
+.connection-checks > li:first-child { border-top: 0; padding-top: 0; }
+.connection-check-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .25rem .75rem; }
+.connection-checks h3 { margin: 0; font-size: 1rem; color: var(--text); }
+.connection-columns { align-items: start; }
+.connection-controls dd { font-weight: 400; }
+.connection-checks p { margin: .3rem 0 0; }
+.connection-checks .connection-check-time { color: var(--text-soft); font-size: .88rem; }
+.connection-checks code { overflow-wrap: anywhere; }

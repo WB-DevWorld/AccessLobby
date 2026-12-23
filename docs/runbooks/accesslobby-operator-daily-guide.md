@@ -14,7 +14,9 @@
 | Set an app's entry link | `/admin/applications/{id}/launch` → **Save launch link**; blank removes the link |
 | Set an app's logo | `/admin/applications/{id}/logo` → **Save logo** (PNG); sign-in pages show it within about five minutes |
 | Suspend an app's AccessLobby admission | `/admin/applications/{id}/suspension` → exact client ID + change reference → **Suspend application** |
+| Review a reported invitation | `/admin/invitation-reports`; check the organization and the inviter, act on them separately if needed, then close the report with a reference ([INV-002](../handoff/decisions/INV-002.md)) |
 | Handle an account deletion request (within 30 days) | `/admin/deletion-requests` → **Complete or decline**, then **Removals to verify** for each sign-in binding; follow [account deletion](account-deletion.md) |
+| Handle a recovery request from someone who lost their email address | `/admin/recovery-requests` → **Notice sent, start the wait**, **Approve recovery** (two operators), **Email changed, complete** or **Decline**; follow [account recovery](account-recovery.md) |
 | Set the support contact shown on help pages | `/admin/legal` → **Support contact** (email address or HTTPS page) → **Save legal links** |
 | Inspect another person's recorded sessions | `/admin/people/{id}/sessions` → reference → **End app association** |
 | End your own recorded app session | `/security` → **End recorded session** → confirmation; `/security/history` → own ending history |
@@ -27,7 +29,7 @@ Use the approved web origin and existing record UUIDs. Find people by durable ID
 
 1. Open `/admin`. Current platform roles supply read access; `identity_operator` changes people/sessions, `application_reviewer` reviews, and `application_operator` queues/retries activation and manages launch/suspension.
 2. Confirm target/state and use a non-secret change reference. Reload stale pages. Re-enabling a person requires fresh authentication.
-3. Manage operator roles through [protected tooling](operator-console.md#deploy-and-bootstrap). Organization roles and app ownership apply to their own screens.
+3. Platform administrators and owners manage operator roles at `/admin/operators` ([rules](operator-console.md#platform-roles-and-sign-up-adr-031)); [protected tooling](operator-console.md#deploy-and-bootstrap) grants the first owner. Organization roles and app ownership apply to their own screens.
 
 Organization **Members → Filters** combines membership status, role and **Person ID starts with**. The operator view is read-only; names are self-asserted. Person relationships link to records and targeted history.
 

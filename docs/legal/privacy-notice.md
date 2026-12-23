@@ -26,13 +26,14 @@ AccessLobby lets you sign in once and use several independent apps (we call them
 | Email address, username, first and last name, a password (stored only as a secure hash), and any two-step sign-in or passkey settings you add | Our sign-in service (Keycloak), in its own database | To create your account, let you sign in, send account emails (verification and password reset) and protect your account. |
 | A lasting AccessLobby ID (a random identifier) and its status (active or suspended) | The AccessLobby identity database | So that you keep the same identity even if your email address changes. Your email address is never used as your ID. |
 | The link between your AccessLobby ID and your sign-in account (the issuer and the sign-in service's subject identifier) | The AccessLobby identity database | To connect each sign-in to the right AccessLobby ID. |
+| If you save a recovery key: a fingerprint of the key (never the key itself), when you made it, and any request to recover your account. The new email address in a request is kept only as a fingerprint and erased when the request ends | The AccessLobby identity database | To give your account back to you if you lose your email address, and to stop anyone else from taking it. |
 | Sign-in sessions: when you signed in, which app the session was for, and session identifiers | Sign-in service, identity database, and an encrypted cookie in your browser | To keep you signed in, let you see and end your sessions, and sign you out everywhere you choose. |
 | Sign-in events (for example successful and failed sign-ins) | Sign-in service | Security and abuse prevention. Kept for 90 days under the current configuration. |
 | Your recent session history (sessions you ended and related security events) | Identity database | So you can review your own recent activity. Shown to you for 30 days and removed after that. |
 
 ### 2.2 Organisations
 
-If you create or join an organisation in AccessLobby we keep the organisation's name, its self-described type (for example business, nonprofit or cooperative) and optional business category, who declared that type and when, its members and their roles (owner, administrator or member), invitations, and a history of changes. An organisation type is described by the organisation itself; AccessLobby does not verify it (see section 6).
+If you create or join an organisation in AccessLobby we keep the organisation's name, its self-described type (for example business, nonprofit or cooperative) and optional business category, who declared that type and when, its members and their roles (owner, administrator or member), invitations, and a history of changes. If an owner or administrator invites someone by email address, we keep that address to send the invitation and match it to the account that accepts it. We remove it 30 days after the invitation is answered, withdrawn or expires. We never tell the inviter whether an address has an account. An organisation type is described by the organisation itself; AccessLobby does not verify it (see section 6).
 
 ### 2.3 Apps and access
 

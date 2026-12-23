@@ -25,7 +25,7 @@ test('invitation URLs are normal canonical paths and login return preserves only
 });
 
 test('invitation parsing is recipient-bound, narrows data and rejects nonpending actionable states', () => {
-  assert.deepEqual(parseInvitationLink(payload, id), { invitation, canRespond: true });
+  assert.deepEqual(parseInvitationLink(payload, id), { invitation: { ...invitation, organization: null, inviter: null, sameNameAsYours: false, reported: false }, canRespond: true });
   const narrowed = parseInvitationLink({ ...payload, invitedPersonId: 'never-show', invitation: { ...invitation, token: 'private-token', invitedBy: 'private-person' } }, id);
   for (const value of ['never-show', 'private-token', 'private-person']) assert(!JSON.stringify(narrowed).includes(value));
   for (const status of ['expired', 'accepted', 'declined', 'revoked', 'unavailable']) {

@@ -1,11 +1,11 @@
 import 'reflect-metadata';
-import { Body, Controller, Delete, Get, HttpCode, Inject, Module, Param, Patch, Post, Query, Req, Res } from '@nestjs/common';
+import { All, Body, Controller, Delete, Get, HttpCode, Inject, Module, Param, Patch, Post, Put, Query, Req, Res } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { createDatabasePool } from './database.js';
 import { lockRequestAuthentication, RequestAuthenticationError } from './request-authentication.js';
 import { RequestBudgets, loadRequestBudgetConfig, type PrivateBudgetClass, type RequestBudgetDecision } from './request-budget.js';
-import { attemptCapability, authenticateBearer, sendRejection } from './request-budget-gate.js';
+import { attemptCapability, authenticateBearer, failedCredential, sendRejection } from './request-budget-gate.js';
 import { createHash, randomUUID } from 'node:crypto';
 import { config } from './config.js';
 import { awaitDiscovery, tokenVerifier, type AuthenticatedSubject, type VerifyToken } from './auth.js';
@@ -13,10 +13,11 @@ import { PostgresIdentityStore, type IdentityStore } from './identity.js';
 import { logoutVerifier, SessionRevocations } from './logout.js';
 import { OrganizationError, OrganizationStore, validId } from './organizations.js';
 import { OrganizationWorkspaceStore } from './organization-workspace.js';
+import { OrganizationUnitStore } from './organization-units.js';
 import { membershipsContract, membershipsContractHeader, parseOrganizationCreateBody,
   parseOrganizationProfileBody } from './organization-profile.js';
 import { ApplicationError, ApplicationStore, ClientRegistryUnavailable } from './applications.js';
-import { PeerSessions, PeerSessionError } from './peer-sessions.js';
+import { peerSessionContract, peerSessionContracts, PeerSessions, PeerSessionError } from './peer-sessions.js';
 import { OperatorError, OperatorStore } from './operators.js';
 import { assertOperatorAssurance, operatorAssuranceCapability } from './operator-assurance.js';
 import { ApplicationReviewStore } from './application-reviews.js';
@@ -28,12 +29,22 @@ import { SessionInspectionStore } from './session-inspection.js';
 import { OrganizationInspectionStore } from './organization-inspection.js';
 import { AccountSessionsStore } from './account-sessions.js';
 import { AccountConnectionsStore } from './account-connections.js';
+import { AccountResponsibilitiesStore } from './account-responsibilities.js';
+import { OrganizationChoiceStore } from './organization-choices.js';
 import { AccountExportStore, accountExportFilename } from './account-export.js';
 import { AccountDeletionStore, AdminDeletionRequestsStore } from './account-deletion.js';
+import { AccountRecoveryStore, AdminRecoveryRequestsStore, PublicRecoveryStore } from './account-recovery.js';
 import { AccountDevicesStore } from './account-devices.js';
 import { accountSessionQuery } from './account-session-query.js';
 import { ApplicationLaunchStore } from './application-launch.js';
 import { ApplicationTransferStore } from './application-transfers.js';
+import { OrganizationInstallationStore } from './organization-installations.js';
+import { OrganizationAssignmentStore } from './organization-assignments.js';
+import { OrganizationAccessCheck } from './organization-access.js';
+import { AccessRequestStore } from './access-requests.js';
+import { AccessReviewStore } from './access-reviews.js';
+import { JobRuleStore } from './job-rules.js';
+import { CompanyAppsPage } from './company-apps.js';
 import { ApplicationLogoStore } from './application-logo.js';
 import { AuditToolsStore, auditCsvFilename } from './audit-tools.js';
 import { ApplicationGrantsStore, applicationGrantsCsvFilename } from './application-grants.js';
@@ -43,16 +54,31 @@ import { PersonRelationshipsStore } from './person-relationships.js';
 import { OperatorAccessDirectoryStore } from './operator-access-directory.js';
 import { AccountApplicationAccessStore } from './account-application-access.js';
 import { InvitationLinksStore } from './invitation-links.js';
+import { EmailInvitationStore } from './email-invitations.js';
+import { AdminStaffImportStore, StaffImportStore, staffImportSettings } from './staff-import.js';
+import { StaffDirectory, staffImportHandler } from './staff-import-scim.js';
+import { OrganizationContactsStore } from './organization-contacts.js';
+import { MemberChangesStore, parseMemberChangeQuery } from './member-changes.js';
+import { InvitationReportsStore } from './invitation-reports.js';
+import { parseInviterName } from './inviter-name.js';
 import { OwnedApplicationPageStore } from './owned-application-page.js';
 import { OwnerApplicationProgressStore } from './owner-application-progress.js';
 import { PlatformRoleStore } from './platform-roles.js';
+import { PlatformDirectoryStore } from './platform-directory.js';
+import { PlatformAiStore } from './platform-ai.js';
 import { PlatformRegistrationStore, registrationOpen } from './platform-registration.js';
 import { ApplicationSignupStore, validSignupClientId } from './application-signup.js';
+import { ApplicationDirectoryStore } from './application-directory.js';
+import { ApplicationInsightsStore } from './application-insights.js';
+import { ApplicationConnectionStore, ConnectionSignals, type ConnectionSignal } from './application-connection.js';
 import { LegalLinksStore } from './legal-links.js';
 import { AlertStatus, alertSettings } from './alert-status.js';
 
 const settings = config();
 const requestBudgets = new RequestBudgets(loadRequestBudgetConfig());
+// Same limits, own counters: people browsing the public directory cannot use up
+// the anonymous allowance of the capability document and the legal links.
+const directoryBudgets = new RequestBudgets(loadRequestBudgetConfig());
 const pool = createDatabasePool(settings.databaseUrl, event => console.error(JSON.stringify(event)));
 const jwksUri = await awaitDiscovery(settings.issuer, {
   waitMs: (settings.discoveryWaitSeconds ?? 180) * 1000, log: event => console.error(JSON.stringify(event))
@@ -72,11 +98,20 @@ const peerSessions = new PeerSessions(pool, settings.issuer, client => applicati
   catch (error) { if (error instanceof ApplicationError && error.status === 403) return false; throw error; }
 });
 const organizations = new OrganizationStore(pool);
-const organizationWorkspace = new OrganizationWorkspaceStore(organizations);
+const organizationWorkspace = new OrganizationWorkspaceStore(organizations, staffImportSettings() !== null);
+const organizationUnits = new OrganizationUnitStore(organizations);
+const emailInvitations = new EmailInvitationStore(organizations);
+const staffImportOn = staffImportSettings();
+const staffImport = new StaffImportStore(organizations, staffImportOn);
+const organizationContacts = new OrganizationContactsStore(organizations);
+const memberChanges = new MemberChangesStore(organizations);
 const operators = new OperatorStore(pool);
+const adminStaffImport = new AdminStaffImportStore(pool, operators, staffImportOn);
+const staffScim = staffImportHandler(staffImportOn && new StaffDirectory(pool, organizations, staffImportOn), staffImportOn, requestBudgets);
 const applicationReviews = new ApplicationReviewStore(pool, operators);
 const personControls = new PersonControlStore(pool, operators);
 const adminDeletionRequests = new AdminDeletionRequestsStore(pool, operators);
+const invitationReports = new InvitationReportsStore(pool, operators);
 const applicationLifecycle = new ApplicationLifecycleStore(pool);
 const activationJobs = new ActivationJobStore(pool, operators);
 const applicationSuspension = new ApplicationSuspensionStore(pool, operators);
@@ -84,11 +119,23 @@ const sessionInspection = new SessionInspectionStore(pool, operators);
 const organizationInspection = new OrganizationInspectionStore(pool, operators);
 const accountSessions = new AccountSessionsStore(pool);
 const accountConnections = new AccountConnectionsStore(pool);
+const accountResponsibilities = new AccountResponsibilitiesStore(pool);
 const accountExport = new AccountExportStore(pool);
 const accountDeletion = new AccountDeletionStore(pool);
+const accountRecovery = new AccountRecoveryStore(pool);
+const publicRecovery = new PublicRecoveryStore(pool);
+const adminRecoveryRequests = new AdminRecoveryRequestsStore(pool, operators);
 const accountDevices = new AccountDevicesStore(pool);
 const applicationLaunch = new ApplicationLaunchStore(pool, operators);
+const organizationChoices = new OrganizationChoiceStore(pool, applicationLaunch);
 const applicationTransfers = new ApplicationTransferStore(pool);
+const organizationInstallations = new OrganizationInstallationStore(pool);
+const organizationAssignments = new OrganizationAssignmentStore(pool);
+const organizationAccess = new OrganizationAccessCheck(pool);
+const accessRequests = new AccessRequestStore(pool);
+const accessReviews = new AccessReviewStore(pool);
+const jobRules = new JobRuleStore(pool);
+const companyApps = new CompanyAppsPage(pool);
 const applicationLogo = new ApplicationLogoStore(pool, operators);
 const auditTools = new AuditToolsStore(pool, operators);
 const applicationGrants = new ApplicationGrantsStore(pool);
@@ -102,7 +149,13 @@ const ownerApplicationProgress = new OwnerApplicationProgressStore(pool);
 const platformRoles = new PlatformRoleStore(pool);
 const platformRegistration = new PlatformRegistrationStore(pool, operators);
 const applicationSignup = new ApplicationSignupStore(pool, operators);
+const applicationInsights = new ApplicationInsightsStore(pool);
+const applicationConnection = new ApplicationConnectionStore(pool);
+const connectionSignals = new ConnectionSignals(pool);
 const legalLinks = new LegalLinksStore(pool, operators);
+const applicationDirectory = new ApplicationDirectoryStore(pool, process.env.DESCRIPTION_WRITER_ENABLED === 'true');
+const platformDirectory = new PlatformDirectoryStore(pool, operators);
+const platformAi = new PlatformAiStore(pool, operators);
 const alerts = new AlertStatus(alertSettings(process.env, settings.issuer));
 alerts.start();
 
@@ -131,7 +184,8 @@ class ApiController {
   capabilities(@Req() req: any, @Res() res: any) {
     res.setHeader('cache-control', 'no-store');
     if (!this.acceptBudget(res, requestBudgets.decideAnonymous('capability', req.socket?.remoteAddress))) return;
-    return res.json({ contract: 'accesslobby.consumer-capabilities.v0.1', peerSessions: 'accesslobby.peer-session.v0.1' });
+    return res.json({ contract: 'accesslobby.consumer-capabilities.v0.1', peerSessions: peerSessionContract,
+      peerSessionVersions: peerSessionContracts });
   }
 
   /** The sign-in gateway asks this before any request that creates an account,
@@ -168,15 +222,42 @@ class ApiController {
     }
   }
 
+  /** DIR-001. Public, unauthenticated: only apps whose owner chose to be listed.
+   * Never stored by shared caches, so taking an app down shows at once. */
+  @Get('v1/public/applications/:clientId')
+  async publicApplication(@Req() req: any, @Res() res: any, @Param('clientId') clientId: string) {
+    res.setHeader('cache-control', 'no-store');
+    if (!this.acceptBudget(res, directoryBudgets.decideAnonymous('capability', req.socket?.remoteAddress))) return;
+    try { return res.json(await applicationDirectory.publishedApplication(clientId)); }
+    catch (error) {
+      if (error instanceof ApplicationError) return res.status(error.status).json({ error: error.code });
+      return res.status(503).json({ error: 'directory_unavailable', requestId: randomUUID() });
+    }
+  }
+  @Get('v1/public/applications')
+  async publicApplications(@Req() req: any, @Res() res: any) {
+    res.setHeader('cache-control', 'no-store');
+    if (!this.acceptBudget(res, directoryBudgets.decideAnonymous('capability', req.socket?.remoteAddress))) return;
+    try { return res.json(await applicationDirectory.published(req.query)); }
+    catch (error) {
+      if (error instanceof ApplicationError) return res.status(error.status).json({ error: error.code });
+      return res.status(503).json({ error: 'directory_unavailable', requestId: randomUUID() });
+    }
+  }
+
   @Get('v1/me')
   async me(@Req() req: any, @Res() res: any) {
     return this.withPerson(req, res, async (id, requestId, actor) => {
       // ADR 032: remember which apps this person uses. Never blocks sign-in.
       try { await accountConnections.record(id, actor); }
       catch { console.warn(JSON.stringify({ event: 'account.connection_record_failed', requestId })); }
+      connectionSignals.accepted(actor.client, 'identity');
       return {
       contract: 'accesslobby.identity.v0.1', person: { id, status: 'active' }, requestId,
-      ...(req.headers['x-accesslobby-session-receipt'] === '1' ? { peerSession: await peerSessions.issue(actor, id) } : {}),
+      // REC-001: only the AccessLobby website learns this, to warn the person on its own pages.
+      ...(actor.client === 'accesslobby-web' && await accountRecovery.isOpen(id) ? { accountRecoveryOpen: true } : {}),
+      ...(['1', '2'].includes(req.headers['x-accesslobby-session-receipt']) ?
+        { peerSession: await this.withSignal(actor.client, 'receipt', () => peerSessions.issue(actor, id, req.headers['x-accesslobby-session-receipt'] === '2')) } : {}),
       };
     });
   }
@@ -207,10 +288,23 @@ class ApiController {
         // Typing the password again keeps the sid, so each sign-in time ends once.
         ...(actor.authTime === undefined ? [] : [actor.authTime])])).digest('hex');
       await revocations.revokeAuthenticated(actor, person.id, event);
+      connectionSignals.accepted(actor.client, 'sign_out');
       return res.status(200).json({ contract: 'accesslobby.browser-session.v0.1', ended: true, requestId });
     } catch (error) {
       if (error instanceof RequestAuthenticationError) return res.status(error.status).json({ error: error.code, requestId });
       return res.status(503).json({ error: 'session_service_unavailable', requestId });
+    }
+  }
+
+  /** DEV-002: note the outcome of one step for the app's managers, then pass it on unchanged. */
+  private async withSignal<T>(client: string, signal: ConnectionSignal, work: () => Promise<T>): Promise<T> {
+    try {
+      const value = await work();
+      connectionSignals.accepted(client, signal);
+      return value;
+    } catch (error) {
+      if (error instanceof ApplicationError || error instanceof PeerSessionError) connectionSignals.refused(client, signal, error.code);
+      throw error;
     }
   }
 
@@ -225,9 +319,13 @@ class ApiController {
     // An invalid receipt is charged to the socket; a matching receipt only to its
     // durable person and verified client, before any further policy work.
     const outcome = await attemptCapability(requestBudgets, req.socket?.remoteAddress,
-      async (admit): Promise<object> => end ? peerSessions.end(match[1]!, client, admit) : peerSessions.status(match[1]!, client, admit),
+      async (admit): Promise<object> => end ? peerSessions.end(match[1]!, client, admit) : peerSessions.status(match[1]!, client, admit,
+        req.headers['x-accesslobby-session-activity'] === 'background'),
       error => error instanceof PeerSessionError && error.status === 401);
-    if (outcome.ok) return res.status(200).json({ ...outcome.value, requestId });
+    if (outcome.ok) {
+      connectionSignals.accepted(client, end ? 'sign_out' : 'session_check');
+      return res.status(200).json({ ...outcome.value, requestId });
+    }
     if ('rejection' in outcome) return sendRejection(res, outcome.rejection, requestId);
     const known = outcome.error instanceof PeerSessionError;
     return res.status(known ? (outcome.error as PeerSessionError).status : 503)
@@ -292,6 +390,25 @@ class ApiController {
     }, true, write, budgetClass);
   }
 
+  /** Only a refused key is charged to the shared socket, so a flood cannot block someone who holds a real one. */
+  private async withRecoveryKey(req: any, res: any, work: () => Promise<{ changed: boolean; request: { id: string } }>) {
+    const requestId = randomUUID();
+    res.setHeader('x-request-id', requestId); res.setHeader('cache-control', 'no-store');
+    try {
+      const result = await work();
+      if (result.changed) console.info(JSON.stringify({ event: 'account.recovery_requested', requestId, recoveryRequest: result.request.id }));
+      return res.json({ ...result, requestId });
+    } catch (error) {
+      if (error instanceof OperatorError) {
+        if (error.status !== 401) return res.status(error.status).json({ error: error.code, requestId });
+        console.warn(JSON.stringify({ event: 'account.recovery_key_refused', requestId }));
+        return sendRejection(res, failedCredential(requestBudgets, 'auth-resolution', req.socket?.remoteAddress, 401, error.code), requestId);
+      }
+      console.error(JSON.stringify({ event: 'account.recovery_unavailable', requestId }));
+      return res.status(503).json({ error: 'recovery_unavailable', requestId });
+    }
+  }
+
   private acceptBudget(res: any, decision: RequestBudgetDecision, requestId?: string): boolean {
     if (decision.allowed) return true;
     res.setHeader('cache-control', 'no-store');
@@ -317,8 +434,16 @@ class ApiController {
   @Get('v1/account/connections')
   accountConnectionList(@Req() req: any, @Res() res: any) {
     return this.withPerson(req, res, (id, _requestId, actor) => {
-      if (Object.keys(req.query).length) throw new OperatorError(400, 'invalid_account_connections_query');
-      return accountConnections.connections(id, actor);
+      return accountConnections.connections(id, actor, req.query);
+    }, true);
+  }
+
+  /** What the signed-in person looks after in AccessLobby, in one read. */
+  @Get('v1/account/responsibilities')
+  accountResponsibilityList(@Req() req: any, @Res() res: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => {
+      if (Object.keys(req.query).length) throw new OperatorError(400, 'invalid_account_responsibilities_query');
+      return accountResponsibilities.responsibilities(id, actor);
     }, true);
   }
 
@@ -356,10 +481,65 @@ class ApiController {
     return this.withPerson(req, res, (id, _requestId, actor) => accountDeletion.cancel(id, actor, body), true);
   }
 
+  /** REC-001: the person's own recovery key and any request to recover their account. */
+  @Get('v1/account/recovery')
+  accountRecoveryStatus(@Req() req: any, @Res() res: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => {
+      if (Object.keys(req.query).length) throw new OperatorError(400, 'invalid_recovery_query');
+      return accountRecovery.status(id, actor);
+    }, true);
+  }
+
+  @Post('v1/account/recovery/key')
+  @HttpCode(200)
+  accountRecoveryKeyCreate(@Req() req: any, @Res() res: any, @Body() body: unknown) {
+    return this.withPerson(req, res, (id, _requestId, actor) => accountRecovery.createKey(id, actor, body ?? {}), true);
+  }
+
+  @Post('v1/account/recovery/key/remove')
+  @HttpCode(200)
+  accountRecoveryKeyRemove(@Req() req: any, @Res() res: any, @Body() body: unknown) {
+    return this.withPerson(req, res, (id, _requestId, actor) => accountRecovery.removeKey(id, actor, body ?? {}), true);
+  }
+
+  @Post('v1/account/recovery/cancel')
+  @HttpCode(200)
+  accountRecoveryCancel(@Req() req: any, @Res() res: any, @Body() body: unknown) {
+    return this.withPerson(req, res, (id, _requestId, actor) => accountRecovery.cancel(id, actor, body), true);
+  }
+
+  // REC-001: signed out, so the recovery key in the body is the credential.
+  @Post('v1/public/account-recovery')
+  @HttpCode(200)
+  publicRecoveryRequest(@Req() req: any, @Res() res: any, @Body() body: unknown) {
+    return this.withRecoveryKey(req, res, () => publicRecovery.request(body));
+  }
+
+  @Post('v1/public/account-recovery/status')
+  @HttpCode(200)
+  publicRecoveryStatus(@Req() req: any, @Res() res: any, @Body() body: unknown) {
+    return this.withRecoveryKey(req, res, () => publicRecovery.status(body));
+  }
+
   @Post('v1/account/connections/:clientId/disconnect')
   @HttpCode(200)
   disconnectAccountConnection(@Req() req: any, @Res() res: any, @Param('clientId') clientId: string, @Body() body: unknown) {
     return this.withPerson(req, res, (id, _requestId, actor) => accountConnections.disconnect(id, actor, clientId, body), true);
+  }
+
+  /** ORG-001: the one organization, or none, that a connected app may see. */
+  @Get('v1/account/connections/:clientId/organization')
+  organizationChoice(@Req() req: any, @Res() res: any, @Param('clientId') clientId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => {
+      if (Object.keys(req.query).length) throw new OperatorError(400, 'invalid_organization_choice');
+      return organizationChoices.get(id, actor, clientId);
+    }, true);
+  }
+
+  @Post('v1/account/connections/:clientId/organization')
+  @HttpCode(200)
+  chooseOrganization(@Req() req: any, @Res() res: any, @Param('clientId') clientId: string, @Body() body: unknown) {
+    return this.withPerson(req, res, (id, _requestId, actor) => organizationChoices.choose(id, actor, clientId, body), true);
   }
 
   @Post('v1/account/devices/end-others')
@@ -418,6 +598,18 @@ class ApiController {
     return this.withOperatorPerson(req, res, (id, _requestId, actor) => personRelationships.applications(id, personId, req.query, actor));
   }
 
+  /** INV-002: invitations people reported. */
+  @Get('v1/admin/invitation-reports')
+  adminInvitationReports(@Req() req: any, @Res() res: any) {
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => invitationReports.list(id, req.query, actor));
+  }
+
+  @Post('v1/admin/invitation-reports/:reportId/decision')
+  @HttpCode(200)
+  closeInvitationReport(@Req() req: any, @Res() res: any, @Param('reportId') reportId: string, @Body() body: unknown) {
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => invitationReports.close(id, reportId, body, actor));
+  }
+
   @Get('v1/admin/deletion-requests')
   operatorDeletionRequests(@Req() req: any, @Res() res: any) {
     return this.withOperatorPerson(req, res, (id, _requestId, actor) => adminDeletionRequests.list(id, req.query, actor));
@@ -427,6 +619,17 @@ class ApiController {
   @HttpCode(200)
   operatorDeletionDecision(@Req() req: any, @Res() res: any, @Param('requestId') requestId: string, @Body() body: unknown) {
     return this.withOperatorPerson(req, res, (id, _requestId, actor) => adminDeletionRequests.decide(id, requestId, body, actor));
+  }
+
+  @Get('v1/admin/recovery-requests')
+  operatorRecoveryRequests(@Req() req: any, @Res() res: any) {
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => adminRecoveryRequests.list(id, req.query, actor));
+  }
+
+  @Post('v1/admin/recovery-requests/:requestId/decision')
+  @HttpCode(200)
+  operatorRecoveryDecision(@Req() req: any, @Res() res: any, @Param('requestId') requestId: string, @Body() body: unknown) {
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => adminRecoveryRequests.decide(id, requestId, body, actor));
   }
 
   /** DAT-002: confirm the private removal of each sign-in binding, or capture the current bindings. */
@@ -440,6 +643,11 @@ class ApiController {
   @HttpCode(200)
   operatorPersonStatus(@Req() req: any, @Res() res: any, @Param('personId') personId: string, @Body() body: any) {
     return this.withOperatorPerson(req, res, (id, _requestId, actor) => personControls.change(id, personId, body, actor));
+  }
+
+  @Get('v1/admin/people/:personId/roles')
+  operatorPersonRoleDetail(@Req() req: any, @Res() res: any, @Param('personId') personId: string) {
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => platformRoles.detail(id, personId, req.query, actor));
   }
 
   // ADR 031: governance actions always need native step-up (acr 2), even where
@@ -459,6 +667,36 @@ class ApiController {
   @HttpCode(200)
   operatorRegistrationChange(@Req() req: any, @Res() res: any, @Body() body: any) {
     return this.withOperatorPerson(req, res, (id, _requestId, actor) => platformRegistration.change(id, body, actor));
+  }
+
+  // DIR-001: whether people can read the app directory without signing in.
+  @Get('v1/admin/directory')
+  operatorDirectory(@Req() req: any, @Res() res: any) {
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => platformDirectory.detail(id, actor));
+  }
+
+  @Post('v1/admin/directory')
+  @HttpCode(200)
+  operatorDirectoryChange(@Req() req: any, @Res() res: any, @Body() body: any) {
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => platformDirectory.change(id, body, actor));
+  }
+
+  // AIC-001: the AI switch, its monthly limit and spending, and the texts it writes.
+  @Get('v1/admin/ai')
+  operatorAi(@Req() req: any, @Res() res: any) {
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => platformAi.detail(id, req.query, actor));
+  }
+
+  @Post('v1/admin/ai')
+  @HttpCode(200)
+  operatorAiChange(@Req() req: any, @Res() res: any, @Body() body: any) {
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => platformAi.changeSetting(id, body, actor));
+  }
+
+  @Post('v1/admin/ai/descriptions/:applicationId/retry')
+  @HttpCode(200)
+  operatorAiDescriptionRetry(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string, @Body() body: any) {
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => platformAi.retry(id, appId, body, actor));
   }
 
   // ADR 033: app sign-up, for platform owners, admins and application operators. Changes need step-up.
@@ -497,6 +735,18 @@ class ApiController {
       const query = parseAdminDirectoryQuery(req.query, 'organizations');
       return operators.organizations(id, query.q, query.after, query.status, actor);
     });
+  }
+
+  /** SCIM-001: the staff import switch for one organization. */
+  @Get('v1/admin/organizations/:organizationId/staff-import')
+  operatorStaffImport(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string) {
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => adminStaffImport.detail(id, orgId, actor));
+  }
+
+  @Post('v1/admin/organizations/:organizationId/staff-import')
+  @HttpCode(200)
+  operatorStaffImportChange(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string, @Body() body: unknown) {
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => adminStaffImport.change(id, orgId, body, actor));
   }
 
   @Get('v1/admin/organizations/:organizationId')
@@ -661,6 +911,9 @@ class ApiController {
       // v0.1 stays byte-identical. A peer opts in to the organisation profile
       // (ADR 023) explicitly; an unknown request fails closed, never downgrades.
       const contract = membershipsContract(req.headers[membershipsContractHeader]);
+      if (contract === 'accesslobby.memberships.v0.3') {
+        return { contract, person: { id }, ...await organizations.sharedOrganization(id, actor), requestId };
+      }
       return contract === 'accesslobby.memberships.v0.1'
         ? { contract, person: { id }, organizations: await organizations.activeMemberships(id, actor), requestId }
         : { contract, person: { id }, organizations: await organizations.activeMemberships(id, actor, true), requestId };
@@ -688,9 +941,38 @@ class ApiController {
     return this.withPerson(req, res, (id, _requestId, actor) => ownerApplicationProgress.detail(id, appId, actor), true);
   }
 
+  /** INS-001: private totals for the app's own managers; never a person or an exact small number. */
+  @Get('v1/applications/:applicationId/insights')
+  myApplicationInsights(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => {
+      if (Object.keys(req.query).length) throw new ApplicationError(400, 'invalid_insights_query');
+      return applicationInsights.detail(id, appId, actor);
+    }, true);
+  }
+
+  /** DEV-002: when this app last used each part of the connection, for its managers. */
+  @Get('v1/applications/:applicationId/connection')
+  myApplicationConnection(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => {
+      if (Object.keys(req.query).length) throw new ApplicationError(400, 'invalid_connection_query');
+      return applicationConnection.detail(id, appId, actor);
+    }, true);
+  }
+
   @Post('v1/applications/:applicationId/verify-origin')
   verifyApplicationOrigin(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string) {
     return this.withPerson(req, res, (id, _requestId, actor) => applications.verifyOrigin(id, appId, actor), true);
+  }
+
+  /** DIR-001. The same directory for a signed-in person, also while it is closed to visitors. */
+  @Get('v1/applications/directory')
+  signedInDirectory(@Req() req: any, @Res() res: any) {
+    return this.withPerson(req, res, () => applicationDirectory.published(req.query, true), true);
+  }
+
+  @Get('v1/applications/directory/:clientId')
+  signedInDirectoryApplication(@Req() req: any, @Res() res: any, @Param('clientId') clientId: string) {
+    return this.withPerson(req, res, () => applicationDirectory.publishedApplication(clientId, true), true);
   }
 
   @Get('v1/applications/visible')
@@ -703,10 +985,17 @@ class ApiController {
     });
   }
 
+  // ACCESS-001: an app asks whether the signed-in person may use one capability in its installation, now.
+  @Post('v1/my-organization-access/check')
+  @HttpCode(200)
+  myOrganizationAccessCheck(@Req() req: any, @Res() res: any, @Body() body: any) {
+    return this.withPerson(req, res, (id, requestId, actor) => organizationAccess.check(id, body, actor, requestId), false, undefined, 'private-read');
+  }
+
   @Get('v1/application-entry')
   applicationEntry(@Req() req: any, @Res() res: any) {
     return this.withPerson(req, res, async (id, requestId, actor) => ({
-      contract: 'accesslobby.app-entry.v0.1', ...await applications.entry(id, actor.client, actor), requestId,
+      contract: 'accesslobby.app-entry.v0.1', ...await this.withSignal(actor.client, 'entry', () => applications.entry(id, actor.client, actor)), requestId,
     }));
   }
 
@@ -720,6 +1009,23 @@ class ApiController {
   @HttpCode(200)
   ownerApplicationSignupChange(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string, @Body() body: any) {
     return this.withPerson(req, res, (id, _requestId, actor) => applicationSignup.ownerChange(id, appId, body, actor), true);
+  }
+
+  // DIR-001: the app owner's description and public listing.
+  @Get('v1/applications/:applicationId/listing')
+  ownerApplicationListing(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => applicationDirectory.detail(id, appId, actor), true);
+  }
+
+  @Post('v1/applications/:applicationId/long-description')
+  @HttpCode(200)
+  ownerApplicationLongDescription(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string, @Body() body: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => applicationDirectory.changeLongDescription(id, appId, body, actor), true);
+  }
+  @Post('v1/applications/:applicationId/listing')
+  @HttpCode(200)
+  ownerApplicationListingChange(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string, @Body() body: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => applicationDirectory.change(id, appId, body, actor), true);
   }
 
   // OWN-002: hand a personal app to an organization, which accepts or declines.
@@ -748,6 +1054,142 @@ class ApiController {
   @HttpCode(200)
   decideApplicationTransfer(@Req() req: any, @Res() res: any, @Param('transferId') transferId: string, @Body() body: any) {
     return this.withPerson(req, res, (id, _requestId, actor) => applicationTransfers.decide(id, transferId, body, actor), true);
+  }
+
+  // INST-001: a publisher organization offers its app; the customer organization confirms or declines.
+  @Post('v1/applications/:applicationId/installations')
+  offerInstallation(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string, @Body() body: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => organizationInstallations.offer(id, appId, body, actor), true);
+  }
+
+  @Get('v1/applications/:applicationId/installations')
+  applicationInstallations(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => organizationInstallations.forApplication(id, appId, actor), true);
+  }
+
+  @Get('v1/organizations/:organizationId/installations')
+  organizationInstallationList(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => organizationInstallations.forOrganization(id, orgId, actor), true);
+  }
+
+  @Post('v1/organization-installations/:installationId/confirmation')
+  @HttpCode(200)
+  decideInstallation(@Req() req: any, @Res() res: any, @Param('installationId') installationId: string, @Body() body: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => organizationInstallations.decide(id, installationId, body, actor), true);
+  }
+
+  @Post('v1/organization-installations/:installationId/end')
+  @HttpCode(200)
+  endInstallation(@Req() req: any, @Res() res: any, @Param('installationId') installationId: string, @Body() body: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => organizationInstallations.end(id, installationId, body, actor), true);
+  }
+
+  @Get('v1/organization-installations/:installationId/members/:personId/term')
+  installationMemberTerm(@Req() req: any, @Res() res: any, @Param('installationId') installationId: string, @Param('personId') personId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => organizationInstallations.currentTerm(id, installationId, personId, actor), true);
+  }
+
+  // ASSIGN-001: the customer's administrators give membership periods reasons to use a capability.
+  @Get('v1/organization-installations/:installationId/assignments')
+  installationAssignments(@Req() req: any, @Res() res: any, @Param('installationId') installationId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => organizationAssignments.list(id, installationId, actor), true);
+  }
+
+  @Post('v1/organization-installations/:installationId/groups')
+  createAssignmentGroup(@Req() req: any, @Res() res: any, @Param('installationId') installationId: string, @Body() body: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => organizationAssignments.createGroup(id, installationId, body, actor), true);
+  }
+
+  @Post('v1/organization-installations/:installationId/groups/:groupId/membership')
+  @HttpCode(200)
+  changeAssignmentGroupMember(@Req() req: any, @Res() res: any, @Param('installationId') installationId: string, @Param('groupId') groupId: string, @Body() body: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => organizationAssignments.changeGroupMember(id, installationId, groupId, body, actor), true);
+  }
+
+  @Post('v1/organization-installations/:installationId/assignments')
+  addAssignmentReason(@Req() req: any, @Res() res: any, @Param('installationId') installationId: string, @Body() body: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => organizationAssignments.addReason(id, installationId, body, actor), true);
+  }
+
+  @Post('v1/organization-installations/:installationId/assignments/:assignmentId/end')
+  @HttpCode(200)
+  endAssignmentReason(@Req() req: any, @Res() res: any, @Param('installationId') installationId: string, @Param('assignmentId') assignmentId: string, @Body() body: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => organizationAssignments.endReason(id, installationId, assignmentId, body, actor), true);
+  }
+
+  // AREQ-001: a member asks for a capability; an owner or administrator other than the asker decides.
+  @Get('v1/organization-installations/:installationId/access-requests')
+  installationAccessRequests(@Req() req: any, @Res() res: any, @Param('installationId') installationId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => accessRequests.listForInstallation(id, installationId, actor), true);
+  }
+
+  @Post('v1/organization-installations/:installationId/access-requests')
+  requestInstallationAccess(@Req() req: any, @Res() res: any, @Param('installationId') installationId: string, @Body() body: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => accessRequests.request(id, installationId, body, actor), true);
+  }
+
+  @Post('v1/organization-installations/:installationId/access-requests/:requestId/decision')
+  @HttpCode(200)
+  decideInstallationAccess(@Req() req: any, @Res() res: any, @Param('installationId') installationId: string, @Param('requestId') requestId: string, @Body() body: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => accessRequests.decide(id, installationId, requestId, body, actor), true);
+  }
+
+  @Post('v1/organization-installations/:installationId/access-requests/:requestId/cancel')
+  @HttpCode(200)
+  cancelInstallationAccess(@Req() req: any, @Res() res: any, @Param('installationId') installationId: string, @Param('requestId') requestId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => accessRequests.cancel(id, installationId, requestId, actor), true);
+  }
+
+  // AREV-001: the customer's owners and administrators keep or end every open reason by a due date.
+  @Get('v1/organization-installations/:installationId/access-reviews')
+  installationAccessReviews(@Req() req: any, @Res() res: any, @Param('installationId') installationId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => accessReviews.listReviews(id, installationId, actor), true);
+  }
+
+  @Post('v1/organization-installations/:installationId/access-reviews')
+  startInstallationAccessReview(@Req() req: any, @Res() res: any, @Param('installationId') installationId: string, @Body() body: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => accessReviews.start(id, installationId, body, actor), true);
+  }
+
+  @Get('v1/organization-installations/:installationId/access-reviews/:reviewId')
+  installationAccessReview(@Req() req: any, @Res() res: any, @Param('installationId') installationId: string, @Param('reviewId') reviewId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => accessReviews.reviewDetail(id, installationId, reviewId, actor), true);
+  }
+
+  @Post('v1/organization-installations/:installationId/access-reviews/:reviewId/items/:assignmentId/decision')
+  @HttpCode(200)
+  decideInstallationAccessReviewItem(@Req() req: any, @Res() res: any, @Param('installationId') installationId: string, @Param('reviewId') reviewId: string,
+    @Param('assignmentId') assignmentId: string, @Body() body: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => accessReviews.decideItem(id, installationId, reviewId, assignmentId, body, actor), true);
+  }
+
+  // One read for an organization's Apps page: installations and the caller's own access and requests.
+  @Get('v1/organizations/:organizationId/company-apps')
+  organizationCompanyApps(@Req() req: any, @Res() res: any, @Param('organizationId') organizationId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => companyApps.page(id, organizationId, actor), true);
+  }
+
+  // JOB-001: members' jobs, and onboarding rules by job in an installation.
+  @Post('v1/organizations/:organizationId/members/:personId/job')
+  @HttpCode(200)
+  setMemberJob(@Req() req: any, @Res() res: any, @Param('organizationId') organizationId: string, @Param('personId') personId: string, @Body() body: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => jobRules.setJob(id, organizationId, personId, body, actor), true);
+  }
+
+  @Get('v1/organization-installations/:installationId/job-rules')
+  installationJobRules(@Req() req: any, @Res() res: any, @Param('installationId') installationId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => jobRules.listRules(id, installationId, actor), true);
+  }
+
+  @Post('v1/organization-installations/:installationId/job-rules')
+  addInstallationJobRule(@Req() req: any, @Res() res: any, @Param('installationId') installationId: string, @Body() body: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => jobRules.addRule(id, installationId, body, actor), true);
+  }
+
+  @Post('v1/organization-installations/:installationId/job-rules/:ruleId/retire')
+  @HttpCode(200)
+  retireInstallationJobRule(@Req() req: any, @Res() res: any, @Param('installationId') installationId: string, @Param('ruleId') ruleId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => jobRules.retireRule(id, installationId, ruleId, actor), true);
   }
 
   @Get('v1/applications/:applicationId')
@@ -836,6 +1278,12 @@ class ApiController {
       organizations.updateProfile(id, this.id(orgId), parseOrganizationProfileBody(body), actor), true);
   }
 
+  /** ORG-002: set, change or remove one contact. They are read with the overview. */
+  @Put('v1/organizations/:organizationId/contacts/:kind')
+  setOrganizationContact(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string, @Param('kind') kind: string, @Body() body: unknown) {
+    return this.withPerson(req, res, (id, _requestId, actor) => organizationContacts.set(id, this.id(orgId), kind, body, actor), true);
+  }
+
   @Get('v1/organizations/:organizationId')
   organization(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string) {
     return this.withPerson(req, res, (id, _requestId, actor) => organizations.detail(id, this.id(orgId), actor), true);
@@ -861,7 +1309,8 @@ class ApiController {
 
   @Post('v1/organizations/:organizationId/invitations')
   invite(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string, @Body() body: any) {
-    return this.withPerson(req, res, (id, _requestId, actor) => organizations.invite(id, this.id(orgId), body?.personId, body?.role, actor), true);
+    return this.withPerson(req, res, (id, _requestId, actor) => organizations.invite(id, this.id(orgId), body?.personId, body?.role, actor,
+      parseInviterName(body?.inviterName)), true);
   }
 
   @Post('v1/invitations/:invitationId/respond')
@@ -869,9 +1318,78 @@ class ApiController {
     return this.withPerson(req, res, (id, _requestId, actor) => invitationLinks.respond(id, actor, invitationId, body), true);
   }
 
+  @Post('v1/invitations/:invitationId/report')
+  @HttpCode(200)
+  reportInvitation(@Req() req: any, @Res() res: any, @Param('invitationId') invitationId: string, @Body() body: unknown) {
+    return this.withPerson(req, res, (id, _requestId, actor) => invitationLinks.report(id, actor, invitationId, body), true);
+  }
+
   @Delete('v1/organizations/:organizationId/invitations/:invitationId')
   revokeInvitation(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string, @Param('invitationId') invitationId: string) {
     return this.withPerson(req, res, (id, _requestId, actor) => organizations.revoke(id, this.id(orgId), this.id(invitationId), actor), true);
+  }
+
+  /** SCIM-001: a company's own staff directory. Owners only; 404 while switched off. */
+  @Get('v1/organizations/:organizationId/staff-import')
+  staffImportOverview(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => staffImport.overview(id, orgId, req.query, actor), true);
+  }
+
+  @Post('v1/organizations/:organizationId/staff-import/keys')
+  createStaffKey(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string, @Body() body: unknown) {
+    return this.withPerson(req, res, (id, _requestId, actor) => staffImport.createKey(id, orgId, body, actor), true);
+  }
+
+  @Delete('v1/organizations/:organizationId/staff-import/keys/:keyId')
+  endStaffKey(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string, @Param('keyId') keyId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => staffImport.endKey(id, orgId, keyId, actor), true);
+  }
+
+  @Post('v1/organizations/:organizationId/staff-import/people/:staffId/invite')
+  @HttpCode(200)
+  inviteStaffAgain(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string, @Param('staffId') staffId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => staffImport.inviteAgain(id, orgId, staffId, actor), true);
+  }
+
+  /** The address a company's directory calls, with its own key instead of a person's sign-in. */
+  @All('scim/v2/*path')
+  staffDirectory(@Req() req: any, @Res() res: any) { return staffScim(req, res); }
+
+  @Get('v1/organizations/:organizationId/email-invitations')
+  organizationEmailInvitations(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => emailInvitations.list(id, this.id(orgId), req.query, actor), true);
+  }
+
+  @Post('v1/organizations/:organizationId/email-invitations')
+  inviteByEmail(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string, @Body() body: unknown) {
+    return this.withPerson(req, res, (id, _requestId, actor) => emailInvitations.create(id, this.id(orgId), body, actor), true);
+  }
+
+  /** INV-003: up to 50 addresses at once. */
+  @Post('v1/organizations/:organizationId/email-invitations/batch')
+  @HttpCode(200)
+  inviteManyByEmail(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string, @Body() body: unknown) {
+    return this.withPerson(req, res, (id, _requestId, actor) => emailInvitations.createMany(id, this.id(orgId), body, actor), true);
+  }
+
+  /** MBR-001: what removing people or changing their role would do. Writes nothing. */
+  @Get('v1/organizations/:organizationId/member-changes')
+  previewMemberChanges(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => {
+      const query = parseMemberChangeQuery(req.query);
+      return memberChanges.preview(id, this.id(orgId), query.change, query.people, actor);
+    }, true);
+  }
+
+  @Post('v1/organizations/:organizationId/member-changes')
+  @HttpCode(200)
+  applyMemberChanges(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string, @Body() body: unknown) {
+    return this.withPerson(req, res, (id, _requestId, actor) => memberChanges.apply(id, this.id(orgId), body, actor), true);
+  }
+
+  @Delete('v1/organizations/:organizationId/email-invitations/:invitationId')
+  revokeEmailInvitation(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string, @Param('invitationId') invitationId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => emailInvitations.revoke(id, this.id(orgId), this.id(invitationId), actor), true);
   }
 
   @Patch('v1/organizations/:organizationId/members/:personId')
@@ -882,6 +1400,42 @@ class ApiController {
   @Delete('v1/organizations/:organizationId/members/:personId')
   removeMember(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string, @Param('personId') personId: string) {
     return this.withPerson(req, res, (id, _requestId, actor) => organizations.leaveOrRemove(id, this.id(orgId), this.id(personId), actor), true);
+  }
+
+  /** UNIT-001: branches, departments and teams. */
+  @Get('v1/organizations/:organizationId/units')
+  organizationUnitList(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => {
+      if (Object.keys(req.query).length) throw new OrganizationError(400, 'invalid_unit_query');
+      return organizationUnits.list(id, this.id(orgId), actor);
+    }, true);
+  }
+
+  @Post('v1/organizations/:organizationId/units')
+  createOrganizationUnit(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string, @Body() body: unknown) {
+    return this.withPerson(req, res, (id, _requestId, actor) => organizationUnits.create(id, this.id(orgId), body, actor), true);
+  }
+
+  @Patch('v1/organizations/:organizationId/units/:unitId')
+  updateOrganizationUnit(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string, @Param('unitId') unitId: string, @Body() body: unknown) {
+    return this.withPerson(req, res, (id, _requestId, actor) => organizationUnits.update(id, this.id(orgId), this.id(unitId), body, actor), true);
+  }
+
+  @Post('v1/organizations/:organizationId/units/:unitId/close')
+  @HttpCode(200)
+  closeOrganizationUnit(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string, @Param('unitId') unitId: string, @Body() body: unknown) {
+    return this.withPerson(req, res, (id, _requestId, actor) => organizationUnits.close(id, this.id(orgId), this.id(unitId), body, actor), true);
+  }
+
+  @Get('v1/organizations/:organizationId/units/:unitId/people')
+  organizationUnitPeople(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string, @Param('unitId') unitId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => organizationUnits.people(id, this.id(orgId), this.id(unitId), req.query, actor), true);
+  }
+
+  @Post('v1/organizations/:organizationId/units/:unitId/people')
+  @HttpCode(200)
+  changeOrganizationUnitPeople(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string, @Param('unitId') unitId: string, @Body() body: unknown) {
+    return this.withPerson(req, res, (id, _requestId, actor) => organizationUnits.changeMembers(id, this.id(orgId), this.id(unitId), body, actor), true);
   }
 
   private id(value: string) {
@@ -945,6 +1499,7 @@ app.use('/v1/preview', (_req: any, res: any) => {
   return res.status(404).json({ error: 'not_found' });
 });
 // An app logo of up to 256 KB arrives as base64 inside JSON.
-app.useBodyParser('json', { limit: '400kb' });
+// Staff directories send SCIM's own JSON type (SCIM-001).
+app.useBodyParser('json', { limit: '400kb', type: ['application/json', 'application/scim+json'] });
 app.enableShutdownHooks();
 await app.listen(settings.port, '0.0.0.0');

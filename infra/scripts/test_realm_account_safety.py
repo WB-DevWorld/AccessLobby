@@ -221,20 +221,41 @@ class RealmAccountSafetyTests(unittest.TestCase):
 
 
 class GatewayLimitTests(unittest.TestCase):
-    def test_only_three_form_posts_are_limited(self):
+    def test_only_the_password_and_account_form_posts_are_limited(self):
         config = (ROOT / "infra/iam-gateway/default.conf").read_text()
         posts = re.findall(r'"POST:(/realms/accesslobby-first-party/login-actions/[a-z-]+)"', config)
         self.assertEqual(sorted(posts), sorted([
             "/realms/accesslobby-first-party/login-actions/registration",
             "/realms/accesslobby-first-party/login-actions/reset-credentials",
-            "/realms/accesslobby-first-party/login-actions/authenticate"]))
+            "/realms/accesslobby-first-party/login-actions/authenticate",
+            # A company sign-in asks for a password or a second step here (SSO-001).
+            "/realms/accesslobby-first-party/login-actions/first-broker-login",
+            "/realms/accesslobby-first-party/login-actions/post-broker-login"]))
         self.assertIn("limit_req_status 429;", config)
         self.assertEqual(config.count("error_page 429 = @rate_limited;"), 2)
+
+    def test_only_the_company_sign_in_paths_reach_the_broker(self):
+        config = (ROOT / "infra/iam-gateway/default.conf").read_text()
+        opened = re.findall(r'location ~ "(\^/realms/accesslobby-first-party/broker/[^"]+)" \{\n(.*?)\n        \}', config, re.S)
+        self.assertEqual(len(opened), 1)
+        pattern, body = opened[0]
+        self.assertIn("limit_except GET { deny all; }", body)
+        self.assertIn("rewrite ^(.*)$ $1 break;", body)
+        # NGINX uses the first regular expression that matches, so this one comes before the refusal.
+        self.assertLess(config.index(pattern), config.index("clients-registrations|broker) {"))
+        paths = re.compile(pattern.replace(r"\z", r"\Z"))
+        root = "/realms/accesslobby-first-party/broker/"
+        for path in ("company-acme/login", "company-acme/endpoint", "after-first-broker-login", "after-post-broker-login"):
+            self.assertTrue(paths.search(root + path), path)
+        for path in ("company-acme/token", "company-acme/link", "company-acme/endpoint/logout_response", "acme/login",
+                     "company-acme/login/", "company-acme/login\n", "COMPANY-acme/login", "company-/login", "google/endpoint",
+                     "after-first-broker-login/x"):
+            self.assertFalse(paths.search(root + path), path)
 
     def test_a_restarting_sign_in_service_is_explained_with_a_5xx_status(self):
         config = (ROOT / "infra/iam-gateway/default.conf").read_text()
         # A location with its own error_page inherits none, so each public sign-in location needs it.
-        self.assertEqual(config.count("error_page 502 504 = @sign_in_unavailable;"), 3)
+        self.assertEqual(config.count("error_page 502 504 = @sign_in_unavailable;"), 4)
         page = config.split("location @sign_in_unavailable {", 1)[1].split("    }\n", 1)[0]
         self.assertIn("return 503 '", page)
         self.assertIn('add_header Retry-After "30" always;', page)

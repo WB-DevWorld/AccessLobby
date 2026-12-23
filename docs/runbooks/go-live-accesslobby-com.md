@@ -31,10 +31,12 @@ Every service in `compose.dokploy.yaml` has a memory limit, an equal `memswap_li
 | `web` (Next.js) | 512 MiB | 1.0 | A single Node process for server rendering. |
 | `iam-gateway` (nginx) | 128 MiB | 0.5 | Reverse proxy only. |
 | `activation-worker` (Node, ADR 034) | 128 MiB | 0.25 | Checks the activation queue every 15 seconds and runs at most one job at a time. |
+| `mail-worker` (Node, ADR 037) | 128 MiB | 0.25 | Looks for a waiting invitation email every 10 seconds and sends one at a time. |
+| `description-writer` (Node, DIR-002) | 256 MiB | 0.25 | Looks for a listed app without a long description every 30 seconds and writes one at a time. |
 | `iam-config` (one-shot kcadm JVM) | 512 MiB | 1.0 | Runs and exits on each deploy. |
 | `migrate` (one-shot Node) | 256 MiB | 0.5 | Runs and exits on each deploy. |
 
-The seven long-running services can use at most 4608 MiB (about 4.5 GiB). On a host with about 8 GB, that leaves at least 3.4 GB for the operating system, Dokploy, Traefik and the other business apps, even in the worst case. Normal use is about 1.5–2 GiB. CPU limits are caps, not reservations. If Keycloak needs more memory, raise its limit **and** check the host budget. Never raise the heap percentage instead. Before the first production deploy, check the host's free memory and the other apps' use **[OWNER]**.
+The nine long-running services can use at most 4992 MiB (about 4.9 GiB). On a host with about 8 GB, that leaves at least 2.7 GB for the operating system, Dokploy, Traefik and the other business apps, even in the worst case. Normal use is about 1.5–2 GiB. CPU limits are caps, not reservations. If Keycloak needs more memory, raise its limit **and** check the host budget. Never raise the heap percentage instead. Before the first production deploy, check the host's free memory and the other apps' use **[OWNER]**.
 
 ## 3. Environment values (Dokploy → service → Environment)
 
@@ -63,8 +65,14 @@ Each environment gets its own values. **S** marks a secret: generate it fresh, k
 | `IAM_ACCESS_TOKEN_LIFESPAN` | | `900` (optional, default) | `900` |
 | `ACTIVATION_WORKER_ENABLED` | | leave unset (on). The deploy makes the activation worker's own credential ([ADR 034](../adr/034-activation-from-the-operator-console.md)); nothing to copy. `false` removes it and the console says "Not set up". | leave unset |
 | `ACTIVATION_WORKER_MAX_JOBS_PER_HOUR` | | `6` (optional, default; 1 to 60) | `6` |
+| `MAIL_SMTP_HOST`, `MAIL_SMTP_USERNAME`, `MAIL_FROM` | | unset until section 8, step 6 | own values |
+| `MAIL_SMTP_PASSWORD` | S | unset until section 8, step 6 | own value |
+| `MAIL_SMTP_PORT`, `MAIL_MAX_PER_HOUR` | | `587` and `60` (optional, defaults) | same |
+| `ANTHROPIC_API_KEY` | S | unset until the owner makes a key ([DIR-002](../handoff/decisions/DIR-002.md)). Reaches only the `description-writer` service; without it no long description is written. | own key |
+| `DESCRIPTION_WRITER_MAX_PER_DAY` | | `3` (optional, default; 0 to 500). The monthly limit is at `/admin/ai` and, as a second stop, in the Claude Console. | `3` |
+| `WRITER_EGRESS_SUBNET` | | `10.213.47.0/28` (optional, default). Set another free private range if this one is used on the server, or for a second copy on one server. | `10.213.47.0/28` |
 
-Write each value unquoted on its own line. The promotion adapter refuses duplicate, multi-line or missing pin values, and needs all four policy switches set explicitly. SMTP details are **not** environment values. They are set only in Keycloak (section 8).
+Write each value unquoted on its own line. The promotion adapter refuses duplicate, multi-line or missing pin values, and needs all four policy switches set explicitly. Keycloak's own SMTP details are **not** environment values: they are set only in Keycloak (section 8). The `MAIL_*` values reach only the `mail-worker` service.
 
 ## 4. Choose the release
 
@@ -118,7 +126,7 @@ Automated staging promotion (`promote-staging.yml`) is still enrolled for the **
 4. **Render the realm** with `WEB_BASE_URL=https://app.accesslobby.com API_PUBLIC_ORIGIN=https://api.accesslobby.com` and review it as in 5.4. **[OWNER]** Add it as the file mount.
 5. **[OWNER] Domains:** `app.accesslobby.com` → `web:3000`, `api.accesslobby.com` → `api:3001`, `accounts.accesslobby.com` → `iam-gateway:8080`. HTTPS only, as in 5.5.
 6. Preview Compose as in 5.6.
-7. **[OWNER] First deploy**, using the same digests and `GIT_SHA` that passed staging. The first install is manual through Dokploy. The promotion workflow (section 10) handles later API/web releases once the service is enrolled.
+7. **[OWNER] First deploy**, using the same digests and `GIT_SHA` that passed staging. The first install is manual through Dokploy. Before every manual deploy, including later ones, check that the Containers tab lists no name starting with 12 characters and an underscore: [remove such leftovers first](staging-auto-promotion.md). The promotion workflow (section 10) handles later API/web releases once the service is enrolled.
 8. **Smoke tests.** Run the **Promote audited production application** workflow with the publisher run, attempt and source SHA, and with `smoke_only` set to true. Nothing is installed and no approval is needed. Or run the two section 5.8 commands with the production origins. **[OWNER]** Then sign in, view the account page and sign out at `https://app.accesslobby.com` with a private test account.
 9. Sections 8 and 9 for production.
 
@@ -151,6 +159,16 @@ Do this separately for each environment, with a sender mailbox for that environm
 3. **[OWNER] Real mail test.** Create a test user in `accesslobby-first-party` with a mailbox the owner can read. Send it a verification email: in the console, Users → user → Credentials → Credential reset → Verify Email. In the CLI: `$KC update users/<id>/execute-actions-email --config "$CFG" -r accesslobby-first-party -b '["VERIFY_EMAIL"]'`. **Pass** means the message arrives (not in spam), shows the AccessLobby sender, and its link opens on the right issuer host and completes verification. Then `rm -rf "$(dirname "$CFG")"`. If it fails, stop here. Leave the switches off and check the Keycloak logs and Forward Email logs.
 4. **[OWNER] Enable the switches** only after step 3 passes. In Dokploy, set `PUBLIC_REGISTRATION_ENABLED=true`, `IAM_VERIFY_EMAIL=true` and `IAM_RESET_PASSWORD_ENABLED=true`, then redeploy. `iam-config` reconciles the realm.
 5. **Journey test:** register a new account from the web app, receive and follow the verification email, sign in, sign out, request a password reset, set a new password, and sign in again. Also run the smoke command from 5.8 with `--check-auth-pages`, which needs registration to be on. If any step fails, go back to step 4 with `false` values.
+6. **[OWNER] Invitation emails** ([ADR 037](../adr/037-private-mail-worker.md)). Until this is done, an organization's email invitations still work, but their links are shared by hand. In Dokploy, open the AccessLobby service → Environment and add the values below, then redeploy. They can be the same Forward Email account as in step 2. A separate alias with its own password is better, because it can be stopped without stopping sign-in emails.
+
+   ```
+   MAIL_SMTP_HOST=smtp.forwardemail.net
+   MAIL_SMTP_USERNAME=<sender address>
+   MAIL_SMTP_PASSWORD=<its SMTP password>
+   MAIL_FROM=<sender address>
+   ```
+
+   Then invite an address the owner can read from an organization's page. **Pass** means the page says "We sent the email" and the message arrives. If the page says the email is still waiting after two minutes, read the `mail-worker` log: `mail_unavailable` means the host, user name or password was refused. Set all four values or none: with only some of them the service stops and its log names what is missing. To stop these emails, remove the four values and redeploy.
 
 ## 9. Off-host backups and a restore test
 

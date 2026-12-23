@@ -15,11 +15,28 @@ const name = (value: unknown): value is string | null => value === null || typeo
 
 export type AppConnection = { clientId: string; applicationName: string | null; firstConnectedAt: string; lastSignedInAt: string;
   currentSessions: number; version: number };
-export type AppConnections = { connections: AppConnection[]; truncated: boolean };
+export type AppConnections = { connections: AppConnection[]; nextCursor: string | null };
+const pageSize = 25;
+const cursor = (value: unknown): value is string => typeof value === 'string' &&
+  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z_[a-z0-9_-]{1,80}$/.test(value);
+
+/** The app name to search for and the page to open, or null when the link is not one of ours. */
+export function accountConnectionView(q: unknown = '', after?: unknown): { q: string; after?: string } | null {
+  if (typeof q !== 'string' || q.length > 80 || /[\x00-\x1f\x7f]/.test(q) || (after !== undefined && !cursor(after))) return null;
+  return { q: q.trim(), ...(after === undefined ? {} : { after: after as string }) };
+}
+const connectionQuery = (view: { q: string; after?: string }) => {
+  const query = new URLSearchParams();
+  if (view.q) query.set('q', view.q);
+  if (view.after) query.set('after', view.after);
+  return query.size ? `?${query}` : '';
+};
+export const accountConnectionsApiPath = (view: { q: string; after?: string }) => `${accountConnectionsPath}${connectionQuery(view)}`;
+export const accountConnectionsViewPath = (view: { q: string; after?: string }) => `/apps/connected${connectionQuery(view)}`;
 
 export function parseAccountConnections(value: unknown): AppConnections | null {
-  if (!record(value) || value.contract !== accountConnectionsContract || typeof value.truncated !== 'boolean' ||
-      !Array.isArray(value.connections) || value.connections.length > 100) return null;
+  if (!record(value) || value.contract !== accountConnectionsContract || !(value.nextCursor === null || cursor(value.nextCursor)) ||
+      !Array.isArray(value.connections) || value.connections.length > pageSize) return null;
   const connections: AppConnection[] = [];
   for (const item of value.connections) {
     if (!record(item) || !connectionClientId(item.clientId) || !name(item.applicationName) || !date(item.firstConnectedAt) ||
@@ -28,13 +45,14 @@ export function parseAccountConnections(value: unknown): AppConnections | null {
       lastSignedInAt: item.lastSignedInAt, currentSessions: item.currentSessions, version: item.version });
   }
   if (new Set(connections.map(item => item.clientId)).size !== connections.length) return null;
-  return { connections, truncated: value.truncated };
+  if (value.nextCursor !== null && (connections.length !== pageSize || !value.nextCursor.endsWith(`Z_${connections.at(-1)!.clientId}`))) return null;
+  return { connections, nextCursor: value.nextCursor };
 }
 
 export const accountConnectionNotices: Record<string, string> = {
   disconnected: 'App disconnected. Its sessions end when it next checks with AccessLobby. Your data in that app was not deleted.',
   unchanged: 'That app was already disconnected.',
-  app_connection_changed: 'You signed in to this app again since loading the page. Check the list before disconnecting.',
+  app_connection_changed: 'This app was active again after you opened the page. Check the list before disconnecting.',
   app_connection_not_found: 'That app is no longer connected. Check the current list.',
   invalid_app_disconnect: 'Confirm the app you want to disconnect before trying again.',
   unavailable: 'We could not confirm the result. Check the list before trying again.',

@@ -65,7 +65,9 @@ test('direct invitation reads are recipient-only, disclose safe state and never 
     const events = (await f.pool.query('SELECT count(*) FROM organization_events')).rows[0].count;
     const page = await f.links.get(f.person, f.actor, f.invite.id.toUpperCase());
     assert.deepEqual(page, { contract: invitationLinkContract, invitation: { id: f.invite.id, organizationId: f.org.id,
-      organizationName: f.org.name, role: 'member', status: 'pending', expiresAt: before.expires_at.toISOString(), decidedAt: null }, canRespond: true });
+      organizationName: f.org.name, role: 'member', status: 'pending', expiresAt: before.expires_at.toISOString(), decidedAt: null,
+      organization: { organizationType: null, typeStatus: 'self_described', businessCategory: null, createdAt: page.invitation.organization.createdAt },
+      inviter: { name: null, role: 'owner' }, sameNameAsYours: false, reported: false }, canRespond: true });
     assert(Math.abs(before.expires_at.getTime() - before.created_at.getTime() - 7 * 86400000) < 1000);
     assert.deepEqual((await f.pool.query('SELECT * FROM organization_invitations WHERE id=$1', [f.invite.id])).rows[0], before);
     assert.equal((await f.pool.query('SELECT count(*) FROM organization_memberships WHERE person_id=$1', [f.person])).rows[0].count, '0');

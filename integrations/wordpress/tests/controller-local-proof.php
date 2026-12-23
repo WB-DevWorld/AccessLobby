@@ -71,6 +71,8 @@ namespace {
 			$data = $GLOBALS['alwp_jwks'];
 		} elseif ( str_ends_with( $url, '/token' ) ) {
 			$data = $GLOBALS['alwp_tokens'];
+		} elseif ( str_ends_with( $url, '/v1/consumer-capabilities' ) ) {
+			$data = array( 'peerSessions' => 'accesslobby.peer-session.v0.1' );
 		} elseif ( str_ends_with( $url, '/v1/me' ) ) {
 			++$GLOBALS['alwp_identity_requests'];
 			if ( str_ends_with( $case, '_expires' ) ) { $GLOBALS['alwp_clock'] += 3; }

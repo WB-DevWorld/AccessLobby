@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { currentOperatorRole } from './operator-role-status.js';
 import type { Pool, PoolClient } from 'pg';
 import type { AuthenticatedSubject } from './auth.js';
 import { currentOperatorAuthentication, lockOperatorClientAuthentication } from './operator-authentication.js';
@@ -132,7 +133,7 @@ export class LegalLinksStore {
   async detail(actor: string, auth?: AuthenticatedSubject) {
     await this.operators.require(actor, 'read');
     return this.operators.read(actor, async db => {
-      const roles = (await db.query<{ role: string }>('SELECT role FROM platform_operator_roles WHERE person_id=$1 AND revoked_at IS NULL', [actor])).rows.map(row => row.role);
+      const roles = (await db.query<{ role: string }>(`SELECT role FROM platform_operator_roles WHERE person_id=$1 AND ${currentOperatorRole()}`, [actor])).rows.map(row => row.role);
       return adminEnvelope(await stored(db), roles.includes('application_operator'));
     }, auth);
   }
@@ -183,7 +184,7 @@ export class LegalLinksStore {
     const person = await db.query<{ status: string }>('SELECT status FROM persons WHERE id=$1 FOR SHARE', [actor]);
     if (person.rows[0]?.status !== 'active') return fail(403, 'operator_access_denied');
     const role = await db.query(`SELECT person_id FROM platform_operator_roles
-      WHERE person_id=$1 AND role='application_operator' AND revoked_at IS NULL FOR SHARE`, [actor]);
+      WHERE person_id=$1 AND role='application_operator' AND ${currentOperatorRole()} FOR SHARE`, [actor]);
     if (!role.rowCount) return fail(403, 'operator_access_denied');
   }
 }

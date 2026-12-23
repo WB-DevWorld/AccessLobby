@@ -1,4 +1,5 @@
 import type { Pool } from 'pg';
+import { currentOperatorRole } from './operator-role-status.js';
 import { exactApplicationUrl } from './applications.js';
 import { applicationConfigurationHash, type ReviewApplicationRow } from './application-reviews.js';
 import { OperatorError, OperatorStore } from './operators.js';
@@ -56,16 +57,16 @@ export class ApplicationReadinessStore {
           'id',r.id::text,'decision',r.decision,'configuration_hash',r.configuration_hash,'reference',r.reference,
           'reviewed_at',r.reviewed_at,'independent',r.reviewer_person_id<>a.owner_person_id,
           'authorization_current',COALESCE(reviewer.status='active' AND reviewer.status_version=r.reviewer_person_version
-            AND reviewer_role.revoked_at IS NULL AND reviewer_role.grant_version=r.reviewer_grant_version,false)) END AS latest_review,
+            AND ${currentOperatorRole('reviewer_role')} AND reviewer_role.grant_version=r.reviewer_grant_version,false)) END AS latest_review,
         CASE WHEN j.id IS NULL THEN NULL ELSE json_build_object(
           'id',j.id,'status',j.status,'attempt',j.attempt,'max_attempts',j.max_attempts,
           'created_at',j.created_at,'updated_at',j.updated_at,'last_error',j.last_error,'retryable',j.retryable,
           'configuration_hash',j.configuration_hash,'review_id',j.review_id::text,'review_reference',j.review_reference,
           'authority_current',COALESCE(owner.status='active' AND owner.status_version=j.owner_person_version
             AND requester.status='active' AND requester.status_version=j.requester_person_version
-            AND requester_role.revoked_at IS NULL AND requester_role.grant_version=j.requester_grant_version
+            AND ${currentOperatorRole('requester_role')} AND requester_role.grant_version=j.requester_grant_version
             AND r.id=j.review_id AND reviewer.status='active' AND reviewer.status_version=j.reviewer_person_version
-            AND reviewer.status_version=r.reviewer_person_version AND reviewer_role.revoked_at IS NULL
+            AND reviewer.status_version=r.reviewer_person_version AND ${currentOperatorRole('reviewer_role')}
             AND reviewer_role.grant_version=j.reviewer_grant_version
             AND reviewer_role.grant_version=r.reviewer_grant_version,false)) END AS latest_job
         FROM applications a JOIN persons owner ON owner.id=a.owner_person_id

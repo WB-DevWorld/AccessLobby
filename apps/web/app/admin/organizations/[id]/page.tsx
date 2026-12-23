@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { AvailabilityPanel, DataRow, SurfaceCard } from '@/components/ui';
 import { RetryButton } from '@/components/retry-button';
+import { contactLabel, organizationContactKinds } from '@/lib/organization-contacts';
 import { getAdminContext } from '@/lib/admin';
 import { adminUuid } from '@/lib/admin-model';
 import { identityApi } from '@/lib/current-identity';
@@ -95,13 +96,19 @@ export default async function AdminOrganization({ params, searchParams }: {
         <DataRow label="Status">{organization.status === 'active' ? 'Active' : 'Suspended'}</DataRow>
         <DataRow label="Created"><AdminDate value={organization.createdAt} /></DataRow>
         <DataRow label="Created by"><PersonLink id={organization.createdByPersonId} /></DataRow>
-      </dl><details className="information-details"><summary>About this organization</summary><p>The name is self-asserted; this record does not verify company status or legal ownership.</p></details></SurfaceCard>
+      </dl><details className="information-details"><summary>About this organization</summary><p>The name is self-asserted; this record does not verify company status or legal ownership.</p></details>
+        <Link className="text-link" href={`/admin/organizations/${organization.id}/staff-import`}>Staff import</Link></SurfaceCard>
       <SurfaceCard title="Participation"><dl className="admin-detail">
         <DataRow label="Active members">{organization.activeMemberCount}</DataRow>
         <DataRow label="Active owners">{organization.activeOwnerCount}</DataRow>
         <DataRow label="All membership records">{organization.totalMembershipCount}</DataRow>
         <DataRow label="All invitation records">{organization.totalInvitationCount}</DataRow>
       </dl><details className="information-details"><summary>Count details</summary><p>Active counts require an active membership and person. Historical and suspended-person records remain in the tables.</p></details></SurfaceCard>
+      <SurfaceCard title="Contacts">{!organization.contacts ? <p>Contacts could not be read.</p> : <><dl className="admin-detail">
+        {organizationContactKinds.map(({ kind, label }) => {
+          const contact = organization.contacts!.find(item => item.kind === kind);
+          return <DataRow key={kind} label={label}>{contact ? contactLabel(contact) : 'Not set'}</DataRow>;
+        })}</dl><p className="hero-note">Typed by an owner or administrator. The addresses are not confirmed.</p></>}</SurfaceCard>
     </section>
     <SurfaceCard title="Organization investigation">
       <p>Read-only records.</p>

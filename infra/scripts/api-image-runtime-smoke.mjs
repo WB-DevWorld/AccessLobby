@@ -19,6 +19,8 @@ const forbidden = /^(?:esbuild|@esbuild\/.*|tsx|typescript|next|playwright|playw
 const cliRefusals = Object.freeze({
   'manage-operator': 'Operator role change failed; check protected configuration and usage\n',
   'activation-worker': 'Private activation worker failed; inspect protected configuration\n',
+  'mail-worker': 'DATABASE_URL (or DATABASE_URL_FILE) is required\n',
+  'description-service': 'DATABASE_URL (or DATABASE_URL_FILE) is required\n',
   'provision-app': 'Usage: provision-app <application-uuid> --plan | --activate-first-party <review-reference>\n',
   'suspend-app': 'Usage: suspend-app <application-uuid> --suspend <reference>\n',
   'invalidate-person-authentication-cli': 'person_authentication_invalidation_failed\n'

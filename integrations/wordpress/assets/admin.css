@@ -1,0 +1,20 @@
+.accesslobby-settings { max-width: 960px; }
+.accesslobby-settings > h2, .accesslobby-settings form > h2 { margin-top: 2em; }
+.accesslobby-copy { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.accesslobby-copy input { flex: 1 1 16rem; min-width: 0; }
+.accesslobby-copy .button { min-width: 6rem; }
+.accesslobby-custom { margin: 0 0 1em; }
+.accesslobby-custom summary { cursor: pointer; padding: 6px 0; }
+.accesslobby-readiness, .accesslobby-results { margin: 1em 0; }
+.accesslobby-results li { padding: 8px 12px; border-inline-start: 4px solid #8c8f94; background: #fff; overflow-wrap: anywhere; }
+.accesslobby-results .accesslobby-pass { border-color: #008a20; }
+.accesslobby-results .accesslobby-warn { border-color: #996800; }
+.accesslobby-results .accesslobby-fail { border-color: #d63638; }
+@media screen and (max-width: 782px) {
+	.accesslobby-settings select[multiple] { width: 100%; }
+	.accesslobby-links, .accesslobby-links tbody, .accesslobby-links tr, .accesslobby-links td { display: block; }
+	.accesslobby-links thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+	.accesslobby-links tr { padding: 8px 0; }
+	.accesslobby-links td { padding: 4px 12px; overflow-wrap: anywhere; }
+	.accesslobby-links td[data-label]::before { content: attr(data-label) ": "; font-weight: 600; }
+}

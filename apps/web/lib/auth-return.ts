@@ -7,25 +7,43 @@ export function invitationLoginReturn(value: unknown): string | null {
 
 /** Account continuation is a finite set of read-only pages, never a command or URL. */
 const accountPages = new Map<string, string>([
-  ['/account', 'your account'], ['/identity', 'your identity details'],
-  ['/contexts', 'your personal and organization choices'], ['/apps', 'your apps'],
+  ['/account', 'your account'], ['/identity', 'your identity details'], ['/identity/responsibilities', 'your responsibilities'],
+  ['/contexts', 'your personal and organization choices'], ['/apps', 'your apps'], ['/directory', 'the app directory'],
   ['/apps/access', 'your app access'], ['/apps/connected', 'your connected apps'], ['/apps/manage', 'developer tools'],
-  ['/verify-email', 'email verification'], ['/two-step', 'two-step sign-in'],
+  ['/verify-email', 'email verification'], ['/two-step', 'two-step sign-in'], ['/switch', 'your apps'],
   ['/security', 'your sign-in methods and app sessions'], ['/security/history', 'your session history'],
+  ['/security/recovery-key', 'your recovery key'],
 ]);
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export function accountLoginReturn(value: unknown): string | null {
   if (typeof value !== 'string') return null;
   if (accountPages.has(value)) return value;
-  const detail = /^\/(organizations|apps\/manage)\/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})(\/grants)?$/.exec(value);
-  if (!detail || detail[0] !== value || (detail[3] && detail[1] !== 'apps/manage')) return null;
+  // The chosen people are not carried through sign-in, so return to the organization to choose again.
+  const change = /^(\/organizations\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/members\/change$/i.exec(value);
+  if (change) return change[1]!.toLowerCase();
+  const unit = /^\/organizations\/([0-9a-f-]{36})\/structure(?:\/([0-9a-f-]{36}))?$/i.exec(value);
+  if (unit && unit.slice(1).every(id => id === undefined || uuid.test(id))) return value.toLowerCase();
+  const choice = /^\/apps\/connected\/[a-z0-9_-]{1,80}\/organization$/.exec(value);
+  if (choice) return choice[0] === value ? value : null;
+  const apps = /^\/organizations\/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})\/apps(?:\/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}))?$/.exec(value);
+  if (apps) return `/organizations/${apps[1]!.toLowerCase()}/apps${apps[2] ? '/' + apps[2].toLowerCase() : ''}`;
+  const detail = /^\/(organizations|apps\/manage)\/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})(\/(?:grants|insights|connection|listing|staff-import))?$/.exec(value);
+  if (!detail || detail[0] !== value || (detail[3] && detail[1] !== (detail[3] === '/staff-import' ? 'organizations' : 'apps/manage'))) return null;
   return `/${detail[1]}/${detail[2]!.toLowerCase()}${detail[3] ?? ''}`;
 }
 
 /** Names the task without displaying an identifier or accepting caller-supplied copy. */
 export function accountLoginDestination(value: unknown): string {
   const path = accountLoginReturn(value);
+  if (path?.endsWith('/staff-import')) return 'the organization’s staff import';
+  if (path && /^\/organizations\/[^/]+\/apps\/./.test(path)) return 'the app’s access page';
+  if (path?.endsWith('/apps') && path.startsWith('/organizations/')) return 'the organization’s apps';
   if (path?.startsWith('/organizations/')) return 'the organization page';
   if (path?.endsWith('/grants')) return 'the app’s entry grants';
+  if (path?.startsWith('/apps/connected/')) return 'your choice of organization';
+  if (path?.endsWith('/insights')) return 'the app’s insights';
+  if (path?.endsWith('/listing')) return 'the app’s description and listing';
+  if (path?.endsWith('/connection')) return 'the app’s connection page';
   if (path?.startsWith('/apps/manage/')) return 'the application request';
   return accountPages.get(path ?? '') ?? 'your account';
 }
@@ -40,11 +58,12 @@ export function accountLoginHref(value?: unknown, switchPerson = false): string 
 /** Queryless console pages only: never an action, export, or arbitrary URL. */
 export function operatorLoginReturn(value: unknown): string | null {
   if (typeof value !== 'string' || value.length > 160) return null;
-  if (/^\/admin(?:\/(?:people|operators|organizations|applications|activations|audit|registration|legal|deletion-requests))?$/.test(value)) return value;
-  const match = /^\/admin\/(people|organizations|applications|activations)\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\/(sessions|relationships|readiness|launch|logo|signup|suspension))?$/i.exec(value);
+  if (/^\/admin(?:\/(?:people|operators|organizations|applications|activations|audit|registration|directory|ai|legal|deletion-requests|recovery-requests|invitation-reports))?$/.test(value)) return value;
+  const match = /^\/admin\/(people|organizations|applications|activations)\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\/(sessions|relationships|roles|readiness|launch|logo|signup|suspension|staff-import))?$/i.exec(value);
   if (!match) return null;
   const [, section, id, child] = match.map(part => part?.toLowerCase());
-  if (child && !(section === 'people' && ['sessions', 'relationships'].includes(child)) &&
+  if (child && !(section === 'people' && ['sessions', 'relationships', 'roles'].includes(child)) &&
+      !(section === 'organizations' && child === 'staff-import') &&
       !(section === 'applications' && ['readiness', 'launch', 'logo', 'signup', 'suspension'].includes(child))) return null;
   return `/admin/${section}/${id}${child ? `/${child}` : ''}`;
 }

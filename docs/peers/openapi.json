@@ -1,10 +1,10 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "AccessLobby peer-facing API",
+    "title": "AccessLobby API for connected apps",
     "version": "0.1.0",
-    "summary": "Endpoints a peer (relying-party) app calls. MVP-PROVISIONAL contract v0.1.",
-    "description": "Peer-facing subset of the AccessLobby identity API, derived from `apps/api/src/main.ts` at main `a610a43` (11 December 2026). First-party portal, owner and operator routes are deliberately excluded. Start with the quick start (docs/peers/README.md); every error code is explained in docs/peers/errors.md. The authoritative contract is docs/integration-contract-v0.1.md. Items marked PROPOSED or PENDING are not on main. Moderation duties, signals and the PROPOSED referral, standing and verification-result contracts (not on main, so not listed here) are in docs/peers/moderation.md and ADR 024."
+    "summary": "The endpoints a connected app calls. Provisional contract v0.1.",
+    "description": "What an app calls to let people sign in with AccessLobby. Routes for the AccessLobby website, app owners and operators are left out. Guide: /developers/connect on the AccessLobby website. Error codes: /developers/api. Version 0.1 may still gain optional fields and new error codes; ignore fields you do not know and never read an unknown code as permission. A test checks every path, contract name and error code here against the API source."
   },
   "externalDocs": {
     "description": "Peer quick start",
@@ -120,7 +120,7 @@
             }
           },
           "429": {
-            "description": "Request budget exhausted (no requestId in this body). Codes: `request_budget_exceeded`. See errors.md.",
+            "description": "Request budget exhausted (no requestId in this body). Codes: `request_budget_exceeded`.",
             "x-error-codes": [
               "request_budget_exceeded"
             ],
@@ -155,17 +155,18 @@
           }
         ],
         "summary": "Resolve the signed-in person's durable ID",
-        "description": "Resolves only the token's own subject. The first valid call for an (issuer, sub) creates the person. With `x-accesslobby-session-receipt: 1` the response adds `peerSession`; issuance also enforces application entry. Only an absent `peerSession` means an older API; a malformed one must fail sign-in.",
+        "description": "Resolves only the token's own subject. The first valid call for an (issuer, sub) creates the person. With `x-accesslobby-session-receipt: 1` or `2` the response adds `peerSession`; issuance also enforces application entry. Only an absent `peerSession` means an older API; a malformed one must fail sign-in.",
         "parameters": [
           {
             "name": "x-accesslobby-session-receipt",
             "in": "header",
             "required": false,
-            "description": "Send `1` to request an optional `accesslobby.peer-session.v0.1` receipt. Any other value is ignored. A future `2` (v0.2) is PROPOSED in draft ADR 022 and not implemented.",
+            "description": "Asks for an optional session receipt. `1` gives `accesslobby.peer-session.v0.1`, which ends with the access token. `2` gives `accesslobby.peer-session.v0.2`, which follows the sign-in for up to 12 hours. Any other value is ignored, so send `2` only when `/v1/consumer-capabilities` lists it.",
             "schema": {
               "type": "string",
               "enum": [
-                "1"
+                "1",
+                "2"
               ]
             }
           },
@@ -200,7 +201,7 @@
             }
           },
           "400": {
-            "description": "Receipt cannot be issued for this token (no sid, wrong issuer or expired). Codes: `session_receipt_unavailable`. See errors.md.",
+            "description": "Receipt cannot be issued for this token (no sid, wrong issuer or expired). Codes: `session_receipt_unavailable`.",
             "x-error-codes": [
               "session_receipt_unavailable"
             ],
@@ -221,7 +222,7 @@
             }
           },
           "401": {
-            "description": "Bearer missing, invalid or ended; or receipt refused (client/person not admitted). Codes: `unauthorized`, `session_ended`, `invalid_peer_session`. See errors.md.",
+            "description": "Bearer missing, invalid or ended; or receipt refused (client/person not admitted). Codes: `unauthorized`, `session_ended`, `invalid_peer_session`.",
             "x-error-codes": [
               "unauthorized",
               "session_ended",
@@ -244,7 +245,7 @@
             }
           },
           "403": {
-            "description": "Person suspended. Codes: `identity_suspended`. See errors.md. End local sessions and hide the person's public content while suspended (owner decision, docs/peers/moderation.md).",
+            "description": "Person suspended. Codes: `identity_suspended`. End local sessions and hide the person's public content while suspended.",
             "x-error-codes": [
               "identity_suspended"
             ],
@@ -265,7 +266,7 @@
             }
           },
           "429": {
-            "description": "Request budget exhausted, or 64 live receipts already exist for this sid and client. Codes: `request_budget_exceeded`, `session_receipt_limit`. See errors.md.",
+            "description": "Request budget exhausted, or 64 live receipts already exist for this sid and client. Codes: `request_budget_exceeded`, `session_receipt_limit`.",
             "x-error-codes": [
               "request_budget_exceeded",
               "session_receipt_limit"
@@ -290,7 +291,7 @@
             }
           },
           "503": {
-            "description": "Client registry or identity database unavailable. Codes: `identity_unavailable`. See errors.md.",
+            "description": "Client registry or identity database unavailable. Codes: `identity_unavailable`.",
             "x-error-codes": [
               "identity_unavailable"
             ],
@@ -358,7 +359,7 @@
             }
           },
           "401": {
-            "description": "Bearer missing, invalid or ended. Codes: `unauthorized`, `session_ended`. See errors.md.",
+            "description": "Bearer missing, invalid or ended. Codes: `unauthorized`, `session_ended`.",
             "x-error-codes": [
               "unauthorized",
               "session_ended"
@@ -380,7 +381,7 @@
             }
           },
           "403": {
-            "description": "Suspended person, no current grant, no active first-party registry row, or the app's sign-up is closed and this person is not a member yet (ADR 033). Codes: `identity_suspended`, `application_entry_denied`, `application_unavailable`, `application_signup_closed`. See errors.md.",
+            "description": "Suspended person, no current grant, no active first-party registry row, or the app's sign-up is closed and this person is not a member yet. Codes: `identity_suspended`, `application_entry_denied`, `application_unavailable`, `application_signup_closed`.",
             "x-error-codes": [
               "identity_suspended",
               "application_entry_denied",
@@ -404,7 +405,7 @@
             }
           },
           "429": {
-            "description": "Request budget exhausted before any work. Codes: `request_budget_exceeded`. See errors.md.",
+            "description": "Request budget exhausted before any work. Codes: `request_budget_exceeded`.",
             "x-error-codes": [
               "request_budget_exceeded"
             ],
@@ -428,7 +429,7 @@
             }
           },
           "503": {
-            "description": "Client registry or identity database unavailable. Codes: `identity_unavailable`. See errors.md.",
+            "description": "Client registry or identity database unavailable. Codes: `identity_unavailable`.",
             "x-error-codes": [
               "identity_unavailable"
             ],
@@ -462,19 +463,20 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Read-only active memberships of the signed-in person (optional)",
-        "description": "For display and context choice only. Grants no entry, role or permission; recheck before context-sensitive actions. Send `x-accesslobby-memberships-contract: accesslobby.memberships.v0.2` to also receive each organization's status and ADR 023 profile (`organizationStatus`, `organizationType`, `typeStatus`, `businessCategory`); v0.2 also lists memberships in suspended organizations. Without the header the response is exactly v0.1.",
+        "summary": "Read-only organizations the signed-in person lets this app see (optional)",
+        "description": "For display and context choice only. Grants no entry, role or permission; recheck before context-sensitive actions. Send `x-accesslobby-memberships-contract: accesslobby.memberships.v0.2` to also receive each organization's status and profile (`organizationStatus`, `organizationType`, `typeStatus`, `businessCategory`); v0.2 also lists memberships in suspended organizations. Without the header the response is exactly v0.1. After a person chooses one organization, or none, for the app, every version returns only that. Send `accesslobby.memberships.v0.3` to receive nothing until the person has chosen, plus `choice.state` and `choice.path`, the page on the AccessLobby website where they choose.",
         "parameters": [
           {
             "name": "x-accesslobby-memberships-contract",
             "in": "header",
             "required": false,
-            "description": "Optional contract negotiation. Omit it, or send `accesslobby.memberships.v0.1`, for the unchanged v0.1 response. Send `accesslobby.memberships.v0.2` for the organisation profile. Any other value returns 400 `unsupported_memberships_contract`.",
+            "description": "Optional contract negotiation. Omit it, or send `accesslobby.memberships.v0.1`, for the unchanged v0.1 response. Send `accesslobby.memberships.v0.2` for the organisation profile. Send `accesslobby.memberships.v0.3` for only the organization the person chose for this app. Any other value returns 400 `unsupported_memberships_contract`.",
             "schema": {
               "type": "string",
               "enum": [
                 "accesslobby.memberships.v0.1",
-                "accesslobby.memberships.v0.2"
+                "accesslobby.memberships.v0.2",
+                "accesslobby.memberships.v0.3"
               ]
             }
           },
@@ -491,7 +493,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Memberships: v0.1 by default, v0.2 when negotiated.",
+            "description": "Memberships: v0.1 by default, v0.2 or v0.3 when negotiated.",
             "headers": {
               "x-request-id": {
                 "$ref": "#/components/headers/RequestId"
@@ -509,6 +511,9 @@
                     },
                     {
                       "$ref": "#/components/schemas/MembershipsProfile"
+                    },
+                    {
+                      "$ref": "#/components/schemas/SharedOrganization"
                     }
                   ]
                 }
@@ -516,7 +521,7 @@
             }
           },
           "400": {
-            "description": "Unsupported `x-accesslobby-memberships-contract` value. Codes: `unsupported_memberships_contract`. See errors.md.",
+            "description": "Unsupported `x-accesslobby-memberships-contract` value. Codes: `unsupported_memberships_contract`.",
             "x-error-codes": [
               "unsupported_memberships_contract"
             ],
@@ -537,7 +542,7 @@
             }
           },
           "401": {
-            "description": "Bearer missing, invalid or ended. Codes: `unauthorized`, `session_ended`. See errors.md.",
+            "description": "Bearer missing, invalid or ended. Codes: `unauthorized`, `session_ended`.",
             "x-error-codes": [
               "unauthorized",
               "session_ended"
@@ -559,7 +564,7 @@
             }
           },
           "403": {
-            "description": "Person suspended. Codes: `identity_suspended`. See errors.md.",
+            "description": "Person suspended. Codes: `identity_suspended`.",
             "x-error-codes": [
               "identity_suspended"
             ],
@@ -580,7 +585,7 @@
             }
           },
           "429": {
-            "description": "Request budget exhausted before any work. Codes: `request_budget_exceeded`. See errors.md.",
+            "description": "Request budget exhausted before any work. Codes: `request_budget_exceeded`.",
             "x-error-codes": [
               "request_budget_exceeded"
             ],
@@ -604,7 +609,7 @@
             }
           },
           "503": {
-            "description": "Client registry or identity database unavailable. Codes: `identity_unavailable`. See errors.md.",
+            "description": "Client registry or identity database unavailable. Codes: `identity_unavailable`.",
             "x-error-codes": [
               "identity_unavailable"
             ],
@@ -640,7 +645,21 @@
           }
         ],
         "summary": "Check a session receipt (when due, at most every 30 s)",
-        "description": "Send no body. `active:false` means end that local session. On outage, keep serving for less than 90 s since the last successful check, then deny.",
+        "description": "Send no body. `active:false` means end that local session. On outage, keep serving for less than 90 s since the last successful check, then deny. Call it on the person's own request. For a request the page makes by itself, such as a polling timer, also send `x-accesslobby-session-activity: background`: the check works the same but does not count as a visit.",
+        "parameters": [
+          {
+            "name": "x-accesslobby-session-activity",
+            "in": "header",
+            "required": false,
+            "description": "Send `background` when the person did nothing. Only v0.2 receipts use it: a visit moves `idleExpiresAt`, a background check does not.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "background"
+              ]
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Current receipt state.",
@@ -655,13 +674,20 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PeerSessionStatus"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/PeerSessionStatus"
+                    },
+                    {
+                      "$ref": "#/components/schemas/PeerSessionStatusV2"
+                    }
+                  ]
                 }
               }
             }
           },
           "401": {
-            "description": "Receipt header malformed, unknown, for another client, removed, or (end) no longer active; or a body was sent. Codes: `invalid_peer_session`. See errors.md.",
+            "description": "Receipt header malformed, unknown, for another client, removed, or (end) no longer active; or a body was sent. Codes: `invalid_peer_session`.",
             "x-error-codes": [
               "invalid_peer_session"
             ],
@@ -682,7 +708,7 @@
             }
           },
           "429": {
-            "description": "Request budget exhausted before any work. Codes: `request_budget_exceeded`. See errors.md.",
+            "description": "Request budget exhausted before any work. Codes: `request_budget_exceeded`.",
             "x-error-codes": [
               "request_budget_exceeded"
             ],
@@ -706,7 +732,7 @@
             }
           },
           "503": {
-            "description": "Session store or client registry unavailable. Codes: `session_service_unavailable`. See errors.md.",
+            "description": "Session store or client registry unavailable. Codes: `session_service_unavailable`.",
             "x-error-codes": [
               "session_service_unavailable"
             ],
@@ -763,7 +789,7 @@
             }
           },
           "401": {
-            "description": "Receipt header malformed, unknown, for another client, removed, or (end) no longer active; or a body was sent. Codes: `invalid_peer_session`. See errors.md.",
+            "description": "Receipt header malformed, unknown, for another client, removed, or (end) no longer active; or a body was sent. Codes: `invalid_peer_session`.",
             "x-error-codes": [
               "invalid_peer_session"
             ],
@@ -784,7 +810,7 @@
             }
           },
           "429": {
-            "description": "Request budget exhausted before any work. Codes: `request_budget_exceeded`. See errors.md.",
+            "description": "Request budget exhausted before any work. Codes: `request_budget_exceeded`.",
             "x-error-codes": [
               "request_budget_exceeded"
             ],
@@ -808,7 +834,7 @@
             }
           },
           "503": {
-            "description": "Session store or client registry unavailable. Codes: `session_service_unavailable`. See errors.md.",
+            "description": "Session store or client registry unavailable. Codes: `session_service_unavailable`.",
             "x-error-codes": [
               "session_service_unavailable"
             ],
@@ -864,7 +890,7 @@
             }
           },
           "401": {
-            "description": "Bearer missing/invalid, body present, no sid, or session ended. Codes: `unauthorized`, `missing_session`, `session_ended`. See errors.md.",
+            "description": "Bearer missing/invalid, body present, no sid, or session ended. Codes: `unauthorized`, `missing_session`, `session_ended`.",
             "x-error-codes": [
               "unauthorized",
               "missing_session",
@@ -887,7 +913,7 @@
             }
           },
           "403": {
-            "description": "Person suspended. Codes: `identity_suspended`. See errors.md.",
+            "description": "Person suspended. Codes: `identity_suspended`.",
             "x-error-codes": [
               "identity_suspended"
             ],
@@ -908,7 +934,7 @@
             }
           },
           "429": {
-            "description": "Request budget exhausted before any work. Codes: `request_budget_exceeded`. See errors.md.",
+            "description": "Request budget exhausted before any work. Codes: `request_budget_exceeded`.",
             "x-error-codes": [
               "request_budget_exceeded"
             ],
@@ -932,7 +958,7 @@
             }
           },
           "503": {
-            "description": "Session store or client registry unavailable. Codes: `session_service_unavailable`. See errors.md.",
+            "description": "Session store or client registry unavailable. Codes: `session_service_unavailable`.",
             "x-error-codes": [
               "session_service_unavailable"
             ],
@@ -984,7 +1010,7 @@
             }
           },
           "429": {
-            "description": "Request budget exhausted (no requestId in this body). Codes: `request_budget_exceeded`. See errors.md.",
+            "description": "Request budget exhausted (no requestId in this body). Codes: `request_budget_exceeded`.",
             "x-error-codes": [
               "request_budget_exceeded"
             ],
@@ -1121,7 +1147,7 @@
           "error": {
             "type": "string",
             "pattern": "^[a-z_]+$",
-            "description": "Stable code; see docs/peers/errors.md. Treat unknown codes as unexpected, never as permission."
+            "description": "Stable code. Treat unknown codes as unexpected, never as permission."
           },
           "requestId": {
             "type": "string"
@@ -1195,7 +1221,14 @@
           "peerSessions": {
             "type": "string",
             "const": "accesslobby.peer-session.v0.1",
-            "description": "Receipt contract this API issues."
+            "description": "The receipt contract every API version issues."
+          },
+          "peerSessionVersions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Every receipt contract this API issues, for example `accesslobby.peer-session.v0.1` and `accesslobby.peer-session.v0.2`. Absent on an older API."
           }
         }
       },
@@ -1232,7 +1265,14 @@
             "type": "string"
           },
           "peerSession": {
-            "$ref": "#/components/schemas/PeerSessionIssued"
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PeerSessionIssued"
+              },
+              {
+                "$ref": "#/components/schemas/PeerSessionIssuedV2"
+              }
+            ]
           }
         }
       },
@@ -1245,7 +1285,7 @@
           "checkAfterSeconds",
           "offlineGraceSeconds"
         ],
-        "description": "Present only when requested. Expiry is min(issue time + 3600 s, access token exp).",
+        "description": "Present only when requested with `1`. Expiry is min(issue time + 3600 s, access token exp).",
         "properties": {
           "contract": {
             "type": "string",
@@ -1260,6 +1300,52 @@
             "type": "integer",
             "minimum": 1,
             "description": "Unix time in seconds."
+          },
+          "checkAfterSeconds": {
+            "type": "integer",
+            "const": 30
+          },
+          "offlineGraceSeconds": {
+            "type": "integer",
+            "const": 90
+          }
+        }
+      },
+      "PeerSessionIssuedV2": {
+        "type": "object",
+        "required": [
+          "contract",
+          "receipt",
+          "expiresAt",
+          "idleExpiresAt",
+          "idleTimeoutSeconds",
+          "checkAfterSeconds",
+          "offlineGraceSeconds"
+        ],
+        "description": "Present only when requested with `2`. The end is at most 12 hours after the person signed in, or after this receipt was made when the person chose to stay signed in on the device.",
+        "properties": {
+          "contract": {
+            "type": "string",
+            "const": "accesslobby.peer-session.v0.2"
+          },
+          "receipt": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{43}$",
+            "description": "Opaque capability. Server-side only; never in cookies, browser storage, URLs or logs."
+          },
+          "expiresAt": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Unix time in seconds. The latest end. It never moves later."
+          },
+          "idleExpiresAt": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Unix time in seconds. The session ends here unless the person visits before it. Never later than `expiresAt`."
+          },
+          "idleTimeoutSeconds": {
+            "type": "integer",
+            "const": 7200
           },
           "checkAfterSeconds": {
             "type": "integer",
@@ -1302,6 +1388,44 @@
           }
         }
       },
+      "PeerSessionStatusV2": {
+        "type": "object",
+        "required": [
+          "contract",
+          "active",
+          "expiresAt",
+          "idleExpiresAt",
+          "checkAfterSeconds",
+          "requestId"
+        ],
+        "properties": {
+          "contract": {
+            "type": "string",
+            "const": "accesslobby.peer-session.v0.2"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "expiresAt": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Receipt expiry. May shorten, never extend, the local session."
+          },
+          "idleExpiresAt": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Unix time in seconds. The session ends here unless the person visits before it. Never later than `expiresAt`."
+          },
+          "checkAfterSeconds": {
+            "type": "integer",
+            "const": 30
+          },
+          "requestId": {
+            "type": "string"
+          }
+        },
+        "description": "The answer for a v0.2 receipt."
+      },
       "PeerSessionEnded": {
         "type": "object",
         "required": [
@@ -1313,7 +1437,11 @@
         "properties": {
           "contract": {
             "type": "string",
-            "const": "accesslobby.peer-session.v0.1"
+            "enum": [
+              "accesslobby.peer-session.v0.1",
+              "accesslobby.peer-session.v0.2"
+            ],
+            "description": "The contract of the receipt that ended."
           },
           "active": {
             "const": false
@@ -1441,7 +1569,7 @@
         }
       },
       "MembershipProfile": {
-        "description": "A membership with the ADR 023 organisation profile (`accesslobby.memberships.v0.2` only). The profile is display context: it grants nothing in AccessLobby or in your app. Show `self_described` as self-described and say \"verified\" only for `verified`.",
+        "description": "A membership with the organization profile (`accesslobby.memberships.v0.2` only). The profile is display context: it grants nothing in AccessLobby or in your app. Show `self_described` as self-described and say \"verified\" only for `verified`.",
         "allOf": [
           {
             "$ref": "#/components/schemas/Membership"
@@ -1534,6 +1662,66 @@
             "items": {
               "$ref": "#/components/schemas/MembershipProfile"
             }
+          },
+          "requestId": {
+            "type": "string"
+          }
+        }
+      },
+      "SharedOrganization": {
+        "type": "object",
+        "required": [
+          "contract",
+          "person",
+          "choice",
+          "organizations",
+          "requestId"
+        ],
+        "properties": {
+          "contract": {
+            "type": "string",
+            "const": "accesslobby.memberships.v0.3"
+          },
+          "person": {
+            "type": "object",
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
+          "choice": {
+            "type": "object",
+            "required": [
+              "state",
+              "path"
+            ],
+            "properties": {
+              "state": {
+                "type": "string",
+                "enum": [
+                  "not_chosen",
+                  "chosen",
+                  "none",
+                  "ended"
+                ]
+              },
+              "path": {
+                "type": "string",
+                "description": "Path on the AccessLobby website where the person chooses or changes the organization."
+              }
+            }
+          },
+          "organizations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MembershipProfile"
+            },
+            "maxItems": 1
           },
           "requestId": {
             "type": "string"
