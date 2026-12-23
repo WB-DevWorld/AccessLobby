@@ -97,6 +97,24 @@ class SetupTests(unittest.TestCase):
         self.apply()
         self.assertEqual(self.envs(), first)
 
+    def test_a_new_release_changes_only_the_source_and_the_images(self):
+        self.apply()
+        row = next(row for row in self.dokploy.rows.values() if row["name"] == "application-1")
+        row["env"] += "\nADDED_BY_HAND=kept=yes"
+        before = self.envs()
+        images = {name: value.replace("b" * 64, "c" * 64) for name, value in SETTINGS["images"].items()}
+        settings = {**SETTINGS, "source": "d" * 40, "ref": "next", "images": images}
+        self.assertFalse(setup.report(self.dokploy, settings, self.said.append))
+        setup.release(self.dokploy, settings, self.said.append)
+        self.assertTrue(setup.report(self.dokploy, settings, self.said.append))
+        for service, env in self.envs().items():
+            changed = {name for name in env if env[name] != before[service].get(name)}
+            kind = service.split("-")[0]
+            self.assertEqual(changed, {*setup.IMAGES[kind], *(["GIT_SHA"] if kind == "application" else [])}, service)
+        self.dokploy.writes = []
+        setup.release(self.dokploy, settings, self.said.append)
+        self.assertEqual(self.dokploy.writes, [])
+
     def test_different_secrets_stop_the_run(self):
         self.apply()
         row = next(row for row in self.dokploy.rows.values() if row["name"] == "application-1")

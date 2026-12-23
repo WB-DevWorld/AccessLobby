@@ -5,7 +5,8 @@
 # No domains. Steps: docs/runbooks/three-server-production.md.
 services:
   voter:
-    image: gcr.io/etcd-development/etcd:v3.6.18@sha256:476376559da943bafe3b507f7066837a7d8e056bac011e81ccea36b1629055e3
+    # Not gcr.io, the project's first registry: it refuses OVH's addresses.
+    image: quay.io/coreos/etcd:v3.6.18@sha256:e7cdad1d740f7bc56a7a7e74fcb25a69da77cf73794d9c196023c9d848fc084f
     restart: unless-stopped
     environment:
       ETCD_NAME: ${NODE_NAME:?server-1, server-2 or server-3}

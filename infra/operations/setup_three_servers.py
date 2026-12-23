@@ -3,6 +3,7 @@
 
     setup_three_servers.py settings.json                what is there and what is missing
     setup_three_servers.py settings.json --apply        make what is missing, deploy nothing
+    setup_three_servers.py settings.json --release      point what exists at this release, deploy nothing
     setup_three_servers.py settings.json --deploy NAME  deploy one service, such as voter-1
     setup_three_servers.py settings.json --deploy all   the whole first install, in order
 
@@ -12,7 +13,8 @@ settings.json holds addresses, so it stays outside Git (example in
 docs/runbooks/three-server-production.md). --certificates names the folder
 made by make-private-certificates.sh; its keys go only to Dokploy.
 
-A second run changes nothing that exists: secrets are made once, live only in
+--apply changes nothing that exists, and --release only the source, the
+images and GIT_SHA. Secrets are made once, live only in
 Dokploy, and are read back from there. Nothing here prints a secret.
 """
 import argparse
@@ -230,6 +232,24 @@ def apply(call, settings, certificates, say=print):
         say(f"{name}: " + ("already there" if name in found else "made"))
 
 
+def release(call, settings, say=print):
+    """Point the services that exist at the release in the settings. Everything else in them stays."""
+    _, found = existing(call, settings)
+    for kind, number in SERVICES:
+        name = f"{kind}-{number}"
+        need(name in found and found[name].get("env"), f"{name} is not made yet: use --apply")
+    for kind, number in SERVICES:
+        name = f"{kind}-{number}"
+        row, wanted = found[name], {image: settings["images"][image] for image in IMAGES[kind]}
+        if kind == "application":
+            wanted["GIT_SHA"] = settings["source"]
+        env = "\n".join(f"{key}={wanted[key]}" if (key := line.split("=", 1)[0]) in wanted else line for line in row["env"].splitlines())
+        changed = env != row["env"] or any(row.get(field) != value for field, value in source_fields(kind, settings).items())
+        if changed:
+            call("compose.update", {"composeId": row["composeId"], **source_fields(kind, settings), "env": env})
+        say(f"{name}: " + ("set to this release" if changed else "already on this release"))
+
+
 def report(call, settings, say=print):
     servers = server_ids(call, settings)
     _, found = existing(call, settings)
@@ -266,6 +286,7 @@ def main():
     parser.add_argument("--certificates")
     action = parser.add_mutually_exclusive_group()
     action.add_argument("--apply", action="store_true")
+    action.add_argument("--release", action="store_true")
     action.add_argument("--deploy", metavar="NAME", choices=["all", *(f"{kind}-{number}" for kind, number in SERVICES)])
     options = parser.parse_args()
     try:
@@ -274,6 +295,8 @@ def main():
         if options.apply:
             need(options.certificates, "--apply needs --certificates")
             apply(call, settings, options.certificates)
+        if options.release:
+            release(call, settings)
         if options.deploy:
             need(report(call, settings, say=lambda _: None), "not everything is as planned: run without --deploy to see what")
             found = existing(call, settings)[1]
