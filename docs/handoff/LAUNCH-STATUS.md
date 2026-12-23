@@ -40,7 +40,7 @@ Sign-in, sign-up, email verification, password reset, two-step sign-in, the pers
 
 ## In progress
 
-- Normal AccessLobby development continues on `main` and staging: everything merged so far, up to pull request 331, is on staging. Merges and staging installs are held since 21:08 for a planned update of the tool that installs releases. Pull request 339 and some routine version updates are open. The link to this page is on `main` since 13:34. None is needed for the launch, and none reaches production.
+- Normal AccessLobby development continues on `main` and staging: everything merged so far, up to pull request 331, is on staging. Merges and staging installs are open again since 22:51, until 06:30 on Thursday 24 December. They stop for Thursday's joint test, and while ERPNext updates production. Pull request 339 and some routine version updates are open. The link to this page is on `main` since 13:34. None is needed for the launch, and none reaches production.
 
 ## Left to do on AccessLobby's side
 
