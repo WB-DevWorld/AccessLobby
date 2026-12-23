@@ -1,6 +1,6 @@
 # ADR 038 — Production on three servers
 
-Status: **Built and rehearsed in source — 23 December 2026. Nothing is installed.** Decision: [HOST-002](../handoff/decisions/HOST-002.md). Steps: [three-server production](../runbooks/three-server-production.md).
+Status: **Built, rehearsed and installed with test data — 23 December 2026. It has no visitors.** Decision: [HOST-002](../handoff/decisions/HOST-002.md). Steps: [three-server production](../runbooks/three-server-production.md).
 
 ## In plain English
 
