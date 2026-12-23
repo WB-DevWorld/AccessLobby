@@ -12,7 +12,7 @@ or open [this file on GitHub](https://github.com/WB-DevWorld/AccessLobby/blob/cl
 
 The launch: a small opening of the Matlao shop to invited members, with 5 to 20 products. Matlao, Medusa and ERPNext do the selling. AccessLobby does the sign-in.
 
-**For Matlao:** your question about used renewal tokens is answered: yes, they are refused. [Details](#answer-to-matlao-used-renewal-tokens). We saw that your client secret check passed. Please send the full reply the 13:53 note asked for: the check's output (never the secret), a working sign-in, and a time to test.
+**For Matlao:** your question about used renewal tokens is answered: yes, they are refused. [Details](#answer-to-matlao-used-renewal-tokens). We saw that your client secret check passed. Please send the full reply that the 13:53 note asked for, through the owner and not in a public repository.
 
 ## Readiness
 
