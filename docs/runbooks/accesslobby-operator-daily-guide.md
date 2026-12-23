@@ -14,6 +14,7 @@
 | Set an app's entry link | `/admin/applications/{id}/launch` → **Save launch link**; blank removes the link |
 | Set an app's logo | `/admin/applications/{id}/logo` → **Save logo** (PNG); sign-in pages show it within about five minutes |
 | Suspend an app's AccessLobby admission | `/admin/applications/{id}/suspension` → exact client ID + change reference → **Suspend application** |
+| Review a reported invitation | `/admin/invitation-reports`; check the organization and the inviter, act on them separately if needed, then close the report with a reference ([INV-002](../handoff/decisions/INV-002.md)) |
 | Handle an account deletion request (within 30 days) | `/admin/deletion-requests` → **Complete or decline**, then **Removals to verify** for each sign-in binding; follow [account deletion](account-deletion.md) |
 | Handle a recovery request from someone who lost their email address | `/admin/recovery-requests` → **Notice sent, start the wait**, **Approve recovery** (two operators), **Email changed, complete** or **Decline**; follow [account recovery](account-recovery.md) |
 | Set the support contact shown on help pages | `/admin/legal` → **Support contact** (email address or HTTPS page) → **Save legal links** |

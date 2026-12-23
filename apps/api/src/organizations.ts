@@ -136,25 +136,31 @@ export class OrganizationStore {
   async list(personId: string, auth?: AuthenticatedSubject) {
     return this.transaction(auth, async db => {
       const { person } = await this.people(db, personId, auth);
-      const memberships = await db.query<{ id: string; name: string; role: OrganizationRole }>(
-        "SELECT o.id, o.name, m.role FROM organization_memberships m JOIN organizations o ON o.id = m.organization_id WHERE m.person_id = $1 AND m.status = 'active' AND o.status = 'active' ORDER BY o.name, o.id",
+      const memberships = await db.query<{ id: string; name: string; role: OrganizationRole; created_at: Date } & OrganizationProfileRow>(
+        "SELECT o.id, o.name, m.role, o.created_at, o.organization_type, o.type_status, o.business_category FROM organization_memberships m JOIN organizations o ON o.id = m.organization_id WHERE m.person_id = $1 AND m.status = 'active' AND o.status = 'active' ORDER BY o.name, o.id",
         [personId]);
       // Invitations sent to this person's ID, and those sent to the verified
       // address of this sign-in (INV-001). Joined organizations are left out
       // of the second kind: the inviter could not know the person had joined.
-      const invitations = await db.query<{ id: string; organizationId: string; organizationName: string; role: string; expiresAt: string }>(
-        `SELECT i.id, i.organization_id AS "organizationId", o.name AS "organizationName", i.role, i.expires_at AS "expiresAt" FROM (
-            SELECT id, organization_id, role, invited_by, expires_at, created_at FROM organization_invitations
+      const invitations = await db.query<{ id: string; organizationId: string; organizationName: string; role: string; expiresAt: string;
+        inviterName: string | null; created_at: Date } & OrganizationProfileRow>(
+        `SELECT i.id, i.organization_id AS "organizationId", o.name AS "organizationName", i.role, i.expires_at AS "expiresAt",
+            i.inviter_name AS "inviterName", o.created_at, o.organization_type, o.type_status, o.business_category FROM (
+            SELECT id, organization_id, role, invited_by, inviter_name, expires_at, created_at FROM organization_invitations
               WHERE invited_person_id = $1 AND status = 'pending'
-            UNION ALL SELECT e.id, e.organization_id, e.role, e.invited_by, e.expires_at, e.created_at FROM organization_email_invitations e
+            UNION ALL SELECT e.id, e.organization_id, e.role, e.invited_by, e.inviter_name, e.expires_at, e.created_at FROM organization_email_invitations e
               WHERE e.email = $2::text AND e.status = 'pending' AND NOT EXISTS (SELECT 1 FROM organization_memberships em
                 WHERE em.organization_id = e.organization_id AND em.person_id = $1 AND em.status = 'active')) i
           JOIN organizations o ON o.id = i.organization_id WHERE i.expires_at > clock_timestamp() AND o.status = 'active'
             AND ${inviterAuthorityPredicate} ORDER BY i.created_at LIMIT 1000`,
         [personId, auth?.verifiedEmail ?? null]);
       await this.current(db, person, auth);
+      // INV-002: what tells two organizations with the same name apart. Additive fields.
+      const facts = (row: { created_at: Date } & OrganizationProfileRow) => ({ ...organizationProfile(row), createdAt: row.created_at.toISOString() });
       return { person: { id: personId }, contexts: [{ type: 'personal' as const },
-        ...memberships.rows.map(row => ({ type: 'organization' as const, ...row }))], invitations: invitations.rows };
+        ...memberships.rows.map(row => ({ type: 'organization' as const, id: row.id, name: row.name, role: row.role, ...facts(row) }))],
+        invitations: invitations.rows.map(row => ({ id: row.id, organizationId: row.organizationId, organizationName: row.organizationName,
+          role: row.role, expiresAt: row.expiresAt, inviterName: row.inviterName, organization: facts(row) })) };
     });
   }
 
@@ -261,7 +267,7 @@ export class OrganizationStore {
     });
   }
 
-  async invite(actor: string, orgId: string, target: unknown, role: unknown, auth?: AuthenticatedSubject) {
+  async invite(actor: string, orgId: string, target: unknown, role: unknown, auth?: AuthenticatedSubject, inviterName: string | null = null) {
     if (!validId(target) || !inviteRole(role)) return fail(400, 'invalid_invitation');
     if (actor.toLowerCase() === target.toLowerCase()) return fail(400, 'cannot_invite_self');
     return this.transaction(auth, async db => {
@@ -274,7 +280,7 @@ export class OrganizationStore {
       await db.query("UPDATE organization_invitations SET status = 'revoked', decided_at = clock_timestamp() WHERE organization_id = $1 AND invited_person_id = $2 AND status = 'pending' AND expires_at <= clock_timestamp()", [orgId, target]);
       const id = randomUUID();
       try {
-        await db.query("INSERT INTO organization_invitations (id, organization_id, invited_person_id, invited_by, role, status, expires_at) VALUES ($1,$2,$3,$4,$5,'pending',clock_timestamp() + interval '7 days')", [id, orgId, target, actor, role]);
+        await db.query("INSERT INTO organization_invitations (id, organization_id, invited_person_id, invited_by, role, status, expires_at, inviter_name) VALUES ($1,$2,$3,$4,$5,'pending',clock_timestamp() + interval '7 days',$6)", [id, orgId, target, actor, role, inviterName]);
       } catch (error) {
         if ((error as { code?: string }).code === '23505') return fail(409, 'invitation_pending');
         throw error;

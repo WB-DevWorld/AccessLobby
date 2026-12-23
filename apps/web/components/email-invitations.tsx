@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { ActionForm } from '@/components/action-form';
+import { InviterNameField } from '@/components/inviter-name-field';
 import { InvitationShareLink } from '@/components/invitation-share-link';
 import { LocalTime } from '@/components/local-time';
 import { RetryButton } from '@/components/retry-button';
@@ -42,6 +43,7 @@ export function EmailInvitationsCard({ organizationId, organizationName, owner, 
       <p id="email-invite-help" className="hero-note">They don’t need an account yet. Only someone who signs in with this address, and has confirmed it, can accept.</p>
       <label htmlFor="email-invite-role">Role after joining</label>
       <select id="email-invite-role" name="role"><option value="member">Member</option>{owner && <option value="administrator">Administrator</option>}</select>
+      <InviterNameField id="email-invite-name" />
       <button className="button button-primary" type="submit">{sends ? 'Send invitation' : 'Create invitation link'}</button>
     </ActionForm>
     <h3>{query ? 'Email invitations' : 'Waiting for an answer'}</h3>

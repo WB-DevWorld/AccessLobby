@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { AuthenticatedSubject } from './auth.js';
+import { parseInviterName } from './inviter-name.js';
 import { OrganizationError, validId, type OrganizationStore } from './organizations.js';
 
 /**
@@ -33,12 +34,12 @@ export function invitationEmail(value: unknown): string | null {
   return match && match[1]!.length <= 64 && email.length <= 254 ? email : null;
 }
 
-export function parseEmailInvitationBody(value: unknown): { email: string; role: Role } {
+export function parseEmailInvitationBody(value: unknown): { email: string; role: Role; inviterName: string | null } {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return fail(400, 'invalid_email_invitation');
   const body = value as Record<string, unknown>, email = invitationEmail(body.email);
-  if (Object.keys(body).some(key => key !== 'email' && key !== 'role') || !email ||
+  if (Object.keys(body).some(key => !['email', 'role', 'inviterName'].includes(key)) || !email ||
       (body.role !== 'administrator' && body.role !== 'member')) return fail(400, 'invalid_email_invitation');
-  return { email, role: body.role };
+  return { email, role: body.role, inviterName: parseInviterName(body.inviterName) };
 }
 
 export function parseEmailInvitationQuery(value: unknown): { after?: string; status?: State } {
@@ -60,7 +61,7 @@ export class EmailInvitationStore {
   constructor(private readonly organizations: OrganizationStore) {}
 
   async create(actor: string, orgId: string, input: unknown, auth?: AuthenticatedSubject) {
-    const { email, role } = parseEmailInvitationBody(input);
+    const { email, role, inviterName } = parseEmailInvitationBody(input);
     if (auth?.verifiedEmail === email) return fail(400, 'cannot_invite_self');
     return this.organizations.manageWorkspace(actor, orgId, auth, async (db, actorRole, event) => {
       if (role === 'administrator' && actorRole !== 'owner') return fail(403, 'membership_permission_denied');
@@ -82,10 +83,10 @@ export class EmailInvitationStore {
       // Without a mail account nothing is queued, so an old invitation is never
       // sent by surprise on the day email is switched on.
       const row = (await db.query<{ delivery: string; expires_at: Date }>(`INSERT INTO organization_email_invitations
-        (id,organization_id,email,role,invited_by,status,expires_at,delivery)
-        SELECT $1,$2,$3,$4,$5,'pending',clock_timestamp()+interval '7 days',
+        (id,organization_id,email,role,invited_by,status,expires_at,inviter_name,delivery)
+        SELECT $1,$2,$3,$4,$5,'pending',clock_timestamp()+interval '7 days',$6,
           CASE WHEN EXISTS(SELECT 1 FROM mail_worker_status WHERE state<>'not_set_up') THEN 'queued' ELSE 'not_sent' END
-        RETURNING delivery,expires_at`, [id, orgId, email, role, actor])).rows[0]!;
+        RETURNING delivery,expires_at`, [id, orgId, email, role, actor, inviterName])).rows[0]!;
       await event('invitation.created');
       return { id, organizationId: orgId.toLowerCase(), email, role, expiresAt: row.expires_at.toISOString(), delivery: row.delivery };
     });

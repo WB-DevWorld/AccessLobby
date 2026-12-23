@@ -42,10 +42,13 @@ export function parseWebOrigin(value: string | undefined): string {
   return url.origin;
 }
 
-/** The address is kept only while someone may need to recognize the invitation. */
+/** The address, and the name the inviter gave, are kept only while someone may need to recognize the invitation. */
 export async function removeOldAddresses(pool: Pool): Promise<number> {
-  return (await pool.query(`UPDATE organization_email_invitations SET email=NULL
-    WHERE email IS NOT NULL AND LEAST(expires_at,COALESCE(decided_at,expires_at))<clock_timestamp()-make_interval(days=>$1)`,
+  await pool.query(`UPDATE organization_invitations SET inviter_name=NULL
+    WHERE inviter_name IS NOT NULL AND LEAST(expires_at,COALESCE(decided_at,expires_at))<clock_timestamp()-make_interval(days=>$1)`,
+  [addressRetentionDays]);
+  return (await pool.query(`UPDATE organization_email_invitations SET email=NULL,inviter_name=NULL
+    WHERE (email IS NOT NULL OR inviter_name IS NOT NULL) AND LEAST(expires_at,COALESCE(decided_at,expires_at))<clock_timestamp()-make_interval(days=>$1)`,
   [addressRetentionDays])).rowCount ?? 0;
 }
 

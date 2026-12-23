@@ -1,6 +1,7 @@
 const messages: Record<string, string> = {
   invalid_organization_name: 'Enter an organization name between 2 and 120 characters.',
   invalid_invitation: 'Enter a valid AccessLobby ID and choose a role.',
+  invalid_inviter_name: 'Enter your name in 2 to 80 characters without a link, email address or phone number, or leave it blank.',
   person_not_found: 'That active AccessLobby ID could not be found.',
   already_a_member: 'This person is already a member.',
   invalid_email_invitation: 'Enter one complete email address, such as name@example.com, and choose a role.',

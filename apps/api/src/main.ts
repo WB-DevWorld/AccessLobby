@@ -52,6 +52,8 @@ import { InvitationLinksStore } from './invitation-links.js';
 import { EmailInvitationStore } from './email-invitations.js';
 import { AdminStaffImportStore, StaffImportStore, staffImportSettings } from './staff-import.js';
 import { StaffDirectory, staffImportHandler } from './staff-import-scim.js';
+import { InvitationReportsStore } from './invitation-reports.js';
+import { parseInviterName } from './inviter-name.js';
 import { OwnedApplicationPageStore } from './owned-application-page.js';
 import { OwnerApplicationProgressStore } from './owner-application-progress.js';
 import { PlatformRoleStore } from './platform-roles.js';
@@ -99,6 +101,7 @@ const staffScim = staffImportHandler(staffImportOn && new StaffDirectory(pool, o
 const applicationReviews = new ApplicationReviewStore(pool, operators);
 const personControls = new PersonControlStore(pool, operators);
 const adminDeletionRequests = new AdminDeletionRequestsStore(pool, operators);
+const invitationReports = new InvitationReportsStore(pool, operators);
 const applicationLifecycle = new ApplicationLifecycleStore(pool);
 const activationJobs = new ActivationJobStore(pool, operators);
 const applicationSuspension = new ApplicationSuspensionStore(pool, operators);
@@ -559,6 +562,18 @@ class ApiController {
   @Get('v1/admin/people/:personId/relationships/applications')
   operatorPersonApplications(@Req() req: any, @Res() res: any, @Param('personId') personId: string) {
     return this.withOperatorPerson(req, res, (id, _requestId, actor) => personRelationships.applications(id, personId, req.query, actor));
+  }
+
+  /** INV-002: invitations people reported. */
+  @Get('v1/admin/invitation-reports')
+  adminInvitationReports(@Req() req: any, @Res() res: any) {
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => invitationReports.list(id, req.query, actor));
+  }
+
+  @Post('v1/admin/invitation-reports/:reportId/decision')
+  @HttpCode(200)
+  closeInvitationReport(@Req() req: any, @Res() res: any, @Param('reportId') reportId: string, @Body() body: unknown) {
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => invitationReports.close(id, reportId, body, actor));
   }
 
   @Get('v1/admin/deletion-requests')
@@ -1158,12 +1173,19 @@ class ApiController {
 
   @Post('v1/organizations/:organizationId/invitations')
   invite(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string, @Body() body: any) {
-    return this.withPerson(req, res, (id, _requestId, actor) => organizations.invite(id, this.id(orgId), body?.personId, body?.role, actor), true);
+    return this.withPerson(req, res, (id, _requestId, actor) => organizations.invite(id, this.id(orgId), body?.personId, body?.role, actor,
+      parseInviterName(body?.inviterName)), true);
   }
 
   @Post('v1/invitations/:invitationId/respond')
   respond(@Req() req: any, @Res() res: any, @Param('invitationId') invitationId: string, @Body() body: any) {
     return this.withPerson(req, res, (id, _requestId, actor) => invitationLinks.respond(id, actor, invitationId, body), true);
+  }
+
+  @Post('v1/invitations/:invitationId/report')
+  @HttpCode(200)
+  reportInvitation(@Req() req: any, @Res() res: any, @Param('invitationId') invitationId: string, @Body() body: unknown) {
+    return this.withPerson(req, res, (id, _requestId, actor) => invitationLinks.report(id, actor, invitationId, body), true);
   }
 
   @Delete('v1/organizations/:organizationId/invitations/:invitationId')

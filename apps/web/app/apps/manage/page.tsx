@@ -4,6 +4,7 @@ import { RetryButton } from '@/components/retry-button';
 import { AppShell } from '@/components/app-shell';
 import { AccountAccessState, AvailabilityPanel, SurfaceCard } from '@/components/ui';
 import { getCurrentIdentity, identityApi } from '@/lib/current-identity';
+import { organizationChoiceLabel, sharedNames } from '@/lib/organization-facts';
 import { ownerApplicationState } from '@/lib/application-lifecycle';
 import { ownedApplicationFilters, ownedApplicationPageHref, ownedApplicationPagePath, ownerApplicationStatuses,
   parseOwnedApplicationPage, type OwnedApplicationPage } from '@/lib/owned-application-page';
@@ -59,6 +60,7 @@ export default async function AppsPage({ searchParams }: { searchParams: Promise
   if (response?.status === 403) return <AccountAccessState result={{ state: 'restricted' }} returnTo="/apps/manage" />;
   const noticeKey = typeof query.notice === 'string' ? query.notice : '';
   const notice = Object.hasOwn(notices, noticeKey) ? notices[noticeKey] : null;
+  const shared = sharedNames(data?.registrationOrganizations ?? []);
   return <AppShell active="apps" title="Developer tools"
     description="Connect and manage applications you own." actions={<><Link className="button button-secondary button-compact" href="/developers">Developer guide</Link><Link className="button button-secondary button-compact" href="/apps">Back to apps</Link></>}
     personStatus={identity.person.status}>
@@ -98,7 +100,7 @@ export default async function AppsPage({ searchParams }: { searchParams: Promise
           {data && data.registrationOrganizations.length > 0 ? <fieldset className="choice-group">
             <legend>Who owns this app?</legend>
             {data.registrationOrganizations.map((org, index) => <label key={org.id}>
-              <input type="radio" name="owner" value={org.id} defaultChecked={index === 0} required /> {org.name}</label>)}
+              <input type="radio" name="owner" value={org.id} defaultChecked={index === 0} required /> {organizationChoiceLabel(org, shared)}</label>)}
             <label><input type="radio" name="owner" value="me" required /> Me</label>
             <small>An organization’s owners and administrators manage its apps, so the app stays with the organization when people join or leave. Only you manage an app you own yourself; you can hand it to an organization later.</small>
           </fieldset> : <>
