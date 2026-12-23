@@ -16,7 +16,7 @@ const removalLabel: Record<DeletionFulfilment['state'], string> = {
   iam_pending: 'Waiting for confirmation', review_required: 'Needs review', verified: 'Verified removed',
   legacy_unknown: 'Not recorded (completed before removals were tracked)',
 };
-const successNotices = ['completed', 'declined', 'unchanged', 'binding_confirmed', 'verified', 'captured', 'fulfilment_unchanged'];
+const successNotices = ['completed', 'declined', 'unchanged', 'waiting', 'binding_confirmed', 'verified', 'captured', 'fulfilment_unchanged'];
 
 /** DAT-002: the sign-in removal, kept apart from the decision. Apps keep their own data either way. */
 function Removal({ request, canManage }: { request: AdminDeletionRequest; canManage: boolean }) {
@@ -72,7 +72,10 @@ function Removal({ request, canManage }: { request: AdminDeletionRequest; canMan
 
 function Decision({ request }: { request: AdminDeletionRequest }) {
   const scope = `deletion-${request.id}`;
-  return <details className="information-details"><summary>Complete or decline</summary>
+  const second = request.secondPerson, wait = second?.waiting;
+  return <>{wait ? <p className="context-alert" role="note">{wait.yours ? 'You asked to complete this.' : <>Operator <code>{wait.requestedBy}</code> asked to complete this, reference {wait.reference}.</>} {wait.yours ? 'Another identity operator must also complete it before ' : 'Completing it as the second operator finishes it. The request lapses '}<AdminDate value={wait.expiresAt} />.</p>
+    : second?.required && <p>Completing takes two identity operators. The first one asks; nothing changes until the second completes it.</p>}
+  <details className="information-details"><summary>Complete or decline</summary>
     <p id={scope}>Before completing: follow the runbook. Give owned organizations another owner and handle registered apps. Completing here suspends the person, ends their app sessions and lists their sign-in bindings under Removals to verify.</p>
     <ActionForm className="context-form" method="post" action="/admin/deletion-requests/action" pendingLabel="Saving decision…">
       <input type="hidden" name="requestId" value={request.id} />
@@ -80,14 +83,14 @@ function Decision({ request }: { request: AdminDeletionRequest }) {
       <input id={`${scope}-reference`} name="reference" required minLength={4} maxLength={120} pattern="[A-Za-z0-9._:\/\-]{4,120}"
         autoCapitalize="none" spellCheck={false} aria-describedby={scope} placeholder="ticket:123" />
       <div className="context-actions">
-        <button className="button button-danger" type="submit" name="decision" value="completed" disabled={request.protectedOperator}
-          data-confirm="Complete this deletion? The person is suspended and loses access to every app now.">Complete deletion</button>
+        <button className="button button-danger" type="submit" name="decision" value="completed" disabled={request.protectedOperator || (second?.required === true && wait?.yours === true)}
+          data-confirm={second?.required && !wait ? 'Ask a second operator to complete this deletion? Nothing changes until they do.' : 'Complete this deletion? The person is suspended and loses access to every app now.'}>{second?.required && !wait ? 'Ask to complete' : 'Complete deletion'}</button>
         <button className="button button-secondary" type="submit" name="decision" value="declined"
           data-confirm="Decline this deletion request? The person keeps their account.">Decline</button>
       </div>
       {request.protectedOperator && <small>This person holds an operator role. Revoke it in Operator access before completing.</small>}
     </ActionForm>
-  </details>;
+  </details></>;
 }
 
 export default async function AdminDeletionRequests({ searchParams }: { searchParams: Promise<{ notice?: string; status?: string; after?: string }> }) {

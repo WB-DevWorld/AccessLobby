@@ -18,9 +18,19 @@ const hasRole = (expiresAt: string | null) => expiresAt ? `Has the role until th
 const headline = (preview: RolePreview) => ({ grant: `Grant ${roleName(preview.role)}`, revoke: `Remove ${roleName(preview.role)}`,
   change_end: `Change when ${roleName(preview.role)} ends`, none: 'Nothing would change' })[preview.effect];
 
+/** The words for the button and the note above it, from who else must agree. */
+function approval(preview: RolePreview) {
+  const action = { grant: 'grant role', revoke: 'remove role', change_end: 'save end date', none: '' }[preview.effect], second = preview.secondPerson;
+  const plain = action.charAt(0).toUpperCase() + action.slice(1), wait = second?.waiting;
+  if (wait && !wait.yours && wait.same) return { button: `Approve and ${action}`, note: <>Asked for by <code>{wait.requestedBy}</code> on <AdminDate value={wait.requestedAt} />, reference {wait.reference}. You are the second operator: saving makes the change now.</> };
+  if (!second?.required) return { button: plain, note: null };
+  if (wait?.yours && wait.same) return { button: null, note: <>You asked for this on <AdminDate value={wait.requestedAt} />. Another operator must approve it before <AdminDate value={wait.expiresAt} />. You can withdraw it under <Link className="inline-text-link" href="/admin/approvals">Approvals</Link>.</> };
+  return { button: 'Ask for approval', note: wait ? <>A different change to this role is waiting for approval. Asking for this one replaces it.</> : <>This needs a second operator. Nothing changes until they approve it.</> };
+}
+
 function Preview({ data, preview }: { data: PersonRoles; preview: RolePreview }) {
   const held = data.roles.find(item => item.role === preview.role), copy = roleCopy[preview.role], notes = roleConsequences(preview);
-  const back = personRolesPath(data.personId, null, true);
+  const back = personRolesPath(data.personId, null, true), { button, note } = approval(preview);
   if (preview.refusal) return <SurfaceCard title="This change is not possible">
     <p className="context-alert" role="alert">{roleChangeNotices[preview.refusal] ?? 'You cannot make this change.'}</p>
     <Link className="button button-secondary" href={back}>Choose a different change</Link>
@@ -38,7 +48,8 @@ function Preview({ data, preview }: { data: PersonRoles; preview: RolePreview })
       <ul>{copy.allows.filter(item => preview.effect !== 'revoke' || item !== 'Change nothing').map(item => <li key={item}>{item}</li>)}</ul>
       <h3>What happens</h3>
       <ul>{notes.map(note => <li key={note}>{note}</li>)}</ul>
-      <ActionForm className="context-form" action="/admin/operators/action" method="post" pendingLabel="Saving role change…">
+      {note && <p className="context-alert" role="note">{note}</p>}
+      {!button ? <Link className="button button-secondary" href={back}>Choose a different change</Link> : <ActionForm className="context-form" action="/admin/operators/action" method="post" pendingLabel="Saving role change…">
         <input type="hidden" name="intent" value="change-role" /><input type="hidden" name="personId" value={data.personId} />
         <input type="hidden" name="role" value={preview.role} /><input type="hidden" name="lastDay" value={preview.lastDay ?? ''} />
         <input type="hidden" name="expectedState" value={preview.state} />
@@ -47,10 +58,10 @@ function Preview({ data, preview }: { data: PersonRoles; preview: RolePreview })
         <small id="role-reference-help">A ticket or decision reference. No credentials or personal information. Saving needs a fresh second sign-in step.</small>
         <div className="context-actions">
           <button className={`button ${preview.effect === 'revoke' ? 'button-danger' : 'button-primary'}`} type="submit" name="operation" value={preview.operation}>
-            {preview.effect === 'grant' ? 'Grant role' : preview.effect === 'revoke' ? 'Remove role' : 'Save end date'}</button>
+            {button}</button>
           <Link className="button button-secondary" href={back}>Choose a different change</Link>
         </div>
-      </ActionForm></>}
+      </ActionForm>}</>}
     {preview.effect === 'none' && <Link className="button button-secondary" href={back}>Choose a different change</Link>}
   </SurfaceCard>;
 }
