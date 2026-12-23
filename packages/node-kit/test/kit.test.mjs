@@ -25,6 +25,11 @@ const service = async (input, init = {}) => {
   if (url.pathname === '/v1/application-entry') return world.entry ? refuse(...world.entry) : Response.json({ contract: 'accesslobby.app-entry.v0.1', clientId, admitted: true, applicationId: randomUUID() });
   if (url.pathname === '/v1/me') return Response.json({ contract: 'accesslobby.identity.v0.1', person: { id: personId, status: 'active' },
     peerSession: { contract: 'accesslobby.peer-session.v0.1', receipt: 'r'.repeat(43), expiresAt: at + 900, checkAfterSeconds: 30, offlineGraceSeconds: 90 }, ...world.me });
+  if (url.pathname === '/v1/my-organizations') {
+    assert.equal(init.headers['x-accesslobby-memberships-contract'], 'accesslobby.memberships.v0.3');
+    return world.organizationRefusal ? refuse(...world.organizationRefusal) : Response.json({ contract: 'accesslobby.memberships.v0.3', person: { id: personId },
+      choice: { state: world.organizations?.length ? 'chosen' : 'not_chosen', path: `/apps/connected/${clientId}/organization` }, organizations: world.organizations ?? [], ...world.sharing });
+  }
   if (url.pathname === '/v1/peer-sessions/status') return world.status ? refuse(...world.status) : Response.json({ contract: 'accesslobby.peer-session.v0.1', active: world.active, expiresAt: at + 900, checkAfterSeconds: 30 });
   if (url.pathname === '/v1/peer-sessions/end') return Response.json({ ended: true });
   throw new Error(`Unexpected ${url}`);
@@ -134,6 +139,39 @@ test('signing out needs a form on this app, and ends this app or the shared sign
   world.down = ['/v1/peer-sessions/end'];
   const partial = await post('everywhere=1');
   assert.deepEqual([partial.status, /signed out of this app only/.test(await partial.text()), /Max-Age=0/.test(partial.headers.getSetCookie()[0])], [503, true, true]);
+});
+
+test('with the organization option, the app sees only the organization the person chose', async () => {
+  const website = 'https://accesslobby.test', chooseUrl = `${website}/apps/connected/${clientId}/organization`, given = [];
+  const app = kit({ organization: true, website, onSignIn: (_, organization) => { given.push(organization.state); } });
+  const shared = async () => (await session(app, await signIn(app))).organization;
+  assert.deepEqual(await shared(), { state: 'not_chosen', chooseUrl });
+  const row = { id: randomUUID(), name: 'Ama’s Shop', role: 'owner', organizationStatus: 'active', organizationType: 'business', typeStatus: 'self_described', businessCategory: null };
+  world.organizations = [row];
+  assert.deepEqual(await shared(), { state: 'chosen', chooseUrl, id: row.id, name: row.name, role: 'owner', status: 'active', type: 'business', typeStatus: 'self_described' });
+  world.organizations = []; world.sharing = { choice: { state: 'none', path: `/apps/connected/${clientId}/organization` } };
+  assert.deepEqual(await shared(), { state: 'none', chooseUrl });
+  assert.deepEqual(given, ['not_chosen', 'chosen', 'none']);
+});
+
+test('an organization outage does not stop sign-in, and a wrong reply is refused', async () => {
+  const app = kit({ organization: true, website: 'https://accesslobby.test' }), path = `/apps/connected/${clientId}/organization`;
+  const row = { id: randomUUID(), name: 'Ama’s Shop', role: 'owner', organizationStatus: 'active', organizationType: null, typeStatus: 'self_described' };
+  for (const refusal of [[503, 'identity_unavailable'], [429, 'request_budget_exceeded']]) {
+    world.organizationRefusal = refusal;
+    const current = await session(app, await signIn(app));
+    assert.deepEqual([current.state, current.organization], ['active', { state: 'unavailable' }]);
+  }
+  world.organizationRefusal = [403, 'identity_suspended']; assert.equal((await signIn(app)).status, 403);
+  world.organizationRefusal = undefined;
+  for (const [organizations, sharing] of [[[row, { ...row, id: randomUUID() }], {}], [[row], { choice: { state: 'none', path } }], [[row], { person: { id: randomUUID() } }],
+    [[row], { contract: 'accesslobby.memberships.v0.1' }], [[{ ...row, role: 'god' }], {}], [[], { choice: { state: 'not_chosen', path: '//evil.test' } }]]) {
+    Object.assign(world, { organizations, sharing, errors: [] });
+    assert.deepEqual([(await signIn(app)).status, world.errors], [503, ['organization_malformed']]);
+  }
+  const plain = kit(); world.calls = [];
+  assert(!('organization' in await session(plain, await signIn(plain))) && !world.calls.includes('/v1/my-organizations'), 'nothing is read unless the app asks');
+  assert.throws(() => kit({ organization: true }), TypeError);
 });
 
 test('with a private key, every token request proves the app', async () => {
