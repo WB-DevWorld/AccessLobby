@@ -1,6 +1,6 @@
 # AccessLobby status for the 26 December 2026 launch
 
-**Updated: 23 December 2026, 14:18 (Accra time, which is UTC).** Refreshed about every 15 minutes until the launch is finished. The other teams' repositories were last read at 14:18.
+**Updated: 23 December 2026, 14:34 (Accra time, which is UTC).** Refreshed about every 15 minutes until the launch is finished. The other teams' repositories were last read at 14:18.
 
 **The newest version is on the branch `claude/project-thread-2wrvl3`.** The file on `main` is a copy from the day it was merged. Updates stay on the branch because every merge to `main` installs a new release on staging and interrupts sign-in there for more than a minute. To read the newest version:
 
@@ -20,9 +20,9 @@ The launch: a small opening of the Matlao shop to invited members, with 5 to 20 
 
 | Check | Result | Seen |
 | --- | --- | --- |
-| Production website, API and sign-in answer from outside | Passed | [Public check](https://github.com/WB-DevWorld/AccessLobby/actions/workflows/public-uptime.yml), 23 December 10:32 |
+| Production website, API and sign-in answer from outside | Passed | [Public check](https://github.com/WB-DevWorld/AccessLobby/actions/workflows/public-uptime.yml), 23 December 14:26 |
 | Production sign-in page opens | Passed. A full sign-in is not checked by machine, because no test account is stored | [Sign-in check](https://github.com/WB-DevWorld/AccessLobby/actions/workflows/sign-in-journey.yml), 23 December 07:10 |
-| Staging runs main's newest release | Not yet. It runs `8aa4a39`; `126e694` merged a few minutes ago and installs by itself | `/health/ready`, 23 December 14:18 |
+| Staging runs main's newest release | Not yet. It runs `126e694`; `3c0065b` is being published and installs by itself | `/health/ready`, 23 December 14:34 |
 | Matlao's new sign-in code works with the older AccessLobby on production | Yes, by reading both sources. Not tried signed in | 23 December, Matlao `7f0bdd2` against AccessLobby `94baac1` |
 
 ## What AccessLobby owns
@@ -40,7 +40,7 @@ Sign-in, sign-up, email verification, password reset, two-step sign-in, the pers
 
 ## In progress
 
-- Normal AccessLobby development continues on `main` and staging: everything merged so far, up to pull request 315, is on staging. 317 has just merged. Pull requests 318, 320 and 322 are open. The link to this page is on `main` since 13:34. None is needed for the launch, and none reaches production.
+- Normal AccessLobby development continues on `main` and staging: everything up to pull request 317 is on staging. 318 and 320 merged at about 14:30 and follow. Pull request 322 is open. The link to this page is on `main` since 13:34. None is needed for the launch, and none reaches production.
 
 ## Left to do on AccessLobby's side
 
@@ -109,6 +109,7 @@ Read from their branches and documents. AccessLobby has not checked their live s
 
 | Time | What |
 | --- | --- |
+| 23 Dec 14:34 | Public check at 14:26: production passed. Staging failed it, because a release was being installed there from 14:25 to 14:28; it answers again |
 | 23 Dec 14:18 | Read all five other repositories. Matlao's staging is ready for the first practice order. It waits for six products to be published in staging Medusa |
 | 23 Dec 14:02 | Staging runs `8aa4a39`, main's newest release. The install and its sign-in page check passed. The Matlao team was sent the client secret note at 13:53 |
 | 23 Dec 13:47 | Read all five other repositories. AccessLobby's staging installs are back on. The 13:38 install stopped before it reached the server, because `main` had already moved on; the next one follows |
