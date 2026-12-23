@@ -1,6 +1,6 @@
 # AccessLobby status for the 26 December 2026 launch
 
-**Updated: 23 December 2026, 12:42 (Accra time, which is UTC).** Refreshed about every 15 minutes until the launch is finished. The other teams' repositories were last read at 12:42.
+**Updated: 23 December 2026, 12:58 (Accra time, which is UTC).** Refreshed about every 15 minutes until the launch is finished. The other teams' repositories were last read at 12:42.
 
 **The newest version is on the branch `claude/project-thread-2wrvl3`.** The file on `main` is a copy from the day it was merged. Updates stay on the branch because every merge to `main` installs a new release on staging and interrupts sign-in there for more than a minute. To read the newest version:
 
@@ -22,7 +22,7 @@ The launch: a small opening of the Matlao shop to invited members, with 5 to 20 
 | --- | --- | --- |
 | Production website, API and sign-in answer from outside | Passed | [Public check](https://github.com/WB-DevWorld/AccessLobby/actions/workflows/public-uptime.yml), 23 December 10:32 |
 | Production sign-in page opens | Passed. A full sign-in is not checked by machine, because no test account is stored | [Sign-in check](https://github.com/WB-DevWorld/AccessLobby/actions/workflows/sign-in-journey.yml), 23 December 07:10 |
-| Staging runs main's newest release | No, on purpose. It runs `bf99af1`; `b10e80e` waits because staging installs are paused | `/health/ready`, 23 December 12:42 |
+| Staging runs main's newest release | No, on purpose. It runs `bf99af1`; main's `b201469` waits because staging installs are paused | `/health/ready`, 23 December 12:58 |
 | Matlao's new sign-in code works with the older AccessLobby on production | Yes, by reading both sources. Not tried signed in | 23 December, Matlao `7f0bdd2` against AccessLobby `94baac1` |
 
 ## What AccessLobby owns
@@ -40,7 +40,7 @@ Sign-in, sign-up, email verification, password reset, two-step sign-in, the pers
 
 ## In progress
 
-- Normal AccessLobby development continues on `main` and staging: pull request 312 is merged and on staging, 313 merged at 12:11 and is not on staging. Merging goes on, but staging stays on `bf99af1` until installs are back on, so work merged after 12:00 today can't be tried there yet. Pull requests 283 and 315 to 319 are open. Pull request 314 is closed, and 319 carries the link to this page. None is needed for the launch, and none reaches production.
+- Normal AccessLobby development continues on `main` and staging: pull request 312 is merged and on staging, 313 and 283 merged after 12:00 and are not on staging. Merging goes on, but staging stays on `bf99af1` until installs are back on, so work merged after 12:00 today can't be tried there yet. Pull requests 315 to 320 are open. Pull request 314 is closed, and 319 carries the link to this page. None is needed for the launch, and none reaches production.
 
 ## Left to do on AccessLobby's side
 
