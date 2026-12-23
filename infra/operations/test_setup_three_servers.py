@@ -113,6 +113,19 @@ class SetupTests(unittest.TestCase):
                 self.assertNotIn(env.get(name, "never"), said)
         self.assertNotIn(".key ", said)
 
+    def test_a_deployment_is_followed_to_its_own_end(self):
+        for end in ("done", "error"):
+            answers = [["old"], ["old", "running"], ["old", end]]
+            call = lambda method, body=None, **_: None if body else [
+                {"deploymentId": str(n), "status": "done" if status == "old" else status} for n, status in enumerate(answers.pop(0))]
+            with self.subTest(end=end):
+                if end == "done":
+                    setup.deploy(call, "c", "voter-1", wait=lambda _: None, say=self.said.append)
+                    self.assertIn("voter-1: installed", self.said)
+                else:
+                    with self.assertRaises(setup.Problem):
+                        setup.deploy(call, "c", "voter-1", wait=lambda _: None, say=self.said.append)
+
     def test_a_missing_certificate_leaves_nothing_half_made(self):
         (self.certificates / "voter/voter.key").unlink()
         with self.assertRaises(FileNotFoundError):

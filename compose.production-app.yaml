@@ -34,6 +34,8 @@ services:
       interval: 5s
       timeout: 5s
       retries: 6
+      # On a first install the databases may still be making themselves.
+      start_period: 180s
 
   # The website and the API reach sign-in on their own server, under its public
   # name and with a certificate they check. Through the load balancer, a server

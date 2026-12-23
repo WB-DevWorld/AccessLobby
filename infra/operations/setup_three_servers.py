@@ -4,8 +4,10 @@
     setup_three_servers.py settings.json                what is there and what is missing
     setup_three_servers.py settings.json --apply        make what is missing, deploy nothing
     setup_three_servers.py settings.json --deploy NAME  deploy one service, such as voter-1
+    setup_three_servers.py settings.json --deploy all   the whole first install, in order
 
-Run it on the owner's own computer. DOKPLOY_API_KEY comes from the environment.
+Run it on the owner's own computer. It asks for a Dokploy API key without
+showing it, unless DOKPLOY_API_KEY is set.
 settings.json holds addresses, so it stays outside Git (example in
 docs/runbooks/three-server-production.md). --certificates names the folder
 made by make-private-certificates.sh; its keys go only to Dokploy.
@@ -15,11 +17,13 @@ Dokploy, and are read back from there. Nothing here prints a secret.
 """
 import argparse
 import base64
+import getpass
 import json
 import os
 from pathlib import Path
 import re
 import secrets
+import time
 from urllib import error, parse, request
 
 REPOSITORY = "https://github.com/WB-DevWorld/AccessLobby.git"
@@ -239,24 +243,42 @@ def report(call, settings, say=print):
     return ready
 
 
+def deploy(call, identifier, name, wait=time.sleep, say=print):
+    """Start one deployment and follow that very one to its end."""
+    def rows():
+        return {row["deploymentId"]: row["status"] for row in call("deployment.allByCompose", composeId=identifier)}
+    before = set(rows())
+    call("compose.deploy", {"composeId": identifier})
+    say(f"{name}: deployment started")
+    for _ in range(240):
+        states = [status for key, status in rows().items() if key not in before]
+        need(len(states) < 2, f"{name}: another deployment started at the same time")
+        need(states != ["error"], f"{name}: the deployment failed; its log is in Dokploy")
+        if states == ["done"]:
+            return say(f"{name}: installed")
+        wait(5)
+    raise Problem(f"{name}: no result after 20 minutes; look in Dokploy")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("settings")
     parser.add_argument("--certificates")
     action = parser.add_mutually_exclusive_group()
     action.add_argument("--apply", action="store_true")
-    action.add_argument("--deploy", metavar="NAME", choices=[f"{kind}-{number}" for kind, number in SERVICES])
+    action.add_argument("--deploy", metavar="NAME", choices=["all", *(f"{kind}-{number}" for kind, number in SERVICES)])
     options = parser.parse_args()
     try:
         settings = read_settings(options.settings)
-        call = Dokploy(settings["dokploy"], os.environ["DOKPLOY_API_KEY"])
+        call = Dokploy(settings["dokploy"], os.environ.get("DOKPLOY_API_KEY") or getpass.getpass("Dokploy API key (stays hidden): ").strip())
         if options.apply:
             need(options.certificates, "--apply needs --certificates")
             apply(call, settings, options.certificates)
         if options.deploy:
             need(report(call, settings, say=lambda _: None), "not everything is as planned: run without --deploy to see what")
-            call("compose.deploy", {"composeId": existing(call, settings)[1][options.deploy]["composeId"]})
-            print(f"{options.deploy}: deployment started")
+            found = existing(call, settings)[1]
+            for name in [f"{kind}-{number}" for kind, number in SERVICES] if options.deploy == "all" else [options.deploy]:
+                deploy(call, found[name]["composeId"], name)
             return 0
         return 0 if report(call, settings) else 1
     except Problem as problem:

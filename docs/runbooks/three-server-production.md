@@ -62,11 +62,11 @@ Environment values are those of the go-live runbook, section 3, plus:
 }
 ```
 
-Fill in every value the same way as the first of its kind. Then, with an API key from Dokploy in `DOKPLOY_API_KEY`:
+Fill in every value the same way as the first of its kind. Then run these. The script asks for a Dokploy API key without showing it; delete the key in Dokploy when the install is done.
 
 1. `setup_three_servers.py settings.json --certificates <folder> --apply`
 2. `setup_three_servers.py settings.json` lists anything that differs from the plan.
-3. `setup_three_servers.py settings.json --deploy voter-1`, and so on in the order of section 3.
+3. `setup_three_servers.py settings.json --deploy all` for the first install, in the order of section 3. It stops at the first failure. Later installs name one service.
 
 Each server also needs a sign-in to the image registry in Dokploy, because the images are private.
 
