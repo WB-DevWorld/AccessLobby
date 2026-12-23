@@ -1,22 +1,17 @@
 import type { Metadata } from 'next';
 import { cache } from 'react';
 import { PublicNavigationLink as Link } from '@/components/browsing-preferences';
+import { DirectoryEntryDetails, DirectoryLogo, DirectorySignIn } from '@/components/directory-entry';
 import { PublicShell } from '@/components/public-shell';
 import { RetryButton } from '@/components/retry-button';
 import { AvailabilityPanel } from '@/components/ui';
 import { directoryHref, directoryQuery, getApplicationDirectory, type DirectoryApplication } from '@/lib/application-directory';
-import { loginHref } from '@/lib/auth-return';
-import { identityApi } from '@/lib/current-identity';
+import { readSignedIn } from '@/lib/directory-session';
 import { getLegalLinks } from '@/lib/legal-links';
 
 export const dynamic = 'force-dynamic';
-/** The person's own read, or null when nobody is signed in. */
-const signedIn = (path: string) => identityApi(path).catch((error: unknown) => {
-  if (error instanceof Error && error.message === 'signed_out') return null;
-  throw error;
-});
 // The page and its metadata ask once between them.
-const loadDirectory = cache((q: string, after: string | null) => getApplicationDirectory({ q, after }, signedIn));
+const loadDirectory = cache((q: string, after: string | null) => getApplicationDirectory({ q, after }, readSignedIn));
 type Search = Promise<{ q?: string | string[]; after?: string | string[] }>;
 
 export async function generateMetadata({ searchParams }: { searchParams: Search }): Promise<Metadata> {
@@ -28,16 +23,8 @@ export async function generateMetadata({ searchParams }: { searchParams: Search 
 }
 
 function DirectoryEntry({ app }: { app: DirectoryApplication }) {
-  /* eslint-disable-next-line @next/next/no-img-element -- /app-logo serves a small, already sized PNG */
-  const logo = <img className="directory-logo" src={`/app-logo/${app.clientId}`} alt="" width={48} height={48} loading="lazy" />;
-  return <li>
-    {app.logo ? logo
-      : <span className="app-monogram directory-logo" aria-hidden="true">{[...app.name][0]!.toUpperCase()}</span>}
-    <div><h2>{app.name}</h2><p>{app.description}</p>
-      <p className="directory-entry-note">{app.signupOpen ? 'Open to people with an AccessLobby account.' : 'Not taking new members right now. Only people who joined earlier can enter.'}</p>
-      {app.launchUrl ? <a className="text-link" href={app.launchUrl} rel="noreferrer">Open {app.name} <span className="directory-host">({new URL(app.launchUrl).hostname})</span></a>
-        : <p className="directory-entry-note">Start from the app’s own website.</p>}
-    </div>
+  return <li><DirectoryLogo app={app} />
+    <div><h2><Link href={`/directory/${app.clientId}`}>{app.name}</Link></h2><p>{app.description}</p><DirectoryEntryDetails app={app} /></div>
   </li>;
 }
 
@@ -55,8 +42,7 @@ export default async function AppDirectory({ searchParams }: { searchParams: Sea
           <button className="button button-primary" type="submit">Search</button></div>
       </form>}
       {!query ? <p className="context-alert" role="alert">This directory link is not valid. <Link className="text-link" href="/directory">See all listed apps</Link></p>
-        : closed ? <div className="empty-state"><h2>Sign in to see the app directory</h2><p>The directory is open to people with an AccessLobby account.</p>
-          <a className="button button-primary" href={loginHref('/directory')}>Sign in</a></div>
+        : closed ? <DirectorySignIn />
         : !directory ? <AvailabilityPanel title="The directory could not be checked" description="Please try again." action={<RetryButton />} />
         : apps.length > 0 ? <>
           {q && <p role="status">Apps with “{q}” in their name. <Link className="text-link" href="/directory">See all listed apps</Link></p>}

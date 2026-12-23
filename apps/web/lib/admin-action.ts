@@ -6,7 +6,7 @@ import { needsOperatorVerification, operatorStepUpDenied, operatorStepUpRedirect
 type AccessResult = { state: 'ready'; access: AdminAccess } | OperatorDeniedState;
 type Dependencies = { getAccess: () => Promise<AccessResult>; api: (path: string, init: { method: string; body: object }) => Promise<Response> };
 
-export async function boundedForm(request: Request): Promise<URLSearchParams | null> {
+export async function boundedForm(request: Request, limit = 4096): Promise<URLSearchParams | null> {
   if (request.headers.get('content-type')?.split(';')[0]?.trim().toLowerCase() !== 'application/x-www-form-urlencoded' || !request.body) return null;
   const reader = request.body.getReader();
   const chunks: Uint8Array[] = []; let length = 0;
@@ -15,7 +15,7 @@ export async function boundedForm(request: Request): Promise<URLSearchParams | n
       const { done, value } = await reader.read();
       if (done) break;
       length += value.byteLength;
-      if (length > 4096) { await reader.cancel(); return null; }
+      if (length > limit) { await reader.cancel(); return null; }
       chunks.push(value);
     }
     const bytes = new Uint8Array(length); let offset = 0;

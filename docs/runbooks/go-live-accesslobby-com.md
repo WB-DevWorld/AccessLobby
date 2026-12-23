@@ -32,10 +32,11 @@ Every service in `compose.dokploy.yaml` has a memory limit, an equal `memswap_li
 | `iam-gateway` (nginx) | 128 MiB | 0.5 | Reverse proxy only. |
 | `activation-worker` (Node, ADR 034) | 128 MiB | 0.25 | Checks the activation queue every 15 seconds and runs at most one job at a time. |
 | `mail-worker` (Node, ADR 037) | 128 MiB | 0.25 | Looks for a waiting invitation email every 10 seconds and sends one at a time. |
+| `description-writer` (Node, DIR-002) | 256 MiB | 0.25 | Looks for a listed app without a long description every 30 seconds and writes one at a time. |
 | `iam-config` (one-shot kcadm JVM) | 512 MiB | 1.0 | Runs and exits on each deploy. |
 | `migrate` (one-shot Node) | 256 MiB | 0.5 | Runs and exits on each deploy. |
 
-The eight long-running services can use at most 4736 MiB (about 4.6 GiB). On a host with about 8 GB, that leaves at least 3 GB for the operating system, Dokploy, Traefik and the other business apps, even in the worst case. Normal use is about 1.5–2 GiB. CPU limits are caps, not reservations. If Keycloak needs more memory, raise its limit **and** check the host budget. Never raise the heap percentage instead. Before the first production deploy, check the host's free memory and the other apps' use **[OWNER]**.
+The nine long-running services can use at most 4992 MiB (about 4.9 GiB). On a host with about 8 GB, that leaves at least 2.7 GB for the operating system, Dokploy, Traefik and the other business apps, even in the worst case. Normal use is about 1.5–2 GiB. CPU limits are caps, not reservations. If Keycloak needs more memory, raise its limit **and** check the host budget. Never raise the heap percentage instead. Before the first production deploy, check the host's free memory and the other apps' use **[OWNER]**.
 
 ## 3. Environment values (Dokploy → service → Environment)
 
@@ -67,6 +68,8 @@ Each environment gets its own values. **S** marks a secret: generate it fresh, k
 | `MAIL_SMTP_HOST`, `MAIL_SMTP_USERNAME`, `MAIL_FROM` | | unset until section 8, step 6 | own values |
 | `MAIL_SMTP_PASSWORD` | S | unset until section 8, step 6 | own value |
 | `MAIL_SMTP_PORT`, `MAIL_MAX_PER_HOUR` | | `587` and `60` (optional, defaults) | same |
+| `ANTHROPIC_API_KEY` | S | unset until the owner makes a key ([DIR-002](../handoff/decisions/DIR-002.md)). Reaches only the `description-writer` service; without it no long description is written. | own key |
+| `DESCRIPTION_WRITER_MAX_PER_DAY` | | `3` (optional, default; 0 to 500). The monthly limit is set in the Claude Console. | `3` |
 
 Write each value unquoted on its own line. The promotion adapter refuses duplicate, multi-line or missing pin values, and needs all four policy switches set explicitly. Keycloak's own SMTP details are **not** environment values: they are set only in Keycloak (section 8). The `MAIL_*` values reach only the `mail-worker` service.
 
