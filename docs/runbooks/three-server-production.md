@@ -69,7 +69,7 @@ Fill in every value the same way as the first of its kind. Then run these. The s
 3. `setup_three_servers.py settings.json --deploy all` for the first install, in the order of section 3. It stops at the first failure. Later installs name one service.
 4. For a later release, change `source`, `ref` and `images` in the settings and run `setup_three_servers.py settings.json --release`. It changes nothing else and deploys nothing.
 
-Each server also needs a sign-in to the image registry in Dokploy, because the images are private.
+Each server also needs a sign-in to the image registry in Dokploy, because the images are private. Google's registries (`gcr.io`, `registry.k8s.io`) refuse these servers, so every public image must come from somewhere else.
 
 ## 3. First install, beside live production
 
@@ -85,7 +85,7 @@ Each server also needs a sign-in to the image registry in Dokploy, because the i
 | --- | --- |
 | Listener | TCP 443, allowed only from [Cloudflare's addresses](https://www.cloudflare.com/ips/) |
 | Pool | PROXY protocol version 2, to port 443 on servers 1 and 2 |
-| Health check | HTTP `GET /health` on port **8081**, expects 200, every 5 seconds, out after 2 failures |
+| Health check | HTTP `GET /health` on port **8081**, expects 200, every 5 seconds, timeout 4 seconds, out after 2 failures. It allows a minute without the databases, so a takeover does not take both servers out |
 
 Traefik on both servers must accept the PROXY protocol from the load balancer's private addresses only. Otherwise every visitor seems to come from the load balancer.
 
@@ -113,6 +113,8 @@ Nothing has to be done at once.
 | Server 1 | Visitors use server 2 | One voter fewer: a second loss would not be covered |
 | Server 2 | Visitors use server 1. Saving pauses for a few seconds | No live copy: check the latest backup |
 | The server with the main databases | The live copy takes over in 20 to 30 seconds | No live copy: check the latest backup |
+
+A server that only restarts is back before the takeover, in 15 to 20 seconds, and keeps its role.
 
 A server that comes back joins again by itself, and its databases catch up. If it stays away, repair it soon: nothing takes over from a database that has no complete copy.
 
