@@ -1,8 +1,8 @@
 # AccessLobby status for the 26 December 2026 launch
 
-**Updated: 23 December 2026, 10:35 (Accra time, which is UTC).** Refreshed about every 15 minutes until the launch is finished. The other teams' repositories were last read at 10:34.
+**Updated: 23 December 2026, 10:41 (Accra time, which is UTC).** Refreshed about every 15 minutes until the launch is finished. The other teams' repositories were last read at 10:34.
 
-This is the live copy. It is kept on the branch `claude/project-thread-2wrvl3` and not on `main`, because every merge to `main` installs a new release on staging and interrupts sign-in there for more than a minute. To read it:
+**The newest version is on the branch `claude/project-thread-2wrvl3`.** The file on `main` is a copy from the day it was merged. Updates stay on the branch because every merge to `main` installs a new release on staging and interrupts sign-in there for more than a minute. To read the newest version:
 
 ```sh
 git clone --depth 1 --branch claude/project-thread-2wrvl3 https://github.com/WB-DevWorld/AccessLobby
