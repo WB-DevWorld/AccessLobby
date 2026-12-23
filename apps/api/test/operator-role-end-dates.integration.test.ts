@@ -59,7 +59,9 @@ test('every query that decides or shows current operator authority honours the e
     for (const literal of source.match(/`[^`]*platform_operator_roles[^`]*`|'[^'\n]*platform_operator_roles[^'\n]*'/g) ?? []) {
       const aliases = [...literal.matchAll(/platform_operator_roles\s+(?:AS\s+)?([a-z_]+)\b/gi)].map(match => match[1]!)
         .filter(alias => !/^(where|on|set|drop|add|join|order)$/i.test(alias));
-      if (/(?<![\w.])revoked_at IS NULL/.test(literal) || aliases.some(alias => new RegExp(`\\b${alias}\\.revoked_at IS NULL(?! AND NOT)`).test(literal))) offenders.push(file);
+      // Without an alias, only this table's own clause counts: other tables also have a revoked_at.
+      const own = literal.split('platform_operator_roles').slice(1).map(part => part.split(/\bFROM\b/)[0]!);
+      if (own.some(part => /(?<![\w.])revoked_at IS NULL/.test(part)) || aliases.some(alias => new RegExp(`\\b${alias}\\.revoked_at IS NULL(?! AND NOT)`).test(literal))) offenders.push(file);
     }
   }
   assert.deepEqual(offenders, [], 'use currentOperatorRole() from operator-role-status.ts');

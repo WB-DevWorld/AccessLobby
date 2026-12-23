@@ -9,7 +9,7 @@ Current state only, kept short. Read this after [AGENTS.md](../../AGENTS.md) and
 | Environment | Running | How it gets there | Evidence |
 | --- | --- | --- | --- |
 | Production (`accesslobby.com`, OVH d2-8) | `94baac1` (14 December), Keycloak 26.8.2, PostgreSQL 17.11 | Manual `Promote production` run, only after the owner says yes for that release | `/health/ready` read 21 December 19:05 UTC |
-| New staging (`staging.accesslobby.com`) | `8ce2eb8` (Keycloak 26.8.4, PostgreSQL 17.12, operator two-step on: `OPERATOR_MFA_REQUIRED=true`), installed automatically 22 December 18:14 UTC; later merges install by themselves | `Promote audited staging application` installs main's newest published commit ([STG-CD-001](DECISIONS_LOG.md#stg-cd-001)); switch `ACCESSLOBBY_STAGING_CD_ENABLED` | Promote run 51132701755: the four running images match the release |
+| New staging (`staging.accesslobby.com`) | `6139969` (Keycloak 26.8.4, PostgreSQL 17.12, operator two-step on: `OPERATOR_MFA_REQUIRED=true`), installed automatically 23 December 03:56 UTC; later merges install by themselves | `Promote audited staging application` installs main's newest published commit ([STG-CD-001](DECISIONS_LOG.md#stg-cd-001)); switch `ACCESSLOBBY_STAGING_CD_ENABLED` | Promote run 51239207936, second attempt: the four running images match the release. The first attempt failed ([REL-004](decisions/REL-004.md)) |
 | Old staging (`realjanelove.com`) | `8401005` | Manual; being retired | Still serves Enben, the reference consumer and WordPress test sites |
 
 Production is behind main by every change since 14 December, including Keycloak 26.8.4 (security fixes, PAR off), PostgreSQL 17.12, Next.js 16.5.3 (security fixes), passkeys and security keys, operator two-step sign-in and the activation worker. The owner asked on 22 December to be asked again once all of it has passed on staging.
@@ -18,25 +18,33 @@ Production is behind main by every change since 14 December, including Keycloak 
 
 Workstreams that span several pull requests, one bullet each, with a blank line between bullets. Open pull requests are not listed: GitHub's list is the record.
 
-- **Staging checks before the production list.** Seen on `ddae1b9`, 22 December: both databases on the PostgreSQL 17.12 image, Keycloak 26.8.4, the activation worker healthy and "On" in the console, and an operator sign-in with an authenticator app. Left: the longer time for a setup step ([MFA-002](decisions/MFA-002.md)) and the reset that returns to sign-in ([RST-001](decisions/RST-001.md)) on staging, then one password reset there. Then one production list goes to the owner.
+- **Staging checks before the production list.** Seen on `ddae1b9`, 22 December: both databases on the PostgreSQL 17.12 image, Keycloak 26.8.4, the activation worker healthy and "On" in the console, and an operator sign-in with an authenticator app. The longer time for a setup step ([MFA-002](decisions/MFA-002.md)) and the reset that returns to sign-in ([RST-001](decisions/RST-001.md)) are installed there. Left: one password reset there. Then one production list goes to the owner.
 
 - **Organization-owned apps** ([D6](#owner-decisions-22-december)). Membership terms (PR 234, migration 029) and organization owners ([OWN-001](decisions/OWN-001.md), 030) merged; transfers of a personal app to an organization ([OWN-002](decisions/OWN-002.md), 031) and the account removal record ([DAT-002](decisions/DAT-002.md), audit EX04, 032) merged.
 
-- **Company access with time periods** (audit EX07-EX10, restarted by the owner 22 December 15:12 UTC). Authority events ([EVT-001](decisions/EVT-001.md), 034) and customer installations with membership periods ([INST-001](decisions/INST-001.md), 036) in review; next direct and group assignments (EX09) and the access check for apps (EX10). Migrations 036-039 are reserved for them.
+- **Company access with time periods** (audit EX07-EX10, restarted by the owner 22 December 15:12 UTC). Authority events ([EVT-001](decisions/EVT-001.md), 034), customer installations with membership periods ([INST-001](decisions/INST-001.md), 036), direct and group reasons ([ASSIGN-001](decisions/ASSIGN-001.md), 037) and the access check for apps ([ACCESS-001](decisions/ACCESS-001.md), no migration) are merged. Access requests ([AREQ-001](decisions/AREQ-001.md), 038) with an organization's Apps page (offers, own access, asking) and an app's access page (requests, giving, groups) in review; reviews, onboarding by job, guests and delegation follow.
 
 - **Account recovery without email** ([REC-001](decisions/REC-001.md)). Source complete: a saved recovery key, a 7-day wait and two operators. Next: a walk through on staging with test accounts, which needs a second identity operator there and the support address below.
 
 - **Safer operator roles** ([ROL-001](decisions/ROL-001.md)). End dates and a preview before every role change; next a second operator's approval for high-risk actions, then a public trust page.
 
-- **Foundations for the unbuilt products.** Private app totals ([INS-001](decisions/INS-001.md)) come first, then identities for AI agents and services. Permissions by purpose, and anything for outside companies, wait for the owner's privacy and consent rules.
+- **Foundations for the unbuilt products.** Private app totals ([INS-001](decisions/INS-001.md)) come first, then the one organization a person lets an app see ([ORG-001](decisions/ORG-001.md)), then identities for AI agents and services. Permissions by purpose, and anything for outside companies, wait for the owner's privacy and consent rules.
 
-- **Invitations by email** ([INV-001](decisions/INV-001.md)). Built with migration 035 and a private mail worker. Next: staging installs it, then the owner adds the mail account (below) and one invitation is sent to a test address.
+- **Invitations by email** ([INV-001](decisions/INV-001.md)). Merged (PR 277, migration 035, a private mail worker) and part of the releases installed on staging since 22 December. Next: the owner adds the mail account (below) and one invitation is sent to a test address. Inviter names and invitation reports: [INV-002](decisions/INV-002.md), migration 054. Organization contacts ([ORG-002](decisions/ORG-002.md), 055), a check page before membership changes ([MBR-001](decisions/MBR-001.md)) and inviting a list ([INV-003](decisions/INV-003.md)).
+
+- **Branches, departments and teams** ([UNIT-001](decisions/UNIT-001.md), migration 066). Pages and API in review. Next: give an app to a whole unit (067), after the installed-app migrations it builds on.
+
+- **Large companies: staff import** ([SCIM-001](decisions/SCIM-001.md)). Built with migration 068 and off everywhere (`STAFF_IMPORT_ENABLED`). Next: staging installs it, then one test directory connects ([runbook](../runbooks/staff-import.md)).
+
+- **Large companies: company sign-in** ([SSO-001](decisions/SSO-001.md)). Built and off everywhere (`COMPANY_SIGN_IN_PROVIDERS` is empty). Next: staging installs it switched off. Each company then needs the owner's approval ([runbook](../runbooks/company-sign-in.md)).
 
 - **Open experience gaps** ([XQG-002](DECISIONS_LOG.md#xqg-002)). [Experience audit](../ui/EXPERIENCE-AUDIT.md): next a signed-in load test (EA-009), and a staging recheck of the signed-in pages (EA-013 to EA-017).
 
-- **Seven product families** ([PRD-002](decisions/PRD-002.md)). Named on the home page, the signed-in home page and `/products`, each with its real state. Next: a public app directory, and app descriptions.
+- **Seven product families** ([PRD-002](decisions/PRD-002.md)). Named on the home page, the signed-in home page and `/products`, each with its real state. The public app directory at `/directory` shows only apps whose owner chose to be listed ([DIR-001](decisions/DIR-001.md)). Long descriptions written by AI are built but switched off ([DIR-002](decisions/DIR-002.md)); operators watch, limit and switch AI at `/admin/ai` ([AIC-001](decisions/AIC-001.md)). Next: a first staging run of the AI writer.
 
 - **Developer documentation and tools.** Public guide and API reference at `/developers` ([DEV-001](decisions/DEV-001.md)). Node.js and Next.js kit in `packages/node-kit`, not on npm ([DEV-005](decisions/DEV-005.md)). Other apps link to `/switch` for switching apps ([DEV-007](decisions/DEV-007.md)). Next: a connection health page for app owners, then owner-managed keys.
+
+- **WordPress sites** ([WPP-001](decisions/WPP-001.md), [SES-008](decisions/SES-008.md), issue #59). Plugin 0.2.0-beta.1 with a guide and download at `/developers/wordpress`; tested on disposable WordPress and WooCommerce sites only. Next: the owner names the first live site and agrees, then a trial there. Updates reach sites only after a production install.
 
 - **Sign-in for outside companies** ([PRV-001](decisions/PRV-001.md)). The 12 privacy and consent rules are adopted; nothing is open. Next: build the parts PRV-001 lists.
 
@@ -55,6 +63,8 @@ Workstreams that span several pull requests, one bullet each, with a blank line 
 ## Waiting on the owner
 
 - Production install of the release above, after staging passes ([GOV-001](DECISIONS_LOG.md#gov-001)).
+
+- An AI provider key in Dokploy (`ANTHROPIC_API_KEY`), with a $20 monthly limit at the provider, to switch on AI-written app descriptions ([DIR-002](decisions/DIR-002.md)).
 
 - Production host for growth beyond the Matlao pilot (decision D8, options assessed 13 December). Needed before Matlao opens further.
 

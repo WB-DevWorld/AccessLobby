@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { accountConnectionsContract, handleAppDisconnect, parseAccountConnections } from '../lib/account-connections';
+import { accountConnectionsApiPath, accountConnectionsContract, accountConnectionsViewPath, accountConnectionView, handleAppDisconnect, parseAccountConnections } from '../lib/account-connections';
 import { parseAccountSecurityHistory, accountSecurityEventsContract } from '../lib/account-sessions';
 import type { CurrentIdentityResult } from '../lib/current-identity-model';
 
@@ -9,16 +9,16 @@ const origin = 'https://account.example.test';
 const identity: CurrentIdentityResult = { state: 'ready', person: { id: '22222222-2222-4222-8222-222222222222', status: 'active' } };
 const row = { clientId: 'matlao-web', applicationName: 'Matlao', firstConnectedAt: '2026-12-01T10:00:00.000Z',
   lastSignedInAt: '2026-12-13T10:00:00.000Z', currentSessions: 2, version: 3 };
-const payload = { contract: accountConnectionsContract, truncated: false, connections: [row] };
+const payload = { contract: accountConnectionsContract, truncated: false, nextCursor: null, connections: [row] };
 const fields = () => new URLSearchParams({ intent: 'disconnect-app', clientId: 'matlao-web', expectedVersion: '3', confirmDisconnect: 'yes' });
 const request = (body: BodyInit = fields(), headers: Record<string, string> = {}) => new Request(`${origin}/apps/connected/action`, {
   method: 'POST', headers: { origin, 'content-type': 'application/x-www-form-urlencoded', ...headers }, body });
 
 test('connected apps parsing keeps only bounded metadata and refuses the AccessLobby web itself', () => {
-  assert.deepEqual(parseAccountConnections(payload), { connections: [row], truncated: false });
+  assert.deepEqual(parseAccountConnections(payload), { connections: [row], nextCursor: null });
   const extra = parseAccountConnections({ ...payload, connections: [{ ...row, refreshToken: 'never-shown' }] });
   assert(!JSON.stringify(extra).includes('never-shown'));
-  for (const bad of [null, { ...payload, contract: 'x' }, { ...payload, truncated: 'no' }, { ...payload, connections: [row, row] },
+  for (const bad of [null, { ...payload, contract: 'x' }, { ...payload, nextCursor: undefined }, { ...payload, nextCursor: '2026-12-13T10:00:00.000000Z_matlao-web' }, { ...payload, connections: [row, row] },
     { ...payload, connections: [{ ...row, clientId: 'accesslobby-web' }] }, { ...payload, connections: [{ ...row, version: 0 }] },
     { ...payload, connections: [{ ...row, currentSessions: -1 }] }, { ...payload, connections: [{ ...row, applicationName: 'x' }] }]) {
     assert.equal(parseAccountConnections(bad), null);
@@ -69,4 +69,25 @@ test('the connected apps page explains disconnect versus deleting in an app, and
   assert.match(page, /could not be checked/);
   assert.match(readFileSync(new URL('../app/identity/page.tsx', import.meta.url), 'utf8'), /href="\/apps\/connected"/);
   assert.match(readFileSync(new URL('../app/apps/page.tsx', import.meta.url), 'utf8'), /href="\/apps\/connected"/);
+});
+
+test('a full page carries a cursor for its own last app, and links keep the search', () => {
+  const rows = Array.from({ length: 25 }, (_, index) => ({ ...row, clientId: `app-${index}` }));
+  const nextCursor = '2026-12-13T10:00:00.000001Z_app-24';
+  assert.equal(parseAccountConnections({ ...payload, connections: rows, nextCursor })?.nextCursor, nextCursor);
+  assert.equal(parseAccountConnections({ ...payload, connections: rows, nextCursor: '2026-12-13T10:00:00.000001Z_app-3' }), null);
+  assert.equal(parseAccountConnections({ ...payload, connections: [...rows, row] }), null);
+  const view = accountConnectionView(' Mat & lao ', nextCursor)!;
+  assert.deepEqual(view, { q: 'Mat & lao', after: nextCursor });
+  assert.equal(accountConnectionsViewPath(view), `/apps/connected?q=Mat+%26+lao&after=${encodeURIComponent(nextCursor)}`);
+  assert.equal(accountConnectionsApiPath({ q: '' }), '/v1/account/connections');
+  for (const [q, after] of [['x'.repeat(81), undefined], [['a'], undefined], ['', 'https://attacker.invalid'], ['', ['a']]]) {
+    assert.equal(accountConnectionView(q, after), null);
+  }
+});
+
+test('the page never promises an immediate sign-out everywhere or a sign-in date it does not have', () => {
+  const page = readFileSync(new URL('../app/apps/connected/page.tsx', import.meta.url), 'utf8');
+  assert.doesNotMatch(page, /everywhere|Last signed in/);
+  assert.match(page, /when it next checks with AccessLobby/);
 });

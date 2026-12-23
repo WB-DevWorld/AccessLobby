@@ -41,10 +41,26 @@ export function exactApplicationUrl(value: unknown, platform: ApplicationPlatfor
   return value;
 }
 
+/** Half of a surrogate pair is not text PostgreSQL can store. */
+export const wellFormed = (value: string) => !/\p{Surrogate}/u.test(value);
+
+/** Plain text on one line. Control and direction-changing characters are
+ * refused, so a description cannot disguise the text around it. */
+export function applicationDescription(value: unknown): string | null {
+  if (value === null || value === '') return null;
+  if (typeof value !== 'string' || value.length > 1000) return fail(400, 'invalid_application_description');
+  const text = value.normalize('NFC').replace(/\s+/g, ' ').trim();
+  if (text === '') return null;
+  const length = [...text].length;
+  if (length < 10 || length > 280 || !wellFormed(text) ||
+      /[\x00-\x1f\x7f-\x9f\u200e\u200f\u202a-\u202e\u2066-\u2069]/.test(text)) return fail(400, 'invalid_application_description');
+  return text;
+}
+
 interface OriginBinding { redirect_uri: string; origin_challenge: string; lifecycle_revision: string }
 
 interface RequestInput { clientId?: unknown; name?: unknown; redirectUri?: unknown; logoutUri?: unknown; backchannelLogoutUri?: unknown;
-  visibility?: unknown; admission?: unknown; platform?: unknown; organizationId?: unknown }
+  visibility?: unknown; admission?: unknown; platform?: unknown; organizationId?: unknown; description?: unknown }
 
 /** UTC calendar round-trip prevents Date.parse from normalizing impossible dates. */
 export function applicationGrantExpiry(value: unknown, now = Date.now()): string | undefined {
@@ -142,6 +158,9 @@ export class ApplicationStore {
     // OWN-001: absent or null registers a personal app, as before.
     const organizationId = input.organizationId === undefined || input.organizationId === null ? null : input.organizationId;
     if (organizationId !== null && !validId(organizationId)) return fail(400, 'invalid_organization');
+    // DIR-001: AccessLobby's own form always sends one. Older callers may leave it out.
+    const description = input.description === undefined ? null : applicationDescription(input.description);
+    if (input.description !== undefined && description === null) return fail(400, 'invalid_application_description');
     return this.transaction(auth, async db => {
       // Existing client IDs stay reserved through cancellation. Refuse known
       // duplicates before the person lock, avoiding an app/person lock cycle
@@ -173,9 +192,12 @@ export class ApplicationStore {
         if ((error as { code?: string }).code === '23505') return fail(409, 'client_id_taken');
         throw error;
       }
+      // Describing an app never lists it publicly: that is a separate choice.
+      if (description !== null) await db.query('INSERT INTO application_directory_entries(application_id,description,changed_by) VALUES($1,$2,$3)', [id, description, personId]);
       await this.event(db, id, personId, 'application.requested');
       await this.ownerAuthentication(db, personId, auth);
       return { id, clientId, name, platform, visibility: input.visibility, admission: input.admission, status: 'requested', backchannelLogoutUri,
+        ...(description === null ? {} : { description }),
         organizationId: organizationId === null ? null : (organizationId as string).toLowerCase(),
         originVerificationHost: proofHost(redirectUri), originVerificationValue: proofValue(challenge) };
     });
@@ -247,11 +269,12 @@ export class ApplicationStore {
     const present = await this.transaction(auth, async db => {
       type Row = { id: string; clientId: string; name: string; platform: ApplicationPlatform;
         visibility: 'discoverable' | 'hidden'; admission: 'authenticated_open' | 'grant_required';
-        redirect_uri: string; grant_status: string | null; grant_expires_at: Date | null; signup_open: boolean; member: boolean };
+        redirect_uri: string; grant_status: string | null; grant_expires_at: Date | null; signup_open: boolean; member: boolean; description: string | null };
       const sql = `SELECT a.id, a.client_id AS "clientId", a.name, a.platform, a.visibility, a.admission,
           a.redirect_uri,g.status AS grant_status,g.expires_at AS grant_expires_at,a.signup_open,
-          EXISTS (SELECT 1 FROM application_members m WHERE m.application_id=a.id AND m.person_id=$1) AS member
+          EXISTS (SELECT 1 FROM application_members m WHERE m.application_id=a.id AND m.person_id=$1) AS member,e.description
         FROM applications a LEFT JOIN application_grants g ON g.application_id=a.id AND g.person_id=$1
+          LEFT JOIN application_directory_entries e ON e.application_id=a.id
         WHERE a.status='active' AND a.trust_class='first_party'
           AND (a.visibility='discoverable' OR (g.status='active' AND (g.expires_at IS NULL OR g.expires_at>clock_timestamp())))
           AND ($2::uuid[] IS NULL OR a.id=ANY($2::uuid[])) ORDER BY a.name,a.id`;
@@ -284,7 +307,7 @@ export class ApplicationStore {
           try { launchUrl = applicationLaunchUrl(stored, row.redirect_uri); } catch { /* Invalid navigation metadata supplies no link. */ }
         }
         return [{ id: row.id, clientId: row.clientId, name: row.name, platform: row.platform,
-          visibility: row.visibility, admission: row.admission, admitted, ...(!joinable && !granted ? { signupClosed: true } : {}),
+          visibility: row.visibility, admission: row.admission, admitted, ...(row.description ? { description: row.description } : {}), ...(!joinable && !granted ? { signupClosed: true } : {}),
           ...(membersOnly ? { membersOnly } : {}), ...(grantEnded ? { grantEnded } : {}),
           ...(launchUrl ? { launchUrl } : {}) }];
       });

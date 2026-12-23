@@ -1,5 +1,7 @@
 import Link from 'next/link';
 import { ActionForm } from '@/components/action-form';
+import { EmailListField } from '@/components/email-list-field';
+import { InviterNameField } from '@/components/inviter-name-field';
 import { InvitationShareLink } from '@/components/invitation-share-link';
 import { LocalTime } from '@/components/local-time';
 import { RetryButton } from '@/components/retry-button';
@@ -42,8 +44,19 @@ export function EmailInvitationsCard({ organizationId, organizationName, owner, 
       <p id="email-invite-help" className="hero-note">They don’t need an account yet. Only someone who signs in with this address, and has confirmed it, can accept.</p>
       <label htmlFor="email-invite-role">Role after joining</label>
       <select id="email-invite-role" name="role"><option value="member">Member</option>{owner && <option value="administrator">Administrator</option>}</select>
+      <InviterNameField id="email-invite-name" />
       <button className="button button-primary" type="submit">{sends ? 'Send invitation' : 'Create invitation link'}</button>
     </ActionForm>
+    <details className="information-details"><summary>Invite several people at once</summary>
+      <ActionForm className="context-form" action={`/organizations/${organizationId}/email-invitations/action`} method="post" pendingLabel={sends ? 'Sending…' : 'Creating…'}>
+        <input type="hidden" name="intent" value="create-many" />
+        <EmailListField id="email-invite-list" />
+        <label htmlFor="email-invite-list-role">Role after joining, for everyone on the list</label>
+        <select id="email-invite-list-role" name="role"><option value="member">Member</option>{owner && <option value="administrator">Administrator</option>}</select>
+        <InviterNameField id="email-invite-list-name" />
+        <button className="button button-primary" type="submit">{sends ? 'Send invitations' : 'Create invitation links'}</button>
+      </ActionForm>
+    </details>
     <h3>{query ? 'Email invitations' : 'Waiting for an answer'}</h3>
     {query && <form method="get" action={`/organizations/${organizationId}`} className="context-form" aria-label="Find email invitations">
       <input type="hidden" name="section" value="email-invitations" />

@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto';
+import type { PoolClient } from 'pg';
 import type { AuthenticatedSubject } from './auth.js';
+import { parseInviterName } from './inviter-name.js';
 import { OrganizationError, validId, type OrganizationStore } from './organizations.js';
 
 /**
@@ -11,6 +13,7 @@ import { OrganizationError, validId, type OrganizationStore } from './organizati
  * the address as verified can open or answer the invitation (invitation-links.ts).
  */
 export const emailInvitationsContract = 'accesslobby.organization-email-invitations.v0.1' as const;
+export const emailInvitationBatchContract = 'accesslobby.organization-email-invitation-batch.v0.1' as const;
 export const emailInvitationLimits = {
   /** Unanswered and unexpired, per organization. */
   pendingPerOrganization: 100,
@@ -18,6 +21,8 @@ export const emailInvitationLimits = {
   createdPerInviterPerDay: 50,
 } as const;
 const pageSize = 25;
+/** SCIM-001: invitations a staff import caused have their own limit and do not use up this one. */
+const byHand = 'NOT EXISTS (SELECT 1 FROM staff_import_people f WHERE f.invitation_id=organization_email_invitations.id)';
 const fail = (status: number, code: string): never => { throw new OrganizationError(status, code); };
 type Role = 'administrator' | 'member';
 type State = 'pending' | 'expired' | 'accepted' | 'declined' | 'revoked';
@@ -31,12 +36,25 @@ export function invitationEmail(value: unknown): string | null {
   return match && match[1]!.length <= 64 && email.length <= 254 ? email : null;
 }
 
-export function parseEmailInvitationBody(value: unknown): { email: string; role: Role } {
+export function parseEmailInvitationBody(value: unknown): { email: string; role: Role; inviterName: string | null } {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return fail(400, 'invalid_email_invitation');
   const body = value as Record<string, unknown>, email = invitationEmail(body.email);
-  if (Object.keys(body).some(key => key !== 'email' && key !== 'role') || !email ||
+  if (Object.keys(body).some(key => !['email', 'role', 'inviterName'].includes(key)) || !email ||
       (body.role !== 'administrator' && body.role !== 'member')) return fail(400, 'invalid_email_invitation');
-  return { email, role: body.role };
+  return { email, role: body.role, inviterName: parseInviterName(body.inviterName) };
+}
+
+/** Up to one day's allowance in one request. A repeated address counts once. */
+export function parseEmailInvitationListBody(value: unknown): { emails: string[]; role: Role; inviterName: string | null } {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return fail(400, 'invalid_email_invitation_list');
+  const body = value as Record<string, unknown>;
+  if (Object.keys(body).some(key => !['emails', 'role', 'inviterName'].includes(key)) || !Array.isArray(body.emails) || !body.emails.length ||
+      body.emails.length > emailInvitationLimits.createdPerInviterPerDay || (body.role !== 'administrator' && body.role !== 'member')) {
+    return fail(400, 'invalid_email_invitation_list');
+  }
+  const emails = body.emails.map(invitationEmail);
+  if (emails.includes(null)) return fail(400, 'invalid_email_invitation_list');
+  return { emails: [...new Set(emails as string[])], role: body.role, inviterName: parseInviterName(body.inviterName) };
 }
 
 export function parseEmailInvitationQuery(value: unknown): { after?: string; status?: State } {
@@ -58,35 +76,65 @@ export class EmailInvitationStore {
   constructor(private readonly organizations: OrganizationStore) {}
 
   async create(actor: string, orgId: string, input: unknown, auth?: AuthenticatedSubject) {
-    const { email, role } = parseEmailInvitationBody(input);
+    const { email, role, inviterName } = parseEmailInvitationBody(input);
     if (auth?.verifiedEmail === email) return fail(400, 'cannot_invite_self');
     return this.organizations.manageWorkspace(actor, orgId, auth, async (db, actorRole, event) => {
-      if (role === 'administrator' && actorRole !== 'owner') return fail(403, 'membership_permission_denied');
-      // The organization row is already locked; this also serializes one inviter across organizations.
-      await db.query("SELECT pg_advisory_xact_lock(hashtextextended('accesslobby.email-invitation:' || $1::text, 0))", [actor.toLowerCase()]);
-      await db.query(`UPDATE organization_email_invitations SET status='revoked',decided_at=clock_timestamp()
-        WHERE organization_id=$1 AND email=$2 AND status='pending' AND expires_at<=clock_timestamp()`, [orgId, email]);
-      const counts = (await db.query<{ pending: number; organization_day: number; inviter_day: number }>(`SELECT
-        (SELECT count(*)::int FROM organization_email_invitations WHERE organization_id=$1 AND status='pending' AND expires_at>clock_timestamp()) AS pending,
-        (SELECT count(*)::int FROM organization_email_invitations WHERE organization_id=$1 AND created_at>clock_timestamp()-interval '1 day') AS organization_day,
-        (SELECT count(*)::int FROM organization_email_invitations WHERE invited_by=$2 AND created_at>clock_timestamp()-interval '1 day') AS inviter_day`,
-      [orgId, actor])).rows[0]!;
-      if ((await db.query("SELECT 1 FROM organization_email_invitations WHERE organization_id=$1 AND email=$2 AND status='pending'",
-        [orgId, email])).rowCount) return fail(409, 'email_invitation_pending');
-      if (counts.pending >= emailInvitationLimits.pendingPerOrganization) return fail(429, 'pending_invitation_limit');
-      if (counts.organization_day >= emailInvitationLimits.createdPerOrganizationPerDay ||
-          counts.inviter_day >= emailInvitationLimits.createdPerInviterPerDay) return fail(429, 'daily_invitation_limit');
-      const id = randomUUID();
-      // Without a mail account nothing is queued, so an old invitation is never
-      // sent by surprise on the day email is switched on.
-      const row = (await db.query<{ delivery: string; expires_at: Date }>(`INSERT INTO organization_email_invitations
-        (id,organization_id,email,role,invited_by,status,expires_at,delivery)
-        SELECT $1,$2,$3,$4,$5,'pending',clock_timestamp()+interval '7 days',
-          CASE WHEN EXISTS(SELECT 1 FROM mail_worker_status WHERE state<>'not_set_up') THEN 'queued' ELSE 'not_sent' END
-        RETURNING delivery,expires_at`, [id, orgId, email, role, actor])).rows[0]!;
+      const waiting = await this.prepare(db, actor, orgId, [email], role, actorRole);
+      if (waiting.size) return fail(409, 'email_invitation_pending');
+      await this.requireRoom(db, actor, orgId, 1);
+      const row = await this.insert(db, actor, orgId, email, role, inviterName);
       await event('invitation.created');
-      return { id, organizationId: orgId.toLowerCase(), email, role, expiresAt: row.expires_at.toISOString(), delivery: row.delivery };
+      return { id: row.id, organizationId: orgId.toLowerCase(), email, role, expiresAt: row.expires_at.toISOString(), delivery: row.delivery };
     });
+  }
+
+  /** INV-003. Body `{ "emails": [..], "role", "inviterName"? }`. All or nothing for
+   * a wrong address or a limit. Addresses that already have an invitation
+   * waiting, and the inviter's own, are left out and counted. */
+  async createMany(actor: string, orgId: string, input: unknown, auth?: AuthenticatedSubject) {
+    const { emails: asked, role, inviterName } = parseEmailInvitationListBody(input);
+    const emails = asked.filter(email => email !== auth?.verifiedEmail);
+    return this.organizations.manageWorkspace(actor, orgId, auth, async (db, actorRole, event) => {
+      const waiting = await this.prepare(db, actor, orgId, emails, role, actorRole);
+      const fresh = emails.filter(email => !waiting.has(email));
+      if (fresh.length) await this.requireRoom(db, actor, orgId, fresh.length);
+      for (const email of fresh) { await this.insert(db, actor, orgId, email, role, inviterName); await event('invitation.created'); }
+      return { contract: emailInvitationBatchContract, organizationId: orgId.toLowerCase(), role, created: fresh.length,
+        alreadyWaiting: waiting.size, leftOutYourself: asked.length !== emails.length };
+    });
+  }
+
+  /** Serializes one inviter across organizations, ends expired invitations to
+   * these addresses, and returns the addresses still waiting for an answer. */
+  private async prepare(db: PoolClient, actor: string, orgId: string, emails: string[], role: Role, actorRole: 'owner' | 'administrator') {
+    if (role === 'administrator' && actorRole !== 'owner') return fail(403, 'membership_permission_denied');
+    // The organization row is already locked.
+    await db.query("SELECT pg_advisory_xact_lock(hashtextextended('accesslobby.email-invitation:' || $1::text, 0))", [actor.toLowerCase()]);
+    await db.query(`UPDATE organization_email_invitations SET status='revoked',decided_at=clock_timestamp()
+      WHERE organization_id=$1 AND email=ANY($2::text[]) AND status='pending' AND expires_at<=clock_timestamp()`, [orgId, emails]);
+    return new Set((await db.query<{ email: string }>(`SELECT email FROM organization_email_invitations
+      WHERE organization_id=$1 AND email=ANY($2::text[]) AND status='pending'`, [orgId, emails])).rows.map(row => row.email));
+  }
+
+  private async requireRoom(db: PoolClient, actor: string, orgId: string, wanted: number) {
+    const counts = (await db.query<{ pending: number; organization_day: number; inviter_day: number }>(`SELECT
+      (SELECT count(*)::int FROM organization_email_invitations WHERE organization_id=$1 AND status='pending' AND expires_at>clock_timestamp() AND ${byHand}) AS pending,
+      (SELECT count(*)::int FROM organization_email_invitations WHERE organization_id=$1 AND created_at>clock_timestamp()-interval '1 day' AND ${byHand}) AS organization_day,
+      (SELECT count(*)::int FROM organization_email_invitations WHERE invited_by=$2 AND created_at>clock_timestamp()-interval '1 day' AND ${byHand}) AS inviter_day`,
+    [orgId, actor])).rows[0]!;
+    if (counts.pending + wanted > emailInvitationLimits.pendingPerOrganization) return fail(429, 'pending_invitation_limit');
+    if (counts.organization_day + wanted > emailInvitationLimits.createdPerOrganizationPerDay ||
+        counts.inviter_day + wanted > emailInvitationLimits.createdPerInviterPerDay) return fail(429, 'daily_invitation_limit');
+  }
+
+  private async insert(db: PoolClient, actor: string, orgId: string, email: string, role: Role, inviterName: string | null) {
+    // Without a mail account nothing is queued, so an old invitation is never
+    // sent by surprise on the day email is switched on.
+    return (await db.query<{ id: string; delivery: string; expires_at: Date }>(`INSERT INTO organization_email_invitations
+      (id,organization_id,email,role,invited_by,status,expires_at,inviter_name,delivery)
+      SELECT $1,$2,$3,$4,$5,'pending',clock_timestamp()+interval '7 days',$6,
+        CASE WHEN EXISTS(SELECT 1 FROM mail_worker_status WHERE state<>'not_set_up') THEN 'queued' ELSE 'not_sent' END
+      RETURNING id,delivery,expires_at`, [randomUUID(), orgId, email, role, actor, inviterName])).rows[0]!;
   }
 
   async revoke(actor: string, orgId: string, invitationId: string, auth?: AuthenticatedSubject) {

@@ -5,17 +5,17 @@ import { loadOrganizationInvitations, workspaceHref, workspacePath, workspaceUui
 const headers = { 'cache-control': 'private, no-store, max-age=0', 'x-content-type-options': 'nosniff' };
 const error = (text: string, status: number) => actionFailurePage(text, status, headers);
 const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
-const knownErrors = new Set(['invalid_invitation', 'person_not_found', 'already_a_member', 'invitation_pending',
+const knownErrors = new Set(['invalid_invitation', 'invalid_inviter_name', 'person_not_found', 'already_a_member', 'invitation_pending',
   'invitation_not_found', 'membership_permission_denied', 'organization_not_found', 'cannot_invite_self']);
 type Dependencies = { getIdentity: () => Promise<CurrentIdentityResult>;
   api: (path: string, init?: { method?: string; body?: object }) => Promise<Response> };
 
-export async function readInvitationForm(request: Request): Promise<URLSearchParams | null> {
+export async function readInvitationForm(request: Request, limit = 4096): Promise<URLSearchParams | null> {
   if (request.headers.get('content-type')?.split(';')[0]?.trim().toLowerCase() !== 'application/x-www-form-urlencoded' || !request.body) return null;
   const reader = request.body.getReader(), parts: Uint8Array[] = []; let size = 0;
   try {
     while (true) { const next = await reader.read(); if (next.done) break; size += next.value.byteLength;
-      if (size > 4096) { await reader.cancel(); return null; } parts.push(next.value); }
+      if (size > limit) { await reader.cancel(); return null; } parts.push(next.value); }
     const bytes = new Uint8Array(size); let offset = 0;
     for (const part of parts) { bytes.set(part, offset); offset += part.byteLength; }
     return new URLSearchParams(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
@@ -42,7 +42,7 @@ export async function handleOrganizationInvitationAction(request: Request, expec
   const form = await readInvitationForm(request), intent = form?.get('intent');
   const fields: Record<string, string[]> = { create: ['intent', 'personId', 'role'],
     replace: ['intent', 'invitationId', 'personId', 'role', 'confirmReplacement'], revoke: ['intent', 'invitationId'] };
-  if (!form || !intent || !Object.hasOwn(fields, intent) || [...form.keys()].some(key => !fields[intent]!.includes(key)) ||
+  if (!form || !intent || !Object.hasOwn(fields, intent) || [...form.keys()].some(key => !fields[intent]!.includes(key) && !(intent === 'create' && key === 'inviterName')) || form.getAll('inviterName').length > 1 ||
       fields[intent]!.some(key => form.getAll(key).length !== 1)) return error('Invalid invitation action', 400);
   const target = form.get('personId')?.trim().toLowerCase() ?? '', role = form.get('role'),
     invitationId = form.get('invitationId')?.trim().toLowerCase() ?? '';
@@ -50,6 +50,7 @@ export async function handleOrganizationInvitationAction(request: Request, expec
       intent !== 'create' && !workspaceUuid(invitationId) || intent === 'replace' && form.get('confirmReplacement') !== 'yes') {
     return error('Confirm the invitation action', 400);
   }
+  const inviterName = form.get('inviterName')?.trim();
   const destination = (code?: string, recordId?: string) => {
     const href = workspaceHref(id, 'invitations', recordId ? { invitationId: recordId } :
       target ? { personIdPrefix: target, status: 'pending' } : {})!;
@@ -65,7 +66,7 @@ export async function handleOrganizationInvitationAction(request: Request, expec
   }
   try {
     const response = await dependencies.api(`/v1/organizations/${id}/invitations${intent === 'revoke' ? '/' + invitationId : ''}`,
-      intent === 'revoke' ? { method: 'DELETE' } : { method: 'POST', body: { personId: target, role } });
+      intent === 'revoke' ? { method: 'DELETE' } : { method: 'POST', body: { personId: target, role, ...(inviterName ? { inviterName } : {}) } });
     if (response.status === 401) return login();
     const value: unknown = await response.json().catch(() => null);
     if (!response.ok) {

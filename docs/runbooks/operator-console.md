@@ -142,6 +142,20 @@ Console rules: no self-change; only an owner grants or revokes `platform_admin` 
 
 Roles are changed on one person's page, `/admin/people/:id/roles` ([ROL-001](../handoff/decisions/ROL-001.md)). It shows the result before anything is saved. A grant can have a last day; the role stops at the end of that day (UTC) by itself, except the owner role, which never ends. `/admin/operators` lists ended roles under **Ended by date**. The CLI takes the last day as an optional final argument: `node dist/manage-operator.js PERSON_UUID grant support_reader CHANGE_REFERENCE 2027-01-31`. Granting again without a last day removes the end date. Before rolling the API back to a release without ROL-001, remove every role listed under **Ended by date**: the older release does not know end dates.
 
+### Show or hide the app directory for visitors
+
+A platform owner, platform administrator or application operator opens `/admin/directory`, enters a change reference and selects **Hide from visitors** or **Show to everyone** (second sign-in step required). It takes effect on the next page load. Signed-in people can always read the directory, and the switch never lists an app: only its owner can. Each change is in `/admin/audit` as `operator.directory.closed` or `operator.directory.opened`.
+
+### AI: health, spending and the switch
+
+`/admin/ai` shows whether the description writer is working and, in plain words, what to do if it is not; what AI has spent this month; and each app's long description as waiting, being written, done or failed.
+
+A platform owner, platform administrator or application operator can turn AI off, lower the monthly limit (1 to 20 US dollars; the ceiling of 20 is in the source, by owner decision) and select **Try again** for a failed text. All three need a second sign-in step. A text already being written is finished after AI is turned off.
+
+The amount is an estimate from the provider's published prices. A request that broke off counts as $1.00, because the provider may have charged for it. The bill is in the Claude Console, where the same $20 limit must also be set. When a price or model changes, update `prices` in `apps/api/src/ai-spending.ts`; a model that is not listed counts at the highest price.
+
+Changes are in `/admin/audit` as `operator.ai.enabled`, `operator.ai.disabled`, `operator.ai.limit_changed` and `application.description_retried`.
+
 ### Open or close sign-up
 
 1. An owner or administrator opens `/admin/registration`, enters a change reference and selects **Open sign-up** or **Close sign-up** (step-up required). The sign-in gateway and the home page follow the saved choice within a few seconds; existing accounts are not affected. If the gateway cannot reach the API, new accounts are refused and sign-in continues.

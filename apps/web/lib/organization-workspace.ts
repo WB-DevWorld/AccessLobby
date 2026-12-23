@@ -36,7 +36,13 @@ export function parseOrganizationProfile(value: unknown): OrganizationProfile | 
   return { organizationType: item.organizationType, typeStatus: item.typeStatus as OrganizationTypeStatus, businessCategory: item.businessCategory };
 }
 /** profile is null when the API omitted or malformed the ADR 023 fields. */
-export type OrganizationOverview = { organization: { id: string; name: string }; viewerRole: OrganizationRole; profile: OrganizationProfile | null };
+export type OrganizationOverview = { organization: { id: string; name: string }; viewerRole: OrganizationRole; profile: OrganizationProfile | null;
+  /** SCIM-001: this owner can open the staff import page. */
+  staffImport: boolean;
+  /** ORG-002. Null for a member, and when the API left them out or one is malformed. */
+  contacts: OrganizationContact[] | null };
+export type OrganizationContactKind = 'billing' | 'technical' | 'security';
+export type OrganizationContact = { kind: OrganizationContactKind; name: string | null; email: string; updatedAt: string };
 export type OrganizationMember = { personId: string; role: OrganizationRole };
 export type OrganizationMembers = { viewerRole: OrganizationRole; members: OrganizationMember[]; nextCursor: string | null };
 export type OrganizationInvitation = { id: string; personId: string; role: InvitationRole;
@@ -116,12 +122,23 @@ function base(value: unknown, contract: string, orgId: string, personId: string)
   return workspaceUuid(orgId) && workspaceUuid(personId) && record(value) && value.contract === contract &&
     record(value.person) && value.person.id === personId.toLowerCase() && role(value.viewerRole);
 }
+function contacts(value: unknown): OrganizationContact[] | null {
+  if (!Array.isArray(value) || value.length > 3 || new Set(value.map(item => record(item) ? item.kind : null)).size !== value.length) return null;
+  const parsed: OrganizationContact[] = [];
+  for (const item of value) {
+    if (!record(item) || !['billing', 'technical', 'security'].includes(String(item.kind)) || !(item.name === null || typeof item.name === 'string') ||
+        typeof item.email !== 'string' || !item.email.includes('@') || !date(item.updatedAt)) return null;
+    parsed.push({ kind: item.kind as OrganizationContactKind, name: item.name, email: item.email, updatedAt: item.updatedAt });
+  }
+  return parsed;
+}
 export function parseOrganizationOverview(value: unknown, orgId: string, personId: string): OrganizationOverview | null {
   if (!base(value, 'accesslobby.organization-overview.v0.1', orgId, personId) || !record(value.organization) ||
       value.organization.id !== orgId.toLowerCase() || typeof value.organization.name !== 'string' ||
       value.organization.name.length < 2 || value.organization.name.length > 120 || /[\x00-\x1f\x7f]/.test(value.organization.name)) return null;
   return { organization: { id: value.organization.id, name: value.organization.name }, viewerRole: value.viewerRole,
-    profile: parseOrganizationProfile(value.organization) };
+    profile: parseOrganizationProfile(value.organization), staffImport: value.viewerRole === 'owner' && value.staffImport === true,
+    contacts: value.viewerRole === 'member' ? null : contacts(value.contacts) };
 }
 function cursor(value: unknown, ids: string[]): value is string | null {
   return value === null || canonicalId(value) && ids.length === 25 && value === ids.at(-1);

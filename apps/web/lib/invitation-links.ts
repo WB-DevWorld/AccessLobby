@@ -1,4 +1,5 @@
 import { actionFailurePage } from './action-failure';
+import { parseOrganizationFacts, type OrganizationFacts } from './organization-facts';
 import type { CurrentIdentityResult } from './current-identity-model';
 
 export const invitationLinkContract = 'accesslobby.invitation-link.v0.1' as const;
@@ -12,7 +13,17 @@ export type InvitationStatus = 'pending' | 'expired' | 'accepted' | 'declined' |
 export type InvitationUnavailableReason = 'organization' | 'inviter_authority';
 export type InvitationLink = { invitation: { id: string; organizationId: string; organizationName: string;
   role: 'member' | 'administrator'; status: InvitationStatus; expiresAt: string; decidedAt: string | null;
-  unavailableReason?: InvitationUnavailableReason }; canRespond: boolean };
+  unavailableReason?: InvitationUnavailableReason;
+  /** SCIM-001: sent because the organization's own staff directory lists this person. */
+  staffImport?: true;
+  /** INV-002. Null or false when an earlier API leaves them out. */
+  organization: OrganizationFacts | null; inviter: { name: string | null; role: 'owner' | 'administrator' | 'member' | null } | null;
+  sameNameAsYours: boolean; reported: boolean }; canRespond: boolean };
+export const invitationReportReasons = {
+  unknown_sender: 'I don’t know this person or organization', impersonation: 'It pretends to be someone else',
+  unwanted: 'I keep getting invitations I don’t want', harmful: 'It is offensive, threatening or a scam',
+} as const;
+export type InvitationReportReason = keyof typeof invitationReportReasons;
 
 export function invitationPath(id: unknown): string | null { return invitationId(id) ? `/invitations/${id.toLowerCase()}` : null; }
 export function invitationLoginPath(id: unknown): string | null {
@@ -37,9 +48,15 @@ export function parseInvitationLink(value: unknown, expectedId: string): Invitat
       !date(item.expiresAt) || !(item.decidedAt === null || date(item.decidedAt)) || (value.canRespond && item.status !== 'pending')) return null;
   const reason = item.unavailableReason;
   if (reason !== undefined && (item.status !== 'unavailable' || (reason !== 'organization' && reason !== 'inviter_authority'))) return null;
+  const inviter = record(item.inviter) && (item.inviter.name === null || typeof item.inviter.name === 'string' && item.inviter.name.length <= 160) &&
+    (item.inviter.role === null || ['owner', 'administrator', 'member'].includes(item.inviter.role as string))
+    ? item.inviter as NonNullable<InvitationLink['invitation']['inviter']> : null;
   return { invitation: { id: item.id, organizationId: item.organizationId, organizationName: item.organizationName,
     role: item.role, status: item.status as InvitationStatus, expiresAt: item.expiresAt, decidedAt: item.decidedAt,
-    ...(reason ? { unavailableReason: reason as InvitationUnavailableReason } : {}) }, canRespond: value.canRespond };
+    ...(reason ? { unavailableReason: reason as InvitationUnavailableReason } : {}),
+    organization: parseOrganizationFacts(item.organization), inviter: inviter && { name: inviter.name, role: inviter.role },
+    sameNameAsYours: item.sameNameAsYours === true, reported: item.reported === true,
+    ...(item.staffImport === true ? { staffImport: true as const } : {}) }, canRespond: value.canRespond };
 }
 
 export const invitationStateText: Record<InvitationStatus, string> = {
@@ -57,6 +74,8 @@ export const invitationNotices: Record<string, string> = {
   accepted: 'Invitation accepted.', declined: 'Invitation declined.',
   invitation_not_found: 'This invitation can no longer be answered. Check its current status.',
   already_a_member: 'You already belong to this organization.',
+  reported: 'Thank you. AccessLobby’s operators will look at your report. The organization is not told that you reported it.',
+  choose_reason: 'Choose a reason before sending the report. Nothing was sent.',
   unavailable: 'The result could not be confirmed. Check the invitation before trying again.',
 };
 const headers = { 'cache-control': 'private, no-store, max-age=0', 'x-content-type-options': 'nosniff' };
@@ -105,4 +124,31 @@ export async function handleInvitationResponse(request: Request, expectedOrigin:
         ['invitation_not_found', 'already_a_member'].includes(value.error)) notice = value.error;
   } catch { /* The current read is the authority after an uncertain response. */ }
   return redirect(`${path}?notice=${encodeURIComponent(notice)}`, expectedOrigin);
+}
+
+/** INV-002: a deliberate same-origin report. It also declines an invitation that was still waiting. */
+export async function handleInvitationReport(request: Request, expectedOrigin: string, id: unknown, dependencies: Dependencies): Promise<Response> {
+  if (request.method !== 'POST') return error('Method not allowed', 405);
+  if (request.headers.get('origin') !== expectedOrigin) return error('Origin rejected', 403);
+  const path = invitationPath(id);
+  if (!path || !invitationId(id)) return error('Invitation unavailable', 404);
+  let identity: CurrentIdentityResult;
+  try { identity = await dependencies.getIdentity(); } catch { return error('Account unavailable', 503); }
+  if (identity.state === 'signed-out') return redirect(invitationLoginPath(id)!, expectedOrigin);
+  if (identity.state === 'restricted') return error('Account unavailable', 403);
+  if (identity.state !== 'ready' || identity.person.status !== 'active') return error('Account unavailable', 503);
+  const body = await form(request), reason = body?.get('reason');
+  if (!body || [...body.keys()].some(key => key !== 'reason') || body.getAll('reason').length > 1) return error('Invalid report', 400);
+  if (!reason) return redirect(`${path}?notice=choose_reason`, expectedOrigin);
+  if (!Object.hasOwn(invitationReportReasons, reason)) return error('Invalid report', 400);
+  let notice = 'unavailable';
+  try {
+    const response = await dependencies.api(`/v1/invitations/${id.toLowerCase()}/report`, { method: 'POST', body: { reason } });
+    if (response.status === 401) return redirect(invitationLoginPath(id)!, expectedOrigin);
+    if (response.status === 403) return error('Account unavailable', 403);
+    const value: unknown = await response.json().catch(() => null);
+    if (response.status === 200 && record(value) && value.contract === 'accesslobby.invitation-report.v0.1' &&
+        value.invitationId === id.toLowerCase() && value.reported === true) notice = 'reported';
+  } catch { /* The current read is the authority after an uncertain response. */ }
+  return redirect(`${path}?notice=${notice}`, expectedOrigin);
 }

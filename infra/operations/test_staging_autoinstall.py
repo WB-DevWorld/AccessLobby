@@ -23,13 +23,14 @@ class AutoInstallTests(unittest.TestCase):
                     "SESSION_SECRET": "not-shown", **{key: "true" for key in release.POLICY_FLAGS},
                     "OPERATOR_MFA_REQUIRED": "false",
                     **{key: image(role, "1") for role, key in release.KEYS.items()}}
-        self.row = {"composeId": "service-id", "composeType": "docker-compose", "sourceType": "git",
+        self.row = {"composeId": "service-id", "appName": "app", "composeType": "docker-compose", "sourceType": "git",
                     "customGitUrl": "https://github.com/WB-DevWorld/AccessLobby.git", "customGitBranch": "main",
                     "composePath": "./compose.dokploy.yaml", "autoDeploy": False, "isolatedDeployment": False,
                     "composeStatus": "done", "env": "\n".join(f"{k}={v}" for k, v in settings.items()),
                     "backups": [{"backupId": name + "-backup", "serviceName": name, "enabled": True,
                                  "databaseType": "postgres", "deployments": []} for name in auto.DATABASES]}
         self.rows, self.posts, self.backup_status = [], [], "done"
+        self.containers = [{"name": "app-iam-1", "state": "running"}, {"name": "app-migrate-1", "state": "exited"}]
         self.refs, self.ancestor, self.check = Mock(), Mock(), Mock()
 
     def call(self, name, params, *, write=False, timeout=15):
@@ -39,6 +40,9 @@ class AutoInstallTests(unittest.TestCase):
             return copy.deepcopy(self.row)
         if name in ("patch.byEntityId", "deployment.queueList"):
             return []
+        if name == "docker.getContainersByAppNameMatch":
+            self.assertEqual(params, {"appName": "app", "appType": "docker-compose"})
+            return self.containers
         if name == "deployment.allByCompose":
             return list(self.rows)
         if name == "backup.manualBackupCompose":
@@ -118,6 +122,16 @@ class AutoInstallTests(unittest.TestCase):
         with self.assertRaisesRegex(OpsError, "concurrent_configuration_change"):
             self.install(edited)
         self.assertNotIn("compose.update", self.posts)
+
+    def test_leftovers_of_a_failed_install_stop_the_next_one_before_any_change(self):
+        # Seen 23 December 2026: deploying over this stopped sign-in and then failed.
+        self.containers.append({"name": "32c3d8769936_app-iam-1", "state": "created"})
+        with self.assertRaisesRegex(OpsError, "leftover_containers_from_failed_install"):
+            self.install()
+        self.containers = []
+        with self.assertRaisesRegex(OpsError, "containers_not_listed"):
+            self.install()
+        self.assertEqual(self.posts, [])
 
     def test_failed_deployment_is_retried_by_the_next_run(self):
         self.row["composeStatus"] = "error"

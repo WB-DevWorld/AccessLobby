@@ -8,10 +8,10 @@ import { activationContract } from './activation-model';
 import { personRolesPath, roleEffects, validLastDay, validRoleState } from './person-roles';
 
 type AccessResult = { state: 'ready'; access: AdminAccess } | OperatorDeniedState;
-type Dependencies = { getAccess: () => Promise<AccessResult>; api: (path: string, init: { method: string; body: object }) => Promise<Response> };
+export type Dependencies = { getAccess: () => Promise<AccessResult>; api: (path: string, init: { method: string; body: object }) => Promise<Response> };
 const headers = { 'cache-control': 'private, no-store, max-age=0' };
-const error = (text: string, status: number) => actionFailurePage(text, status, headers);
-const redirect = (path: string, expectedOrigin: string) => new Response(null,
+export const error = (text: string, status: number) => actionFailurePage(text, status, headers);
+export const redirect = (path: string, expectedOrigin: string) => new Response(null,
   { status: 303, headers: { ...headers, location: new URL(path, expectedOrigin).href } });
 
 /** ADR 031 notices. Step-up is asked for on the page itself, because these
@@ -48,7 +48,7 @@ export const registrationNotices: Record<string, string> = {
   unavailable: 'The result could not be confirmed. Reload the page before retrying.',
 };
 
-async function gate(request: Request, expectedOrigin: string, dependencies: Dependencies, page: string,
+export async function gate(request: Request, expectedOrigin: string, dependencies: Dependencies, page: string,
   allowed: (access: AdminAccess) => boolean): Promise<Response | URLSearchParams> {
   if (request.method !== 'POST') return error('Method not allowed', 405);
   if (request.headers.get('origin') !== expectedOrigin) return error('Origin rejected', 403);
@@ -63,7 +63,7 @@ async function gate(request: Request, expectedOrigin: string, dependencies: Depe
   return form ?? error('Invalid change', 400);
 }
 
-function exactFields(form: URLSearchParams, keys: string[]) {
+export function exactFields(form: URLSearchParams, keys: string[]) {
   return keys.every(key => form.getAll(key).length === 1) && Array.from(form.keys()).every(key => keys.includes(key));
 }
 
@@ -112,6 +112,53 @@ export async function handleRegistrationChange(request: Request, expectedOrigin:
     else if (response.status === 403) return error('Platform administrator access required', 403);
   } catch { /* Uncertain; the page shows the current saved state. */ }
   return redirect(`/admin/registration?notice=${encodeURIComponent(notice)}`, expectedOrigin);
+}
+
+/** DIR-001 notices for who may read the app directory. */
+export const directoryNotices: Record<string, string> = {
+  opened: 'Saved. Everyone can read the app directory now, without signing in.',
+  closed: 'Saved. Only signed-in people can read the app directory now.',
+  unchanged: 'Nothing changed: that is already the saved setting.',
+  operator_step_up_required: 'Changing who sees the directory needs a fresh second sign-in step. Verify access, then submit again.',
+  stale_directory_change: 'The setting changed after this page loaded. Review it and try again.',
+  invalid_directory_change: 'Check the change reference and try again.',
+  unavailable: 'The result could not be confirmed. Reload the page before retrying.',
+};
+
+export async function handleDirectoryChange(request: Request, expectedOrigin: string, dependencies: Dependencies) {
+  const page = '/admin/directory';
+  // The roles that open and close sign-up also decide this.
+  const form = await gate(request, expectedOrigin, dependencies, page, access => access.capabilities.manageRegistration === true);
+  if (form instanceof Response) return form;
+  if (!exactFields(form, ['openToEveryone', 'reference', 'expectedVersion'])) return error('Invalid directory change', 400);
+  const choice = form.get('openToEveryone'), reference = form.get('reference')?.trim(), expectedVersion = form.get('expectedVersion');
+  if ((choice !== 'true' && choice !== 'false') || !validPersonReference(reference) || !validPersonVersion(expectedVersion)) return error('Invalid directory change', 400);
+  const openToEveryone = choice === 'true';
+  let notice = 'unavailable';
+  try {
+    const response = await dependencies.api('/v1/admin/directory', { method: 'POST', body: { openToEveryone, reference, expectedVersion } });
+    if (response.status === 401) return actionNotSavedRedirect(page, expectedOrigin);
+    const body = await response.json().catch(() => ({})) as { changed?: unknown; error?: string };
+    // Only the choice that was asked for is reported as saved.
+    if (operatorStepUpDenied(response.status, body)) notice = 'operator_step_up_required';
+    else if (response.ok && typeof body.changed === 'boolean' && parseDirectorySetting(body)?.openToEveryone === openToEveryone) {
+      notice = !body.changed ? 'unchanged' : openToEveryone ? 'opened' : 'closed';
+    } else if (!response.ok && typeof body.error === 'string' && Object.hasOwn(directoryNotices, body.error)) notice = body.error;
+    else if (response.status === 403) return error('Platform administrator access required', 403);
+  } catch { /* Uncertain; the page shows the current saved state. */ }
+  return redirect(`${page}?notice=${encodeURIComponent(notice)}`, expectedOrigin);
+}
+
+export type DirectorySetting = { openToEveryone: boolean; version: string; reference: string | null; changedAt: string | null };
+export function parseDirectorySetting(value: unknown): DirectorySetting | null {
+  if (!value || typeof value !== 'object' || (value as { contract?: unknown }).contract !== adminContract) return null;
+  const d = (value as { directory?: Record<string, unknown> }).directory;
+  if (!d || typeof d !== 'object' || typeof d.openToEveryone !== 'boolean' || !validPersonVersion(d.version)) return null;
+  // Version 0 is the untouched default: open, with nobody's reference.
+  if (d.version === '0') return d.openToEveryone && d.reference === null && d.changedAt === null
+    ? { openToEveryone: true, version: '0', reference: null, changedAt: null } : null;
+  return validPersonReference(d.reference) && date(d.changedAt)
+    ? { openToEveryone: d.openToEveryone, version: d.version, reference: d.reference, changedAt: d.changedAt as string } : null;
 }
 
 export type RegistrationView = {

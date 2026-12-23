@@ -13,6 +13,7 @@ import { join } from 'node:path';
 import { Pool } from 'pg';
 import { databaseUrl } from './database-url.js';
 import { invitationMail } from './invitation-mail.js';
+import { removeOldStaffRecords } from './staff-import.js';
 import { mailConfig, smtpSender, type SendMail } from './mail-sender.js';
 
 /** In the unprivileged user's own home, not a shared temporary directory. The health check reads it. */
@@ -41,10 +42,13 @@ export function parseWebOrigin(value: string | undefined): string {
   return url.origin;
 }
 
-/** The address is kept only while someone may need to recognize the invitation. */
+/** The address, and the name the inviter gave, are kept only while someone may need to recognize the invitation. */
 export async function removeOldAddresses(pool: Pool): Promise<number> {
-  return (await pool.query(`UPDATE organization_email_invitations SET email=NULL
-    WHERE email IS NOT NULL AND LEAST(expires_at,COALESCE(decided_at,expires_at))<clock_timestamp()-make_interval(days=>$1)`,
+  await pool.query(`UPDATE organization_invitations SET inviter_name=NULL
+    WHERE inviter_name IS NOT NULL AND LEAST(expires_at,COALESCE(decided_at,expires_at))<clock_timestamp()-make_interval(days=>$1)`,
+  [addressRetentionDays]);
+  return (await pool.query(`UPDATE organization_email_invitations SET email=NULL,inviter_name=NULL
+    WHERE (email IS NOT NULL OR inviter_name IS NOT NULL) AND LEAST(expires_at,COALESCE(decided_at,expires_at))<clock_timestamp()-make_interval(days=>$1)`,
   [addressRetentionDays])).rowCount ?? 0;
 }
 
@@ -59,6 +63,7 @@ export async function mailTick(config: MailWorkerConfig): Promise<MailTick> {
     return result;
   };
   await removeOldAddresses(pool);
+  await removeOldStaffRecords(pool);
   if (!send) return done({ state: 'not_set_up' });
   const sent = (await pool.query<{ count: number }>(`SELECT count(*)::int AS count FROM organization_email_invitations
     WHERE delivered_at>clock_timestamp()-interval '1 hour'`)).rows[0]!.count;
@@ -74,7 +79,8 @@ export async function mailTick(config: MailWorkerConfig): Promise<MailTick> {
               AND (m.role='owner' OR (m.role='administrator' AND i.role='member')))
           AND (SELECT count(*) FROM organization_email_invitations s WHERE s.email=i.email
             AND s.delivered_at>clock_timestamp()-interval '1 day')<$2
-        ORDER BY i.delivery_after,i.id LIMIT 1 FOR UPDATE OF i SKIP LOCKED) next
+        -- A large staff import waits behind invitations people sent by hand.
+        ORDER BY EXISTS(SELECT 1 FROM staff_import_people f WHERE f.invitation_id=i.id),i.delivery_after,i.id LIMIT 1 FOR UPDATE OF i SKIP LOCKED) next
     WHERE q.id=next.id RETURNING q.id,q.email,next.organization_name,q.role,q.expires_at,q.delivery_attempts`,
   [maxAttempts, perAddressPerDay])).rows[0];
   if (!row) {

@@ -6,8 +6,8 @@
 # This one file serves staging and production (docs/runbooks/go-live-accesslobby-com.md);
 # only the Dokploy environment values differ.
 # Every service has a memory cap with swap disabled and a CPU cap so AccessLobby
-# cannot starve a shared host. Worst case for the eight long-running services is
-# 4736 MiB (about 4.6 GiB); see the sizing table in the go-live runbook before changing a value.
+# cannot starve a shared host. Worst case for the nine long-running services is
+# 4992 MiB (about 4.9 GiB); see the sizing table in the go-live runbook before changing a value.
 services:
   iam-db:
     image: postgres:17.12@sha256:1b1eb5b6a5814539681da4115da7c68dba070af277f94e0a771b05d3b2ff4b3a
@@ -113,6 +113,9 @@ services:
       IAM_ACCESS_TOKEN_LIFESPAN: ${IAM_ACCESS_TOKEN_LIFESPAN:-900}
       IAM_PUBLIC_ORIGIN: ${IAM_PUBLIC_ORIGIN:?}
       IAM_OPTIONAL_SIGN_IN_METHODS: ${IAM_OPTIONAL_SIGN_IN_METHODS:-true}
+      # Companies whose staff may sign in through the company's own system (SSO-001).
+      # Empty is off. Setting it for a company is the owner's approval; it holds secrets.
+      COMPANY_SIGN_IN_PROVIDERS: ${COMPANY_SIGN_IN_PROVIDERS:-}
       # Same value as the API's: the website gets the sign-in steps the API asks for (MFA-001).
       OPERATOR_MFA_REQUIRED: ${OPERATOR_MFA_REQUIRED:-false}
       # ADR 034: the activation worker's own service account; no file switches it off.
@@ -189,8 +192,14 @@ services:
       OIDC_API_AUDIENCE: accesslobby-api
       ALLOWED_CLIENT_IDS: ${ALLOWED_CLIENT_IDS:?}
       OPERATOR_MFA_REQUIRED: ${OPERATOR_MFA_REQUIRED:-false}
+      # Only whether the description writer has its key, never the key (DIR-002).
+      DESCRIPTION_WRITER_ENABLED: ${ANTHROPIC_API_KEY:+true}
       # Same value as iam-config's: the registration answer never exceeds the realm (ADR 031/033).
       PUBLIC_REGISTRATION_ENABLED: ${PUBLIC_REGISTRATION_ENABLED:-false}
+      # A company's own staff directory may connect (SCIM-001). Off unless exactly "true"; then an
+      # operator still turns it on for each organization. API_PUBLIC_ORIGIN is the address it calls.
+      STAFF_IMPORT_ENABLED: ${STAFF_IMPORT_ENABLED:-false}
+      API_PUBLIC_ORIGIN: ${API_PUBLIC_ORIGIN:-}
       # Alarm state for the uptime check (ADR 036): failures per half hour.
       IAM_METRICS_URL: http://accesslobby-iam:9000/metrics
       ALERT_SERVER_ERRORS: ${ALERT_SERVER_ERRORS:-5}
@@ -255,6 +264,36 @@ services:
     depends_on:
       migrate: { condition: service_completed_successfully }
       iam-config: { condition: service_completed_successfully }
+
+  # DIR-002: writes the longer description of apps whose owner listed them. Same
+  # API image, its own process, no port and no domain. It alone receives the AI
+  # provider's key, and nothing of IAM; its outbound bridge is shared with
+  # nothing. Without the key it runs and writes nothing.
+  description-writer:
+    image: ${API_IMAGE:?pin qualified image digest}
+    restart: unless-stopped
+    command: ["node", "dist/description-service.js"]
+    environment:
+      # The same least-privilege database role as the API (SEC-004).
+      DATABASE_URL: ${API_DATABASE_URL:-}
+      DATABASE_URL_FILE: /var/lib/accesslobby/database/api-url
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      # New texts started each UTC day. The monthly limit is set at the provider.
+      DESCRIPTION_WRITER_MAX_PER_DAY: ${DESCRIPTION_WRITER_MAX_PER_DAY:-3}
+    volumes: ["api_database_url:/var/lib/accesslobby/database:ro"]
+    mem_limit: 256m
+    memswap_limit: 256m
+    cpus: 0.25
+    networks: [backend, writer-egress]
+    # Healthy while its loop keeps running (every 15 seconds, also during a long answer).
+    healthcheck:
+      test: ["CMD", "node", "-e", "const t=Number(require('fs').readFileSync(require('path').join(require('os').homedir(),'.accesslobby-description-writer.alive'),'utf8'));process.exit(Date.now()-t<90000?0:1)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    depends_on:
+      migrate: { condition: service_completed_successfully }
 
   # ADR 037: sends AccessLobby's own emails (organization invitations). Same API
   # image, its own process, no port and no domain. It alone receives the mail
@@ -335,6 +374,15 @@ networks:
   activation-egress:
     driver: bridge
     internal: false
+  # The description writer's outbound connection to the AI provider. Not the shared proxy network.
+  # It has its own fixed range because a server shared by many projects can run out of Docker's
+  # automatic ones, and then nothing installs. A second copy on one server needs another range.
+  writer-egress:
+    driver: bridge
+    internal: false
+    ipam:
+      config:
+        - subnet: ${WRITER_EGRESS_SUBNET:-10.213.47.0/28}
   # The mail worker's outbound connection to the mail provider. Not the shared proxy network.
   mail-egress:
     driver: bridge

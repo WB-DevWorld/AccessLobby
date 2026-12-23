@@ -1,5 +1,6 @@
 import { ActionForm } from '@/components/action-form';
 import { LocalTime } from '@/components/local-time';
+import { OrganizationFacts } from '@/components/organization-facts';
 import { RetryButton } from '@/components/retry-button';
 import Link from 'next/link';
 import { AppShell } from '@/components/app-shell';
@@ -7,6 +8,7 @@ import { OrganizationCreateForm } from '@/components/organization-profile';
 import { AccountAccessState, AvailabilityPanel, SurfaceCard } from '@/components/ui';
 import { contextError, contextNotice } from '@/lib/context-errors';
 import { getContexts, selectedContext } from '@/lib/contexts';
+import { parseOrganizationFacts, sharedNames } from '@/lib/organization-facts';
 import { getCurrentIdentity } from '@/lib/current-identity';
 
 export const dynamic = 'force-dynamic';
@@ -22,6 +24,7 @@ export default async function ContextPage({ searchParams }: { searchParams: Prom
   const active = data ? await selectedContext(identity.person.id, data.contexts) : null;
 
   const organizations = data?.contexts.filter(c => c.type === 'organization') ?? [];
+  const shared = sharedNames([...organizations, ...(data?.invitations ?? []).map(invite => ({ id: invite.organizationId, name: invite.organizationName }))]);
   const current = organizations.find(org => org.id === active);
 
   return <AppShell active="contexts" title="Personal & organizations"
@@ -30,7 +33,8 @@ export default async function ContextPage({ searchParams }: { searchParams: Prom
     {error && <p className="context-alert" role="alert">{error}</p>}
     {notice && <p className="context-alert context-success" role="status">{notice}</p>}
     {!data ? <AvailabilityPanel title="Organizations could not be checked" description="Please try again before acting for an organization." action={<RetryButton />} /> : <>
-      <p>Selected in AccessLobby: <strong>{current?.name ?? 'Personal use'}</strong></p>
+      <p>Selected in AccessLobby: <strong>{current?.name ?? 'Personal use'}</strong>{current && shared.has(current.id) && <> (ID <code>{current.id.slice(0, 8)}</code>)</>}</p>
+      {shared.size > 0 && <p className="context-alert" role="note">Some organizations here have the same name. Check their details before you choose.</p>}
       <section className="context-grid" aria-label="Your contexts">
         <SurfaceCard title="For yourself">
           <ActionForm action="/contexts/action" method="post">
@@ -41,10 +45,12 @@ export default async function ContextPage({ searchParams }: { searchParams: Prom
         {organizations.map(org =>
           <SurfaceCard title={org.name} key={org.id}>
             <p>Your role: <strong>{org.role}</strong></p>
+            {shared.has(org.id) && <dl><OrganizationFacts id={org.id} facts={parseOrganizationFacts(org)} /></dl>}
             <ActionForm action="/contexts/action" method="post">
               <input type="hidden" name="intent" value="select" />
               <input type="hidden" name="organizationId" value={org.id} />
-              <button className="button button-secondary" type="submit" disabled={active === org.id}>{active === org.id ? 'Selected here' : 'Select organization'}</button>
+              <button className="button button-secondary" type="submit" disabled={active === org.id}
+                aria-label={shared.has(org.id) ? `${active === org.id ? 'Selected here' : 'Select organization'}: ${org.name}, ID ${org.id.slice(0, 8)}` : undefined}>{active === org.id ? 'Selected here' : 'Select organization'}</button>
             </ActionForm>
             <p><Link className="text-link" href={`/organizations/${org.id}`}>View members and invitations</Link></p>
           </SurfaceCard>)}
@@ -54,7 +60,9 @@ export default async function ContextPage({ searchParams }: { searchParams: Prom
           {data.invitations.length === 0 ? <p>You have no pending invitations.</p> :
             <ul className="context-list">{data.invitations.map(invite => <li key={invite.id}>
               <strong>{invite.organizationName}</strong> · {invite.role}
-              <p>Expires <LocalTime value={invite.expiresAt} dateOnly /></p>
+              <p>{invite.inviterName && <>Invited by {invite.inviterName} · </>}Expires <LocalTime value={invite.expiresAt} dateOnly /></p>
+              {shared.has(invite.organizationId) && <dl><OrganizationFacts id={invite.organizationId} facts={parseOrganizationFacts(invite.organization)} /></dl>}
+              <p><Link className="text-link" href={`/invitations/${invite.id}`} aria-label={`Check the invitation to ${invite.organizationName} before you answer`}>Check who sent it</Link></p>
               <div className="context-actions">
                 <ActionForm action="/contexts/action" method="post"><input type="hidden" name="intent" value="accept" /><input type="hidden" name="invitationId" value={invite.id} /><button className="button button-primary" type="submit">Accept</button></ActionForm>
                 <ActionForm action="/contexts/action" method="post"><input type="hidden" name="intent" value="decline" /><input type="hidden" name="invitationId" value={invite.id} /><button className="button button-secondary" type="submit" data-confirm={`Decline the invitation to ${invite.organizationName}? You will need a new invitation to join later.`}>Decline</button></ActionForm>

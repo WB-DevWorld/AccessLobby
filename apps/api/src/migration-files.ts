@@ -30,11 +30,22 @@ export const migrationFiles = [
   '030_organization_owned_applications.sql',
   '031_application_transfers.sql',
   '032_account_deletion_fulfilment.sql',
-  // 033, 037 to 039 and 041 to 043 are reserved for pull requests that may merge later.
+  '033_application_directory.sql',
+  // 039 and 041 to 043 are reserved for pull requests that may merge later.
   '034_authority_events.sql',
   '035_organization_email_invitations.sql',
   '036_organization_installations.sql',
+  '037_organization_assignments.sql',
+  '038_access_requests.sql',
   '040_application_insights.sql',
   '044_account_recovery.sql',
+  '045_long_descriptions.sql',
+  '054_invitation_reports.sql',
+  '055_organization_contacts.sql',
   '063_operator_role_end_dates.sql',
+  '066_organization_units.sql',
+  '068_staff_import.sql',
+  '070_organization_choices.sql',
+  '071_session_following_receipts.sql',
+  '072_ai_controls.sql',
 ] as const;

@@ -78,12 +78,12 @@ VERIFIED by the decorators in `apps/api/src/main.ts`. Authority details are in [
 | Health | `GET health/live`, `GET health/ready`, `GET health/alerts` |
 | Identity | `GET v1/me`, `GET v1/consumer-capabilities`, `POST v1/session/end`, `POST v1/backchannel-logout` |
 | Peer receipts | `POST v1/peer-sessions/status`, `POST v1/peer-sessions/end` |
-| Account | `GET v1/account/sessions`, `POST v1/account/sessions/:handle/end`, `POST v1/account/devices/end-others`, `GET v1/account/security-events`, `GET v1/account/export`, `GET`/`POST v1/account/deletion-request`, `POST v1/account/deletion-request/cancel`, `GET v1/account/recovery`, `POST v1/account/recovery/key`, `POST .../key/remove`, `POST .../cancel`, `GET v1/account/application-access` |
+| Account | `GET v1/account/sessions`, `POST v1/account/sessions/:handle/end`, `POST v1/account/devices/end-others`, `GET v1/account/security-events`, `GET v1/account/export`, `GET`/`POST v1/account/deletion-request`, `POST v1/account/deletion-request/cancel`, `GET v1/account/recovery`, `POST v1/account/recovery/key`, `POST .../key/remove`, `POST .../cancel`, `GET v1/account/application-access`, `GET`/`POST v1/account/connections/:clientId/organization` |
 | Account recovery, signed out | `POST v1/public/account-recovery`, `POST v1/public/account-recovery/status` |
 | Contexts | `GET v1/contexts`, `GET v1/my-organizations` |
 | Organizations | `POST v1/organizations`, `GET v1/organizations/:organizationId`, `GET .../overview`, `GET .../members`, `GET .../invitations`, `POST .../invitations`, `DELETE .../invitations/:invitationId`, `PATCH .../members/:personId`, `DELETE .../members/:personId` |
 | Invitations | `GET v1/invitations/:invitationId`, `POST v1/invitations/:invitationId/respond` |
-| Applications | `POST v1/applications`, `GET v1/applications/mine`, `GET v1/applications/mine-page`, `GET v1/applications/:applicationId/progress`, `POST .../verify-origin`, `GET v1/applications/visible`, `GET v1/application-entry`, `GET/PATCH v1/applications/:applicationId`, `POST .../cancel`, `POST .../resubmit`, `POST/GET .../grants`, `GET .../grants/export`, `DELETE .../grants/:personId` |
+| Applications | `POST v1/applications`, `GET v1/applications/mine`, `GET v1/applications/mine-page`, `GET v1/applications/:applicationId/progress`, `POST .../verify-origin`, `GET v1/applications/visible`, `GET v1/application-entry`, `GET/PATCH v1/applications/:applicationId`, `POST .../cancel`, `POST .../resubmit`, `POST/GET .../grants`, `GET .../grants/export`, `DELETE .../grants/:personId`, `GET/POST .../listing`, `POST .../long-description`; without sign-in: `GET v1/public/applications`, `GET v1/public/applications/:clientId` |
 | Admin | `GET v1/admin/access`, people, operators, person detail, relationships, status, sessions, organizations, members, invitations, events, audit, audit export, application detail, readiness, launch, suspension, review, activation jobs and retry |
 
 The stores next to `main.ts` include `identity.ts`, `organizations.ts`, `organization-workspace.ts`, `applications.ts`, `peer-sessions.ts`, `operators.ts`, `application-reviews.ts`, `person-controls.ts`, `application-lifecycle.ts`, `activation-jobs.ts`, `activation-worker.ts`, `application-suspension.ts`, `session-inspection.ts`, `account-sessions.ts`, `application-launch.ts`, `audit-tools.ts`, `application-grants.ts`, and the owner/operator read models. `platform-roles.ts` and `platform-registration.ts` hold console role management and the saved sign-up choice (ADR 030). CLI entry points include `manage-operator.ts`, `provision-app.ts`, `suspend-app.ts`, `invalidate-person-authentication-cli.ts` and `apply-registration.ts`.
@@ -122,6 +122,7 @@ Migrations are applied in the order in `apps/api/src/migration-files.ts`. Versio
 | `003_organizations` | `organizations`, `organization_memberships`, `organization_invitations`, `organization_events`. |
 | `004_applications` | `applications`, `application_grants`, `application_events`. |
 | `005_peer_session_receipts` | `peer_session_receipts`. |
+| `071_session_following_receipts` | Longer app sessions (SES-008): nullable `peer_session_receipts.absolute_expires_at`. Set only for v0.2 receipts, where `expires_at` is the moving idle limit and never passes it. |
 | `006_wordpress_platform` | `applications.platform` of `web` or `wordpress`. |
 | `009_platform_operators` | `platform_operator_roles`, `operator_audit_events`. Initial roles cover reading and review. |
 | `010_application_reviews` | `application_reviews`. |
@@ -146,9 +147,20 @@ Migrations are applied in the order in `apps/api/src/migration-files.ts`. Versio
 | `030_organization_owned_applications` | Organization-owned apps (OWN-001): `applications.owner_organization_id`; the organization's owners and administrators manage the app. |
 | `031_application_transfers` | App transfers to an organization (OWN-002): one pending request per app, 7 days, the organization's owners or administrators accept. |
 | `032_account_deletion_fulfilment` | Account deletion removal record (DAT-002): one fulfilment per completed request and one binding per captured sign-in link; verified only when every binding is confirmed. Evidence is never rewritten. |
+| `033_application_directory` | `application_directory_entries` (DIR-001): an app's short description and its owner's choice to be listed publicly, with a trigger that turns the listing off when the owner, visibility or entry policy changes. `platform_directory_setting`: whether visitors who are not signed in may read the directory. |
 | `034_authority_events` | Authority events ([EVT-001](decisions/EVT-001.md)): every membership, role, organization status, entry grant, app status or owner, and person status change appends an ordered event in the same transaction; deliveries to enrolled apps are tracked separately. |
+| `035_organization_email_invitations` | Invitations by email (INV-001): `organization_email_invitations`, their delivery state and `mail_worker_status`; a separate mail worker sends them. |
 | `036_organization_installations` | Customer installations and membership periods ([INST-001](decisions/INST-001.md)): a publisher organization offers its app, the customer confirms with a workspace reference; each stay in an organization is a period with its own ID. |
+| `037_organization_assignments` | Direct and group reasons ([ASSIGN-001](decisions/ASSIGN-001.md)): a bounded capability catalogue, local groups of membership periods, and independent reasons with their own expiry; triggers end them with the period, group stay or installation. |
+| `038_access_requests` | Access requests ([AREQ-001](decisions/AREQ-001.md)): a member asks for one capability with a reason and days; another owner or administrator approves (adding a direct reason) or declines once; open for 14 days. |
 | `044_account_recovery` | Account recovery without email (REC-001): `account_recovery_keys` (hash only), `account_recovery_requests` and `account_recovery_approvals` (one row per operator, so nobody approves twice). Gaps in the numbers are reserved for other open work. |
+| `045_long_descriptions` | DIR-002: `application_long_descriptions`, the append-only `application_description_history`, and `application_description_jobs` for the private writer. |
+| `054_invitation_reports` | Invitation reports (INV-002): a nullable `inviter_name` on both invitation tables, and `organization_invitation_reports`. |
+| `055_organization_contacts` | Organization contacts (ORG-002): one billing, technical and security contact for each organization. |
+| `063_operator_role_end_dates` | Operator roles that end by themselves ([ROL-001](decisions/ROL-001.md)): a nullable `expires_at` on `platform_operator_roles`, never on the owner role. |
+| `066_organization_units` | Branches, departments and teams of an organization, who is in them, and their history (UNIT-001). Ends unit stays when an organization membership ends. Grants nothing. |
+| `070_organization_choices` | `person_application_organization_choices`: which one organization, or none, a person lets a connected app see (ORG-001). Append-only versions; the newest counts. Only narrows `GET v1/my-organizations`; grants nothing. |
+| `072_ai_controls` | AIC-001: `platform_ai_setting` (the operators' AI switch and monthly limit), `ai_requests` (each request to the AI provider and its cost, settled once and kept) and `ai_writer_report`. |
 
 Person status is `active` or `suspended`. Rows are not deleted to suspend someone. IAM and identity use different databases. Do not add a foreign key from one product database to another.
 

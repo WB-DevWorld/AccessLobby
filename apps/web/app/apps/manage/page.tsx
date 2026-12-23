@@ -4,9 +4,11 @@ import { RetryButton } from '@/components/retry-button';
 import { AppShell } from '@/components/app-shell';
 import { AccountAccessState, AvailabilityPanel, SurfaceCard } from '@/components/ui';
 import { getCurrentIdentity, identityApi } from '@/lib/current-identity';
+import { organizationChoiceLabel, sharedNames } from '@/lib/organization-facts';
 import { ownerApplicationState } from '@/lib/application-lifecycle';
 import { ownedApplicationFilters, ownedApplicationPageHref, ownedApplicationPagePath, ownerApplicationStatuses,
   parseOwnedApplicationPage, type OwnedApplicationPage } from '@/lib/owned-application-page';
+import { withoutPrefill, wordpressPrefill } from '@/lib/wordpress-plugin';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Developer tools', robots: { index: false, follow: false } };
@@ -26,6 +28,7 @@ const notices: Record<string, string> = {
   invalid_application_platform: 'Choose Web application or WordPress.',
   invalid_client_id: 'Choose a unique lowercase client ID with letters, digits, hyphen or underscore.',
   invalid_application_name: 'Use an application name between 2 and 120 characters.',
+  invalid_application_description: 'Use 10 to 280 characters of plain text for the short description. Nothing was saved.',
   invalid_visibility: 'Choose a valid visibility setting.',
   invalid_admission: 'Choose a valid entry policy.',
   client_id_taken: 'That client ID is already in use.',
@@ -43,7 +46,7 @@ const notices: Record<string, string> = {
 export default async function AppsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const identity = await getCurrentIdentity();
   if (identity.state !== 'ready') return <AccountAccessState result={identity} {...{ returnTo: '/apps/manage' }} />;
-  const query = await searchParams, filters = ownedApplicationFilters(query);
+  const query = await searchParams, filters = ownedApplicationFilters(withoutPrefill(query)), prefill = wordpressPrefill(query);
   let data: OwnedApplicationPage | null = null, response: Response | undefined;
   if (filters) {
     try {
@@ -57,6 +60,7 @@ export default async function AppsPage({ searchParams }: { searchParams: Promise
   if (response?.status === 403) return <AccountAccessState result={{ state: 'restricted' }} returnTo="/apps/manage" />;
   const noticeKey = typeof query.notice === 'string' ? query.notice : '';
   const notice = Object.hasOwn(notices, noticeKey) ? notices[noticeKey] : null;
+  const shared = sharedNames(data?.registrationOrganizations ?? []);
   return <AppShell active="apps" title="Developer tools"
     description="Connect and manage applications you own." actions={<><Link className="button button-secondary button-compact" href="/developers">Developer guide</Link><Link className="button button-secondary button-compact" href="/apps">Back to apps</Link></>}
     personStatus={identity.person.status}>
@@ -87,31 +91,35 @@ export default async function AppsPage({ searchParams }: { searchParams: Promise
           </div>
         </>}
     </section>
-    <section className="context-grid" aria-label="Application access">
+    <section className="context-grid" aria-label="Application access" id="connect">
       <SurfaceCard title="Connect your app">
         <p>Domain verification and first-party approval are required before activation.</p>
+        {prefill && <p className="context-alert" role="status">Filled in from your WordPress plugin. Check that these are your own site’s addresses, then save the request.</p>}
         <ActionForm className="context-form" action="/apps/action" method="post">
           <input type="hidden" name="intent" value="request" />
           {data && data.registrationOrganizations.length > 0 ? <fieldset className="choice-group">
             <legend>Who owns this app?</legend>
             {data.registrationOrganizations.map((org, index) => <label key={org.id}>
-              <input type="radio" name="owner" value={org.id} defaultChecked={index === 0} required /> {org.name}</label>)}
+              <input type="radio" name="owner" value={org.id} defaultChecked={index === 0} required /> {organizationChoiceLabel(org, shared)}</label>)}
             <label><input type="radio" name="owner" value="me" required /> Me</label>
             <small>An organization’s owners and administrators manage its apps, so the app stays with the organization when people join or leave. Only you manage an app you own yourself; you can hand it to an organization later.</small>
           </fieldset> : <>
             <input type="hidden" name="owner" value="me" />
             <p>You will own this app. To register it for a company, <Link className="text-link" href="/organizations/create">create an organization</Link> or ask to become an administrator of one first.</p>
           </>}
-          <label htmlFor="app-name">Application name</label><input id="app-name" name="name" required minLength={2} maxLength={120} />
-          <label htmlFor="app-client">Client ID</label><input id="app-client" name="clientId" required pattern="[a-z0-9_\-]+" maxLength={80} autoCapitalize="none" spellCheck={false} aria-describedby="client-help" /><small id="client-help">Lowercase letters, numbers, hyphens and underscores.</small>
-          <label htmlFor="app-platform">Platform</label><select id="app-platform" name="platform">
+          <label htmlFor="app-name">Application name</label><input id="app-name" name="name" required minLength={2} maxLength={120} defaultValue={prefill?.name} />
+          <label htmlFor="app-description">Short description</label>
+          <textarea id="app-description" name="description" rows={3} required minLength={10} maxLength={280} aria-describedby="description-help" />
+          <small id="description-help">10 to 280 characters. Say what people can do with the app. Saving this does not list the app publicly: you choose that on the app’s own page.</small>
+          <label htmlFor="app-client">Client ID</label><input id="app-client" name="clientId" required pattern="[a-z0-9_\-]+" maxLength={80} autoCapitalize="none" spellCheck={false} aria-describedby="client-help" defaultValue={prefill?.clientId} /><small id="client-help">Lowercase letters, numbers, hyphens and underscores.</small>
+          <label htmlFor="app-platform">Platform</label><select id="app-platform" name="platform" defaultValue={prefill ? 'wordpress' : 'web'}>
             <option value="web">Web application</option><option value="wordpress">WordPress</option>
           </select>
-          <small>WordPress: copy URLs from the plugin settings.</small>
-          <label htmlFor="app-callback">Exact HTTPS callback URL</label><input id="app-callback" name="redirectUri" type="url" pattern="https://.+" required />
-          <label htmlFor="app-logout">Exact HTTPS logout return URL</label><input id="app-logout" name="logoutUri" type="url" pattern="https://.+" required />
-          <details className="information-details"><summary>Shared sign-out (optional)</summary><label htmlFor="app-backchannel">Backchannel logout URL (optional)</label>
-          <input id="app-backchannel" name="backchannelLogoutUri" type="url" pattern="https://.+" />
+          <small>WordPress: the plugin’s settings page fills this form in for you. <Link className="text-link" href="/developers/wordpress">WordPress guide</Link></small>
+          <label htmlFor="app-callback">Exact HTTPS callback URL</label><input id="app-callback" name="redirectUri" type="url" pattern="https://.+" required defaultValue={prefill?.callback} />
+          <label htmlFor="app-logout">Exact HTTPS logout return URL</label><input id="app-logout" name="logoutUri" type="url" pattern="https://.+" required defaultValue={prefill?.logout} />
+          <details className="information-details" open={Boolean(prefill)}><summary>Shared sign-out (optional)</summary><label htmlFor="app-backchannel">Backchannel logout URL (optional)</label>
+          <input id="app-backchannel" name="backchannelLogoutUri" type="url" pattern="https://.+" defaultValue={prefill?.backchannel} />
           <p>Use the callback origin. Validate signed logout tokens before registering.</p></details>
           <label htmlFor="app-visibility">Visibility</label><select id="app-visibility" name="visibility">
             <option value="discoverable">Discoverable</option><option value="hidden">Hidden</option>

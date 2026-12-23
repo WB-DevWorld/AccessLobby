@@ -1,12 +1,13 @@
 import type { Pool } from 'pg';
 import type { AuthenticatedSubject } from './auth.js';
+import { accountSessionSearch } from './account-session-query.js';
 import { AccountSessionsStore } from './account-sessions.js';
 import { OperatorError } from './operators.js';
 import { validId } from './organizations.js';
 
 export const accountConnectionsContract = 'accesslobby.account-connections.v0.1' as const;
 const firstPartyClient = 'accesslobby-web';
-const maxConnections = 100;
+const pageSize = 25;
 /** A sign-in refreshes the row at most this often, so frequent /v1/me calls do not write each time. */
 const refreshSeconds = 300;
 const clientPattern = /^[a-z0-9_-]{1,80}$/;
@@ -16,7 +17,26 @@ const safeApplicationName = (value: string | null) => typeof value === 'string' 
 
 interface ConnectionRow {
   client_id: string; application_name: string | null; first_connected_at: Date; last_signed_in_at: Date;
-  version: number; session_count: number;
+  version: number; session_count: number; position: string;
+}
+
+const cursorPattern = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z)_([a-z0-9_-]{1,80})$/;
+export type AccountConnectionQuery = { q: string; after: { at: string; clientId: string } | null };
+
+/** Only `q` (an app name) and `after` (this list's own cursor) are accepted. */
+export function accountConnectionQuery(value: unknown = {}): AccountConnectionQuery {
+  const invalid = (): never => fail(400, 'invalid_account_connections_query');
+  if (!value || typeof value !== 'object' || Array.isArray(value) || ![Object.prototype, null].includes(Object.getPrototypeOf(value))) return invalid();
+  const query = value as Record<string, unknown>;
+  if (Object.keys(query).some(key => key !== 'q' && key !== 'after')) return invalid();
+  const q = query.q === undefined ? '' : query.q;
+  if (typeof q !== 'string' || q.length > 80 || /[\x00-\x1f\x7f]/.test(q)) return invalid();
+  if (query.after === undefined) return { q: q.trim(), after: null };
+  const match = typeof query.after === 'string' ? cursorPattern.exec(query.after) : null;
+  // Date.parse accepts an overflow such as 30 February, which PostgreSQL refuses.
+  const day = match && new Date(`${match[1]!.slice(0, 10)}T00:00:00.000Z`);
+  if (!match || !Number.isFinite(Date.parse(match[1]!)) || day!.toISOString().slice(0, 10) !== match[1]!.slice(0, 10)) return invalid();
+  return { q: q.trim(), after: { at: match[1]!, clientId: match[2]! } };
 }
 
 /**
@@ -49,13 +69,17 @@ export class AccountConnectionsStore extends AccountSessionsStore {
     [personId, actor.client, issuedAt, refreshSeconds]);
   }
 
-  async connections(personId: string, actor: AuthenticatedSubject) {
+  /** Most recently active first. The cursor holds the full stored precision, so no row is skipped or repeated
+   * unless an app checks in between two pages; that app is then on the first page. */
+  async connections(personId: string, actor: AuthenticatedSubject, input?: unknown) {
+    const { q, after } = accountConnectionQuery(input);
     const db = await this.connectionsPool.connect();
     try {
       await db.query('BEGIN');
       await this.person(db, personId, actor, 'share');
       const result = await db.query<ConnectionRow>(`SELECT c.client_id,a.name AS application_name,c.first_connected_at,
           c.last_signed_in_at,c.version,
+          to_char(c.last_signed_in_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"')||'_'||c.client_id AS position,
           (SELECT count(DISTINCT (r.issuer,r.sid))::int FROM peer_session_receipts r WHERE r.person_id=c.person_id
             AND r.client_id=c.client_id AND r.expires_at>clock_timestamp()
             AND NOT EXISTS(SELECT 1 FROM revoked_oidc_sessions v WHERE v.issuer=r.issuer AND v.sid=r.sid
@@ -63,12 +87,16 @@ export class AccountConnectionsStore extends AccountSessionsStore {
             AND (r.auth_time IS NULL OR v.ended_at>=to_timestamp(r.auth_time)))) AS session_count
         FROM person_application_connections c LEFT JOIN applications a ON a.client_id=c.client_id
         WHERE c.person_id=$1 AND c.disconnected_at IS NULL
-        ORDER BY c.last_signed_in_at DESC, c.client_id LIMIT $2`, [personId, maxConnections + 1]);
+          AND ($3::text IS NULL OR a.name ILIKE $3 ESCAPE '\\' OR c.client_id ILIKE $3 ESCAPE '\\')
+          AND ($4::timestamptz IS NULL OR c.last_signed_in_at<$4::timestamptz
+            OR (c.last_signed_in_at=$4::timestamptz AND c.client_id>$5::text))
+        ORDER BY c.last_signed_in_at DESC, c.client_id LIMIT $2`,
+      [personId, pageSize + 1, accountSessionSearch(q), after?.at ?? null, after?.clientId ?? null]);
       await this.person(db, personId, actor, 'share');
       await db.query('COMMIT');
       if (actor.expiresAt! <= Math.floor(Date.now() / 1000)) return fail(401, 'account_session_unauthorized');
-      const rows = result.rows.slice(0, maxConnections);
-      return { contract: accountConnectionsContract, truncated: result.rows.length > maxConnections,
+      const rows = result.rows.slice(0, pageSize), more = result.rows.length > pageSize;
+      return { contract: accountConnectionsContract, truncated: more, nextCursor: more ? rows.at(-1)!.position : null,
         connections: rows.map(row => ({ clientId: row.client_id, applicationName: safeApplicationName(row.application_name),
           firstConnectedAt: row.first_connected_at.toISOString(), lastSignedInAt: row.last_signed_in_at.toISOString(),
           currentSessions: row.session_count, version: row.version })) };

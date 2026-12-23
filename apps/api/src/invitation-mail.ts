@@ -1,4 +1,5 @@
 import type { MailMessage } from './mail-sender.js';
+import { hasContactDetails } from './inviter-name.js';
 import { dark, font, light } from './mail-tokens.js';
 
 const escape = (value: string) => value.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -7,7 +8,7 @@ const escape = (value: string) => value.replace(/[&<>"']/g, c => `&#${c.charCode
  * AccessLobby's email into someone else's advertisement or phishing message.
  * One that carries a link, an address or a phone number is left out. */
 export function mailableOrganizationName(name: string): string | null {
-  return name.length > 80 || /:\/\/|www\.|@|[\p{L}\p{N}-]\.\p{L}{2,}|\d(?:[\s().+-]*\d){6}/iu.test(name) ? null : name;
+  return name.length > 80 || hasContactDetails(name) ? null : name;
 }
 
 export function invitationMail(invitation: { id: string; email: string; organizationName: string; role: 'administrator' | 'member';

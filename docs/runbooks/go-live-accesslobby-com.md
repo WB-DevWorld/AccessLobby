@@ -32,10 +32,11 @@ Every service in `compose.dokploy.yaml` has a memory limit, an equal `memswap_li
 | `iam-gateway` (nginx) | 128 MiB | 0.5 | Reverse proxy only. |
 | `activation-worker` (Node, ADR 034) | 128 MiB | 0.25 | Checks the activation queue every 15 seconds and runs at most one job at a time. |
 | `mail-worker` (Node, ADR 037) | 128 MiB | 0.25 | Looks for a waiting invitation email every 10 seconds and sends one at a time. |
+| `description-writer` (Node, DIR-002) | 256 MiB | 0.25 | Looks for a listed app without a long description every 30 seconds and writes one at a time. |
 | `iam-config` (one-shot kcadm JVM) | 512 MiB | 1.0 | Runs and exits on each deploy. |
 | `migrate` (one-shot Node) | 256 MiB | 0.5 | Runs and exits on each deploy. |
 
-The eight long-running services can use at most 4736 MiB (about 4.6 GiB). On a host with about 8 GB, that leaves at least 3 GB for the operating system, Dokploy, Traefik and the other business apps, even in the worst case. Normal use is about 1.5–2 GiB. CPU limits are caps, not reservations. If Keycloak needs more memory, raise its limit **and** check the host budget. Never raise the heap percentage instead. Before the first production deploy, check the host's free memory and the other apps' use **[OWNER]**.
+The nine long-running services can use at most 4992 MiB (about 4.9 GiB). On a host with about 8 GB, that leaves at least 2.7 GB for the operating system, Dokploy, Traefik and the other business apps, even in the worst case. Normal use is about 1.5–2 GiB. CPU limits are caps, not reservations. If Keycloak needs more memory, raise its limit **and** check the host budget. Never raise the heap percentage instead. Before the first production deploy, check the host's free memory and the other apps' use **[OWNER]**.
 
 ## 3. Environment values (Dokploy → service → Environment)
 
@@ -67,6 +68,9 @@ Each environment gets its own values. **S** marks a secret: generate it fresh, k
 | `MAIL_SMTP_HOST`, `MAIL_SMTP_USERNAME`, `MAIL_FROM` | | unset until section 8, step 6 | own values |
 | `MAIL_SMTP_PASSWORD` | S | unset until section 8, step 6 | own value |
 | `MAIL_SMTP_PORT`, `MAIL_MAX_PER_HOUR` | | `587` and `60` (optional, defaults) | same |
+| `ANTHROPIC_API_KEY` | S | unset until the owner makes a key ([DIR-002](../handoff/decisions/DIR-002.md)). Reaches only the `description-writer` service; without it no long description is written. | own key |
+| `DESCRIPTION_WRITER_MAX_PER_DAY` | | `3` (optional, default; 0 to 500). The monthly limit is at `/admin/ai` and, as a second stop, in the Claude Console. | `3` |
+| `WRITER_EGRESS_SUBNET` | | `10.213.47.0/28` (optional, default). Set another free private range if this one is used on the server, or for a second copy on one server. | `10.213.47.0/28` |
 
 Write each value unquoted on its own line. The promotion adapter refuses duplicate, multi-line or missing pin values, and needs all four policy switches set explicitly. Keycloak's own SMTP details are **not** environment values: they are set only in Keycloak (section 8). The `MAIL_*` values reach only the `mail-worker` service.
 
@@ -122,7 +126,7 @@ Automated staging promotion (`promote-staging.yml`) is still enrolled for the **
 4. **Render the realm** with `WEB_BASE_URL=https://app.accesslobby.com API_PUBLIC_ORIGIN=https://api.accesslobby.com` and review it as in 5.4. **[OWNER]** Add it as the file mount.
 5. **[OWNER] Domains:** `app.accesslobby.com` → `web:3000`, `api.accesslobby.com` → `api:3001`, `accounts.accesslobby.com` → `iam-gateway:8080`. HTTPS only, as in 5.5.
 6. Preview Compose as in 5.6.
-7. **[OWNER] First deploy**, using the same digests and `GIT_SHA` that passed staging. The first install is manual through Dokploy. The promotion workflow (section 10) handles later API/web releases once the service is enrolled.
+7. **[OWNER] First deploy**, using the same digests and `GIT_SHA` that passed staging. The first install is manual through Dokploy. Before every manual deploy, including later ones, check that the Containers tab lists no name starting with 12 characters and an underscore: [remove such leftovers first](staging-auto-promotion.md). The promotion workflow (section 10) handles later API/web releases once the service is enrolled.
 8. **Smoke tests.** Run the **Promote audited production application** workflow with the publisher run, attempt and source SHA, and with `smoke_only` set to true. Nothing is installed and no approval is needed. Or run the two section 5.8 commands with the production origins. **[OWNER]** Then sign in, view the account page and sign out at `https://app.accesslobby.com` with a private test account.
 9. Sections 8 and 9 for production.
 

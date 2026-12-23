@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.0-beta.1 — 2026-12-22 (published on the AccessLobby website; not installed on a live site)
+
+- **Sessions follow the AccessLobby sign-in** (SES-008). When the API lists `accesslobby.peer-session.v0.2`, the plugin asks for it: up to 12 hours, or 2 hours without a visit. The 30-second check, the grace of under 90 seconds and backchannel sign-out are unchanged. Heartbeat requests are marked as background and do not count as a visit. With an older API, sessions stay as before.
+- **Settings in four steps.** Addresses with copy buttons, a link that opens AccessLobby's request form filled in, a named service instead of two typed addresses, and a list of what is open before AccessLobby only. Messages are plain and translatable.
+- **Check this site.** HTTPS (including a proxy that hides it), a moved wp-login.php, reaching AccessLobby, clock, session length, whether AccessLobby knows this client ID and return address, cached sign-in pages, a blocked sign-out notice address, the role for new accounts and the hourly clean-up. The result also shows in Site Health. It replaces "Test connection metadata" and is the ten-minute gate for AccessLobby only.
+- **Error pages** say what happened, offer Try again and, where it helps, a fresh sign-in (`prompt=login`), which also gets a person past an ended sign-in (the gap noted in SES-003). Refusals the API explains (no entry, sign-up closed, suspended, session ended, too many attempts) keep their own code. The code stays visible for support.
+- **Expired dashboard session.** AccessLobby refuses to be framed, so WordPress now shows its new-tab dialog instead of an empty frame.
+- **Privacy tools.** Exporter, eraser and suggested policy text. The eraser removes the connection, not the WordPress account, and refuses an administrator's own connection in AccessLobby-only mode.
+- **Updates** (WPP-001) from `app.accesslobby.com` with a SHA-256 check. `Update URI` stops a WordPress.org plugin of the same name from replacing this one.
+
 ## 0.1.0-alpha.10 — prepared 2026-12-11 (not released or installed)
 
 - **Enforced mode accepts only Application Passwords on XML-RPC and REST.** Previously any XML-RPC or REST request could authenticate with the real account password whenever machine authentication was on. Now a password check that reaches WordPress's `authenticate` filter on those surfaces succeeds only when core reports a valid Application Password for the same user in the same call (`application_password_did_authenticate`). Account passwords are refused, including inside an XML-RPC multicall. Application Password REST and XML-RPC access, WP-CLI and cron keep their existing machine policy. Turning machine authentication off still refuses everything.

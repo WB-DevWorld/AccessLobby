@@ -27,11 +27,11 @@ test('the way in is offered only where asking can help', () => {
 
 test('signing in again can return to every signed-in page', () => {
   // Public pages, which need no sign-in, and the sign-out choice.
-  const excluded = new Set(['/', '/products', '/help', '/privacy', '/recovery', '/recovery/request', '/sign-out',
-    '/developers', '/developers/connect', '/developers/kits', '/developers/api']);
+  const excluded = new Set(['/', '/products', '/directory', '/directory/sample-app', '/help', '/privacy', '/recovery', '/recovery/request', '/sign-out',
+    '/developers', '/developers/connect', '/developers/kits', '/developers/wordpress', '/developers/api']);
   const pages = readdirSync(new URL('../app', import.meta.url), { recursive: true, encoding: 'utf8' })
     .map(file => file.replaceAll('\\', '/')).filter(file => /(^|\/)page\.tsx$/.test(file))
-    .map(file => `/${file.replace(/\/?page\.tsx$/, '')}`.replace('[id]', id)).filter(path => !excluded.has(path));
+    .map(file => `/${file.replace(/\/?page\.tsx$/, '')}`.replace('[id]', id).replace('[unitId]', id).replace('[installationId]', id).replace('[clientId]', 'sample-app')).filter(path => !excluded.has(path));
   assert(pages.length > 30);
   assert.deepEqual(pages.filter(path => !(invitationLoginReturn(path) ?? accountLoginReturn(path) ?? operatorLoginReturn(path))), []);
 });

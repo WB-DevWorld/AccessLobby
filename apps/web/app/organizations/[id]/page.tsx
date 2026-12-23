@@ -7,11 +7,14 @@ import { AppShell } from '@/components/app-shell';
 import { AccountAccessState, AvailabilityPanel, SurfaceCard } from '@/components/ui';
 import { contextError, contextNotice } from '@/lib/context-errors';
 import { getCurrentIdentity, identityApi } from '@/lib/current-identity';
+import { InviterNameField } from '@/components/inviter-name-field';
 import { InvitationShareLink } from '@/components/invitation-share-link';
 import { EmailInvitationsCard } from '@/components/email-invitations';
+import { OrganizationContactsCard } from '@/components/organization-contacts';
 import { OrganizationProfileCard } from '@/components/organization-profile';
 import { emailInvitationsHref, loadEmailInvitations } from '@/lib/email-invitations';
 import { invitationUrl } from '@/lib/invitation-links';
+import { memberChangeHref, memberChangeLabels } from '@/lib/member-changes';
 import { origin } from '@/lib/oidc';
 import { applicationTransferNotices, parseIncomingTransfers, type ApplicationTransfer } from '@/lib/application-transfers';
 import { invitationState, loadOrganizationOverview, loadOrganizationMembers, loadOrganizationInvitations,
@@ -67,6 +70,7 @@ function CreateInvitation({ id, name, role, legacy }: { id: string; name: string
       <label htmlFor="invite-role">Organization role</label><select id="invite-role" name="role">
         <option value="member">Member</option>{role === 'owner' && <option value="administrator">Administrator</option>}
       </select>
+      <InviterNameField id="invite-name" />
       <button className="button button-primary" type="submit">Create invitation</button>
     </ActionForm>
   </>;
@@ -173,8 +177,11 @@ export default async function OrganizationPage({ params, searchParams }: {
     <nav className="context-actions" aria-label="Organization views">
       <Link className="text-link" href={path}>Overview</Link>
       <Link className="text-link" href={workspaceHref(id, 'members')!}>Find members</Link>
+      <Link className="text-link" href={`${path}/structure`}>Branches, departments and teams</Link>
       {manager && <Link className="text-link" href={emailInvitationsHref(id)}>Email invitations</Link>}
       {manager && <Link className="text-link" href={workspaceHref(id, 'invitations')!}>Invitation history</Link>}
+      {overview.data.staffImport && <Link className="text-link" href={`${path}/staff-import`}>Staff import</Link>}
+      <Link className="text-link" href={`${path}/apps`}>Apps</Link>
     </nav>
     {!query ? <AvailabilityPanel title="These filters are not valid" description="Reset the view and choose supported filters." action={<Link className="text-link" href={path}>Reset organization view</Link>} /> :
       <section className="context-grid">
@@ -191,12 +198,22 @@ export default async function OrganizationPage({ params, searchParams }: {
                 </select></label>
                 <button className="button button-secondary" type="submit" data-confirm={`Change this person’s role in ${overview.data.organization.name}? Owners can manage membership and assign roles.`}>Save role</button>
               </ActionForm>}
-              {(member.personId === identity.person.id || role === 'owner' || role === 'administrator' && member.role === 'member') && <ActionForm action="/contexts/action" method="post">
-                <input type="hidden" name="intent" value={member.personId === identity.person.id ? 'leave' : 'remove'} />
-                <input type="hidden" name="organizationId" value={id} /><input type="hidden" name="personId" value={member.personId} />
-                <button className="button button-secondary" type="submit" data-confirm={member.personId === identity.person.id ? `Leave ${overview.data.organization.name}? Your membership will end.` : `Remove this member from ${overview.data.organization.name}? Their membership here will end.`}>{member.personId === identity.person.id ? 'Leave organization' : 'Remove member'}</button>
-              </ActionForm>}
+              {member.personId === identity.person.id ? <Link className="button button-secondary" href={memberChangeHref(id, { change: 'remove', people: [member.personId] })}>Leave organization</Link> :
+                (role === 'owner' || role === 'administrator' && member.role === 'member') && <div className="context-actions">
+                  <Link className="button button-secondary" href={memberChangeHref(id, { change: 'remove', people: [member.personId] })} aria-label={`Remove member ${member.personId}`}>Remove member</Link>
+                  <label className="member-choice"><input type="checkbox" name="person" value={member.personId} form="member-selection" aria-label={`Select ${member.personId}`} /> Select</label>
+                </div>}
             </li>)}</ul>}
+            {manager && members.members.some(member => member.personId !== identity.person.id && (role === 'owner' || member.role === 'member')) &&
+              <form id="member-selection" method="get" action={`${path}/members/change`} className="context-form" aria-label="Change selected members">
+                <h3>Change selected members</h3>
+                <label htmlFor="member-selection-change">Tick members above, then choose</label>
+                <select id="member-selection-change" name="change" defaultValue="remove">
+                  <option value="remove">{memberChangeLabels.remove}</option>
+                  {role === 'owner' && (['member', 'administrator', 'owner'] as const).map(value => <option key={value} value={value}>{memberChangeLabels[value]}</option>)}
+                </select>
+                <button className="button button-secondary" type="submit">Check what will change</button>
+              </form>}
             <p>Showing {members.members.length} members on this page.</p>
             {members.nextCursor && <Link className="text-link" href={workspaceHref(id, 'members', { ...memberQuery, after: members.nextCursor })!}>Next members</Link>}
           </>}
@@ -219,6 +236,7 @@ export default async function OrganizationPage({ params, searchParams }: {
         </SurfaceCard>}
       </section>}
     {query?.section === 'overview' && <OrganizationProfileCard id={id} profile={overview.data.profile} owner={role === 'owner'} />}
+    {query?.section === 'overview' && manager && <OrganizationContactsCard id={id} contacts={overview.data.contacts} />}
     <details className="information-details"><summary>Membership and ownership rules</summary>
       <p>Only owners can assign owner or administrator roles. The last owner must appoint another before leaving. App access and billing stay separate.</p>
       <p>Organization ID: <code>{id}</code>. Lists show up to 25 records at a time; a page is not the complete owner count.</p>
