@@ -181,6 +181,7 @@ export default async function OrganizationPage({ params, searchParams }: {
       {manager && <Link className="text-link" href={emailInvitationsHref(id)}>Email invitations</Link>}
       {manager && <Link className="text-link" href={workspaceHref(id, 'invitations')!}>Invitation history</Link>}
       {overview.data.staffImport && <Link className="text-link" href={`${path}/staff-import`}>Staff import</Link>}
+      <Link className="text-link" href={`${path}/apps`}>Apps</Link>
     </nav>
     {!query ? <AvailabilityPanel title="These filters are not valid" description="Reset the view and choose supported filters." action={<Link className="text-link" href={path}>Reset organization view</Link>} /> :
       <section className="context-grid">

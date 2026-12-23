@@ -41,6 +41,8 @@ import { ApplicationTransferStore } from './application-transfers.js';
 import { OrganizationInstallationStore } from './organization-installations.js';
 import { OrganizationAssignmentStore } from './organization-assignments.js';
 import { OrganizationAccessCheck } from './organization-access.js';
+import { AccessRequestStore } from './access-requests.js';
+import { CompanyAppsPage } from './company-apps.js';
 import { ApplicationLogoStore } from './application-logo.js';
 import { AuditToolsStore, auditCsvFilename } from './audit-tools.js';
 import { ApplicationGrantsStore, applicationGrantsCsvFilename } from './application-grants.js';
@@ -127,6 +129,8 @@ const applicationTransfers = new ApplicationTransferStore(pool);
 const organizationInstallations = new OrganizationInstallationStore(pool);
 const organizationAssignments = new OrganizationAssignmentStore(pool);
 const organizationAccess = new OrganizationAccessCheck(pool);
+const accessRequests = new AccessRequestStore(pool);
+const companyApps = new CompanyAppsPage(pool);
 const applicationLogo = new ApplicationLogoStore(pool, operators);
 const auditTools = new AuditToolsStore(pool, operators);
 const applicationGrants = new ApplicationGrantsStore(pool);
@@ -1073,6 +1077,35 @@ class ApiController {
   @HttpCode(200)
   endAssignmentReason(@Req() req: any, @Res() res: any, @Param('installationId') installationId: string, @Param('assignmentId') assignmentId: string, @Body() body: any) {
     return this.withPerson(req, res, (id, _requestId, actor) => organizationAssignments.endReason(id, installationId, assignmentId, body, actor), true);
+  }
+
+  // AREQ-001: a member asks for a capability; an owner or administrator other than the asker decides.
+  @Get('v1/organization-installations/:installationId/access-requests')
+  installationAccessRequests(@Req() req: any, @Res() res: any, @Param('installationId') installationId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => accessRequests.listForInstallation(id, installationId, actor), true);
+  }
+
+  @Post('v1/organization-installations/:installationId/access-requests')
+  requestInstallationAccess(@Req() req: any, @Res() res: any, @Param('installationId') installationId: string, @Body() body: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => accessRequests.request(id, installationId, body, actor), true);
+  }
+
+  @Post('v1/organization-installations/:installationId/access-requests/:requestId/decision')
+  @HttpCode(200)
+  decideInstallationAccess(@Req() req: any, @Res() res: any, @Param('installationId') installationId: string, @Param('requestId') requestId: string, @Body() body: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => accessRequests.decide(id, installationId, requestId, body, actor), true);
+  }
+
+  @Post('v1/organization-installations/:installationId/access-requests/:requestId/cancel')
+  @HttpCode(200)
+  cancelInstallationAccess(@Req() req: any, @Res() res: any, @Param('installationId') installationId: string, @Param('requestId') requestId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => accessRequests.cancel(id, installationId, requestId, actor), true);
+  }
+
+  // One read for an organization's Apps page: installations and the caller's own access and requests.
+  @Get('v1/organizations/:organizationId/company-apps')
+  organizationCompanyApps(@Req() req: any, @Res() res: any, @Param('organizationId') organizationId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => companyApps.page(id, organizationId, actor), true);
   }
 
   @Get('v1/applications/:applicationId')
