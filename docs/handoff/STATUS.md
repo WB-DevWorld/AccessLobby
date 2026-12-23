@@ -22,6 +22,8 @@ Workstreams that span several pull requests, one bullet each, with a blank line 
 
 - **26 December launch of the Matlao shop.** AccessLobby's production stays on `94baac1`. Left: Matlao's client secret step (owner's yes), and no staging installs during the teams' joint test on 24 December. Current state: the launch file linked at the top.
 
+- **Production on three servers** ([HOST-002](decisions/HOST-002.md), [ADR 038](../adr/038-three-server-production.md)). Compose files, scripts and [runbook](../runbooks/three-server-production.md) in source, rehearsed on simulated servers only. Next: the owner orders three OVH d2-8 in SBG5, then tests on them beside live production. Moving live traffic or data needs the owner's separate yes, after the 26 December launch.
+
 - **Staging checks before the production list.** Seen on `ddae1b9`, 22 December: both databases on the PostgreSQL 17.12 image, Keycloak 26.8.4, the activation worker healthy and "On" in the console, and an operator sign-in with an authenticator app. The longer time for a setup step ([MFA-002](decisions/MFA-002.md)) and the reset that returns to sign-in ([RST-001](decisions/RST-001.md)) are installed there. Left: one password reset there. Then one production list goes to the owner.
 
 - **Organization-owned apps** ([D6](#owner-decisions-22-december)). Membership terms (PR 234, migration 029) and organization owners ([OWN-001](decisions/OWN-001.md), 030) merged; transfers of a personal app to an organization ([OWN-002](decisions/OWN-002.md), 031) and the account removal record ([DAT-002](decisions/DAT-002.md), audit EX04, 032) merged.
@@ -70,7 +72,7 @@ Workstreams that span several pull requests, one bullet each, with a blank line 
 
 - An AI provider key in Dokploy (`ANTHROPIC_API_KEY`), with a $20 monthly limit at the provider, to switch on AI-written app descriptions ([DIR-002](decisions/DIR-002.md)).
 
-- Production host for growth beyond the Matlao pilot (decision D8, options assessed 13 December). Needed before Matlao opens further.
+- The order for the three production servers ([HOST-002](decisions/HOST-002.md)), and later the load balancer, gateway and floating IP.
 
 - Two recovery rules the coordinator set for now ([REC-001](decisions/REC-001.md)): a 7-day wait with two operators, and refusing people who have no recovery key until ZeroTrust Verify is ready. Also a second identity operator, without whom no recovery can be completed.
 
@@ -88,7 +90,7 @@ Workstreams that span several pull requests, one bullet each, with a blank line 
 
 ## Owner decisions 22 December
 
-D1 [GOV-001](DECISIONS_LOG.md#gov-001) autonomy model; D2 Keycloak and PostgreSQL patches on production once staging passes; D3 operator two-step in production once each operator has an authenticator, with several kinds of second step allowed; D4 [DEL-001](DECISIONS_LOG.md#del-001) merge queue, strict ruleset and automatic staging install; D5 [MEM-002](DECISIONS_LOG.md#mem-002) this file; D6 organization-owned apps next; audit items EX07 to EX10 (company access with time periods) unparked by the owner at 15:12 UTC to follow them, EX11 to EX16 still parked; D7 Chameleon experience audit and PR quality gate. D8 (host) is open.
+D1 [GOV-001](DECISIONS_LOG.md#gov-001) autonomy model; D2 Keycloak and PostgreSQL patches on production once staging passes; D3 operator two-step in production once each operator has an authenticator, with several kinds of second step allowed; D4 [DEL-001](DECISIONS_LOG.md#del-001) merge queue, strict ruleset and automatic staging install; D5 [MEM-002](DECISIONS_LOG.md#mem-002) this file; D6 organization-owned apps next; audit items EX07 to EX10 (company access with time periods) unparked by the owner at 15:12 UTC to follow them, EX11 to EX16 still parked; D7 Chameleon experience audit and PR quality gate. D8 (host): three servers, chosen 23 December ([HOST-002](decisions/HOST-002.md)).
 
 ## Next action
 
