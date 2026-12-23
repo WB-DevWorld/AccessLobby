@@ -150,6 +150,7 @@ Migrations are applied in the order in `apps/api/src/migration-files.ts`. Versio
 | `034_authority_events` | Authority events ([EVT-001](decisions/EVT-001.md)): every membership, role, organization status, entry grant, app status or owner, and person status change appends an ordered event in the same transaction; deliveries to enrolled apps are tracked separately. |
 | `036_organization_installations` | Customer installations and membership periods ([INST-001](decisions/INST-001.md)): a publisher organization offers its app, the customer confirms with a workspace reference; each stay in an organization is a period with its own ID. |
 | `044_account_recovery` | Account recovery without email (REC-001): `account_recovery_keys` (hash only), `account_recovery_requests` and `account_recovery_approvals` (one row per operator, so nobody approves twice). Gaps in the numbers are reserved for other open work. |
+| `066_organization_units` | Branches, departments and teams of an organization, who is in them, and their history (UNIT-001). Ends unit stays when an organization membership ends. Grants nothing. |
 
 Person status is `active` or `suspended`. Rows are not deleted to suspend someone. IAM and identity use different databases. Do not add a foreign key from one product database to another.
 

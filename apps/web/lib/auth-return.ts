@@ -14,9 +14,12 @@ const accountPages = new Map<string, string>([
   ['/security', 'your sign-in methods and app sessions'], ['/security/history', 'your session history'],
   ['/security/recovery-key', 'your recovery key'],
 ]);
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export function accountLoginReturn(value: unknown): string | null {
   if (typeof value !== 'string') return null;
   if (accountPages.has(value)) return value;
+  const unit = /^\/organizations\/([0-9a-f-]{36})\/structure(?:\/([0-9a-f-]{36}))?$/i.exec(value);
+  if (unit && unit.slice(1).every(id => id === undefined || uuid.test(id))) return value.toLowerCase();
   const detail = /^\/(organizations|apps\/manage)\/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})(\/(?:grants|insights))?$/.exec(value);
   if (!detail || detail[0] !== value || (detail[3] && detail[1] !== 'apps/manage')) return null;
   return `/${detail[1]}/${detail[2]!.toLowerCase()}${detail[3] ?? ''}`;

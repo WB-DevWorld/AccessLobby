@@ -13,6 +13,7 @@ import { PostgresIdentityStore, type IdentityStore } from './identity.js';
 import { logoutVerifier, SessionRevocations } from './logout.js';
 import { OrganizationError, OrganizationStore, validId } from './organizations.js';
 import { OrganizationWorkspaceStore } from './organization-workspace.js';
+import { OrganizationUnitStore } from './organization-units.js';
 import { membershipsContract, membershipsContractHeader, parseOrganizationCreateBody,
   parseOrganizationProfileBody } from './organization-profile.js';
 import { ApplicationError, ApplicationStore, ClientRegistryUnavailable } from './applications.js';
@@ -77,6 +78,7 @@ const peerSessions = new PeerSessions(pool, settings.issuer, client => applicati
 });
 const organizations = new OrganizationStore(pool);
 const organizationWorkspace = new OrganizationWorkspaceStore(organizations);
+const organizationUnits = new OrganizationUnitStore(organizations);
 const emailInvitations = new EmailInvitationStore(organizations);
 const operators = new OperatorStore(pool);
 const applicationReviews = new ApplicationReviewStore(pool, operators);
@@ -1024,6 +1026,42 @@ class ApiController {
   @Delete('v1/organizations/:organizationId/members/:personId')
   removeMember(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string, @Param('personId') personId: string) {
     return this.withPerson(req, res, (id, _requestId, actor) => organizations.leaveOrRemove(id, this.id(orgId), this.id(personId), actor), true);
+  }
+
+  /** UNIT-001: branches, departments and teams. */
+  @Get('v1/organizations/:organizationId/units')
+  organizationUnitList(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => {
+      if (Object.keys(req.query).length) throw new OrganizationError(400, 'invalid_unit_query');
+      return organizationUnits.list(id, this.id(orgId), actor);
+    }, true);
+  }
+
+  @Post('v1/organizations/:organizationId/units')
+  createOrganizationUnit(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string, @Body() body: unknown) {
+    return this.withPerson(req, res, (id, _requestId, actor) => organizationUnits.create(id, this.id(orgId), body, actor), true);
+  }
+
+  @Patch('v1/organizations/:organizationId/units/:unitId')
+  updateOrganizationUnit(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string, @Param('unitId') unitId: string, @Body() body: unknown) {
+    return this.withPerson(req, res, (id, _requestId, actor) => organizationUnits.update(id, this.id(orgId), this.id(unitId), body, actor), true);
+  }
+
+  @Post('v1/organizations/:organizationId/units/:unitId/close')
+  @HttpCode(200)
+  closeOrganizationUnit(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string, @Param('unitId') unitId: string, @Body() body: unknown) {
+    return this.withPerson(req, res, (id, _requestId, actor) => organizationUnits.close(id, this.id(orgId), this.id(unitId), body, actor), true);
+  }
+
+  @Get('v1/organizations/:organizationId/units/:unitId/people')
+  organizationUnitPeople(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string, @Param('unitId') unitId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => organizationUnits.people(id, this.id(orgId), this.id(unitId), req.query, actor), true);
+  }
+
+  @Post('v1/organizations/:organizationId/units/:unitId/people')
+  @HttpCode(200)
+  changeOrganizationUnitPeople(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string, @Param('unitId') unitId: string, @Body() body: unknown) {
+    return this.withPerson(req, res, (id, _requestId, actor) => organizationUnits.changeMembers(id, this.id(orgId), this.id(unitId), body, actor), true);
   }
 
   private id(value: string) {

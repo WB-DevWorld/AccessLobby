@@ -30,6 +30,8 @@ Workstreams that span several pull requests, one bullet each, with a blank line 
 
 - **Invitations by email** ([INV-001](decisions/INV-001.md)). Built with migration 035 and a private mail worker. Next: staging installs it, then the owner adds the mail account (below) and one invitation is sent to a test address.
 
+- **Branches, departments and teams** ([UNIT-001](decisions/UNIT-001.md), migration 066). Pages and API in review. Next: give an app to a whole unit (067), after the installed-app migrations it builds on.
+
 - **Open experience gaps** ([XQG-002](DECISIONS_LOG.md#xqg-002)). [Experience audit](../ui/EXPERIENCE-AUDIT.md): next a signed-in load test (EA-009), and a staging recheck of the signed-in pages (EA-013 to EA-017).
 
 - **Seven product families** ([PRD-002](decisions/PRD-002.md)). Named on the home page, the signed-in home page and `/products`, each with its real state. Next: a public app directory, and app descriptions.

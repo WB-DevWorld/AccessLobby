@@ -173,6 +173,7 @@ export default async function OrganizationPage({ params, searchParams }: {
     <nav className="context-actions" aria-label="Organization views">
       <Link className="text-link" href={path}>Overview</Link>
       <Link className="text-link" href={workspaceHref(id, 'members')!}>Find members</Link>
+      <Link className="text-link" href={`${path}/structure`}>Branches, departments and teams</Link>
       {manager && <Link className="text-link" href={emailInvitationsHref(id)}>Email invitations</Link>}
       {manager && <Link className="text-link" href={workspaceHref(id, 'invitations')!}>Invitation history</Link>}
     </nav>

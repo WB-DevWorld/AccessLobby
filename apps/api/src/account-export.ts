@@ -37,6 +37,11 @@ export class AccountExportStore extends AccountSessionsStore {
             SELECT organization_id,role,status,joined_at,ended_at FROM organization_memberships WHERE person_id=$1
             UNION ALL SELECT organization_id,role,status,joined_at,ended_at FROM organization_membership_terms WHERE person_id=$1) m
           JOIN organizations o ON o.id=m.organization_id ORDER BY m.joined_at,m.organization_id LIMIT $2`, [personId, limit]);
+      const units = await db.query<{ organization_id: string; organization_name: string; kind: string; name: string; is_lead: boolean; started_at: Date; ended_at: Date | null }>(
+        // UNIT-001: branches, departments and teams the person is or was in.
+        `SELECT m.organization_id,o.name AS organization_name,u.kind,u.name,m.is_lead,m.started_at,m.ended_at FROM organization_unit_members m
+          JOIN organization_units u ON u.id=m.unit_id JOIN organizations o ON o.id=m.organization_id
+          WHERE m.person_id=$1 ORDER BY m.started_at,m.id LIMIT $2`, [personId, limit]);
       const invitations = await db.query<{ id: string; organization_id: string; name: string; role: string; status: string; created_at: Date; expires_at: Date; decided_at: Date | null; email: string | null }>(
         // INV-001: also invitations sent to the verified address of this sign-in, or answered by this person.
         `SELECT i.id,i.organization_id,o.name,i.role,i.status,i.created_at,i.expires_at,i.decided_at,i.email FROM (
@@ -73,7 +78,7 @@ export class AccountExportStore extends AccountSessionsStore {
       await db.query('COMMIT');
       if (actor.expiresAt! <= Math.floor(Date.now() / 1000)) return fail(401, 'account_session_unauthorized');
       const list = <T, R>(rows: T[], map: (row: T) => R) => rows.slice(0, accountExportListLimit).map(map);
-      const truncated = [links, memberships, invitations, connections, grants, members, owned, sessions, events, roles, recoveryKeys, recoveryRequests]
+      const truncated = [links, memberships, units, invitations, connections, grants, members, owned, sessions, events, roles, recoveryKeys, recoveryRequests]
         .some(result => result.rows.length > accountExportListLimit);
       return {
         contract: accountExportContract,
@@ -84,6 +89,8 @@ export class AccountExportStore extends AccountSessionsStore {
         signInLinks: list(links.rows, row => ({ issuer: row.issuer, subject: row.subject, linkedAt: iso(row.created_at) })),
         organizations: list(memberships.rows, row => ({ organizationId: row.organization_id, name: row.name, role: row.role,
           status: row.status, joinedAt: iso(row.joined_at), endedAt: iso(row.ended_at) })),
+        organizationUnits: list(units.rows, row => ({ organizationId: row.organization_id, organizationName: row.organization_name,
+          kind: row.kind, name: row.name, lead: row.is_lead, startedAt: iso(row.started_at), endedAt: iso(row.ended_at) })),
         invitationsReceived: list(invitations.rows, row => ({ invitationId: row.id, organizationId: row.organization_id,
           organizationName: row.name, role: row.role, status: row.status, createdAt: iso(row.created_at),
           expiresAt: iso(row.expires_at), decidedAt: iso(row.decided_at), ...(row.email ? { sentToEmail: row.email } : {}) })),
