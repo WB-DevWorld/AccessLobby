@@ -65,7 +65,7 @@ Sign-in, sign-up, email verification, password reset, two-step sign-in, the pers
 | Owner or the team running it | Confirm that Thursday's joint test fits between 08:00 and 18:00, or give another time | Wednesday 23 December |
 | Matlao | Confirm the client secret is on its production server | Before AccessLobby's step |
 | Matlao | After that step, set `ACCESSLOBBY_SESSION_RENEWAL_ENABLED=true` and `SESSION_LIFETIME_SECONDS=2592000` on production. The first alone still ends every sign-in after an hour. Both reach the API through Matlao's own Compose files | Thursday 24 December |
-| Matlao | Check that `ACCESSLOBBY_ACCOUNT_URL` is set on production. Without it, the new "Verify your email" button does not appear | With its production update |
+| Matlao | Update production, so the live privacy notice names BPA CETECH GLOBAL LTD and the new sign-in messages appear | Thursday 24 December |
 | Matlao | In the practice order, leave a phone asleep on the Mobile Money page, sign in again, and open the order | Thursday 24 December |
 
 ## The other teams, as their repositories say
@@ -74,7 +74,7 @@ Read from their branches and documents. AccessLobby has not checked their live s
 
 | Repository | State | Effect on the launch |
 | --- | --- | --- |
-| Matlao (`ContentDomains`), `7f0bdd2` | AccessLobby's sign-in contracts merged 10:06 (M-149). Still on branches: delivery choices and Mobile Money (M-151), plan payments through Medusa (M-150), hiding suspended people (M-149, second part) | M-151 must merge and reach production, or customers see neither the new delivery choices nor manual Mobile Money |
+| Matlao (`ContentDomains`), `7f0bdd2` | AccessLobby's sign-in contracts merged 10:06 (M-149). Staging runs that version; matlao.com still runs `84a21e7`. Still on branches: delivery choices and Mobile Money (M-151), plan payments through Medusa (M-150), hiding suspended people (M-149, second part) | M-151 must merge and reach production, or customers see neither the new delivery choices nor manual Mobile Money |
 | Medusa (`CETECH_Medusa`), `70f6658` | Delivery choices (PR 32) and plan payments (PR 34, off) merged and released to the staging branch. Manual Mobile Money (`momo-manual`) brought up to date with main at 10:30, not merged | Manual Mobile Money waits for that merge and a staging test. Its own notes list production as not launched, with no published products when last checked on 19 December |
 | Bridge (`cetech_commerce_bridge`), `677b33f` | 0.21.0 waits for a confirmed payment before it drafts an order | Removes the unpaid-order problem once production has it |
 | ERPNext (`CETECH-ERPNext`), `b0cda3d` | Runbook for the production update written 10:22. New image passed staging. Still open there: a rehearsal on a fresh copy of production, practice orders, the stock count | Production products depend on it |
@@ -97,5 +97,6 @@ Read from their branches and documents. AccessLobby has not checked their live s
 
 | Time | What |
 | --- | --- |
+| 23 Dec 10:35 | Matlao's staging runs M-149. Its production already has the AccessLobby account link set, so that request is closed |
 | 23 Dec 10:35 | Staging pause planned for Thursday, 08:00 to 18:00 |
 | 23 Dec 10:34 | First version. Read all five other repositories. Checked Matlao's M-149 against production and staging |
