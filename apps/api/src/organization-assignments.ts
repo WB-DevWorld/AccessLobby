@@ -56,14 +56,14 @@ function endInput(value: unknown) {
   return body.expectedAuthorityRevision;
 }
 
-export type EffectiveReason = { id: string; sourceKind: 'direct' | 'group'; groupId: string | null; expiresAt: Date };
+export type EffectiveReason = { id: string; sourceKind: 'direct' | 'group' | 'delegated'; groupId: string | null; expiresAt: Date };
 
-/** Reasons that hold right now for a term and capability: open, started,
- * not yet expired, inside a confirmed installation, an open period of an
- * active membership in an active organization, and, for a group reason, an
- * open group stay. A guest or supplier whose end date has passed has none
- * (GUEST-001). Reads only; callers lock what they rely on. */
-export async function effectiveReasons(db: PoolClient, installationId: string, termId: string, capability: Capability): Promise<EffectiveReason[]> {
+/** Direct and group reasons that hold right now for a term and capability:
+ * open, started, not yet expired, inside a confirmed installation, an open
+ * period of an active membership in an active organization, and, for a group
+ * reason, an open group stay. A guest or supplier whose end date has passed
+ * has none (GUEST-001). Reads only; callers lock what they rely on. */
+export async function ownReasons(db: PoolClient, installationId: string, termId: string, capability: Capability): Promise<EffectiveReason[]> {
   return (await db.query<{ id: string; source_kind: 'direct' | 'group'; group_id: string | null; expires_at: Date }>(
     `SELECT a.id,a.source_kind,gm.group_id,a.expires_at FROM organization_assignments a
       JOIN organization_installations i ON i.id=a.installation_id AND i.state='confirmed'
@@ -78,6 +78,32 @@ export async function effectiveReasons(db: PoolClient, installationId: string, t
           WHERE x.term_id=a.term_id AND x.ended_at IS NULL AND x.ends_at<=clock_timestamp())
       ORDER BY a.expires_at,a.id`, [installationId, termId, capability])).rows
     .map(row => ({ id: row.id, sourceKind: row.source_kind, groupId: row.group_id, expiresAt: row.expires_at }));
+}
+
+/** Every reason that holds right now: the term's own, plus delegations
+ * (DLG-001) that have started and not ended, to a delegate who is not a guest
+ * past their date, from a giver who holds the capability through a reason of
+ * their own at this moment. Delegated reasons are never passed on. */
+export async function effectiveReasons(db: PoolClient, installationId: string, termId: string, capability: Capability): Promise<EffectiveReason[]> {
+  const own = await ownReasons(db, installationId, termId, capability);
+  const delegations = (await db.query<{ id: string; delegator_term_id: string; ends_at: Date }>(
+    `SELECT d.id,d.delegator_term_id,d.ends_at FROM organization_delegations d
+      JOIN organization_membership_periods p ON p.id=d.delegate_term_id AND p.ended_at IS NULL
+      JOIN organization_memberships m ON m.organization_id=p.organization_id AND m.person_id=p.person_id AND m.status='active'
+      WHERE d.installation_id=$1 AND d.delegate_term_id=$2 AND d.capability=$3 AND d.ended_at IS NULL
+        AND d.starts_at<=clock_timestamp() AND d.ends_at>clock_timestamp()
+        AND NOT EXISTS (SELECT 1 FROM organization_external_participants x
+          WHERE x.term_id=d.delegate_term_id AND x.ended_at IS NULL AND x.ends_at<=clock_timestamp())
+      ORDER BY d.ends_at,d.id LIMIT 10`, [installationId, termId, capability])).rows;
+  const delegated: EffectiveReason[] = [];
+  for (const delegation of delegations) {
+    const giver = await ownReasons(db, installationId, delegation.delegator_term_id, capability);
+    if (!giver.length) continue;
+    const latest = Math.max(...giver.map(reason => reason.expiresAt.getTime()));
+    delegated.push({ id: delegation.id, sourceKind: 'delegated', groupId: null,
+      expiresAt: new Date(Math.min(latest, delegation.ends_at.getTime())) });
+  }
+  return [...own, ...delegated];
 }
 
 export class OrganizationAssignmentStore {

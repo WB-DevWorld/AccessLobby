@@ -1,5 +1,7 @@
 # AccessLobby
 
+> **Matlao shop launch, 26 December 2026.** Other teams: what AccessLobby has done, what is left and what we need from you is in the [launch status](https://github.com/WB-DevWorld/AccessLobby/blob/claude/project-thread-2wrvl3/docs/handoff/LAUNCH-STATUS.md), refreshed about every 15 minutes.
+
 **Continue working on AccessLobby** — Start with [AGENTS.md](AGENTS.md) and the [current status and next action](docs/handoff/STATUS.md); the [project map](docs/handoff/README.md) explains the rest. Every agent reads and updates the same repository files.
 
 AccessLobby is the independent identity product boundary for shared human sign-in. Keycloak provides IAM mechanics; AccessLobby owns a durable person ID and maps verified issuer/subject pairs to it. Applications validate OIDC and retain their own resource authorization.

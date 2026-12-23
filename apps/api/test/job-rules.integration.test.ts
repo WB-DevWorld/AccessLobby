@@ -47,6 +47,8 @@ test('a job rule gives everyone with that job a group stay and reasons, and a jo
     // Back to Sales: the rule applies again with fresh rows.
     await jobs.setJob(f.aOwner, f.companyA.id, f.james, { job: 'Sales' });
     assert.equal((await f.reasons(f.a.id, term, 'sales.read')).length, 1);
+    assert.deepEqual((await jobs.listJobs(f.aOwner, f.companyA.id)).jobs.map(j => [j.personId, j.job]), [[f.james, 'Sales']]);
+    await assert.rejects(jobs.listJobs(f.james, f.companyA.id), refused(404, 'organization_not_found'));
     const listed = await jobs.listRules(f.aOwner, f.a.id);
     assert.deepEqual(listed.rules.map(r => [r.job, r.members]), [['sales', 1]]);
 

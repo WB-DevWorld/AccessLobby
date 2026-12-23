@@ -7,12 +7,28 @@ import { RetryButton } from '@/components/retry-button';
 import { AccountAccessState, AvailabilityPanel, StatusBadge, SurfaceCard } from '@/components/ui';
 import { capabilities, capabilityLabels, companyAccessNotices, loadAccessRequests, loadCompanyApps, loadInstallationAccess,
   sourceLabels, type AccessRequest, type Assignment, type AssignmentGroup } from '@/lib/company-access';
+import { loadDelegations, type Delegation } from '@/lib/company-governance';
 import { getCurrentIdentity, identityApi } from '@/lib/current-identity';
 import { workspacePath, workspaceUuid } from '@/lib/organization-workspace';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'App access', robots: { index: false, follow: false } };
-const successNotices = ['approved', 'declined', 'given', 'ended', 'group_created', 'group_changed'];
+const successNotices = ['approved', 'declined', 'given', 'ended', 'group_created', 'group_changed', 'lend_ended'];
+
+/** DLG-001: what members lend each other here. Administrators can end it. */
+function Lending({ action, delegations }: { action: string; delegations: Delegation[] }) {
+  return <SurfaceCard title="Lent between colleagues" id="lending">
+    {delegations.length === 0 ? <p>Nobody is lending anything in this app. Members lend from their Apps page, for up to 30 days.</p> :
+      <ul className="context-list">{delegations.map(item => <li key={item.id}>
+        <div><strong>{capabilityLabels[item.capability]}</strong> from <code>{item.delegatorPersonId}</code> to <code>{item.delegatePersonId}</code><br />
+          <LocalTime value={item.startsAt} /> to <LocalTime value={item.endsAt} /></div>
+        <ActionForm action={action} method="post" pendingLabel="Ending…">
+          <input type="hidden" name="intent" value="end-delegation" /><input type="hidden" name="delegationId" value={item.id} />
+          <button className="button button-secondary" type="submit" data-confirm="End this lending now? The colleague loses it straight away.">End</button>
+        </ActionForm>
+      </li>)}</ul>}
+  </SurfaceCard>;
+}
 
 function Requests({ action, self, requests }: { action: string; self: string; requests: AccessRequest[] }) {
   const open = requests.filter(item => item.state === 'requested');
@@ -119,17 +135,17 @@ export default async function InstallationAccessPage({ params, searchParams }: {
   const path = workspacePath(id)!, page = `${path}/apps/${installationId}`, action = `${page}/action`;
   const identity = await getCurrentIdentity();
   if (identity.state !== 'ready') return <AccountAccessState result={identity} returnTo={page} />;
-  const [apps, access, requests] = await Promise.all([loadCompanyApps(id, identityApi), loadInstallationAccess(installationId, identityApi),
-    loadAccessRequests(installationId, identityApi)]);
-  if ([apps, access, requests].some(result => result.state === 'signed-out')) return <AccountAccessState result={{ state: 'signed-out' }} returnTo={page} />;
+  const [apps, access, requests, lending] = await Promise.all([loadCompanyApps(id, identityApi), loadInstallationAccess(installationId, identityApi),
+    loadAccessRequests(installationId, identityApi), loadDelegations(installationId, identityApi)]);
+  if ([apps, access, requests, lending].some(result => result.state === 'signed-out')) return <AccountAccessState result={{ state: 'signed-out' }} returnTo={page} />;
   const installation = apps.state === 'ready' ? apps.data.installations.find(item => item.id === installationId && item.state === 'confirmed') : undefined;
   const back = <Link className="button button-secondary button-compact" href={`${path}/apps`}>All apps</Link>;
-  if (apps.state !== 'ready' || access.state === 'unavailable' || requests.state === 'unavailable') {
+  if (apps.state !== 'ready' || access.state === 'unavailable' || requests.state === 'unavailable' || lending.state === 'unavailable') {
     return <AppShell active="contexts" title="App access" description="Who can do what in this app." actions={back}>
       <AvailabilityPanel title="Access could not be checked" description="Nothing has changed. Please try again before giving or ending access." action={<RetryButton />} />
     </AppShell>;
   }
-  if (!installation || !apps.data.canManage || access.state !== 'ready' || requests.state !== 'ready') {
+  if (!installation || !apps.data.canManage || access.state !== 'ready' || requests.state !== 'ready' || lending.state !== 'ready') {
     return <AppShell active="contexts" title="App access" description="Who can do what in this app." actions={back}>
       <AvailabilityPanel title="You cannot manage this app here" description="Only the organization’s owners and administrators manage access, and only for apps the organization has confirmed." />
     </AppShell>;
@@ -143,12 +159,15 @@ export default async function InstallationAccessPage({ params, searchParams }: {
     <p className="hero-note">From {installation.publisherName} · Workspace <code>{installation.workspaceBindingRef}</code></p>
     <nav className="context-actions" aria-label="More for this app">
       <Link className="button button-secondary button-compact" href={`${path}/structure`}>Give to a whole team</Link>
+      <Link className="button button-secondary button-compact" href={`${page}/reviews`}>Access reviews</Link>
+      <Link className="button button-secondary button-compact" href={`${page}/rules`}>Job rules</Link>
     </nav>
     <section className="context-grid">
       <Requests action={action} self={identity.person.id} requests={requests.data.requests} />
       <People action={action} revision={access.data.authorityRevision} assignments={access.data.assignments} groups={access.data.groups} />
       <Give action={action} revision={access.data.authorityRevision} groups={access.data.groups.filter(group => !group.followsUnit)} />
       <Groups action={action} installationRevision={installation.revision!} groups={access.data.groups} />
+      <Lending action={`${page}/governance`} delegations={lending.data} />
     </section>
     <details className="information-details"><summary>How changes reach the app</summary>
       <p>Every change is recorded and the app is told. The app asks AccessLobby again before each sensitive action, so ended access stops working within seconds.</p>
