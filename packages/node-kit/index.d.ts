@@ -28,7 +28,7 @@ export interface AccessLobbyOptions<Data = unknown> {
   origin: string;
   /** At least 32 random characters. Changing it signs everyone out. */
   cookieSecret: string;
-  /** PKCS #8 PEM ("BEGIN PRIVATE KEY") of a key registered with AccessLobby. Owners cannot register one yet, so leave it out. */
+  /** PKCS #8 PEM ("BEGIN PRIVATE KEY") of the key registered in developer tools. */
   privateKey?: string;
   /** Default /auth/callback. Must be the registered callback address. */
   callbackPath?: string;

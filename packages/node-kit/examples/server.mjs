@@ -1,10 +1,12 @@
 /** A whole app with AccessLobby sign-in, on Node's own HTTP server. */
+import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { createAccessLobby } from '@accesslobby/node-kit';
 
-const { ACCESSLOBBY_ISSUER, ACCESSLOBBY_API, ACCESSLOBBY_CLIENT_ID, APP_ORIGIN, COOKIE_SECRET, PORT = '3000' } = process.env;
+const { ACCESSLOBBY_ISSUER, ACCESSLOBBY_API, ACCESSLOBBY_CLIENT_ID, ACCESSLOBBY_PRIVATE_KEY_FILE, APP_ORIGIN, COOKIE_SECRET, PORT = '3000' } = process.env;
 const accessLobby = createAccessLobby({
   issuer: ACCESSLOBBY_ISSUER, api: ACCESSLOBBY_API, clientId: ACCESSLOBBY_CLIENT_ID, origin: APP_ORIGIN, cookieSecret: COOKIE_SECRET,
+  privateKey: ACCESSLOBBY_PRIVATE_KEY_FILE && readFileSync(ACCESSLOBBY_PRIVATE_KEY_FILE, 'utf8'),
   onError: ({ kind, code, requestId }) => console.warn(JSON.stringify({ event: 'sign_in', kind, code, requestId })),
 });
 const html = (body, status = 200) => new Response(`<!doctype html><html lang="en"><meta charset="utf-8"><title>Example</title><main>${body}</main></html>`,

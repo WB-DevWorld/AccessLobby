@@ -4,6 +4,7 @@ import type { AuthenticatedSubject } from './auth.js';
 import { ApplicationError, exactApplicationUrl } from './applications.js';
 import { applicationConfigurationHash, type ReviewApplicationRow } from './application-reviews.js';
 import { authenticateApplicationOwnerRead, lockApplicationOwnerReadClient } from './application-owner-read.js';
+import { keysToReplace } from './application-keys.js';
 import { validId } from './organizations.js';
 import { proofHost, verifiableOrigin } from './origin-proof.js';
 import { lockApplicationManager, managedApplicationPredicate } from './application-managers.js';
@@ -83,7 +84,7 @@ export class OwnerApplicationProgressStore {
         registryStatus: row.status, phase, configurationValid, recordedProof: { recordedAt: row.origin_verified_at?.toISOString() ?? null, matchesCurrentCallback: proofMatches },
         review, approvalCurrent, activation,
         canManageEntry: row.status === 'active' && row.trust_class === 'first_party' && row.admission === 'grant_required',
-        freshDnsChecked: false, consumerUsabilityChecked: false };
+        keysToReplace: await keysToReplace(db, row.id), freshDnsChecked: false, consumerUsabilityChecked: false };
       await authenticateApplicationOwnerRead(db, owner, actor);
       await db.query('COMMIT');
       return response;

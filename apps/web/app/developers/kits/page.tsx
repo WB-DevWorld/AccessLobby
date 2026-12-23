@@ -31,6 +31,7 @@ export const accessLobby = createNextAccessLobby({
   clientId: process.env.ACCESSLOBBY_CLIENT_ID!,
   origin: process.env.APP_ORIGIN!,
   cookieSecret: process.env.COOKIE_SECRET!,
+  privateKey: process.env.ACCESSLOBBY_PRIVATE_KEY, // optional
   async onSignIn(person) {
     // Find or create your own user by person.id, never by email.
     return { userId: await findOrCreateUser(person) };
@@ -85,6 +86,7 @@ if (organization.state === 'not_chosen' || organization.state === 'ended') {
         <li>A session lasts about 15 minutes. After that, <code>/auth/sign-in</code> normally renews it without a password.</li>
         <li>Keep what <code>onSignIn</code> returns small, such as an ID. It is stored in the cookie, which holds about 4,000 characters.</li>
         <li>“Sign out of this app” removes the cookie from that browser. If you run several server processes, a stolen copy of the cookie could work on another one until the session runs out. Signing out of AccessLobby ends every copy within 30 seconds.</li>
+        <li>To prove it is your app, set the private key and <Link href="/developers/connect#keys">register its public half</Link>.</li>
       </ul>
       <p>The kit does not link accounts your app already has. Follow <Link href="/developers/connect#existing">Link existing accounts</Link> for that, and run the <Link href="/developers/connect#before-live">checks before you go live</Link>.</p></section>
   </DeveloperPage>;

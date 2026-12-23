@@ -35,6 +35,7 @@ Navigation items whose products are not implemented must be hidden, disabled wit
 | `/apps/manage/[id]/listing` | An app's descriptions and public listing | App owner | `/v1/applications/:id/listing`, `.../long-description` |
 | `/switch` | Open another app quickly; other apps link here | Signed-in; own openable apps ([DEV-007](../handoff/decisions/DEV-007.md)) | `/v1/applications/visible` |
 | `/apps/manage/[id]/connection` | How the app is using AccessLobby, and what AccessLobby can control in it | Current app managers ([DEV-002](../handoff/decisions/DEV-002.md)) | `GET /v1/applications/:id/connection` |
+| `/apps/manage/[id]/keys` | Add, require, replace and remove the app's public keys | Current app managers ([DEV-003](../handoff/decisions/DEV-003.md)) | `/v1/applications/:id/keys`, `/key-requirement` |
 | `/developers`, `/developers/connect`, `/developers/kits`, `/developers/api`, `/developers/openapi.json` | Public guide, endpoint and error reference, and the OpenAPI file | Public ([DEV-001](../handoff/decisions/DEV-001.md)) | `apps/web/lib/peer-openapi.json` |
 | `/developers/wordpress` | WordPress plugin download, setup steps and fixes; the plugin links on to the request form with its addresses filled in | Public ([WPP-001](../handoff/decisions/WPP-001.md)) | `apps/web/public/downloads/wordpress/latest.json` |
 | `/account` | Personal Account Overview | Wave 1, production route | Session + `/v1/me` |

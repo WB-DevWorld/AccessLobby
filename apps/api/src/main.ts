@@ -72,6 +72,7 @@ import { ApplicationSignupStore, validSignupClientId } from './application-signu
 import { ApplicationDirectoryStore } from './application-directory.js';
 import { ApplicationInsightsStore } from './application-insights.js';
 import { ApplicationConnectionStore, ConnectionSignals, type ConnectionSignal } from './application-connection.js';
+import { ApplicationKeyStore } from './application-keys.js';
 import { LegalLinksStore } from './legal-links.js';
 import { AlertStatus, alertSettings } from './alert-status.js';
 
@@ -152,6 +153,7 @@ const platformRoles = new PlatformRoleStore(pool);
 const platformRegistration = new PlatformRegistrationStore(pool, operators);
 const applicationSignup = new ApplicationSignupStore(pool, operators);
 const applicationInsights = new ApplicationInsightsStore(pool);
+const applicationKeys = new ApplicationKeyStore(pool);
 const applicationConnection = new ApplicationConnectionStore(pool);
 const connectionSignals = new ConnectionSignals(pool);
 const legalLinks = new LegalLinksStore(pool, operators);
@@ -959,6 +961,33 @@ class ApiController {
       if (Object.keys(req.query).length) throw new ApplicationError(400, 'invalid_connection_query');
       return applicationConnection.detail(id, appId, actor);
     }, true);
+  }
+
+  // DEV-003: the app's managers add, replace and remove its public keys.
+  @Get('v1/applications/:applicationId/keys')
+  myApplicationKeys(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => {
+      if (Object.keys(req.query).length) throw new ApplicationError(400, 'invalid_application_keys_query');
+      return applicationKeys.detail(id, appId, actor);
+    }, true);
+  }
+
+  @Post('v1/applications/:applicationId/keys')
+  @HttpCode(200)
+  addApplicationKey(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string, @Body() body: unknown) {
+    return this.withPerson(req, res, (id, _requestId, actor) => applicationKeys.add(id, appId, actor, body), true);
+  }
+
+  @Post('v1/applications/:applicationId/keys/:keyId/remove')
+  @HttpCode(200)
+  removeApplicationKey(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string, @Param('keyId') keyId: string, @Body() body: unknown) {
+    return this.withPerson(req, res, (id, _requestId, actor) => applicationKeys.remove(id, appId, actor, keyId, body), true);
+  }
+
+  @Post('v1/applications/:applicationId/key-requirement')
+  @HttpCode(200)
+  requireApplicationKey(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string, @Body() body: unknown) {
+    return this.withPerson(req, res, (id, _requestId, actor) => applicationKeys.require(id, appId, actor, body), true);
   }
 
   @Post('v1/applications/:applicationId/verify-origin')

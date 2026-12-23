@@ -23,6 +23,7 @@ import { runActivationJob } from './activation-worker.js';
 import { internalBase } from './provision-app.js';
 import { databaseUrl } from './database-url.js';
 import { workerSecret } from './worker-secret.js';
+import { applicationKeysTick } from './application-keys-worker.js';
 import { workerReportSeconds, type WorkerState } from './activation-automation.js';
 
 export const workerClientId = 'accesslobby-activation-worker';
@@ -158,6 +159,11 @@ async function main() {
       if (result.jobId || line !== last) console.info(line);
       last = line;
       if (result.jobId) delay = 1000;
+      // DEV-003: the same switch and credential also cover the keys an app's managers set.
+      if (!['paused', 'not_set_up', 'iam_unavailable'].includes(result.state)) {
+        const keys = await applicationKeysTick(config, () => workerToken(config));
+        if (keys.keys !== 'idle') { console.info(JSON.stringify(keys)); delay = 1000; }
+      }
     } catch {
       console.error(JSON.stringify({ state: 'database_unavailable' }));
     }
