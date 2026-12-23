@@ -1,6 +1,6 @@
 # AccessLobby status for the 26 December 2026 launch
 
-**Updated: 23 December 2026, 13:14 (Accra time, which is UTC).** Refreshed about every 15 minutes until the launch is finished. The other teams' repositories were last read at 13:14.
+**Updated: 23 December 2026, 13:30 (Accra time, which is UTC).** Refreshed about every 15 minutes until the launch is finished. The other teams' repositories were last read at 13:14.
 
 **The newest version is on the branch `claude/project-thread-2wrvl3`.** The file on `main` is a copy from the day it was merged. Updates stay on the branch because every merge to `main` installs a new release on staging and interrupts sign-in there for more than a minute. To read the newest version:
 
@@ -22,7 +22,7 @@ The launch: a small opening of the Matlao shop to invited members, with 5 to 20 
 | --- | --- | --- |
 | Production website, API and sign-in answer from outside | Passed | [Public check](https://github.com/WB-DevWorld/AccessLobby/actions/workflows/public-uptime.yml), 23 December 10:32 |
 | Production sign-in page opens | Passed. A full sign-in is not checked by machine, because no test account is stored | [Sign-in check](https://github.com/WB-DevWorld/AccessLobby/actions/workflows/sign-in-journey.yml), 23 December 07:10 |
-| Staging runs main's newest release | No, on purpose. It runs `bf99af1`; main's `cef8426` waits because staging installs are still paused | `/health/ready`, 23 December 13:14 |
+| Staging runs main's newest release | Not yet. It runs `bf99af1`; the install of main's `cef8426` was queued at 13:30 | `/health/ready`, 23 December 13:30 |
 | Matlao's new sign-in code works with the older AccessLobby on production | Yes, by reading both sources. Not tried signed in | 23 December, Matlao `7f0bdd2` against AccessLobby `94baac1` |
 
 ## What AccessLobby owns
@@ -40,7 +40,7 @@ Sign-in, sign-up, email verification, password reset, two-step sign-in, the pers
 
 ## In progress
 
-- Normal AccessLobby development continues on `main` and staging: pull request 312 is merged and on staging, 313, 283 and 316 merged after 12:00 and are not on staging. Merging goes on, but staging stays on `bf99af1` until installs are back on, so work merged after 12:00 today can't be tried there yet. Pull requests 315, 317 to 320 and 322 are open; 319 is in the merge queue. Pull request 314 is closed, and 319 carries the link to this page. None is needed for the launch, and none reaches production.
+- Normal AccessLobby development continues on `main` and staging: pull request 312 is merged and on staging, 313, 283 and 316 merged after 12:00 and are not on staging. Merging goes on, but staging stays on `bf99af1` until installs are back on, so work merged after 12:00 today can't be tried there yet. Pull requests 315, 317 to 320 and 322 are open; 319 and 315 are in the merge queue. Pull request 314 is closed, and 319 carries the link to this page. None is needed for the launch, and none reaches production.
 
 ## Left to do on AccessLobby's side
 
@@ -93,7 +93,7 @@ Read from their branches and documents. AccessLobby has not checked their live s
 
 ## Risks
 
-- **Space on the shared staging server.** It nearly ran out today (378 MB free at the lowest). ERPNext cleared space with the owner's yes and reports 11.4 GB free at 13:08. AccessLobby's automatic installs there are still off, from 12:12, until our own check. It can fill up again, so every team should watch it.
+- **Space on the shared staging server.** It nearly ran out today (378 MB free at the lowest). ERPNext cleared space with the owner's yes and reports 11.4 GB free at 13:08. AccessLobby's installs there were off from 12:12. The next one was queued at 13:30, and staging sign-in stops for more than a minute while it runs. It can fill up again, so every team should watch it.
 - **Products on production.** The largest risk to the date, and not AccessLobby's.
 - **Mobile Money while signed out.** Until Matlao's longer sign-ins are on, production sign-ins there end after about 15 minutes. The order page must open again after a new sign-in.
 - **Little time.** The joint test, the go or no-go at 18:00 on Thursday, and two public holidays are close together.
