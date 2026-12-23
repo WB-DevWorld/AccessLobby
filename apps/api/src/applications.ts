@@ -338,17 +338,17 @@ export class ApplicationStore {
         typeof body.favourite !== 'boolean') return fail(400, 'invalid_application_favourite');
     const favourite = body.favourite;
     return this.transaction(auth, async db => {
+      // Lock the app before the person, in the same order as the app list, and
+      // check the sign-in for both directions. Then read the grant again now
+      // that nothing can change it.
+      const sql = `SELECT 1 FROM applications a LEFT JOIN application_grants g ON g.application_id=a.id AND g.person_id=$2
+        WHERE a.id=$1 AND ${visibleToPerson}`;
+      await db.query(`${sql} FOR SHARE OF a`, [appId, personId]);
+      await lockRequestAuthentication(db, personId, auth);
       if (favourite) {
-        // Lock the app before the person, in the same order as the app list,
-        // then read the grant again now that nothing can change it.
-        const sql = `SELECT 1 FROM applications a LEFT JOIN application_grants g ON g.application_id=a.id AND g.person_id=$2
-          WHERE a.id=$1 AND ${visibleToPerson}`;
-        await db.query(`${sql} FOR SHARE OF a`, [appId, personId]);
-        await lockRequestAuthentication(db, personId, auth);
         if (!(await db.query(sql, [appId, personId])).rowCount) return fail(404, 'application_not_found');
         await db.query('INSERT INTO person_favourite_applications(person_id,application_id) VALUES($1,$2) ON CONFLICT DO NOTHING', [personId, appId]);
       } else {
-        await lockRequestAuthentication(db, personId, auth);
         await db.query('DELETE FROM person_favourite_applications WHERE person_id=$1 AND application_id=$2', [personId, appId]);
       }
       await lockRequestAuthentication(db, personId, auth);
