@@ -1,6 +1,6 @@
 # AccessLobby status for the 26 December 2026 launch
 
-**Updated: 23 December 2026, 11:06 (Accra time, which is UTC).** Refreshed about every 15 minutes until the launch is finished. The other teams' repositories were last read at 11:05.
+**Updated: 23 December 2026, 11:22 (Accra time, which is UTC).** Refreshed about every 15 minutes until the launch is finished. The other teams' repositories were last read at 11:05.
 
 **The newest version is on the branch `claude/project-thread-2wrvl3`.** The file on `main` is a copy from the day it was merged. Updates stay on the branch because every merge to `main` installs a new release on staging and interrupts sign-in there for more than a minute. To read the newest version:
 
@@ -42,7 +42,7 @@ Sign-in, sign-up, email verification, password reset, two-step sign-in, the pers
 
 ## Left to do on AccessLobby's side
 
-1. Finish Matlao's client secret on production. **Blocked:** needs the owner's yes, then Matlao's word that the secret is on its server.
+1. Finish Matlao's client secret on production. The owner said yes on 23 December. **Blocked:** waits for Matlao's word that the secret is on its production server. A note with what to check and send back is ready for the Matlao team.
 2. Pause staging updates during Thursday's joint test. **Planned:** no merges or staging installs on Thursday 24 December from 08:00 to 18:00. The teams have not confirmed the test's time yet, so this can still move.
 3. Confirm four of Matlao's eleven staging registration values. **Blocked:** needs someone signed in on staging.
 4. One account check on staging. **Blocked:** needs the owner to do it.
@@ -52,7 +52,7 @@ Sign-in, sign-up, email verification, password reset, two-step sign-in, the pers
 
 | Team | Needs | State |
 | --- | --- | --- |
-| Matlao | The client secret step on production | Prepared, see above |
+| Matlao | The client secret step on production | Prepared and approved by the owner. Waits for Matlao's confirmation |
 | Matlao | No staging interruption during the joint test | Planned for Thursday 08:00 to 18:00, time not yet confirmed by the teams |
 | Matlao | Confirm that used renewal tokens are refused, before longer sign-ins | **Answered 23 December, see [below](#answer-to-matlao-used-renewal-tokens)** |
 | Medusa | Nothing | |
@@ -70,9 +70,9 @@ Sign-in, sign-up, email verification, password reset, two-step sign-in, the pers
 
 | From | What | By |
 | --- | --- | --- |
-| Owner | Yes or no to the client secret step, and to Matlao's longer sign-ins | Wednesday 23 December |
+| Owner | Forward the client secret note to the Matlao team, and say yes or no to Matlao's longer sign-ins | Wednesday 23 December |
 | Owner or the team running it | Confirm that Thursday's joint test fits between 08:00 and 18:00, or give another time | Wednesday 23 December |
-| Matlao | Confirm the client secret is on its production server | Before AccessLobby's step |
+| Matlao | Confirm the client secret is on its production server. The owner has the note | As soon as possible, before Matlao's production release on Thursday |
 | Matlao | After that step, set `ACCESSLOBBY_SESSION_RENEWAL_ENABLED=true` and `SESSION_LIFETIME_SECONDS=2592000` on production. The first alone still ends every sign-in after an hour. Both reach the API through Matlao's own Compose files | Thursday 24 December |
 | Matlao | Update production, so the live privacy notice names BPA CETECH GLOBAL LTD and the new sign-in messages appear | Thursday 24 December |
 | Matlao | In the practice order, leave a phone asleep on the Mobile Money page, sign in again, and open the order | Thursday 24 December |
@@ -106,6 +106,7 @@ Read from their branches and documents. AccessLobby has not checked their live s
 
 | Time | What |
 | --- | --- |
+| 23 Dec 11:22 | The owner approved the client secret step on production. It now waits only for Matlao to confirm its side. Public addresses all answered |
 | 23 Dec 11:06 | Answered Matlao's question about used renewal tokens. Read all five other repositories; Matlao, Medusa and ERPNext now publish their own launch status. Staging moved to `bf99af1` |
 | 23 Dec 10:50 | Public addresses for sign-in, staging, Matlao and Medusa staging all answered. Pull request 312 merged; staging is still on `ea81bb0` while it is built |
 | 23 Dec 10:35 | Matlao's staging runs M-149. Its production already has the AccessLobby account link set, so that request is closed |
