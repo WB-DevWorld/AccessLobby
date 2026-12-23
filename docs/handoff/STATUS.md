@@ -50,7 +50,7 @@ Workstreams that span several pull requests, one bullet each, with a blank line 
 
 - **WordPress sites** ([WPP-001](decisions/WPP-001.md), [SES-008](decisions/SES-008.md), issue #59). Plugin 0.2.0-beta.1 with a guide and download at `/developers/wordpress`; tested on disposable WordPress and WooCommerce sites only. Next: the owner names the first live site and agrees, then a trial there. Updates reach sites only after a production install.
 
-- **Sign-in for outside companies** ([PRV-001](decisions/PRV-001.md)). The 12 privacy and consent rules are adopted; nothing is open. Next: build the parts PRV-001 lists.
+- **Sign-in for outside companies** ([PRV-001](decisions/PRV-001.md)). The 12 privacy and consent rules are adopted. Private IDs ([PID-001](decisions/PID-001.md)) and a separate sign-in service ([EXT-001](decisions/EXT-001.md)) are in source; nothing starts the service and nothing is open to outside companies. Next: its switch, keys, limits and pages.
 
 - **Release proof and deploy timing** ([REL-002](DECISIONS_LOG.md#rel-002)). Report, sign-in check and timing runs done (PRs 247 and 253; [REL-003](decisions/REL-003.md)). On 22 December three no-change runs showed no interruption. The 11 deployments that changed the release since PR 257 took sign-in down for at most 67 to 82 seconds, except one step forward after a rollback at 93 (budget 90, cause unknown). Next: a full sign-in, which waits on the staging test account below.
 
