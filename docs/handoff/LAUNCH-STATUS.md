@@ -1,6 +1,6 @@
 # AccessLobby status for the 26 December 2026 launch
 
-**Updated: 23 December 2026, 10:40 (Accra time, which is UTC).** Refreshed about every 15 minutes until the launch is finished. The other teams' repositories were last read at 10:33.
+**Updated: 23 December 2026, 10:34 (Accra time, which is UTC).** Refreshed about every 15 minutes until the launch is finished. The other teams' repositories were last read at 10:34.
 
 This is the live copy. It is kept on the branch `claude/project-thread-2wrvl3` and not on `main`, because every merge to `main` installs a new release on staging and interrupts sign-in there for more than a minute. To read it:
 
@@ -97,4 +97,4 @@ Read from their branches and documents. AccessLobby has not checked their live s
 
 | Time | What |
 | --- | --- |
-| 23 Dec 10:40 | First version. Read all five other repositories. Checked Matlao's M-149 against production and staging |
+| 23 Dec 10:34 | First version. Read all five other repositories. Checked Matlao's M-149 against production and staging |
