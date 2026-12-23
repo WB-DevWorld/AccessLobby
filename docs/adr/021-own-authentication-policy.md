@@ -1,6 +1,8 @@
 # ADR021: AccessLobby's own authentication
 
 Status: accepted owner policy; reconciliation implementation candidate.
+**Changed 22 December 2026 by [SSO-001](../handoff/decisions/SSO-001.md):** companies the owner approves
+may sign their staff in with the company's own system. Everything else below still holds.
 Effective owner decision: 29 November 2026. Source change: 2 December 2026.
 
 AccessLobby is an independent identity platform. Its accounts authenticate

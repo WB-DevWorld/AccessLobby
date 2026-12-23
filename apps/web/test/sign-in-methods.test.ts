@@ -11,6 +11,7 @@ import * as jose from 'jose';
 import ts from 'typescript';
 import * as oidc from '../lib/oidc';
 import * as authReturn from '../lib/auth-return';
+import { companySlug } from '../lib/company-sign-in';
 import * as features from '../lib/features';
 import * as signInActions from '../lib/sign-in-actions';
 import { parseSignInAction, signInActionHref, signInActionNotice, signInMethodNotices } from '../lib/sign-in-actions';
@@ -184,6 +185,7 @@ function loginRoute({ token, methods }: { token: string | null; methods?: SignIn
     if (name === '@/lib/registration') return { isRegistrationOpen: async () => true };
     if (name === '@/lib/email-verification') return { emailVerificationPath: '/verify-email' };
     if (name === '@/lib/two-step') return { twoStepPath: '/two-step' };
+    if (name === '@/lib/company-sign-in') return { companySlug };
     if (name === '@/lib/auth-return') return authReturn;
     if (name === '@/lib/sign-in-actions') return signInActions;
     if (name === '@/lib/current-identity') return { getCurrentAccessToken: async () => token };
@@ -260,6 +262,22 @@ test('removal names one of the person\'s own credentials in the engine action', 
   assert.equal(route.counts.methodReads, 1);
   const flow = await oidc.unseal(response.cookies.get('al-flow')!.value);
   assert.equal(flow.kcAction, `delete_credential:${own.passkey}`);
+}));
+
+test('a company start address names one company and carries nothing else', async () => usingIssuer(async discoveries => {
+  const route = loginRoute({ token: null });
+  const response = await route.GET(document('/auth/login?intent=company&company=acme&returnTo=%2Fapps'));
+  const url = new URL(response.headers.get('location')!);
+  assert.equal(url.searchParams.get('kc_idp_hint'), 'company-acme');
+  assert.equal(url.searchParams.get('acr_values'), null);
+  assert.equal(response.cookies.get('al-flow')!.maxAge, 1800);
+  assert.equal((await oidc.unseal(response.cookies.get('al-flow')!.value)).returnTo, '/apps');
+  const before = discoveries();
+  for (const query of ['intent=company', 'company=acme', 'intent=switch&company=acme', 'intent=company&company=acme&company=other', 'intent=company&company=Acme',
+    'intent=company&company=a', 'intent=company&company=-acme', 'intent=company&company=acme%0a', 'intent=company&company=' + 'a'.repeat(31), 'intent=company&company=acme&returnTo=https%3A%2F%2Fevil.test']) {
+    assert.equal((await route.GET(document('/auth/login?' + query))).headers.get('location'), 'http://localhost:3000/?error=login_failed', query);
+  }
+  assert.equal(discoveries(), before);
 }));
 
 test('authorization URLs carry kc_action only from the finite list and never with another intent', () => {

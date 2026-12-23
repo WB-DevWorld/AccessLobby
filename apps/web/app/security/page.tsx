@@ -10,6 +10,9 @@ import { getCurrentAccessToken, getCurrentIdentity, identityApi } from '@/lib/cu
 import { signInMethodNotices } from '@/lib/sign-in-actions';
 import { readSignInMethods } from '@/lib/sign-in-methods';
 import { SignInMethodsSection } from './sign-in-methods';
+import { CompanySignInSection } from './company-sign-in';
+import { companyNotices, readCompanyLinks } from '@/lib/company-sign-in';
+import { issuer } from '@/lib/oidc';
 import { accountSessionNotices, accountSessionsPath, parseAccountSessions, type AccountSessions } from '@/lib/account-sessions';
 import { accountSessionFilters, accountSessionViewPath } from '@/lib/account-session-query';
 
@@ -28,6 +31,7 @@ export default async function Security({ searchParams }: { searchParams: Promise
   const path = filters ? accountSessionsPath(query.after, filters) : null;
   // The person's own token reads their own methods; unknown stays unknown.
   const methods = getCurrentAccessToken().then(token => token ? readSignInMethods(token) : null).catch(() => null);
+  const companies = getCurrentAccessToken().then(token => readCompanyLinks(issuer(), token)).catch(() => null);
   let result: AccountSessions | null = null, cursorChanged = false;
   if (path) {
     try {
@@ -39,12 +43,15 @@ export default async function Security({ searchParams }: { searchParams: Promise
     catch { /* Never fill an unavailable list with cached identity/session data. */ }
   }
   const notice = typeof query.notice === 'string' && Object.hasOwn(accountSessionNotices, query.notice) ? accountSessionNotices[query.notice] : null;
-  const methodNotice = typeof query.notice === 'string' && Object.hasOwn(signInMethodNotices, query.notice) ? signInMethodNotices[query.notice] : null;
+  const methodNotice = typeof query.notice === 'string' && Object.hasOwn(signInMethodNotices, query.notice) ? signInMethodNotices[query.notice] :
+    typeof query.notice === 'string' && Object.hasOwn(companyNotices, query.notice) ? companyNotices[query.notice] : null;
+  const ownMethods = await methods;
   return <AppShell active="security" title="Security" description="Your sign-in methods and the sessions recorded by participating apps.">
     <RecoveryAlert person={identity.person} />
     {methodNotice && <p className="context-alert" role={methodNotice.role}>{methodNotice.text}</p>}
     {notice && <p className="context-alert" role={['ended', 'unchanged', 'others_ended'].includes(query.notice ?? '') ? 'status' : 'alert'}>{notice}</p>}
-    <SignInMethodsSection methods={await methods} />
+    <SignInMethodsSection methods={ownMethods} />
+    <CompanySignInSection companies={await companies} hasPassword={ownMethods ? ownMethods.password.length > 0 : null} />
     <section className="surface-card" id="recovery-key" aria-labelledby="recovery-key-title">
       <h2 id="recovery-key-title">If you lose your email address</h2>
       <p>A recovery key is the way back in when you can no longer open the email address on your account. Save one while you are signed in.</p>
