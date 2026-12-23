@@ -26,6 +26,8 @@ Workstreams that span several pull requests, one bullet each, with a blank line 
 
 - **Account recovery without email** ([REC-001](decisions/REC-001.md)). Source complete: a saved recovery key, a 7-day wait and two operators. Next: a walk through on staging with test accounts, which needs a second identity operator there and the support address below.
 
+- **Safer operator roles** ([ROL-001](decisions/ROL-001.md)). End dates and a preview before every role change; next a second operator's approval for high-risk actions, then a public trust page.
+
 - **Foundations for the unbuilt products.** Private app totals ([INS-001](decisions/INS-001.md)) come first, then the one organization a person lets an app see ([ORG-001](decisions/ORG-001.md)), then identities for AI agents and services. Permissions by purpose, and anything for outside companies, wait for the owner's privacy and consent rules.
 
 - **Invitations by email** ([INV-001](decisions/INV-001.md)). Merged (PR 277, migration 035, a private mail worker) and part of the releases installed on staging since 22 December. Next: the owner adds the mail account (below) and one invitation is sent to a test address. Inviter names and invitation reports: [INV-002](decisions/INV-002.md), migration 054. Organization contacts ([ORG-002](decisions/ORG-002.md), 055), a check page before membership changes ([MBR-001](decisions/MBR-001.md)) and inviting a list ([INV-003](decisions/INV-003.md)).

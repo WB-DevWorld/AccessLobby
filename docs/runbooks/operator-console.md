@@ -140,6 +140,8 @@ Source only until a release containing migration 021 is installed. [ADR 031](../
 
 Console rules: no self-change; only an owner grants or revokes `platform_admin` or `platform_owner` or changes an administrator's or owner's roles; the last active owner cannot be revoked (also refused by the CLI with `last_platform_owner`); every change needs native step-up.
 
+Roles are changed on one person's page, `/admin/people/:id/roles` ([ROL-001](../handoff/decisions/ROL-001.md)). It shows the result before anything is saved. A grant can have a last day; the role stops at the end of that day (UTC) by itself, except the owner role, which never ends. `/admin/operators` lists ended roles under **Ended by date**. The CLI takes the last day as an optional final argument: `node dist/manage-operator.js PERSON_UUID grant support_reader CHANGE_REFERENCE 2027-01-31`. Granting again without a last day removes the end date. Before rolling the API back to a release without ROL-001, remove every role listed under **Ended by date**: the older release does not know end dates.
+
 ### Show or hide the app directory for visitors
 
 A platform owner, platform administrator or application operator opens `/admin/directory`, enters a change reference and selects **Hide from visitors** or **Show to everyone** (second sign-in step required). It takes effect on the next page load. Signed-in people can always read the directory, and the switch never lists an app: only its owner can. Each change is in `/admin/audit` as `operator.directory.closed` or `operator.directory.opened`.

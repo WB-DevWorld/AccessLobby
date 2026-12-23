@@ -1,4 +1,5 @@
 import { currentOperatorAuthentication, lockOperatorClientAuthentication } from './operator-authentication.js';
+import { currentOperatorRole } from './operator-role-status.js';
 import type { AuthenticatedSubject } from './auth.js';
 import { randomUUID } from 'node:crypto';
 import type { Pool, PoolClient } from 'pg';
@@ -61,7 +62,7 @@ function present(row: PresentJob) {
 export async function lockActivationRequester(db: PoolClient, actor: string) {
   const person = await db.query<{ status: string; status_version: string }>('SELECT status,status_version FROM persons WHERE id=$1 FOR SHARE', [actor]);
   const role = await db.query<{ grant_version: string }>(`SELECT grant_version FROM platform_operator_roles
-    WHERE person_id=$1 AND role='application_operator' AND revoked_at IS NULL FOR SHARE`, [actor]);
+    WHERE person_id=$1 AND role='application_operator' AND ${currentOperatorRole()} FOR SHARE`, [actor]);
   if (person.rows[0]?.status !== 'active' || !role.rowCount) fail(403, 'activation_requester_unavailable');
   return { grantVersion: String(role.rows[0]!.grant_version), personVersion: String(person.rows[0]!.status_version) };
 }

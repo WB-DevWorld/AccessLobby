@@ -2,15 +2,16 @@
 import { Pool } from 'pg';
 import { validId } from './organizations.js';
 import { OperatorError, operatorRoles, validOperatorReference, validOperatorRole } from './operators.js';
-import { writeRoleChange } from './platform-roles.js';
+import { roleEnd, writeRoleChange } from './platform-roles.js';
 import { databaseUrl } from './database-url.js';
 
 export async function manageOperatorRole(pool: Pool, personId: unknown, operation: unknown,
-  role: unknown, reference: unknown) {
+  role: unknown, reference: unknown, lastDay: unknown = null) {
   if (!validId(personId) || (operation !== 'grant' && operation !== 'revoke') ||
       !validOperatorRole(role) || !validOperatorReference(reference)) {
     throw new OperatorError(400, 'invalid_operator_role_change');
   }
+  const expiresAt = roleEnd(operation, role, lastDay);
   const db = await pool.connect();
   try {
     await db.query('BEGIN');
@@ -19,7 +20,7 @@ export async function manageOperatorRole(pool: Pool, personId: unknown, operatio
       throw new OperatorError(404, 'active_operator_person_required');
     }
     // A protected shell operation has no authenticated browser-person actor.
-    const changed = await writeRoleChange(db, personId, operation, role, reference, null);
+    const changed = await writeRoleChange(db, personId, operation, role, reference, null, expiresAt);
     await db.query('COMMIT');
     return { personId: personId.toLowerCase(), role, operation, changed };
   } catch (error) { await db.query('ROLLBACK'); throw error; }
@@ -27,15 +28,15 @@ export async function manageOperatorRole(pool: Pool, personId: unknown, operatio
 }
 
 async function main() {
-  const [personId, operation, role, reference, extra] = process.argv.slice(2);
+  const [personId, operation, role, reference, lastDay, extra] = process.argv.slice(2);
   if (extra || !validId(personId) || !['grant', 'revoke'].includes(operation ?? '') ||
       !validOperatorRole(role) || !validOperatorReference(reference)) {
-    throw new Error(`Usage: manage-operator <person-uuid> grant|revoke ${operatorRoles.join('|')} <review-reference>`);
+    throw new Error(`Usage: manage-operator <person-uuid> grant|revoke ${operatorRoles.join('|')} <review-reference> [last-day YYYY-MM-DD, grants only]`);
   }
   const database = databaseUrl();
   if (!database) throw new Error('DATABASE_URL required on the protected operator runner');
   const pool = new Pool({ connectionString: database, max: 1 });
-  try { console.info(JSON.stringify(await manageOperatorRole(pool, personId, operation, role, reference))); }
+  try { console.info(JSON.stringify(await manageOperatorRole(pool, personId, operation, role, reference, lastDay ?? null))); }
   finally { await pool.end(); }
 }
 

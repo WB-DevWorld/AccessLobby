@@ -1,4 +1,5 @@
 import { currentOperatorAuthentication, lockOperatorClientAuthentication } from './operator-authentication.js';
+import { currentOperatorRole } from './operator-role-status.js';
 import type { AuthenticatedSubject } from './auth.js';
 import { createHash } from 'node:crypto';
 import type { Pool } from 'pg';
@@ -28,7 +29,7 @@ export class SessionInspectionStore {
       if (!validId(target)) return fail(404, 'person_not_found');
       if (after !== undefined && after !== '' && !validId(after)) return fail(400, 'invalid_admin_cursor');
       const person = await db.query<{ id: string; protected_operator: boolean }>(`SELECT p.id,
-        EXISTS(SELECT 1 FROM platform_operator_roles g WHERE g.person_id=p.id AND g.revoked_at IS NULL) AS protected_operator
+        EXISTS(SELECT 1 FROM platform_operator_roles g WHERE g.person_id=p.id AND ${currentOperatorRole('g')}) AS protected_operator
         FROM persons p WHERE p.id=$1`, [target]);
       if (!person.rows[0]) return fail(404, 'person_not_found');
       const result = await db.query<GroupRow>(`WITH associations AS (
@@ -71,13 +72,13 @@ export class SessionInspectionStore {
         'SELECT id,status FROM persons WHERE id=ANY($1::uuid[]) ORDER BY id FOR UPDATE', [[actor, target]]);
       if (people.rows.find(person => person.id === actor.toLowerCase())?.status !== 'active') return fail(403, 'operator_access_denied');
       const role = await db.query(`SELECT person_id FROM platform_operator_roles
-        WHERE person_id=$1 AND role='identity_operator' AND revoked_at IS NULL FOR SHARE`, [actor]);
+        WHERE person_id=$1 AND role='identity_operator' AND ${currentOperatorRole()} FOR SHARE`, [actor]);
       if (!role.rowCount) return fail(403, 'operator_access_denied');
       await currentOperatorAuthentication(db, actor, auth);
       const person = people.rows.find(row => row.id === target.toLowerCase());
       if (!person) return fail(404, 'person_not_found');
       const protectedTarget = await db.query(`SELECT person_id FROM platform_operator_roles
-        WHERE person_id=$1 AND revoked_at IS NULL FOR SHARE`, [target]);
+        WHERE person_id=$1 AND ${currentOperatorRole()} FOR SHARE`, [target]);
       if (protectedTarget.rowCount) return fail(403, 'protected_operator_person');
       if (person.status !== 'active') return fail(409, 'person_session_unavailable');
       // Cleanup is bounded. Older tombstones are eligible for removal after
