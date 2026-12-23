@@ -76,6 +76,7 @@ import { ApplicationDirectoryStore } from './application-directory.js';
 import { ApplicationInsightsStore } from './application-insights.js';
 import { ApplicationConnectionStore, ConnectionSignals, type ConnectionSignal } from './application-connection.js';
 import { ApplicationKeyStore } from './application-keys.js';
+import { AdminMachineIdentityStore, MachineIdentityStore } from './machine-identities.js';
 import { LegalLinksStore } from './legal-links.js';
 import { AlertStatus, alertSettings } from './alert-status.js';
 
@@ -162,6 +163,8 @@ const applicationInsights = new ApplicationInsightsStore(pool);
 const applicationKeys = new ApplicationKeyStore(pool);
 const applicationConnection = new ApplicationConnectionStore(pool);
 const connectionSignals = new ConnectionSignals(pool);
+const machineIdentities = new MachineIdentityStore(pool);
+const adminMachineIdentities = new AdminMachineIdentityStore(pool, operators);
 const legalLinks = new LegalLinksStore(pool, operators);
 const applicationDirectory = new ApplicationDirectoryStore(pool, process.env.DESCRIPTION_WRITER_ENABLED === 'true');
 const platformDirectory = new PlatformDirectoryStore(pool, operators);
@@ -1006,6 +1009,54 @@ class ApiController {
   @HttpCode(200)
   requireApplicationKey(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string, @Body() body: unknown) {
     return this.withPerson(req, res, (id, _requestId, actor) => applicationKeys.require(id, appId, actor, body), true);
+  }
+
+  // MID-001: services and AI agents, for the person or organization that owns them.
+  @Get('v1/machine-identities')
+  machineIdentityList(@Req() req: any, @Res() res: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => {
+      if (Object.keys(req.query).length) throw new OperatorError(400, 'invalid_machine_identity_query');
+      return machineIdentities.identities(id, actor);
+    }, true);
+  }
+
+  @Post('v1/machine-identities')
+  machineIdentityCreate(@Req() req: any, @Res() res: any, @Body() body: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => machineIdentities.create(id, actor, body), true, undefined, 'app-registration-write');
+  }
+
+  @Get('v1/machine-identities/:identityId')
+  machineIdentityDetail(@Req() req: any, @Res() res: any, @Param('identityId') identityId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => machineIdentities.detail(id, actor, identityId), true);
+  }
+
+  @Post('v1/machine-identities/:identityId/stop')
+  @HttpCode(200)
+  machineIdentityStop(@Req() req: any, @Res() res: any, @Param('identityId') identityId: string, @Body() body: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => machineIdentities.stop(id, actor, identityId, body), true);
+  }
+
+  @Post('v1/machine-identities/:identityId/responsible-person')
+  @HttpCode(200)
+  machineIdentityResponsible(@Req() req: any, @Res() res: any, @Param('identityId') identityId: string, @Body() body: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => machineIdentities.takeResponsibility(id, actor, identityId, body), true);
+  }
+
+  @Get('v1/admin/machine-identities')
+  adminMachineIdentityList(@Req() req: any, @Res() res: any) {
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => adminMachineIdentities.list(id, req.query, actor));
+  }
+
+  @Post('v1/admin/machine-identities/:identityId/decision')
+  @HttpCode(200)
+  adminMachineIdentityDecision(@Req() req: any, @Res() res: any, @Param('identityId') identityId: string, @Body() body: any) {
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => adminMachineIdentities.decide(id, identityId, body, actor));
+  }
+
+  @Post('v1/admin/machine-identities/:identityId/stop')
+  @HttpCode(200)
+  adminMachineIdentityStop(@Req() req: any, @Res() res: any, @Param('identityId') identityId: string, @Body() body: any) {
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => adminMachineIdentities.stop(id, identityId, body, actor));
   }
 
   @Post('v1/applications/:applicationId/verify-origin')

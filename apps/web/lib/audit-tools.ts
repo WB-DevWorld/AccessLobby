@@ -25,7 +25,7 @@ export function parseAuditFilters(value: unknown): AuditFilters | null {
     if (!keys.includes(key as typeof keys[number]) || typeof source !== 'string' || source.length > 120 || /[\x00-\x1f\x7f]/.test(source)) return null;
     const text = source.trim();
     if (!text) continue;
-    if (key === 'action' && (text.length > 100 || !/^(?:operator|application|person)\.[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*){0,3}$/.test(text))) return null;
+    if (key === 'action' && (text.length > 100 || !/^(?:operator|application|person|machine_identity)\.[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*){0,3}$/.test(text))) return null;
     if (key === 'targetType' && !/^[a-z][a-z0-9_]{0,79}$/.test(text)) return null;
     if ((key === 'actorPersonId' || key === 'targetId') && !adminUuid(text)) return null;
     if ((key === 'from' || key === 'to') && !day(text)) return null;

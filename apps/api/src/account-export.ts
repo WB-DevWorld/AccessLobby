@@ -112,11 +112,15 @@ export class AccountExportStore extends AccountSessionsStore {
           o.name AS organization_name,a.name AS app_name,r.capability,r.starts_at,r.ends_at,r.note,r.ended_at,r.end_reason
           FROM organization_delegations r ${appName}
           WHERE r.delegator_term_id IN (${terms}) OR r.delegate_term_id IN (${terms}) ORDER BY r.created_at,r.id LIMIT $2`, [personId, limit]);
+      const machines = await db.query<{ id: string; kind: string; name: string; purpose: string; status: string; organization_id: string | null;
+        created: boolean; responsible: boolean; created_at: Date; expires_at: Date }>(
+        `SELECT id,kind,name,purpose,status,owner_organization_id AS organization_id,created_by=$1 AS created,responsible_person_id=$1 AS responsible,created_at,expires_at
+          FROM machine_identities WHERE created_by=$1 OR responsible_person_id=$1 ORDER BY created_at,id LIMIT $2`, [personId, limit]);
       await this.person(db, personId, actor, 'share');
       await db.query('COMMIT');
       if (actor.expiresAt! <= Math.floor(Date.now() / 1000)) return fail(401, 'account_session_unauthorized');
       const list = <T, R>(rows: T[], map: (row: T) => R) => rows.slice(0, accountExportListLimit).map(map);
-      const truncated = [links, memberships, units, invitations, names, reports, contacts, connections, grants, members, owned, sessions, events, roles, recoveryKeys, recoveryRequests, choices, accessRequests, jobs, participation, delegations]
+      const truncated = [links, memberships, units, invitations, names, reports, contacts, connections, grants, members, owned, sessions, events, roles, recoveryKeys, recoveryRequests, choices, accessRequests, jobs, participation, delegations, machines]
         .some(result => result.rows.length > accountExportListLimit);
       return {
         contract: accountExportContract,
@@ -161,6 +165,9 @@ export class AccountExportStore extends AccountSessionsStore {
         capabilitiesLent: list(delegations.rows, row => ({ delegationId: row.id, direction: row.direction, organizationId: row.organization_id,
           organizationName: row.organization_name, applicationName: row.app_name, capability: row.capability, startsAt: iso(row.starts_at),
           endsAt: iso(row.ends_at), note: row.note, endedAt: iso(row.ended_at), endReason: row.end_reason })),
+        servicesAndAgents: list(machines.rows, row => ({ id: row.id, kind: row.kind, name: row.name, purpose: row.purpose, status: row.status,
+          organizationId: row.organization_id, youRegisteredIt: row.created, youAreResponsible: row.responsible,
+          createdAt: iso(row.created_at), expiresAt: iso(row.expires_at) })),
       };
     } catch (error) { await db.query('ROLLBACK').catch(() => {}); throw error; }
     finally { db.release(); }

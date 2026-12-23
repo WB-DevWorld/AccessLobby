@@ -1,6 +1,9 @@
 /** Privacy gate on ALREADY cryptographically validated claims; this never verifies or issues a JWT. */
 export interface ExternalExposure {
   clientId: string; subject: string; apiAudience: string;
+  /** Apps of one confirmed company name the same group and share one `sub` (PID-001).
+   * Without it, the app stands alone. Session identifiers are never shared. */
+  companyGroup?: string;
   idToken: Record<string, unknown>; accessToken: Record<string, unknown>; userInfo: Record<string, unknown>;
 }
 interface Finding { client: number; surface: 'idToken' | 'accessToken' | 'userInfo' | 'profile'; code: string; claim?: string }
@@ -12,6 +15,10 @@ const permitted = {
 const values = (value: unknown): string[] => typeof value === 'string' ? [value] :
   Array.isArray(value) ? value.flatMap(values) : value && typeof value === 'object' ? Object.values(value).flatMap(values) : [];
 const audience = (value: unknown) => typeof value === 'string' ? [value] : Array.isArray(value) && value.every(v => typeof v === 'string') ? value : [];
+
+// A named group can never collide with a lone app's own identifier.
+const group = (exposure: ExternalExposure) => JSON.stringify(exposure.companyGroup === undefined
+  ? ['app', exposure.clientId] : ['company', exposure.companyGroup]);
 
 export function auditExternalPrivacy(exposures: ExternalExposure[], forbiddenInternalIdentifiers: string[]) {
   const findings: Finding[] = [];
@@ -34,16 +41,17 @@ export function auditExternalPrivacy(exposures: ExternalExposure[], forbiddenInt
       for (const key of ['sub', 'sid', 'session_state']) {
         const value = claims[key];
         if (typeof value === 'string' && exposures.some((other, otherIndex) => otherIndex !== index &&
-          other.clientId !== exposure.clientId && ['idToken', 'accessToken', 'userInfo'].some(name =>
+          other.clientId !== exposure.clientId && !(key === 'sub' && group(other) === group(exposure)) && ['idToken', 'accessToken', 'userInfo'].some(name =>
             (other[name as 'idToken' | 'accessToken' | 'userInfo'])[key] === value))) add(surface, 'cross_client_identifier', key);
       }
     }
+    if (exposures.some(other => group(other) === group(exposure) && other.subject !== exposure.subject)) add('profile', 'company_subject_mismatch');
     const idAudience = audience(exposure.idToken.aud), apiAudience = audience(exposure.accessToken.aud);
     if (idAudience.length !== 1 || idAudience[0] !== exposure.clientId) add('idToken', 'unexpected_audience', 'aud');
     if (apiAudience.length !== 1 || apiAudience[0] !== exposure.apiAudience || apiAudience.includes('accesslobby-api')) add('accessToken', 'unexpected_audience', 'aud');
     if (exposure.accessToken.scope !== 'openid') add('accessToken', 'undeclared_scopes', 'scope');
   });
-  if (new Set(exposures.map(e => e.clientId)).size < 2) findings.push({ client: -1, surface: 'profile', code: 'independent_clients_required' });
+  if (new Set(exposures.map(group)).size < 2) findings.push({ client: -1, surface: 'profile', code: 'independent_clients_required' });
   // Reports contain finding categories/claim names only, never identifiers, tokens or profile values.
-  return { contract: 'accesslobby.external-privacy-audit.v0.1', passed: findings.length === 0, clients: exposures.length, findings };
+  return { contract: 'accesslobby.external-privacy-audit.v0.2', passed: findings.length === 0, clients: exposures.length, findings };
 }
