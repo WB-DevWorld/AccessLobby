@@ -5,7 +5,7 @@
 # No domains. Steps: docs/runbooks/three-server-production.md.
 services:
   voter:
-    image: gcr.io/etcd-development/etcd:v3.6.18@sha256:476376559da943bafe3b507f7066837a7d8e056bac011e81ccea36b1629055e3
+    image: gcr.io/etcd-development/etcd:v3.7.5@sha256:330f243d2836a7d6af3d0468c64d308b7db17cc932e0836fabb0f2e28518c58b
     restart: unless-stopped
     environment:
       ETCD_NAME: ${NODE_NAME:?server-1, server-2 or server-3}
