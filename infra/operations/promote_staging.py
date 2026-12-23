@@ -307,6 +307,20 @@ def idle_deployment_boundary(call, compose_id):
     return {row["deploymentId"] for row in rows}
 
 
+def refuse_leftovers(call, row):
+    """Stop while a failed install's half-made containers are still there.
+
+    Compose first creates a replacement as `<old id>_<name>` and renames it once
+    the old container is gone. After a failure the extra container stays, and the
+    next deployment stops the running service, then fails on the name.
+    """
+    found = call("docker.getContainersByAppNameMatch", {"appName": row["appName"], "appType": "docker-compose",
+                 **({"serverId": row["serverId"]} if row.get("serverId") else {})})
+    need(isinstance(found, list) and found and all(isinstance(item, dict) and isinstance(item.get("name"), str)
+         for item in found), "containers_not_listed")
+    need(not any(re.match(r"[0-9a-f]{12}_", item["name"]) for item in found), "leftover_containers_from_failed_install")
+
+
 def wait_for_job(call, compose_id, prior_ids, source):
     deadline = time.monotonic() + 600
     while time.monotonic() < deadline:
@@ -336,6 +350,7 @@ def promote(policy, journal, call, source, tree, images, *, refs=git_refs, runti
     field = branch_field(current)
     need(current[field] == previous["branch"] and expected == pins, "enrolled_baseline_drift")
     need(call("patch.byEntityId", {"id": compose_id, "type": "compose"}) == [], "compose_patches_require_review")
+    refuse_leftovers(call, current)
     prior_ids = idle_deployment_boundary(call, compose_id)
     changes = {"GIT_SHA": source, **{KEYS[role]: images[role]["reference"] for role in ("api", "web")}}
     desired = {**pins, **changes}

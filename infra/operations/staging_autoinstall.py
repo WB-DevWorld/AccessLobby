@@ -100,6 +100,7 @@ def deploy(call, compose_id, row, source, wanted, *, backup=back_up, await_job=r
     args = {"composeId": compose_id}
     field, tag = release.branch_field(row), release.TAG_PREFIX + source
     need(call("patch.byEntityId", {"id": compose_id, "type": "compose"}) == [], "compose_patches_require_review")
+    release.refuse_leftovers(call, row)
     release.idle_deployment_boundary(call, compose_id)
     backup(call, compose_id)
     # Someone may have deployed by hand during the backup.
