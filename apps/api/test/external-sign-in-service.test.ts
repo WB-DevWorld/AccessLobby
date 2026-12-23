@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { jwtVerify } from 'jose';
 import type { Pool } from 'pg';
-import { limitClass, limited, recordedPermission, serviceConfig, startService } from '../src/external-sign-in-service.js';
+import { limitClass, limited, permissionUrl, recordedPermission, serviceConfig, startService } from '../src/external-sign-in-service.js';
 import { signInKeys, signingKeyDays } from '../src/external-sign-in-keys.js';
 import { OperatorError } from '../src/operators.js';
 import { DEFAULT_REQUEST_BUDGET_CONFIG, RequestBudgets } from '../src/request-budget.js';
@@ -46,6 +46,12 @@ test('keys are made once, private to the service, and the next key is published 
     assert.equal(readFileSync(path, 'utf8'), damaged);
   }
 }));
+
+test('the permission page opens through the website sign-in, and only that page is named', () => {
+  const url = new URL(permissionUrl('https://web.example.test')('99999999-9999-4999-8999-999999999999', 'abcdefghij'));
+  assert.equal(url.origin + url.pathname, 'https://web.example.test/auth/login');
+  assert.deepEqual([...url.searchParams], [['returnTo', '/apps/sharing/99999999-9999-4999-8999-999999999999/sign_in?continue=abcdefghij']]);
+});
 
 test('a refusal by the permission records releases nothing, and a failure is not hidden', async () => {
   const from = (error: Error) => recordedPermission({ release: async () => { throw error; } })('person', 'app');

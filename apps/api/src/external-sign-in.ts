@@ -24,7 +24,9 @@ import { lockRequestAuthentication, RequestAuthenticationError } from './request
  */
 export const signInPurpose = 'sign_in';
 /** What the person currently allows. Anything but `allowed` releases nothing. */
-export type Release = (personId: string, applicationId: string) => Promise<{ state: string; name: boolean; email: boolean }>;
+export type Release = (personId: string, applicationId: string) => Promise<{ state: string; name: boolean; email: boolean;
+  /** One organization that approved this app and that the person chose (CNS-004). */
+  work?: { organization: string; role: string; workspace: string } | null }>;
 export interface ExternalSignInOptions {
   issuer: string;
   /** Private signing keys. Never shared with AccessLobby's own issuer. */
@@ -39,7 +41,7 @@ export interface ExternalSignInOptions {
   /** Behind a TLS proxy that sets X-Forwarded-* itself. */
   trustProxy?: boolean;
 }
-export const previousSubjectClaim = 'accesslobby_previous_sub';
+export const previousSubjectClaim = 'accesslobby_previous_sub', workClaim = 'accesslobby_work';
 const accessTokenSeconds = 300;
 const interactionSeconds = 900;
 const uidPattern = /^[A-Za-z0-9_-]{10,64}$/;
@@ -84,8 +86,8 @@ export function externalSignIn(pool: Pool, options: ExternalSignInOptions): { pr
 
   const configuration: Configuration = {
     adapter, jwks: options.jwks, cookies: { keys: options.cookieKeys, long: { signed: true, sameSite: 'lax' }, short: { signed: true, sameSite: 'lax' } },
-    subjectTypes: ['pairwise'], responseTypes: ['code'], scopes: ['openid', 'profile', 'email'],
-    claims: { openid: ['sub', previousSubjectClaim], profile: ['name'], email: ['email', 'email_verified'] },
+    subjectTypes: ['pairwise'], responseTypes: ['code'], scopes: ['openid', 'profile', 'email', 'work'],
+    claims: { openid: ['sub', previousSubjectClaim], profile: ['name'], email: ['email', 'email_verified'], work: [workClaim] },
     clientAuthMethods: ['none'], pkce: { required: () => true }, extraClientMetadata: { properties: ['accesslobby_application_id'] },
     clientBasedCORS: () => false,
     ...(options.fetcher ? { fetch: options.fetcher } : {}),
@@ -116,7 +118,7 @@ export function externalSignIn(pool: Pool, options: ExternalSignInOptions): { pr
       if (!allowed || !await admission.admit(login.accountId, applicationId, true)) return undefined;
       const asked = [...ctx.oidc.requestParamOIDCScopes];
       const grant = new ctx.oidc.provider.Grant({ accountId: login.accountId, clientId: client.clientId });
-      const granted = asked.filter(scope => scope === 'openid' || (scope === 'profile' && allowed.name) || (scope === 'email' && allowed.email));
+      const granted = asked.filter(scope => scope === 'openid' || (scope === 'profile' && allowed.name) || (scope === 'email' && allowed.email) || (scope === 'work' && !!allowed.work));
       const refused = asked.filter(scope => !granted.includes(scope));
       grant.addOIDCScope(granted.join(' '));
       if (refused.length) grant.rejectOIDCScope(refused.join(' '));
@@ -144,7 +146,8 @@ export function externalSignIn(pool: Pool, options: ExternalSignInOptions): { pr
           const { previousSubject } = await identities.subjectFor(personId, applicationId);
           return { sub: personId, ...(previousSubject ? { [previousSubjectClaim]: previousSubject } : {}),
             ...(allowed.name && profile?.name ? { name: profile.name } : {}),
-            ...(allowed.email && profile?.email ? { email: profile.email, email_verified: true } : {}) };
+            ...(allowed.email && profile?.email ? { email: profile.email, email_verified: true } : {}),
+            ...(allowed.work ? { [workClaim]: { organization: allowed.work.organization, role: allowed.work.role, workspace: allowed.work.workspace } } : {}) };
         },
       };
     },

@@ -10,7 +10,9 @@ Runs on one machine with a disposable database and a loopback Keycloak. No real 
 2. Copy `infra/keycloak/themes/accesslobby` into the Keycloak `themes` folder and start it with a random password in its environment: `EXTERNAL_LIVE_PASSWORD=<random> bin/kc.sh start-dev --import-realm --http-port 18080 --hostname http://127.0.0.1:18080`
 3. In `apps/api`: `EXTERNAL_LIVE_ISSUER=http://127.0.0.1:18080/realms/accesslobby-first-party EXTERNAL_LIVE_PASSWORD=<same> TEST_DATABASE_URL=<disposable PostgreSQL> node --import tsx --test test/external-sign-in-live.test.ts`
 
-The test signs one person in to two companies' apps with one password prompt. It fails if anything the companies receive could match the person. It uses real permission records: a checked company, a reviewed request and the person's own answer. The permission page itself is not opened in a browser in this test.
+The test signs one person in to two companies' apps with one password prompt. It fails if anything the companies receive could match the person. It uses real permission records: a checked company, a reviewed request and the person's own answer.
+
+4. For the same journey in a real browser, with the website's permission pages: set `EXTERNAL_LIVE_WEB_PORT` and `EXTERNAL_LIVE_API_PORT` to two free ports before step 1, build the website (`pnpm --filter @accesslobby/web build`), then in `apps/api` run `node --import tsx test/external-journey-browser.mjs` with the settings of step 3. It allows, refuses, comes back, stops and signs out on a phone-sized screen, and saves pictures in `artifacts/external-journey`.
 
 ## 2. What the first real company supplies
 

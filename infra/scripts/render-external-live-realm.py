@@ -9,6 +9,7 @@ variable EXTERNAL_LIVE_PASSWORD while it imports the file.
 Usage: render-external-live-realm.py <output.json>
 """
 import json
+import os
 import pathlib
 import sys
 
@@ -17,8 +18,9 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 
 def render() -> dict:
     template = (ROOT / "infra/keycloak/realm.template.json").read_text()
-    for name in ("__WEB_ORIGIN__", "__API_ORIGIN__"):
-        template = template.replace(name, "http://127.0.0.1:9")
+    # Only the browser journey runs the website and the API. Port 9 answers nothing.
+    for name, port in (("__WEB_ORIGIN__", "EXTERNAL_LIVE_WEB_PORT"), ("__API_ORIGIN__", "EXTERNAL_LIVE_API_PORT")):
+        template = template.replace(name, f"http://127.0.0.1:{int(os.environ.get(port, '9'))}")
     realm = json.loads(template)
     realm["clients"].append({
         "clientId": "accesslobby-external", "name": "AccessLobby for outside apps", "enabled": True,

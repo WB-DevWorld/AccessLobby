@@ -41,6 +41,12 @@ export function serviceConfig(env: NodeJS.ProcessEnv = process.env): ServiceConf
     keysFile: env.OUTSIDE_SIGN_IN_KEYS_FILE, port: Number(port) };
 }
 
+/** Through the website's own sign-in, which passes straight on for someone who
+ * just signed in. So nobody is asked to sign in twice, and the answer is always
+ * recorded for the person this sign-in is about, not for an older website session. */
+export const permissionUrl = (webOrigin: string) => (applicationId: string, interaction: string) =>
+  `${webOrigin}/auth/login?${new URLSearchParams({ returnTo: `/apps/sharing/${applicationId}/${signInPurpose}?continue=${interaction}` })}`;
+
 const nothing = { state: 'app_unavailable', name: false, email: false };
 /** The person's recorded decision, read live. A refusal by the store releases nothing; a failure stays a failure. */
 export function recordedPermission(store: Pick<SharingPermissionStore, 'release'>): Release {
@@ -92,7 +98,7 @@ export async function startService(config: ServiceConfig): Promise<{ server: Ser
   const { handler, endings } = externalSignIn(pool, { issuer: config.issuer, ...await signInKeys(config.keysFile),
     upstream: { issuer: config.upstreamIssuer, clientId: upstreamClientId },
     release: recordedPermission(new SharingPermissionStore(pool, new OperatorStore(pool))),
-    permissionUrl: (applicationId, interaction) => `${config.webOrigin}/apps/sharing/${applicationId}/${signInPurpose}?continue=${interaction}`,
+    permissionUrl: permissionUrl(config.webOrigin),
     trustProxy: config.issuer.startsWith('https:') });
   const server = createServer(limited(handler, pool));
   await new Promise<void>((resolve, reject) => { server.once('error', reject); server.listen(config.port, resolve); });

@@ -6,7 +6,7 @@ import { createRemoteJWKSet, exportJWK, generateKeyPair, jwtVerify, SignJWT } fr
 import { ApplicationStore } from '../src/applications.js';
 import { ExternalIdentityStore } from '../src/external-identities.js';
 import { externalSignIn, type Release } from '../src/external-sign-in.js';
-import { recordedPermission } from '../src/external-sign-in-service.js';
+import { permissionUrl, recordedPermission } from '../src/external-sign-in-service.js';
 import { CompanyCheckStore, companyTerms } from '../src/company-checks.js';
 import { PostgresIdentityStore } from '../src/identity.js';
 import { OperatorStore } from '../src/operators.js';
@@ -64,15 +64,15 @@ async function accessLobby(current: { human: Human | null; seen: URLSearchParams
   return { ...running, signedOutMessage: (sid: string, claims?: Record<string, unknown>) => signedOutMessage(running.origin, sid, claims) };
 }
 
-type Permission = { state: string; name: boolean; email: boolean };
+type Permission = Awaited<ReturnType<Release>>;
 /** Signs a person in on a real sign-in page: given the page, returns the form's address and fields. */
 export type SignInPage = (html: string) => { action: string; form: URLSearchParams };
 /** `real` runs the same journeys against a real Keycloak realm instead of the stand-in. */
-export async function externalFixture(run: (f: Awaited<ReturnType<typeof build>>) => Promise<void>, real?: { issuer: string; page: SignInPage }) {
+export async function externalFixture(run: (f: Awaited<ReturnType<typeof build>>) => Promise<void>, real?: { issuer: string; page: SignInPage; webOrigin?: string }) {
   const f = await build(real);
   try { await run(f); } finally { f.stop(); await f.db.close(); }
 }
-async function build(real?: { issuer: string; page: SignInPage }) {
+async function build(real?: { issuer: string; page: SignInPage; webOrigin?: string }) {
   const db = await openIsolatedDatabase();
   const owner = randomUUID();
   await db.pool.query("INSERT INTO persons(id,status) VALUES($1,'active')", [owner]);
@@ -112,7 +112,7 @@ async function build(real?: { issuer: string; page: SignInPage }) {
       ended.set(name, new URLSearchParams(String(init?.body)).get('logout_token')!);
       return new Response(null, { status: 200 });
     },
-    permissionUrl: (id, uid) => `https://web.example.test/apps/sharing/${id}/sign_in?continue=${uid}` }); endings = made.endings; return made.handler; });
+    permissionUrl: real?.webOrigin ? permissionUrl(real.webOrigin) : (id, uid) => `https://web.example.test/apps/sharing/${id}/sign_in?continue=${uid}` }); endings = made.endings; return made.handler; });
   const keys = createRemoteJWKSet(new URL(`${service.origin}/jwks`));
 
   /** One browser: a cookie jar that honours paths, and never leaves the two local servers. */
@@ -197,7 +197,7 @@ async function build(real?: { issuer: string; page: SignInPage }) {
           privacyContact: `privacy@${website}`, acceptedTerms: companyTerms.version });
         const waiting = (await checks.queue(reviewer.id, reviewer.actor)).checks;
         await checks.review(reviewer.id, waiting[0]!.id, { decision: 'approved', reference: 'ticket:0' }, reviewer.actor);
-        const request = await store.propose(manager.id, manager.actor, created.id, { purposeCode: 'sign_in', purpose: 'Sign you in to your own account.', name: 'optional', email: 'optional', neededReason: null });
+        const request = await store.propose(manager.id, manager.actor, created.id, { purposeCode: 'sign_in', purpose: 'Sign you in to your own account.', name: 'optional', email: 'optional', work: 'none', neededReason: null });
         await store.review(reviewer.id, request.id, { decision: 'approved', reference: 'ticket:1' }, reviewer.actor);
         return created;
       },
@@ -208,7 +208,7 @@ async function build(real?: { issuer: string; page: SignInPage }) {
         return {
           async answer(id: string, choice: 'allowed' | 'refused', name = false, email = false) {
             const screen = await store.screen(link.person_id, actor, id, 'sign_in');
-            await store.decide(link.person_id, actor, id, 'sign_in', { requestId: screen.requestId, wordingHash: screen.wordingHash, choice, name, email });
+            await store.decide(link.person_id, actor, id, 'sign_in', { requestId: screen.requestId, wordingHash: screen.wordingHash, choice, name, email, organizationId: null });
           },
           withdraw: (id: string) => store.withdraw(link.person_id, actor, id, 'sign_in'),
         };
