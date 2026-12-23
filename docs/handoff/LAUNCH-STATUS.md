@@ -31,7 +31,7 @@ Sign-in, sign-up, email verification, password reset, two-step sign-in, the pers
 
 - Matlao is registered and active on production and on staging. Sign-up is open on AccessLobby's production.
 - Production runs `94baac1` (installed 14 December). It stays there for the launch.
-- The client secret step is written and was tested on a local copy of production's version. It has not been run on production.
+- The client secret step is written and tested on a local copy. The step itself is pending.
 - Matlao's guide has a section on what to do before the 26th. The owner has it and passes it on.
 - Matlao's change M-149 was compared with both AccessLobby releases. Production refuses the newer organization contract with `unsupported_memberships_contract`, which is the answer Matlao's fallback expects. The refusal reasons Matlao shows match the ones production sends.
 - AccessLobby's own limits were checked in the code for the launch. Sign-in posts are limited for each visitor's address, and API calls for each person, so Matlao's server is not limited as one caller.
