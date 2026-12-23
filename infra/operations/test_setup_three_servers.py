@@ -1,0 +1,124 @@
+"""The Dokploy services of three-server production are made once, complete and without leaking a secret."""
+import json
+from pathlib import Path
+import re
+import tempfile
+import unittest
+
+import setup_three_servers as setup
+
+ROOT = Path(__file__).resolve().parents[2]
+SETTINGS = {
+    "dokploy": "https://dokploy.example.test", "project": "Three servers", "source": "a" * 40, "ref": "release",
+    "servers": {n: {"dokploy": f"machine-{n}", "private": f"10.77.0.1{n}"} for n in "123"},
+    "hosts": {"web": "app.example.test", "accounts": "accounts.example.test", "api": "api.example.test"},
+    "images": {name: f"ghcr.io/wb-devworld/x@sha256:{'b' * 64}" for names in setup.IMAGES.values() for name in names},
+}
+
+
+class FakeDokploy:
+    def __init__(self):
+        self.project, self.rows, self.writes = None, {}, []
+
+    def __call__(self, method, body=None, **query):
+        if body is not None:
+            self.writes.append(method)
+        if method == "server.all":
+            return [{"name": f"machine-{n}", "serverId": f"s{n}"} for n in "123"]
+        if method == "project.all":
+            return [self.project] if self.project else []
+        if method == "project.create":
+            self.project = {"name": body["name"], "environments": [{"name": "production", "environmentId": "e"}]}
+        elif method == "environment.one":
+            return {"environmentId": "e", "compose": [{"name": row["name"], "composeId": key} for key, row in self.rows.items()]}
+        elif method == "compose.create":
+            key = f"c{len(self.rows)}"
+            self.rows[key] = {**body, "composeId": key, "env": None, "mounts": [], "domains": [], "composeStatus": "idle"}
+            return {"composeId": key}
+        elif method == "compose.one":
+            return json.loads(json.dumps(self.rows[query["composeId"]]))
+        elif method == "compose.update":
+            self.rows[body["composeId"]].update(body)
+        elif method == "mounts.create":
+            self.rows[body["serviceId"]]["mounts"].append(body)
+        elif method == "domain.create":
+            self.rows[body["composeId"]]["domains"].append(body)
+        else:
+            raise AssertionError(method)
+
+
+class SetupTests(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.certificates = Path(folder.name)
+        for kind, names in setup.FILES.items():
+            (self.certificates / kind).mkdir()
+            for name in names:
+                (self.certificates / kind / name).write_text(f"{kind} {name}")
+        self.dokploy, self.said = FakeDokploy(), []
+
+    def apply(self):
+        setup.apply(self.dokploy, SETTINGS, self.certificates, self.said.append)
+
+    def envs(self):
+        return {row["name"]: setup.parse_env(row["env"]) for row in self.dokploy.rows.values()}
+
+    def test_every_value_the_compose_files_require_is_set(self):
+        self.apply()
+        for kind, number in setup.SERVICES:
+            text = (ROOT / f"compose.production-{setup.COMPOSE[kind]}.yaml").read_text(encoding="utf-8")
+            required = set(re.findall(r"\$\{(\w+):\?", text))
+            with self.subTest(service=f"{kind}-{number}"):
+                self.assertEqual(required - set(self.envs()[f"{kind}-{number}"]), set())
+
+    def test_the_result_is_as_planned_and_a_second_run_changes_nothing(self):
+        self.apply()
+        self.assertTrue(setup.report(self.dokploy, SETTINGS, self.said.append))
+        before, self.dokploy.writes = json.dumps(self.dokploy.rows), []
+        self.apply()
+        self.assertEqual((json.dumps(self.dokploy.rows), self.dokploy.writes), (before, []))
+
+    def test_both_application_servers_and_both_databases_share_their_secrets(self):
+        self.apply()
+        envs = self.envs()
+        for name, kinds in setup.SECRETS.items():
+            values = {env.get(name) for service, env in envs.items() if service.split("-")[0] in kinds}
+            self.assertEqual(len(values), 1, name)
+            self.assertTrue(values.pop())
+            self.assertFalse([service for service, env in envs.items() if service.split("-")[0] not in kinds and name in env], name)
+
+    def test_an_interrupted_run_is_finished_with_the_same_secrets(self):
+        self.apply()
+        first = self.envs()
+        last = next(key for key, row in self.dokploy.rows.items() if row["name"] == "application-2")
+        del self.dokploy.rows[last]
+        self.assertFalse(setup.report(self.dokploy, SETTINGS, self.said.append))
+        self.apply()
+        self.assertEqual(self.envs(), first)
+
+    def test_different_secrets_stop_the_run(self):
+        self.apply()
+        row = next(row for row in self.dokploy.rows.values() if row["name"] == "application-1")
+        row["env"] = re.sub(r"SESSION_SECRET=.*", "SESSION_SECRET=other", row["env"])
+        with self.assertRaises(setup.Problem):
+            self.apply()
+
+    def test_nothing_said_contains_a_secret_or_a_key(self):
+        self.apply()
+        setup.report(self.dokploy, SETTINGS, self.said.append)
+        said = "\n".join(self.said)
+        for env in self.envs().values():
+            for name in setup.SECRETS:
+                self.assertNotIn(env.get(name, "never"), said)
+        self.assertNotIn(".key ", said)
+
+    def test_a_missing_certificate_leaves_nothing_half_made(self):
+        (self.certificates / "voter/voter.key").unlink()
+        with self.assertRaises(FileNotFoundError):
+            self.apply()
+        self.assertEqual(self.dokploy.writes, [])
+
+
+if __name__ == "__main__":
+    unittest.main()
