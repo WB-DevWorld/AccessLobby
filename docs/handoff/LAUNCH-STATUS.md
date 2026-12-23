@@ -1,6 +1,6 @@
 # AccessLobby status for the 26 December 2026 launch
 
-**Updated: 23 December 2026, 10:41 (Accra time, which is UTC).** Refreshed about every 15 minutes until the launch is finished. The other teams' repositories were last read at 10:34.
+**Updated: 23 December 2026, 10:50 (Accra time, which is UTC).** Refreshed about every 15 minutes until the launch is finished. The other teams' repositories were last read at 10:34.
 
 **The newest version is on the branch `claude/project-thread-2wrvl3`.** The file on `main` is a copy from the day it was merged. Updates stay on the branch because every merge to `main` installs a new release on staging and interrupts sign-in there for more than a minute. To read the newest version:
 
@@ -38,7 +38,7 @@ Sign-in, sign-up, email verification, password reset, two-step sign-in, the pers
 
 ## In progress
 
-- Normal AccessLobby development continues on `main` and staging: pull requests 312, 313 and 283. None is needed for the launch, and none reaches production.
+- Normal AccessLobby development continues on `main` and staging: pull request 312 merged at 10:41, and 313, 315 and 283 are open. None is needed for the launch, and none reaches production.
 
 ## Left to do on AccessLobby's side
 
@@ -97,6 +97,7 @@ Read from their branches and documents. AccessLobby has not checked their live s
 
 | Time | What |
 | --- | --- |
+| 23 Dec 10:50 | Public addresses for sign-in, staging, Matlao and Medusa staging all answered. Pull request 312 merged; staging is still on `ea81bb0` while it is built |
 | 23 Dec 10:35 | Matlao's staging runs M-149. Its production already has the AccessLobby account link set, so that request is closed |
 | 23 Dec 10:35 | Staging pause planned for Thursday, 08:00 to 18:00 |
 | 23 Dec 10:34 | First version. Read all five other repositories. Checked Matlao's M-149 against production and staging |
