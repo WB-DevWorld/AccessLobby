@@ -6,6 +6,7 @@ import { AccountSessionsStore } from './account-sessions.js';
 import { currentOperatorAuthentication, lockOperatorClientAuthentication } from './operator-authentication.js';
 import { OperatorError, OperatorStore, validOperatorReference } from './operators.js';
 import { validId } from './organizations.js';
+import { secondPerson, secondPersonViews, type HighRiskAction } from './second-person.js';
 
 export const accountDeletionContract = 'accesslobby.account-deletion.v0.1' as const;
 export const adminDeletionRequestsContract = 'accesslobby.admin-deletion-requests.v0.1' as const;
@@ -16,6 +17,9 @@ const fail = (status: number, code: string): never => { throw new OperatorError(
 const record = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === 'object' && !Array.isArray(value);
 
 type Status = 'requested' | 'cancelled' | 'completed' | 'declined';
+/** ROL-002. Completing cannot be undone, so it takes two identity operators when there are two. */
+const completion = (row: { id: string; person_id: string }): HighRiskAction => ({ kind: 'account_deletion', key: `deletion:${row.id}`, exact: ['completed'],
+  subject: row.person_id, details: { requestId: row.id, personId: row.person_id }, roles: ['identity_operator'] });
 interface RequestRow { id: string; person_id: string; status: Status; requested_at: Date; closed_at: Date | null }
 const dueAt = (requestedAt: Date) => new Date(requestedAt.getTime() + deletionDueDays * 86_400_000).toISOString();
 const view = (row: RequestRow) => ({ id: row.id, status: row.status, requestedAt: row.requested_at.toISOString(),
@@ -155,11 +159,12 @@ export class AdminDeletionRequestsStore {
         ORDER BY r.requested_at ${open ? 'ASC' : 'DESC'}, r.id ${open ? 'ASC' : 'DESC'} LIMIT $3`,
       [after?.at ?? null, after?.id ?? null, pageSize + 1])).rows;
       const page = rows.slice(0, pageSize), last = page.at(-1);
+      const second = await secondPersonViews(db, status === 'requested' && canManage ? page.map(completion) : [], actor);
       return { contract: adminDeletionRequestsContract, status, canManage, dueDays: deletionDueDays,
         requests: page.map(row => ({ ...view(row), personId: row.person_id, personStatus: row.person_status,
           protectedOperator: row.protected_operator, organizationCount: row.organization_count,
           ownedOrganizationCount: row.owned_organization_count, applicationCount: row.application_count,
-          closedBy: row.closed_by, reference: row.reference, fulfilment: fulfilmentView(row) })),
+          closedBy: row.closed_by, reference: row.reference, fulfilment: fulfilmentView(row), secondPerson: second.get(completion(row).key) ?? null })),
         nextCursor: rows.length > pageSize && last ? `${last.requested_at.toISOString()}_${last.id}` : null };
     }, auth);
   }
@@ -206,6 +211,12 @@ export class AdminDeletionRequestsStore {
             AND EXISTS(SELECT 1 FROM organization_memberships y WHERE y.organization_id=m.organization_id AND y.person_id<>m.person_id
               AND y.status='active') LIMIT 1`, [locked.person_id]);
         if (soleOwner.rowCount) return fail(409, 'deletion_sole_owner');
+        const second = await secondPerson(db, completion(locked), actor, reference);
+        if (!second.go) {
+          await currentOperatorAuthentication(db, actor, auth);
+          await db.query('COMMIT');
+          return { contract: adminDeletionRequestsContract, request: { ...view(locked), personId: locked.person_id }, changed: false, waiting: second.waiting };
+        }
         const target = people.find(person => person.id === locked.person_id)!;
         if (target.status !== 'suspended') {
           await db.query(`UPDATE persons SET status='suspended',status_version=status_version+1,

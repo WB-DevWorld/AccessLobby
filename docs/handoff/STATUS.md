@@ -26,7 +26,7 @@ Workstreams that span several pull requests, one bullet each, with a blank line 
 
 - **Account recovery without email** ([REC-001](decisions/REC-001.md)). Source complete: a saved recovery key, a 7-day wait and two operators. Next: a walk through on staging with test accounts, which needs a second identity operator there and the support address below.
 
-- **Safer operator roles** ([ROL-001](decisions/ROL-001.md)). End dates and a preview before every role change; next a second operator's approval for high-risk actions, then a public trust page.
+- **Safer operator roles** ([ROL-001](decisions/ROL-001.md), [ROL-002](decisions/ROL-002.md)). End dates, a preview before every role change, and a second operator's approval for high-risk actions (off while there is only one operator). Next: a public trust page.
 
 - **Foundations for the unbuilt products.** Private app totals ([INS-001](decisions/INS-001.md)) come first, then the one organization a person lets an app see ([ORG-001](decisions/ORG-001.md)), then identities for AI agents and services. Permissions by purpose, and anything for outside companies, wait for the owner's privacy and consent rules.
 
