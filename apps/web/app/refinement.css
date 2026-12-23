@@ -170,6 +170,7 @@ p { text-wrap: pretty; }
 .information-details { margin: 1.25rem 0; padding: .25rem 1rem; border: 1px solid var(--border); border-radius: .75rem; background: var(--surface); }
 .information-details summary { min-height: 44px; display: list-item; padding: .65rem 0; font-size: .83rem; font-weight: 650; cursor: pointer; }
 .information-details p, .information-details label { font-size: .82rem; color: var(--text-soft); }
+.information-details p > .text-link:only-child { min-height: 44px; display: inline-flex; align-items: center; }
 .form-errors { font-size: .82rem; background: var(--surface-soft); border-left: 3px solid var(--danger); border-radius: .35rem; padding: .8rem; color: var(--text); }
 .form-errors a { color: var(--danger); }
 .form-progress { font-size: .8rem; color: var(--text-soft); }

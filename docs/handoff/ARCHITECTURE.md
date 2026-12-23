@@ -166,6 +166,7 @@ Migrations are applied in the order in `apps/api/src/migration-files.ts`. Versio
 | `057_application_connection_signals` | `application_connection_signals`: when each app last used each part of the connection, and its last refusal code ([DEV-002](decisions/DEV-002.md)). One row per app and part, updated at most about once a minute; no person and no history. |
 | `058_application_keys` | App keys ([DEV-003](decisions/DEV-003.md)): the public keys an app's managers registered, whether one is required, and whether the sign-in service has them. No private key is ever stored. |
 | `059_application_support_contacts` | App support contact ([DEV-004](decisions/DEV-004.md)): one public email address or https page per app, set by its managers. |
+| `060_application_groups` | App groups ([DEV-006](decisions/DEV-006.md)): a private name that keeps the live and test versions of one app together for its managers. It changes no access. |
 | `063_operator_role_end_dates` | Operator roles that end by themselves ([ROL-001](decisions/ROL-001.md)): a nullable `expires_at` on `platform_operator_roles`, never on the owner role. |
 | `064_operator_action_requests` | High-risk operator actions waiting for a second operator ([ROL-002](decisions/ROL-002.md)): one waiting request per action, open for 7 days; the approver is never the requester. |
 | `065_favourite_applications` | `person_favourite_applications` (DIR-003): the apps a person marked as favourites. Deleted when their account deletion is completed. |

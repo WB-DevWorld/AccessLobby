@@ -37,6 +37,7 @@ Navigation items whose products are not implemented must be hidden, disabled wit
 | `/apps/manage/[id]/connection` | How the app is using AccessLobby, and what AccessLobby can control in it | Current app managers ([DEV-002](../handoff/decisions/DEV-002.md)) | `GET /v1/applications/:id/connection` |
 | `/apps/manage/[id]/keys` | Add, require, replace and remove the app's public keys | Current app managers ([DEV-003](../handoff/decisions/DEV-003.md)) | `/v1/applications/:id/keys`, `/key-requirement` |
 | `/apps/manage/[id]/support` | Set where people get help with the app | Current app managers ([DEV-004](../handoff/decisions/DEV-004.md)) | `/v1/applications/:id/support` |
+| `/apps/manage/groups` | Keep the live and test versions of one app together | Signed-in; own managed apps ([DEV-006](../handoff/decisions/DEV-006.md)) | `/v1/application-groups` |
 | `/help/app/[clientId]` | Sign-in help and the app's support contact | Public | `GET /v1/app-support/:clientId` |
 | `/developers`, `/developers/connect`, `/developers/kits`, `/developers/api`, `/developers/openapi.json` | Public guide, endpoint and error reference, and the OpenAPI file | Public ([DEV-001](../handoff/decisions/DEV-001.md)) | `apps/web/lib/peer-openapi.json` |
 | `/developers/wordpress` | WordPress plugin download, setup steps and fixes; the plugin links on to the request form with its addresses filled in | Public ([WPP-001](../handoff/decisions/WPP-001.md)) | `apps/web/public/downloads/wordpress/latest.json` |

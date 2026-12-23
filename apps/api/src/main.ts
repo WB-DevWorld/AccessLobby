@@ -76,6 +76,7 @@ import { ApplicationDirectoryStore } from './application-directory.js';
 import { ApplicationInsightsStore } from './application-insights.js';
 import { ApplicationConnectionStore, ConnectionSignals, type ConnectionSignal } from './application-connection.js';
 import { ApplicationKeyStore } from './application-keys.js';
+import { ApplicationGroupStore } from './application-groups.js';
 import { ApplicationSupportStore } from './application-support.js';
 import { AdminMachineIdentityStore } from './machine-identities.js';
 import { MachineSignInStore, machineClientId, machineEntry, machineTokenVerifier } from './machine-sign-in.js';
@@ -164,6 +165,7 @@ const applicationSignup = new ApplicationSignupStore(pool, operators);
 const applicationInsights = new ApplicationInsightsStore(pool);
 const applicationKeys = new ApplicationKeyStore(pool);
 const applicationSupport = new ApplicationSupportStore(pool);
+const applicationGroups = new ApplicationGroupStore(pool);
 const applicationConnection = new ApplicationConnectionStore(pool);
 const connectionSignals = new ConnectionSignals(pool);
 const machineIdentities = new MachineSignInStore(pool);
@@ -1007,6 +1009,30 @@ class ApiController {
   @HttpCode(200)
   setApplicationSupport(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string, @Body() body: unknown) {
     return this.withPerson(req, res, (id, _requestId, actor) => applicationSupport.set(id, appId, actor, body), true);
+  }
+
+  // DEV-006: clients of one app shown together, labelled live or test.
+  @Get('v1/application-groups')
+  myApplicationGroups(@Req() req: any, @Res() res: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => applicationGroups.list(id, actor), true);
+  }
+
+  @Post('v1/application-groups')
+  @HttpCode(200)
+  createApplicationGroup(@Req() req: any, @Res() res: any, @Body() body: unknown) {
+    return this.withPerson(req, res, (id, _requestId, actor) => applicationGroups.create(id, actor, body), true);
+  }
+
+  @Post('v1/application-groups/:groupId')
+  @HttpCode(200)
+  renameApplicationGroup(@Req() req: any, @Res() res: any, @Param('groupId') groupId: string, @Body() body: unknown) {
+    return this.withPerson(req, res, (id, _requestId, actor) => applicationGroups.rename(id, groupId, actor, body), true);
+  }
+
+  @Post('v1/applications/:applicationId/group')
+  @HttpCode(200)
+  placeApplicationInGroup(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string, @Body() body: unknown) {
+    return this.withPerson(req, res, (id, _requestId, actor) => applicationGroups.place(id, appId, actor, body), true);
   }
 
   // DEV-003: the app's managers add, replace and remove its public keys.
