@@ -1,6 +1,6 @@
 # AccessLobby status for the 26 December 2026 launch
 
-**Updated: 23 December 2026, 14:02 (Accra time, which is UTC).** Refreshed about every 15 minutes until the launch is finished. The other teams' repositories were last read at 13:46.
+**Updated: 23 December 2026, 14:03 (Accra time, which is UTC).** Refreshed about every 15 minutes until the launch is finished. The other teams' repositories were last read at 13:46.
 
 **The newest version is on the branch `claude/project-thread-2wrvl3`.** The file on `main` is a copy from the day it was merged. Updates stay on the branch because every merge to `main` installs a new release on staging and interrupts sign-in there for more than a minute. To read the newest version:
 
@@ -44,7 +44,7 @@ Sign-in, sign-up, email verification, password reset, two-step sign-in, the pers
 
 ## Left to do on AccessLobby's side
 
-1. Finish Matlao's client secret on production. The owner said yes on 23 December. **Blocked:** waits for Matlao's word that the secret is on its production server. A note with what to check and send back is ready for the Matlao team.
+1. Finish Matlao's client secret on production. The owner said yes on 23 December. **Blocked:** waits for Matlao's word that the secret is on its production server. The Matlao team was sent a note at 13:53 with what to check and send back.
 2. Pause staging updates during Thursday's joint test. **Planned:** no merges or staging installs on Thursday 24 December from 08:00 to 18:00. The teams have not confirmed the test's time yet, so this can still move.
 3. Confirm four of Matlao's eleven staging registration values. **Blocked:** needs someone signed in on staging.
 4. One account check on staging. **Blocked:** needs the owner to do it.
@@ -72,9 +72,9 @@ Sign-in, sign-up, email verification, password reset, two-step sign-in, the pers
 
 | From | What | By |
 | --- | --- | --- |
-| Owner | Forward the client secret note to the Matlao team, and say yes or no to Matlao's longer sign-ins | Wednesday 23 December |
+| Owner | Yes or no to Matlao's longer sign-ins | Wednesday 23 December |
 | Owner or the team running it | Confirm that Thursday's joint test fits between 08:00 and 18:00, or give another time | Wednesday 23 December |
-| Matlao | Confirm the client secret is on its production server. The owner has the note | As soon as possible, before Matlao's production release on Thursday |
+| Matlao | Confirm the client secret is on its production server. The note was sent at 13:53 | As soon as possible, before Matlao's production release on Thursday |
 | Matlao | After that step, set `ACCESSLOBBY_SESSION_RENEWAL_ENABLED=true` and `SESSION_LIFETIME_SECONDS=2592000` on production. The first alone still ends every sign-in after an hour. Both reach the API through Matlao's own Compose files. Matlao plans this after its production release, once joining there asks for the invite code first | Thursday 24 December |
 | Matlao | Update production, so the live privacy notice names BPA CETECH GLOBAL LTD and the new sign-in messages appear | Thursday 24 December |
 | Matlao | In the practice order, leave a phone asleep on the Mobile Money page, sign in again, and open the order | Thursday 24 December |
@@ -109,7 +109,7 @@ Read from their branches and documents. AccessLobby has not checked their live s
 
 | Time | What |
 | --- | --- |
-| 23 Dec 14:02 | Staging runs `8aa4a39`, main's newest release. The install and its sign-in page check passed |
+| 23 Dec 14:02 | Staging runs `8aa4a39`, main's newest release. The install and its sign-in page check passed. The Matlao team was sent the client secret note at 13:53 |
 | 23 Dec 13:47 | Read all five other repositories. AccessLobby's staging installs are back on. The 13:38 install stopped before it reached the server, because `main` had already moved on; the next one follows |
 | 23 Dec 13:14 | Read all five other repositories. The shared staging server has space again, so staging work can go on. AccessLobby's installs there restart after a check |
 | 23 Dec 12:42 | Read all five other repositories. Matlao, Medusa and ERPNext are all holding staging work until the shared server has space, so the joint tests can't start |
