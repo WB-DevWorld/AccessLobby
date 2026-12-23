@@ -22,7 +22,7 @@ Workstreams that span several pull requests, one bullet each, with a blank line 
 
 - **Organization-owned apps** ([D6](#owner-decisions-22-december)). Membership terms (PR 234, migration 029) and organization owners ([OWN-001](decisions/OWN-001.md), 030) merged; transfers of a personal app to an organization ([OWN-002](decisions/OWN-002.md), 031) and the account removal record ([DAT-002](decisions/DAT-002.md), audit EX04, 032) merged.
 
-- **Company access with time periods** (audit EX07-EX10, restarted by the owner 22 December 15:12 UTC). Authority events ([EVT-001](decisions/EVT-001.md), 034) and customer installations with membership periods ([INST-001](decisions/INST-001.md), 036) and direct and group reasons ([ASSIGN-001](decisions/ASSIGN-001.md), 037) in review; next the access check for apps (EX10). Migrations 036-039 are reserved for them.
+- **Company access with time periods** (audit EX07-EX10, restarted by the owner 22 December 15:12 UTC). Authority events ([EVT-001](decisions/EVT-001.md), 034) and customer installations with membership periods ([INST-001](decisions/INST-001.md), 036) direct and group reasons ([ASSIGN-001](decisions/ASSIGN-001.md), 037) and the access check for apps ([ACCESS-001](decisions/ACCESS-001.md), no migration) in review. Migrations 038-039 stay reserved.
 
 - **Account recovery without email** ([REC-001](decisions/REC-001.md)). Source complete: a saved recovery key, a 7-day wait and two operators. Next: a walk through on staging with test accounts, which needs a second identity operator there and the support address below.
 
