@@ -199,6 +199,7 @@ export class AdminDeletionRequestsStore {
         return { contract: adminDeletionRequestsContract, request: { ...view(locked), personId: locked.person_id }, changed: false };
       }
       if (locked.status !== 'requested') return fail(409, 'deletion_request_closed');
+      let waiting: Awaited<ReturnType<typeof secondPerson>>['waiting'];
       if (decision === 'completed') {
         const protectedTarget = await db.query(`SELECT 1 FROM platform_operator_roles WHERE person_id=$1 AND ${currentOperatorRole()} FOR SHARE`, [locked.person_id]);
         if (protectedTarget.rowCount) return fail(409, 'protected_operator_person');
@@ -211,31 +212,37 @@ export class AdminDeletionRequestsStore {
             AND EXISTS(SELECT 1 FROM organization_memberships y WHERE y.organization_id=m.organization_id AND y.person_id<>m.person_id
               AND y.status='active') LIMIT 1`, [locked.person_id]);
         if (soleOwner.rowCount) return fail(409, 'deletion_sole_owner');
-        const second = await secondPerson(db, completion(locked), actor, reference);
-        if (!second.go) {
-          await currentOperatorAuthentication(db, actor, auth);
-          await db.query('COMMIT');
-          return { contract: adminDeletionRequestsContract, request: { ...view(locked), personId: locked.person_id }, changed: false, waiting: second.waiting };
-        }
-        const target = people.find(person => person.id === locked.person_id)!;
-        if (target.status !== 'suspended') {
-          await db.query(`UPDATE persons SET status='suspended',status_version=status_version+1,
-            session_not_before=GREATEST(session_not_before, floor(extract(epoch FROM clock_timestamp()))::bigint+1),
-            status_change_reference=$2,status_changed_by=$3,updated_at=now() WHERE id=$1`, [locked.person_id, reference, actor]);
-          await db.query(`INSERT INTO operator_audit_events(actor_person_id,action,target_type,target_id,reference)
-            VALUES($1,'person.suspended','person',$2,$3)`, [actor, locked.person_id, reference]);
-        }
-        await db.query('DELETE FROM peer_session_receipts WHERE person_id=$1', [locked.person_id]);
+        waiting = (await secondPerson(db, completion(locked), actor, reference)).waiting;
+        if (!waiting) await this.suspendForDeletion(db, locked.person_id, people.find(person => person.id === locked.person_id)!.status, actor, reference);
       }
-      const updated = (await db.query<RequestRow>(`UPDATE account_deletion_requests SET status=$2,closed_at=clock_timestamp(),closed_by=$3,reference=$4
-        WHERE id=$1 RETURNING id,person_id,status,requested_at,closed_at`, [locked.id, decision, actor, reference])).rows[0]!;
-      await db.query(`INSERT INTO operator_audit_events(actor_person_id,action,target_type,target_id,reference)
-        VALUES($1,$2,'deletion_request',$3,$4)`, [actor, `account.deletion_${decision}`, locked.id, reference]);
+      // Waiting for the second operator leaves the request open. Every outcome
+      // ends the same way: the operator's sign-in is checked again, then commit.
+      const result = waiting ? locked : await this.closeRequest(db, locked.id, decision, actor, reference);
       await currentOperatorAuthentication(db, actor, auth);
       await db.query('COMMIT');
-      return { contract: adminDeletionRequestsContract, request: { ...view(updated), personId: updated.person_id }, changed: true };
+      return { contract: adminDeletionRequestsContract, request: { ...view(result), personId: result.person_id }, changed: !waiting, ...(waiting ? { waiting } : {}) };
     } catch (error) { await db.query('ROLLBACK').catch(() => {}); throw error; }
     finally { db.release(); }
+  }
+
+  private async closeRequest(db: PoolClient, id: string, decision: 'completed' | 'declined', actor: string, reference: string) {
+    const updated = (await db.query<RequestRow>(`UPDATE account_deletion_requests SET status=$2,closed_at=clock_timestamp(),closed_by=$3,reference=$4
+      WHERE id=$1 RETURNING id,person_id,status,requested_at,closed_at`, [id, decision, actor, reference])).rows[0]!;
+    await db.query(`INSERT INTO operator_audit_events(actor_person_id,action,target_type,target_id,reference)
+      VALUES($1,$2,'deletion_request',$3,$4)`, [actor, `account.deletion_${decision}`, id, reference]);
+    return updated;
+  }
+
+  /** Suspends the person and ends every app session. */
+  private async suspendForDeletion(db: PoolClient, personId: string, status: string, actor: string, reference: string) {
+    if (status !== 'suspended') {
+      await db.query(`UPDATE persons SET status='suspended',status_version=status_version+1,
+        session_not_before=GREATEST(session_not_before, floor(extract(epoch FROM clock_timestamp()))::bigint+1),
+        status_change_reference=$2,status_changed_by=$3,updated_at=now() WHERE id=$1`, [personId, reference, actor]);
+      await db.query(`INSERT INTO operator_audit_events(actor_person_id,action,target_type,target_id,reference)
+        VALUES($1,'person.suspended','person',$2,$3)`, [actor, personId, reference]);
+    }
+    await db.query('DELETE FROM peer_session_receipts WHERE person_id=$1', [personId]);
   }
 
   /**

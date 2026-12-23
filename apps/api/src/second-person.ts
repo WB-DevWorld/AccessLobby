@@ -86,11 +86,11 @@ export async function secondPerson(db: PoolClient, action: HighRiskAction, actor
   if (row && row.requested_by !== me && row.fingerprint === fingerprint && await stillAuthorized(db, action, row.requested_by)) {
     await close(db, row.id, 'approved', me);
     await audit(db, me, 'approved', row.id, reference);
-    return { go: true as const };
+    return { go: true as const, waiting: undefined };
   }
   if (await holders(db, action.roles, [me, action.subject]) === 0) {
     if (row) await close(db, row.id, 'not_needed', me);
-    return { go: true as const };
+    return { go: true as const, waiting: undefined };
   }
   if (row && row.requested_by === me && row.fingerprint === fingerprint) return { go: false as const, waiting: view(row) };
   // A different change to the same thing starts over: nobody approves what they did not see.
