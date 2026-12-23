@@ -21,7 +21,7 @@ export interface Usage { inputTokens: number; outputTokens: number; searches: nu
 interface Sentence { text: string; url: string; quote: string }
 
 export class DescriptionError extends Error {
-  constructor(readonly code: 'refused' | 'unfinished' | 'invalid_answer' | 'not_enough_sources', readonly retry: boolean) { super(code); }
+  constructor(readonly code: 'refused' | 'unfinished' | 'invalid_answer' | 'not_enough_sources' | 'not_needed', readonly retry: boolean) { super(code); }
 }
 
 export function anthropicAsk(apiKey: string): Ask {

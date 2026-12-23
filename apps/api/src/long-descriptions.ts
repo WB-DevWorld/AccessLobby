@@ -118,6 +118,10 @@ export class DescriptionQueue {
   /** Takes one app that is public now. Others stay in the queue until they are. */
   async claim(): Promise<DescriptionLease | null> {
     return this.transaction(async db => {
+      // A writer that stopped during its last attempt leaves nothing to take over.
+      await db.query(`WITH ended AS (UPDATE application_description_jobs SET status='failed',lease=NULL,lease_expires_at=NULL
+          WHERE status='running' AND attempts>=3 AND lease_expires_at<=clock_timestamp() RETURNING application_id)
+        INSERT INTO application_description_history(application_id,action,detail) SELECT application_id,'failed','interrupted' FROM ended`);
       const row = (await db.query<{ id: string; name: string; description: string; redirect_uri: string }>(`SELECT a.id,a.name,e.description,a.redirect_uri
         FROM application_description_jobs j JOIN application_directory_entries e ON e.application_id=j.application_id
           JOIN applications a ON a.id=j.application_id
@@ -132,6 +136,13 @@ export class DescriptionQueue {
       await db.query("INSERT INTO application_description_history(application_id,action) VALUES($1,'started')", [row.id]);
       return { appId: row.id, lease, name: row.name, description: row.description, website: new URL(row.redirect_uri).origin + '/' };
     });
+  }
+
+  /** Keeps the app for this writer while a long answer is on its way, so nobody
+   * pays for the same text twice. False once the owner has written their own. */
+  async renew(lease: DescriptionLease): Promise<boolean> {
+    return (await this.pool.query(`UPDATE application_description_jobs SET lease_expires_at=clock_timestamp()+make_interval(mins=>$3)
+      WHERE application_id=$1 AND lease=$2 AND status='running'`, [lease.appId, lease.lease, leaseMinutes])).rowCount === 1;
   }
 
   /** Publishes the AI's text, unless the app stopped being public or the owner wrote something meanwhile. */
