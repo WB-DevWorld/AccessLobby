@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { AvailabilityPanel, DataRow, SurfaceCard } from '@/components/ui';
 import { RetryButton } from '@/components/retry-button';
+import { contactLabel, organizationContactKinds } from '@/lib/organization-contacts';
 import { getAdminContext } from '@/lib/admin';
 import { adminUuid } from '@/lib/admin-model';
 import { identityApi } from '@/lib/current-identity';
@@ -103,6 +104,11 @@ export default async function AdminOrganization({ params, searchParams }: {
         <DataRow label="All membership records">{organization.totalMembershipCount}</DataRow>
         <DataRow label="All invitation records">{organization.totalInvitationCount}</DataRow>
       </dl><details className="information-details"><summary>Count details</summary><p>Active counts require an active membership and person. Historical and suspended-person records remain in the tables.</p></details></SurfaceCard>
+      <SurfaceCard title="Contacts">{!organization.contacts ? <p>Contacts could not be read.</p> : <><dl className="admin-detail">
+        {organizationContactKinds.map(({ kind, label }) => {
+          const contact = organization.contacts!.find(item => item.kind === kind);
+          return <DataRow key={kind} label={label}>{contact ? contactLabel(contact) : 'Not set'}</DataRow>;
+        })}</dl><p className="hero-note">Typed by an owner or administrator. The addresses are not confirmed.</p></>}</SurfaceCard>
     </section>
     <SurfaceCard title="Organization investigation">
       <p>Read-only records.</p>

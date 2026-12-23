@@ -152,6 +152,12 @@ p { text-wrap: pretty; }
 .context-form label { font-size: .8rem; font-weight: 700; }
 .context-form input, .context-form select, .context-form textarea, .context-actions select, .app-search input { min-height: 46px; width: 100%; border: 1px solid var(--border-control); border-radius: .6rem; background: var(--surface); color: var(--text); padding: .65rem .8rem; }
 .context-form input[type="checkbox"] { width: 1.5rem; height: 1.5rem; min-height: 1.5rem; padding: 0; vertical-align: middle; margin-inline-end: .4rem; }
+.context-form textarea { width: 100%; min-height: 8rem; border: 1px solid var(--border-control); border-radius: .6rem; background: var(--surface); color: var(--text); padding: .65rem .8rem; resize: vertical; }
+.context-form textarea[aria-invalid="true"] { border-color: var(--danger); outline-color: var(--danger); }
+.member-choice { display: inline-flex; align-items: center; gap: .5rem; min-height: 2.75rem; font-weight: 600; cursor: pointer; }
+.member-choice input { width: 1.5rem; height: 1.5rem; margin: 0; accent-color: var(--primary); }
+.context-list li > ul { margin: .5rem 0 0; padding-inline-start: 1.25rem; }
+.context-list li > ul > li { padding: .2rem 0; border-top: 0; }
 .context-form > small { color: var(--text-soft); font-size: .75rem; }
 .context-actions label { min-width: 0; }
 .context-actions select { min-width: 0; }

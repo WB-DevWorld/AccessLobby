@@ -10,12 +10,12 @@ const knownErrors = new Set(['invalid_invitation', 'invalid_inviter_name', 'pers
 type Dependencies = { getIdentity: () => Promise<CurrentIdentityResult>;
   api: (path: string, init?: { method?: string; body?: object }) => Promise<Response> };
 
-export async function readInvitationForm(request: Request): Promise<URLSearchParams | null> {
+export async function readInvitationForm(request: Request, limit = 4096): Promise<URLSearchParams | null> {
   if (request.headers.get('content-type')?.split(';')[0]?.trim().toLowerCase() !== 'application/x-www-form-urlencoded' || !request.body) return null;
   const reader = request.body.getReader(), parts: Uint8Array[] = []; let size = 0;
   try {
     while (true) { const next = await reader.read(); if (next.done) break; size += next.value.byteLength;
-      if (size > 4096) { await reader.cancel(); return null; } parts.push(next.value); }
+      if (size > limit) { await reader.cancel(); return null; } parts.push(next.value); }
     const bytes = new Uint8Array(size); let offset = 0;
     for (const part of parts) { bytes.set(part, offset); offset += part.byteLength; }
     return new URLSearchParams(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
