@@ -181,6 +181,9 @@ p { text-wrap: pretty; }
 .app-card-list small { font-size: .75rem; color: var(--text-soft); margin-top: .25rem; }
 .app-monogram { width: 2.4rem; height: 2.4rem; display: grid; place-items: center; flex: 0 0 2.4rem; border-radius: .65rem; color: var(--primary); background: var(--primary-soft); font-weight: 800; }
 .app-card-description { margin: .25rem 0 0; font-size: .82rem; color: var(--text); overflow-wrap: anywhere; }
+.app-favourite { min-height: 44px; padding: 0; border: 0; background: none; color: var(--primary); font: inherit; font-size: .82rem; font-weight: 650; text-align: left; cursor: pointer; }
+.app-favourite:hover { text-decoration: underline; }
+.app-group-heading { margin: 1.5rem 0 .75rem; font-size: .95rem; }
 .context-form textarea { width: 100%; padding: .55rem .7rem; border: 1px solid var(--border-control); border-radius: .6rem; background: var(--surface); color: var(--text); font: inherit; line-height: 1.5; resize: vertical; }
 .context-form textarea[aria-invalid="true"] { border-color: var(--danger); outline-color: var(--danger); }
 .directory { max-width: 46rem; margin-block: 2rem 4rem; }

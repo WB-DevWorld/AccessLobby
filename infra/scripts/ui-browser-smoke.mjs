@@ -126,6 +126,12 @@ const api = createServer(async (req, res) => {
       Object.assign(long, action === 'accept' ? { origin: 'accepted' } : { text, origin: 'owner', sources: [] }, { version: long.version + 1 });
       return json({ ...listingAnswer(), changed: true });
     }
+    const favourite = /^\/v1\/applications\/([0-9a-f-]{36})\/favourite$/.exec(req.url);
+    if (favourite) {
+      const chosen = apps.find(app => app.id === favourite[1]), wanted = mutations.at(-1).body.favourite;
+      if (wanted) chosen.favourite = true; else delete chosen.favourite;
+      return json({ contract: 'accesslobby.application-favourite.v0.1', applicationId: chosen.id, favourite: wanted });
+    }
     if (req.url === '/v1/account/connections/connected-sample-app/organization') {
       organizationChoice = { organizationId: mutations.at(-1).body.organizationId, version: organizationChoice.version + 1 };
       return json({ contract: 'accesslobby.organization-choice.v0.1', clientId: 'connected-sample-app', organizationId: organizationChoice.organizationId, version: organizationChoice.version, changed: true });
@@ -490,6 +496,27 @@ try {
     try { await page.goto(`${origin}/directory`); await page.getByRole('heading', { name: 'Lunch finder', exact: true }).waitFor();
       await page.goto(`${origin}/directory/lunch-finder`); await page.getByText('Written by AI', { exact: true }).filter({ visible: true }).waitFor(); }
     finally { directoryOpen = true; }
+  });
+  await check('apps: favourites and recently used come first, and a favourite can be added and removed', async () => {
+    apps[2].lastUsedAt = '2026-12-14T09:00:00.000Z'; apps[0].lastUsedAt = '2026-12-13T09:00:00.000Z';
+    const names = label => page.getByRole('region', { name: label, exact: true }).locator('li strong').allTextContents();
+    await page.goto(`${origin}/apps`);
+    assert.deepEqual(await names('Recently used'), ['Sample app 3', 'Sample app 1']);
+    assert.equal(await page.getByRole('region', { name: 'Favourites', exact: true }).count(), 0);
+    await page.getByRole('button', { name: 'Add to favourites: Sample app 1', exact: true }).click();
+    await page.getByRole('status').getByText('Added to your favourites.', { exact: true }).waitFor();
+    assert.deepEqual(mutations.at(-1).body, { favourite: true });
+    assert.deepEqual(await names('Favourites'), ['Sample app 1']); assert.deepEqual(await names('Recently used'), ['Sample app 3']);
+    assert.equal((await names('Other apps')).length, 6);
+    for (const width of [320, 390, 1366]) { await page.setViewportSize({ width, height: 900 }); await page.screenshot({ path: resolve(artifacts, `apps-favourites-${width}.png`), fullPage: true }); }
+    await page.goto(`${origin}/account`); await page.locator('.app-card-list strong').first().waitFor();
+    assert.deepEqual((await page.locator('.app-card-list strong').allTextContents()).slice(0, 2), ['Sample app 1', 'Sample app 3']);
+    // A change made from a search returns to that search.
+    await page.goto(`${origin}/apps?q=app+1`); await page.getByRole('button', { name: 'Remove from favourites: Sample app 1', exact: true }).click();
+    await page.waitForURL(`${origin}/apps?q=app+1&favourite=removed`);
+    assert.equal(await page.getByRole('region', { name: 'Favourites', exact: true }).count(), 0);
+    apps[0].favourite = true; // Keep one of each for the size and WCAG checks below.
+    mutations.length = 0;
   });
   await check('every public and account page fits 320–1920 px with 24 px targets and readable text', async () => {
     const problems = [];

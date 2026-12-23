@@ -53,6 +53,10 @@ test('only an identity operator closes a request; completing suspends the person
   const { f, web, person, operator, reader, store, admin, peers } = await fixture();
   try {
     await peers.issue({ ...web, client: 'matlao-web', sid: randomUUID() }, person.id);
+    const appId = randomUUID();
+    await f.pool.query(`INSERT INTO applications(id,client_id,name,owner_person_id,redirect_uri,logout_uri,visibility,admission,origin_challenge,status)
+      VALUES($1,'favourite-app','Favourite app',$2,'https://favourite.example.org/callback','https://favourite.example.org/','discoverable','authenticated_open','private-challenge','requested')`, [appId, operator]);
+    await f.pool.query('INSERT INTO person_favourite_applications(person_id,application_id) VALUES($1,$3),($2,$3)', [person.id, reader, appId]);
     const { request } = await store.request(person.id, web, { confirm: true });
     const queue = await admin.list(reader, {});
     assert.equal(queue.canManage, false);
@@ -69,6 +73,7 @@ test('only an identity operator closes a request; completing suspends the person
     await assert.rejects(admin.decide(operator, request.id, { decision: 'declined', reference: 'ticket:del-2' }), refusal(409, 'deletion_request_closed'));
     assert.equal((await f.pool.query('SELECT status FROM persons WHERE id=$1', [person.id])).rows[0].status, 'suspended');
     assert.equal((await f.pool.query('SELECT count(*)::int AS n FROM peer_session_receipts WHERE person_id=$1', [person.id])).rows[0].n, 0);
+    assert.deepEqual((await f.pool.query('SELECT person_id FROM person_favourite_applications')).rows.map(row => row.person_id), [reader], 'Only that person\'s favourites go');
     const audit = (await f.pool.query("SELECT action FROM operator_audit_events WHERE reference='ticket:del-1' ORDER BY id")).rows.map(row => row.action);
     assert.deepEqual(audit, ['person.suspended', 'account.deletion_completed']);
     assert.equal((await admin.list(operator, {})).requests.length, 0);

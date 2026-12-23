@@ -49,6 +49,7 @@ test('the export holds the person\'s own record and nothing that identifies a se
     assert.deepEqual(result.organizationUnits.map(unit => [unit.organizationName, unit.kind, unit.name, unit.lead, unit.endedAt]),
       [['Harbour Clinic', 'team', 'Night nurses', true, null]]);
     assert.deepEqual(result.connectedApps.map(item => item.clientId), ['matlao-web']);
+    assert.deepEqual(result.favouriteApps, [], 'Favourites are part of the export (application-favourites test)');
     assert.equal(result.currentAppSessions.length, 1);
     assert.equal(result.currentAppSessions[0]!.clientId, 'matlao-web');
 

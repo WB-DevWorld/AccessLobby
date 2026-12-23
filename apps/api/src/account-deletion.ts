@@ -243,6 +243,8 @@ export class AdminDeletionRequestsStore {
         VALUES($1,'person.suspended','person',$2,$3)`, [actor, personId, reference]);
     }
     await db.query('DELETE FROM peer_session_receipts WHERE person_id=$1', [personId]);
+    // DIR-003: a closed account keeps no list of favourite apps.
+    await db.query('DELETE FROM person_favourite_applications WHERE person_id=$1', [personId]);
   }
 
   /**
