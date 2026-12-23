@@ -2,7 +2,7 @@
 
 **Start at [AGENTS.md](../../AGENTS.md), then read [STATUS.md](STATUS.md).** This file is the project map and working agreement. Decisions are in [decisions/](decisions/README.md), one file each, and up to 22 December 2026 in the [decisions log](DECISIONS_LOG.md); evidence for each change is in its pull request. All of it lives in [WB-DevWorld/AccessLobby](https://github.com/WB-DevWorld/AccessLobby). The former [implementation status](IMPLEMENTATION_STATUS.md) and [execution ledger](../../CURRENT-WORK.md) are archives frozen on 22 December 2026 ([MEM-002](DECISIONS_LOG.md#mem-002)).
 
-For what runs where today, what is in progress and the next action, read [STATUS.md](STATUS.md); this file does not repeat it. All agents use this one folder. A handoff confers no permission to operate infrastructure.
+For what runs where today, what is in progress and the next action, read [STATUS.md](STATUS.md); this file does not repeat it. Other teams: AccessLobby's part in the 26 December 2026 launch is in the [launch status](https://github.com/WB-DevWorld/AccessLobby/blob/claude/project-thread-2wrvl3/docs/handoff/LAUNCH-STATUS.md). All agents use this one folder. A handoff confers no permission to operate infrastructure.
 
 ## MANDATORY INSTRUCTIONS FOR THE NEXT AI AGENT
 
