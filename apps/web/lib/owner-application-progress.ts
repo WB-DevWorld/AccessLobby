@@ -8,7 +8,7 @@ export type OwnerApplicationProgress = { phase: OwnerProgressPhase; registryStat
   recordedProof: { recordedAt: string | null; matchesCurrentCallback: boolean };
   review: { recordedDecision: 'approved' | 'rejected'; configurationMatches: boolean; independent: boolean; authorizationCurrent: boolean } | null;
   activation: { state: 'queued' | 'running' | 'failed' | 'succeeded'; configurationMatches: boolean; current: boolean } | null;
-  canManageEntry: boolean };
+  canManageEntry: boolean; keysToReplace: number };
 const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 const date = (v: unknown) => v === null || (typeof v === 'string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(v) &&
   Number.isFinite(Date.parse(v)) && new Date(v).toISOString() === v);
@@ -20,7 +20,7 @@ export function parseOwnerApplicationProgress(value: unknown, app: Pick<OwnerApp
       !date(value.recordedProof.recordedAt) || typeof value.recordedProof.matchesCurrentCallback !== 'boolean' ||
       (value.recordedProof.matchesCurrentCallback && value.recordedProof.recordedAt === null) ||
       typeof value.approvalCurrent !== 'boolean' || typeof value.canManageEntry !== 'boolean' || typeof value.configurationValid !== 'boolean' ||
-      value.freshDnsChecked !== false || value.consumerUsabilityChecked !== false) return null;
+      !(value.keysToReplace === undefined || (Number.isSafeInteger(value.keysToReplace) && Number(value.keysToReplace) >= 0)) || value.freshDnsChecked !== false || value.consumerUsabilityChecked !== false) return null;
   const r = value.review, a = value.activation;
   if (!(r === null || (record(r) && (r.recordedDecision === 'approved' || r.recordedDecision === 'rejected') &&
       ['configurationMatches', 'independent', 'authorizationCurrent'].every(key => typeof r[key] === 'boolean'))) ||
@@ -49,7 +49,9 @@ export function parseOwnerApplicationProgress(value: unknown, app: Pick<OwnerApp
     review: review ? { recordedDecision: review.recordedDecision, configurationMatches: review.configurationMatches,
       independent: review.independent, authorizationCurrent: review.authorizationCurrent } : null,
     activation: activation ? { state: activation.state, configurationMatches: activation.configurationMatches, current: activation.current } : null,
-    canManageEntry: value.canManageEntry };
+    canManageEntry: value.canManageEntry,
+    // An API release from before DEV-003 does not send it.
+    keysToReplace: Number(value.keysToReplace ?? 0) };
 }
 
 export const ownerProgressCopy: Record<OwnerProgressPhase, { title: string; description: string }> = {

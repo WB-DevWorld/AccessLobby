@@ -124,6 +124,7 @@ export class JobRuleStore extends OrganizationAssignmentStore {
       const installation = await this.installation(db, installationId, actor);
       const group = await db.query('SELECT 1 FROM assignment_groups WHERE id=$1 AND installation_id=$2 FOR UPDATE', [input.groupId, installation.id]);
       if (!group.rowCount) return fail(404, 'group_not_found');
+      await this.notUnitGroup(db, input.groupId);
       const terms = (await db.query<{ term_id: string }>(`SELECT j.term_id FROM organization_member_jobs j
         JOIN organization_membership_periods p ON p.id=j.term_id AND p.ended_at IS NULL
         WHERE j.organization_id=$1 AND j.job_key=$2 AND j.ended_at IS NULL ORDER BY j.term_id`, [installation.organization_id, input.key])).rows;

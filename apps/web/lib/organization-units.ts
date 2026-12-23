@@ -1,10 +1,12 @@
 import { actionFailurePage } from './action-failure';
 import { boundedForm } from './admin-action';
 import { actionNotSavedRedirect } from './auth-return';
+import { capabilities, type Capability } from './company-access';
 import { workspacePath, workspaceUuid, type OrganizationRole } from './organization-workspace';
 
-/** UNIT-001: an organization's branches, departments and teams. */
+/** UNIT-001: an organization's branches, departments and teams. UNIT-002: apps given to a whole one. */
 export const organizationUnitsContract = 'accesslobby.organization-units.v0.1';
+export const unitAppRulesContract = 'accesslobby.unit-app-rules.v0.1';
 export const unitKinds = ['branch', 'department', 'team'] as const;
 export type UnitKind = typeof unitKinds[number];
 export const unitKindLabels: Record<UnitKind, string> = { branch: 'Branch', department: 'Department', team: 'Team' };
@@ -13,6 +15,8 @@ export type OrganizationUnit = { id: string; parentId: string | null; kind: Unit
 export type OrganizationStructure = { organizationName: string; viewerRole: OrganizationRole; units: OrganizationUnit[] };
 export type UnitPerson = { personId: string; role: OrganizationRole; isLead: boolean };
 export type UnitPeople = { people: UnitPerson[]; nextCursor: string | null };
+export type UnitAppRule = { id: string; applicationName: string; capabilities: Capability[]; days: number };
+export type UnitApps = { rules: UnitAppRule[]; available: { installationId: string; applicationName: string }[] };
 export type UnitPeopleFilters = { after?: string; personIdPrefix?: string };
 export type UnitLoad<T> = { state: 'ready'; data: T } | { state: 'signed-out' | 'not-found' | 'unavailable' };
 
@@ -20,6 +24,8 @@ const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v ===
 const id = (v: unknown): v is string => workspaceUuid(v) && v === v.toLowerCase();
 const role = (v: unknown): v is OrganizationRole => v === 'owner' || v === 'administrator' || v === 'member';
 const kind = (v: unknown): v is UnitKind => typeof v === 'string' && (unitKinds as readonly string[]).includes(v);
+const capability = (v: unknown): v is Capability => typeof v === 'string' && (capabilities as readonly string[]).includes(v);
+const days = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= 1 && (v as number) <= 400;
 const revision = (v: unknown): v is string => typeof v === 'string' && /^[1-9][0-9]{0,17}$/.test(v);
 const text = (v: unknown, max: number): v is string => typeof v === 'string' && v.length >= 2 && [...v].length <= max && !/[\x00-\x1f\x7f]/.test(v);
 const personPrefix = (v: string) => /^[0-9a-f-]{4,36}$/.test(v) && [...v].every((c, i) => [8, 13, 18, 23].includes(i) === (c === '-'));
@@ -74,6 +80,23 @@ export function parseUnitPeople(value: unknown, organizationId: string, unitId: 
   return { people, nextCursor: value.nextCursor as string | null };
 }
 
+export function parseUnitApps(value: unknown, organizationId: string, unitId: string): UnitApps | null {
+  if (!record(value) || value.contract !== unitAppRulesContract || value.organizationId !== organizationId.toLowerCase() ||
+      value.unitId !== unitId.toLowerCase() || !Array.isArray(value.rules) || !Array.isArray(value.available) ||
+      value.rules.length + value.available.length > 100) return null;
+  const rules: UnitAppRule[] = [], available: UnitApps['available'] = [];
+  for (const item of value.rules) {
+    if (!record(item) || !id(item.id) || !text(item.applicationName, 120) || !days(item.days) || !Array.isArray(item.capabilities) ||
+        !item.capabilities.length || !item.capabilities.every(capability)) return null;
+    rules.push({ id: item.id, applicationName: item.applicationName, capabilities: item.capabilities, days: item.days });
+  }
+  for (const item of value.available) {
+    if (!record(item) || !id(item.installationId) || !text(item.applicationName, 120)) return null;
+    available.push({ installationId: item.installationId, applicationName: item.applicationName });
+  }
+  return { rules, available };
+}
+
 export type UnitPageQuery = { people: UnitPeopleFilters; candidates: UnitPeopleFilters; notice?: string };
 export function parseUnitPageQuery(value: Record<string, string | string[] | undefined>): UnitPageQuery | null {
   const query: UnitPageQuery = { people: {}, candidates: {} };
@@ -104,11 +127,14 @@ export const loadStructure = (organizationId: string, api: Fetcher) =>
 export const loadUnitPeople = (organizationId: string, unitId: string, list: 'members' | 'candidates', filters: UnitPeopleFilters, api: Fetcher) =>
   load(`/v1/organizations/${organizationId}/units/${unitId}/people?${new URLSearchParams({ list, ...filters })}`,
     value => parseUnitPeople(value, organizationId, unitId, list, filters), api);
+export const loadUnitApps = (organizationId: string, unitId: string, api: Fetcher) =>
+  load(`/v1/organizations/${organizationId}/units/${unitId}/app-rules`, value => parseUnitApps(value, organizationId, unitId), api);
 
 const done: Record<string, string> = {
   created: 'Added. You can add people to it now.', saved: 'Changes saved.', closed: 'Closed. The people in it are still members of the organization.',
   add: 'People added.', remove: 'Person removed. They are still a member of the organization.',
-  set_lead: 'Marked as lead.', clear_lead: 'No longer marked as lead.', unchanged: 'Nothing needed to change.',
+  set_lead: 'Marked as lead.', clear_lead: 'No longer marked as lead.', given: 'App given. Everyone here has it now, and anyone added later gets it when they join.',
+  stopped: 'Stopped. What it gave the people here has ended.', unchanged: 'Nothing needed to change.',
 };
 const refused: Record<string, string> = {
   invalid_unit: 'Choose a kind and where it sits, then try again.',
@@ -124,6 +150,11 @@ const refused: Record<string, string> = {
   unit_not_found: 'That branch, department or team is closed or no longer available.',
   unit_person_not_member: 'Nobody was added, because at least one of the people you chose is no longer an active member of this organization.',
   person_not_in_unit: 'That person is no longer listed here.',
+  invalid_unit_app_rule: 'Choose an app, at least one thing they can do, and between 1 and 400 days.',
+  unit_app_rule_exists: 'This app is already given here. Stop it first if you want to give it differently.',
+  unit_app_rule_too_large: 'An app can be given at once to up to 500 people. Give it to smaller teams instead.',
+  unit_app_rule_not_found: 'That was already stopped or is no longer available.',
+  installation_not_found: 'That app is no longer available to this organization.',
   choose_people: 'Choose at least one person first.',
   membership_permission_denied: 'Your current organization role cannot make this change. Ask an owner or administrator.',
   organization_not_found: 'This organization is unavailable to your account.',
@@ -138,8 +169,10 @@ export function unitNotice(code: string | undefined): { success: boolean; text: 
 const headers = { 'cache-control': 'private, no-store, max-age=0', 'x-content-type-options': 'nosniff' };
 const refuse = (message: string, status: number) => actionFailurePage(message, status, headers);
 type Dependencies = { hasSession: () => Promise<boolean>; api: (path: string, init: { method: string; body: object }) => Promise<Response> };
+const repeated: Record<string, string> = { people: 'personId', 'give-app': 'capability' };
 const fields: Record<string, string[]> = { create: ['intent', 'kind', 'name', 'parentId'], update: ['intent', 'unitId', 'expectedRevision', 'name', 'parentId'],
-  close: ['intent', 'unitId', 'expectedRevision'], people: ['intent', 'unitId', 'change'] };
+  close: ['intent', 'unitId', 'expectedRevision'], 'give-app': ['intent', 'unitId', 'installationId', 'days'],
+  'stop-app': ['intent', 'unitId', 'ruleId'], people: ['intent', 'unitId', 'change'] };
 
 /** /organizations/[id]/structure/action: one form, one API change, one confirmed answer. */
 export async function handleOrganizationUnitAction(request: Request, expectedOrigin: string, sourceId: unknown, dependencies: Dependencies): Promise<Response> {
@@ -152,7 +185,7 @@ export async function handleOrganizationUnitAction(request: Request, expectedOri
   if (!signedIn) return actionNotSavedRedirect(home, expectedOrigin);
   const form = await boundedForm(request), intent = form?.get('intent') ?? '';
   if (!form || !Object.hasOwn(fields, intent) || fields[intent]!.some(key => form.getAll(key).length !== 1) ||
-      [...form.keys()].some(key => !fields[intent]!.includes(key) && !(intent === 'people' && key === 'personId'))) return refuse('Invalid structure form', 400);
+      [...form.keys()].some(key => !fields[intent]!.includes(key) && repeated[intent] !== key)) return refuse('Invalid structure form', 400);
   const unitId = form.get('unitId')?.toLowerCase() ?? null, parentId = form.get('parentId')?.toLowerCase() || null, change = form.get('change') ?? '';
   if (intent !== 'create' && !id(unitId) || parentId !== null && !id(parentId) || intent === 'create' && !kind(form.get('kind')) ||
       intent === 'people' && !['add', 'remove', 'set_lead', 'clear_lead'].includes(change) ||
@@ -165,10 +198,17 @@ export async function handleOrganizationUnitAction(request: Request, expectedOri
     if (!personIds.length) return go(page, 'choose_people');
     if (personIds.length > 25 || !personIds.every(id)) return refuse('Invalid structure form', 400);
   }
+  const picked = form.getAll('capability'), length = Number(form.get('days') || NaN), installationId = form.get('installationId')?.toLowerCase(), ruleId = form.get('ruleId')?.toLowerCase();
+  if (intent === 'give-app' && (!id(installationId) || !days(length) || !picked.length || !picked.every(capability) || new Set(picked).size !== picked.length)) {
+    return go(page, 'invalid_unit_app_rule');
+  }
+  if (intent === 'stop-app' && !id(ruleId)) return refuse('Invalid structure form', 400);
   const base = `/v1/organizations/${organizationId}/units`, name = form.get('name') ?? '', expectedRevision = form.get('expectedRevision');
   const [method, path, body] = intent === 'create' ? ['POST', base, { kind: form.get('kind'), name, parentId }] as const
     : intent === 'update' ? ['PATCH', `${base}/${unitId}`, { name, parentId, expectedRevision }] as const
       : intent === 'close' ? ['POST', `${base}/${unitId}/close`, { expectedRevision }] as const
+        : intent === 'give-app' ? ['POST', `${base}/${unitId}/app-rules`, { installationId, capabilities: picked, days: length }] as const
+        : intent === 'stop-app' ? ['POST', `${base}/${unitId}/app-rules/${ruleId}/retire`, {}] as const
         : ['POST', `${base}/${unitId}/people`, { change, personIds }] as const;
   try {
     const response = await dependencies.api(path, { method, body });
@@ -178,7 +218,10 @@ export async function handleOrganizationUnitAction(request: Request, expectedOri
       const code = record(value) && typeof value.error === 'string' && Object.hasOwn(refused, value.error) ? value.error : 'unavailable';
       return go(code === 'unit_not_found' || code === 'organization_not_found' ? home : page, code);
     }
-    if (!record(value) || value.contract !== organizationUnitsContract || value.organizationId !== organizationId) return go(page, 'unavailable');
+    const aboutApps = intent === 'give-app' || intent === 'stop-app';
+    if (!record(value) || value.contract !== (aboutApps ? unitAppRulesContract : organizationUnitsContract) || value.organizationId !== organizationId) return go(page, 'unavailable');
+    if (aboutApps) return value.unitId === unitId && id(value.id) && typeof value.changed === 'boolean'
+      ? go(page, !value.changed ? 'unchanged' : intent === 'give-app' ? 'given' : 'stopped') : go(page, 'unavailable');
     if (intent === 'people') return value.unitId === unitId && value.change === change && Number.isSafeInteger(value.changed)
       ? go(page, value.changed === 0 ? 'unchanged' : change) : go(page, 'unavailable');
     if (!id(value.id) || typeof value.changed !== 'boolean' || unitId && value.id !== unitId) return go(page, 'unavailable');

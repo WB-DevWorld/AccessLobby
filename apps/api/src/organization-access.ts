@@ -62,6 +62,10 @@ export class OrganizationAccessCheck {
         WHERE p.organization_id=$1 AND p.person_id=$2 AND p.ended_at IS NULL FOR SHARE OF p, m`, [installation.organization_id, personId])).rows[0];
       if (!term) return fail(403, 'not_a_current_member');
       if (input.expectedTermId && input.expectedTermId !== term.id) return fail(409, 'term_changed');
+      // GUEST-001: a guest or supplier past their end date is refused outright.
+      const ended = await db.query(`SELECT 1 FROM organization_external_participants WHERE term_id=$1 AND ended_at IS NULL
+        AND ends_at<=clock_timestamp() FOR SHARE`, [term.id]);
+      if (ended.rowCount) return fail(403, 'participation_ended');
       const reasons = await effectiveReasons(db, input.installationId, term.id, input.capability);
       if (!reasons.length) return fail(403, 'capability_not_assigned');
       const stream = (await db.query<{ revision: string }>(`SELECT revision::text AS revision FROM authority_streams

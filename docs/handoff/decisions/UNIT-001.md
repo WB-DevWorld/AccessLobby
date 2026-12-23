@@ -12,5 +12,5 @@
   - Changes hold the organization row, like every organization writer, so two managers cannot make a loop. Renames, moves and closing carry the revision the page showed; an old one gets 409.
   - "Download my data" lists the units a person is or was in.
 - **Alternatives.** Using an app's own groups (ASSIGN-001, not merged yet): they belong to one installed app and cannot describe a whole company. Letting a lead manage their own unit: left out until someone needs it, because it is a new kind of authority.
-- **Not yet.** Giving an app to a whole unit (migration `067`, after the installed-app and job-rule migrations it builds on). Units are not shown to connected apps. The operator console does not show them.
+- **Not yet.** Giving an app to a whole unit came next, in [UNIT-002](UNIT-002.md). Units are not shown to connected apps. The operator console does not show them.
 - **Risks and reversal.** Nothing reads units to decide access. Reverse by removing the routes and pages and dropping the `organization_memberships_end_unit_stays` trigger; the tables can stay.

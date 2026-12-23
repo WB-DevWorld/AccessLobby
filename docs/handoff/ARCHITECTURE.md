@@ -157,11 +157,14 @@ Migrations are applied in the order in `apps/api/src/migration-files.ts`. Versio
 | `044_account_recovery` | Account recovery without email (REC-001): `account_recovery_keys` (hash only), `account_recovery_requests` and `account_recovery_approvals` (one row per operator, so nobody approves twice). Gaps in the numbers are reserved for other open work. |
 | `045_long_descriptions` | DIR-002: `application_long_descriptions`, the append-only `application_description_history`, and `application_description_jobs` for the private writer. |
 | `051_job_onboarding_rules` | Onboarding rules by job ([JOB-001](decisions/JOB-001.md)): a job per membership period; rules give a group stay and group reasons to everyone with the job, recorded as effects that a job change or retired rule ends. |
+| `052_external_participants` | Guests and suppliers ([GUEST-001](decisions/GUEST-001.md)): a sponsor and an end date per membership period; past it, company reasons stop counting and the access check refuses. |
 | `054_invitation_reports` | Invitation reports (INV-002): a nullable `inviter_name` on both invitation tables, and `organization_invitation_reports`. |
 | `055_organization_contacts` | Organization contacts (ORG-002): one billing, technical and security contact for each organization. |
 | `057_application_connection_signals` | `application_connection_signals`: when each app last used each part of the connection, and its last refusal code ([DEV-002](decisions/DEV-002.md)). One row per app and part, updated at most about once a minute; no person and no history. |
+| `058_application_keys` | App keys ([DEV-003](decisions/DEV-003.md)): the public keys an app's managers registered, whether one is required, and whether the sign-in service has them. No private key is ever stored. |
 | `063_operator_role_end_dates` | Operator roles that end by themselves ([ROL-001](decisions/ROL-001.md)): a nullable `expires_at` on `platform_operator_roles`, never on the owner role. |
 | `066_organization_units` | Branches, departments and teams of an organization, who is in them, and their history (UNIT-001). Ends unit stays when an organization membership ends. Grants nothing. |
+| `067_unit_app_rules` | Apps for a whole unit ([UNIT-002](decisions/UNIT-002.md)): a rule owns one group of an installation, and triggers keep that group in step with the unit's people. |
 | `070_organization_choices` | `person_application_organization_choices`: which one organization, or none, a person lets a connected app see (ORG-001). Append-only versions; the newest counts. Only narrows `GET v1/my-organizations`; grants nothing. |
 | `072_ai_controls` | AIC-001: `platform_ai_setting` (the operators' AI switch and monthly limit), `ai_requests` (each request to the AI provider and its cost, settled once and kept) and `ai_writer_report`. |
 

@@ -24,7 +24,7 @@ It is not published on npm. Build it with `npm pack`, then install the file.
 |---|---|
 | `issuer`, `api`, `clientId`, `origin` | Required. From your registration |
 | `cookieSecret` | Required, at least 32 random characters. Use the same one on every process. Changing it signs everyone out |
-| `privateKey` | Leave this out for now: app owners cannot register a key in AccessLobby yet. PKCS #8 PEM; the kit then proves it is your app on every token request |
+| `privateKey` | PKCS #8 PEM. The kit then proves it is your app on every token request. Register the public half in developer tools, under your app's keys |
 | `callbackPath` | Default `/auth/callback` |
 | `logoutUri`, `signedOutPath` | Default `/`. Where the person lands after signing out everywhere, or of this app only |
 | `organization`, `website` | `true` and the AccessLobby website address. The kit then reads the one organization the person chose to share. It is `session.organization`, and the second value `onSignIn` receives |

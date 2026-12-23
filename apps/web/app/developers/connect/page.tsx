@@ -11,7 +11,8 @@ export default function ConnectYourApp() {
       <li><a href="#send">Send the person to sign in</a></li><li><a href="#callback">Check what comes back</a></li>
       <li><a href="#person">Find out who they are</a></li><li><a href="#entry">Check they may enter</a></li>
       <li><a href="#session">Keep the session honest</a></li><li><a href="#sign-out">Sign out</a></li>
-      <li><a href="#existing">Link existing accounts</a></li><li><a href="#switch">Let people switch apps</a></li>
+      <li><a href="#existing">Link existing accounts</a></li><li><a href="#keys">Prove it is your app</a></li>
+      <li><a href="#switch">Let people switch apps</a></li>
       <li><a href="#before-live">Before you go live</a></li></ol></nav>
 
     <section id="send"><h2>1. Send the person to sign in</h2>
@@ -81,10 +82,20 @@ x-accesslobby-client-id: your-client-id`}</Code>
     <section id="existing"><h2>7. Link existing accounts</h2>
       <p>If people already have accounts with you, let them sign in the old way first and then choose “Connect AccessLobby”. Ask for a fresh sign-in with <code>prompt=login</code>. Never link two accounts because their email addresses match.</p></section>
 
-    <section id="switch"><h2>8. Let people switch apps</h2>
+    <section id="keys"><h2>8. Prove it is your app</h2>
+      <p>If your app has a server, give it a key. Then a copied client ID is not enough to finish a sign-in. Add the public half in developer tools, under your app’s keys.</p>
+      <p>At the token endpoint, send these two fields with every request:</p>
+      <Code label="Token request fields for an app key">{`client_assertion_type=urn:ietf:params:oauth:client-assertion-type:jwt-bearer
+client_assertion={a JWT signed with your private key}`}</Code>
+      <Code label="Contents of the signed JWT">{`Header   { "alg": "ES256", "kid": "{key ID shown in developer tools}" }
+Payload  { "iss": "your-client-id", "sub": "your-client-id", "aud": "{issuer}",
+           "jti": "{new random value}", "iat": {now}, "exp": {now + 60 seconds} }`}</Code>
+      <p>Deploy this first, check sign-in, then choose “Require a key”. To replace a key, add the new one, deploy it, then remove the old one. Both work in between.</p>
+      <p>Apps that run only in a browser or on a phone cannot keep a key private. They use PKCE alone.</p></section>
+    <section id="switch"><h2>9. Let people switch apps</h2>
       <p>Link to <code>/switch</code> on the AccessLobby website, for example as “Your apps” in your account menu. It shows the apps that person can open. Your app never learns which ones.</p></section>
 
-    <section id="before-live"><h2>9. Before you go live</h2>
+    <section id="before-live"><h2>10. Before you go live</h2>
       <p>Try each of these on staging:</p>
       <ul className="check-list">
         <li>The same person gets the same account on a second sign-in</li>

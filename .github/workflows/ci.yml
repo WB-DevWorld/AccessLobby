@@ -1050,6 +1050,7 @@ jobs:
             | python3 -c 'import json,sys; print(json.load(sys.stdin)["access_token"])')
           export IAM_SMOKE_TOKEN
           node apps/api/test/iam-live-smoke.mjs
+          node apps/api/test/application-keys-live-smoke.mjs
           node apps/api/test/app-onboarding-live-smoke.mjs
           node infra/scripts/iam-email-live-smoke.mjs
           # The preceding browser flows can consume a short master-token lifetime.

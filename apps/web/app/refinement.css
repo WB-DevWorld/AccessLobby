@@ -428,6 +428,10 @@ p { text-wrap: pretty; }
 .connection-checks > li:first-child { border-top: 0; padding-top: 0; }
 .connection-check-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .25rem .75rem; }
 .connection-checks h3 { margin: 0; font-size: 1rem; color: var(--text); }
+.key-steps { padding-left: 1.2rem; }
+.key-steps li { margin-block: .5rem; }
+.key-steps .developer-code { margin: .5rem 0; }
+.context-form textarea { width: 100%; padding: .65rem .8rem; border: 1px solid var(--border-control); border-radius: .6rem; background: var(--surface); color: var(--text); font-family: ui-monospace, monospace; font-size: 1rem; resize: vertical; }
 .connection-columns { align-items: start; }
 .connection-controls dd { font-weight: 400; }
 .connection-checks p { margin: .3rem 0 0; }
