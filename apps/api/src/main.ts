@@ -79,6 +79,7 @@ import { ApplicationKeyStore } from './application-keys.js';
 import { ApplicationGroupStore } from './application-groups.js';
 import { ApplicationSupportStore } from './application-support.js';
 import { AdminMachineIdentityStore } from './machine-identities.js';
+import { outsideAppsEnabled, SharingPermissionStore } from './sharing-permissions.js';
 import { MachineSignInStore, machineClientId, machineEntry, machineTokenVerifier } from './machine-sign-in.js';
 import { LegalLinksStore } from './legal-links.js';
 import { AlertStatus, alertSettings } from './alert-status.js';
@@ -169,6 +170,7 @@ const applicationGroups = new ApplicationGroupStore(pool);
 const applicationConnection = new ApplicationConnectionStore(pool);
 const connectionSignals = new ConnectionSignals(pool);
 const machineIdentities = new MachineSignInStore(pool);
+const sharingPermissions = new SharingPermissionStore(pool, operators);
 const verifyMachine = machineTokenVerifier(settings.issuer, jwksUri);
 const adminMachineIdentities = new AdminMachineIdentityStore(pool, operators);
 const legalLinks = new LegalLinksStore(pool, operators);
@@ -1060,6 +1062,37 @@ class ApiController {
   @HttpCode(200)
   requireApplicationKey(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string, @Body() body: unknown) {
     return this.withPerson(req, res, (id, _requestId, actor) => applicationKeys.require(id, appId, actor, body), true);
+  }
+
+  // CNS-001: a person's choices about outside companies. Not found while AccessLobby is closed to them.
+  private withSharing(req: any, res: any, work: (id: string, actor: AuthenticatedSubject) => Promise<unknown>) {
+    return this.withPerson(req, res, (id, _requestId, actor) => {
+      if (!outsideAppsEnabled()) throw new OperatorError(404, 'not_found');
+      if (Object.keys(req.query).length) throw new OperatorError(400, 'invalid_sharing_query');
+      return work(id, actor);
+    }, true);
+  }
+
+  @Get('v1/sharing-permissions')
+  sharingList(@Req() req: any, @Res() res: any) {
+    return this.withSharing(req, res, (id, actor) => sharingPermissions.mine(id, actor));
+  }
+
+  @Get('v1/sharing-permissions/:applicationId/:purposeCode')
+  sharingScreen(@Req() req: any, @Res() res: any, @Param('applicationId') applicationId: string, @Param('purposeCode') code: string) {
+    return this.withSharing(req, res, (id, actor) => sharingPermissions.screen(id, actor, applicationId, code));
+  }
+
+  @Post('v1/sharing-permissions/:applicationId/:purposeCode')
+  @HttpCode(200)
+  sharingDecision(@Req() req: any, @Res() res: any, @Param('applicationId') applicationId: string, @Param('purposeCode') code: string, @Body() body: any) {
+    return this.withSharing(req, res, (id, actor) => sharingPermissions.decide(id, actor, applicationId, code, body));
+  }
+
+  @Post('v1/sharing-permissions/:applicationId/:purposeCode/withdrawal')
+  @HttpCode(200)
+  sharingWithdrawal(@Req() req: any, @Res() res: any, @Param('applicationId') applicationId: string, @Param('purposeCode') code: string) {
+    return this.withSharing(req, res, (id, actor) => sharingPermissions.withdraw(id, actor, applicationId, code));
   }
 
   // MID-001: services and AI agents, for the person or organization that owns them.

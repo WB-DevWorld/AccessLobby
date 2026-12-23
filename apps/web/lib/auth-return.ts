@@ -12,6 +12,7 @@ const accountPages = new Map<string, string>([
   ['/apps/access', 'your app access'], ['/apps/connected', 'your connected apps'], ['/apps/manage', 'developer tools'],
   ['/apps/manage/agents', 'your services and AI agents'],
   ['/apps/manage/groups', 'your app groups'],
+  ['/apps/sharing', 'what you share'],
   ['/verify-email', 'email verification'], ['/two-step', 'two-step sign-in'], ['/switch', 'your apps'],
   ['/security', 'your sign-in methods and app sessions'], ['/security/history', 'your session history'],
   ['/security/recovery-key', 'your recovery key'],
@@ -22,6 +23,8 @@ export function accountLoginReturn(value: unknown): string | null {
   if (accountPages.has(value)) return value;
   const agent = /^\/apps\/manage\/agents\/([0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12})$/.exec(value);
   if (agent && agent[0] === value) return value.toLowerCase();
+  const permission = /^\/apps\/sharing\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\/[a-z][a-z0-9_]{1,39}$/.exec(value);
+  if (permission) return permission[0] === value ? value : null;
   // The chosen people are not carried through sign-in, so return to the organization to choose again.
   const change = /^(\/organizations\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/members\/change$/i.exec(value);
   if (change) return change[1]!.toLowerCase();
@@ -39,6 +42,8 @@ export function accountLoginReturn(value: unknown): string | null {
 /** Names the task without displaying an identifier or accepting caller-supplied copy. */
 export function accountLoginDestination(value: unknown): string {
   const path = accountLoginReturn(value);
+  // First: a purpose may be named like the last part of another page.
+  if (path?.startsWith('/apps/sharing/')) return 'the permission request';
   if (path?.endsWith('/staff-import')) return 'the organization’s staff import';
   if (path?.endsWith('/apps/people') && path.startsWith('/organizations/')) return 'jobs, guests and suppliers';
   if (path && /^\/organizations\/[^/]+\/apps\/[^/]+\/reviews$/.test(path)) return 'the app’s access reviews';

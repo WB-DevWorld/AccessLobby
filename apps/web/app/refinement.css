@@ -446,3 +446,8 @@ p { text-wrap: pretty; }
 .connection-checks p { margin: .3rem 0 0; }
 .connection-checks .connection-check-time { color: var(--text-soft); font-size: .88rem; }
 .connection-checks code { overflow-wrap: anywhere; }
+
+/* CNS-001: a permission request. */
+.permission-wording { display: grid; gap: .6rem; max-width: 65ch; margin-block: .75rem 1rem; }
+.permission-wording p { margin: 0; overflow-wrap: anywhere; }
+.permission-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .75rem; }
