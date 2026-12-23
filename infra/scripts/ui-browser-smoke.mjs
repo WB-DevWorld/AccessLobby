@@ -280,7 +280,30 @@ const api = createServer(async (req, res) => {
       { id: installationId, applicationName: 'Sample studio', clientId: 'sample-studio', publisherName: 'Sample publisher', state: 'confirmed',
         ...(organizationRole !== 'member' ? { revision: '2', workspaceBindingRef: 'workspace/sample' } : {}) }],
     myAccess: [{ installationId, capability: 'studio.read', sourceKind: 'direct', expiresAt: '2099-01-01T00:00:00.000Z' }],
-    myRequests: [{ id: offerId, installationId, capability: 'studio.write', reason: 'Spring catalogue', days: 30, state: 'requested', requestedAt: recordedAt }] });
+    myRequests: [{ id: offerId, installationId, capability: 'studio.write', reason: 'Spring catalogue', days: 30, state: 'requested', requestedAt: recordedAt }],
+    myDelegations: [{ id: appId, installationId, capability: 'studio.read', direction: 'given', otherPersonId: otherId, startsAt: recordedAt,
+      endsAt: '2099-01-01T00:00:00.000Z' }] });
+  // DLG-001, AREV-001, JOB-001, GUEST-001: lending, an open review with one decided line, a job rule, a job and a supplier.
+  if (requestUrl.pathname === `/v1/organization-installations/${installationId}/delegations`) return json({ contract: 'accesslobby.delegations.v0.1',
+    installationId, delegations: [{ id: appId, delegatorPersonId: personId, delegatePersonId: otherId, capability: 'studio.read', startsAt: recordedAt,
+      endsAt: '2099-01-01T00:00:00.000Z' }] });
+  const review = { id: offerId, title: 'Quarterly access review', onMissed: 'keep', dueAt: '2099-01-01T00:00:00.000Z', state: 'open', createdBy: personId,
+    createdAt: recordedAt };
+  if (requestUrl.pathname === `/v1/organization-installations/${installationId}/access-reviews`) return json({ contract: 'accesslobby.access-reviews.v0.1',
+    installationId, reviews: [review] });
+  if (requestUrl.pathname === `/v1/organization-installations/${installationId}/access-reviews/${offerId}`) return json({
+    contract: 'accesslobby.access-reviews.v0.1', installationId, review: { ...review, itemCount: 2, decided: 1 },
+    items: [{ assignmentId: appId, termId: appId, personId: otherId, capability: 'finance', sourceKind: 'direct', expiresAt: '2099-01-01T00:00:00.000Z',
+      stillOpen: true, decision: null, missed: false },
+    { assignmentId: offerId, termId: appId, personId: otherId, capability: 'sales.read', sourceKind: 'group', expiresAt: '2099-01-01T00:00:00.000Z',
+      stillOpen: true, decision: 'keep', missed: false, decidedBy: personId, decidedAt: recordedAt }] });
+  if (requestUrl.pathname === `/v1/organization-installations/${installationId}/job-rules`) return json({ contract: 'accesslobby.job-rules.v0.1',
+    installationId, rules: [{ id: appId, job: 'sales', groupId: offerId, capabilities: ['finance', 'sales.read'], days: 90, createdAt: recordedAt, members: 3 }] });
+  if (requestUrl.pathname === `/v1/organizations/${organizationId}/member-jobs`) return json({ contract: 'accesslobby.job-rules.v0.1',
+    organizationId, jobs: [{ personId: otherId, termId: appId, job: 'Sales', since: recordedAt }] });
+  if (requestUrl.pathname === `/v1/organizations/${organizationId}/participants`) return json({ contract: 'accesslobby.external-participants.v0.1',
+    organizationId, participants: [{ termId: appId, personId: otherId, kind: 'supplier', supplierName: 'Sample supplier', sponsorPersonId: personId,
+      endsAt: '2099-01-01T00:00:00.000Z', ended: false, setAt: recordedAt }] });
   if (requestUrl.pathname === `/v1/organization-installations/${installationId}/assignments`) return json({ contract: 'accesslobby.organization-assignments.v0.1',
     installationId, authorityRevision: '4', groups: [{ id: offerId, label: 'Sales team', revision: '1', termIds: [appId], followsUnit: false },
       { id: appId, label: 'Van drivers', revision: '1', termIds: [appId], followsUnit: true }],
@@ -494,7 +517,7 @@ try {
   await check('every public and account page fits 320–1920 px with 24 px targets and readable text', async () => {
     const problems = [];
     const paths = ['/', '/products', '/directory', '/directory/lunch-finder', '/help', '/privacy', '/recovery', '/verify-email', '/sign-out', '/account', '/apps', '/apps/manage',
-      `/apps/manage/${appId}/grants`, `/apps/manage/${appId}/insights`, `/apps/manage/${appId}/connection`, `/apps/manage/${appId}/keys`, `/apps/manage/${appId}/listing`, '/switch', '/apps/access', '/apps/connected', '/apps/connected/connected-sample-app/organization', '/contexts', `/organizations/${organizationId}`, `/organizations/${organizationId}/apps`, `/organizations/${organizationId}/apps/${installationId}`, structure, `${structure}/${unitIds[1]}`, `/organizations/${organizationId}?section=email-invitations`, `/organizations/${organizationId}/members/change?change=remove&person=${otherId}`, `/invitations/${invitationId}`, `/organizations/${organizationId}/staff-import`, `/admin/organizations/${organizationId}/staff-import`, '/identity', '/identity/responsibilities', '/security', '/security/history',
+      `/apps/manage/${appId}/grants`, `/apps/manage/${appId}/insights`, `/apps/manage/${appId}/connection`, `/apps/manage/${appId}/keys`, `/apps/manage/${appId}/listing`, '/switch', '/apps/access', '/apps/connected', '/apps/connected/connected-sample-app/organization', '/contexts', `/organizations/${organizationId}`, `/organizations/${organizationId}/apps`, `/organizations/${organizationId}/apps/${installationId}`, `/organizations/${organizationId}/apps/${installationId}/reviews`, `/organizations/${organizationId}/apps/${installationId}/rules`, `/organizations/${organizationId}/apps/people`, structure, `${structure}/${unitIds[1]}`, `/organizations/${organizationId}?section=email-invitations`, `/organizations/${organizationId}/members/change?change=remove&person=${otherId}`, `/invitations/${invitationId}`, `/organizations/${organizationId}/staff-import`, `/admin/organizations/${organizationId}/staff-import`, '/identity', '/identity/responsibilities', '/security', '/security/history',
       '/security/recovery-key', '/recovery/request'];
     for (const width of [320, 390, 768, 1024, 1920]) {
       await page.setViewportSize({ width, height: 900 });
@@ -1106,7 +1129,7 @@ try {
     const results = [];
     for (const scheme of ['light', 'dark']) {
       await page.emulateMedia({ colorScheme: scheme });
-      for (const path of ['/', '/account', '/apps', '/apps/connected', '/apps/manage', `/apps/manage/${appId}/insights`, `/apps/manage/${appId}/connection`, `/apps/manage/${appId}/keys`, `/apps/manage/${appId}/listing`, '/switch', '/contexts', `/organizations/${organizationId}`, `/organizations/${organizationId}/apps`, `/organizations/${organizationId}/apps/${installationId}`, structure, `${structure}/${unitIds[1]}`, `/organizations/${organizationId}?section=email-invitations`, `/organizations/${organizationId}/members/change?change=remove&person=${otherId}`, `/invitations/${invitationId}`, `/organizations/${organizationId}/staff-import`, `/admin/organizations/${organizationId}/staff-import`, '/identity', '/identity/responsibilities', '/security', '/security/recovery-key', '/recovery', '/recovery/request', '/sign-out', '/help', '/products', '/directory', '/directory/lunch-finder', '/privacy']) {
+      for (const path of ['/', '/account', '/apps', '/apps/connected', '/apps/manage', `/apps/manage/${appId}/insights`, `/apps/manage/${appId}/connection`, `/apps/manage/${appId}/keys`, `/apps/manage/${appId}/listing`, '/switch', '/contexts', `/organizations/${organizationId}`, `/organizations/${organizationId}/apps`, `/organizations/${organizationId}/apps/${installationId}`, `/organizations/${organizationId}/apps/${installationId}/reviews`, `/organizations/${organizationId}/apps/${installationId}/rules`, `/organizations/${organizationId}/apps/people`, structure, `${structure}/${unitIds[1]}`, `/organizations/${organizationId}?section=email-invitations`, `/organizations/${organizationId}/members/change?change=remove&person=${otherId}`, `/invitations/${invitationId}`, `/organizations/${organizationId}/staff-import`, `/admin/organizations/${organizationId}/staff-import`, '/identity', '/identity/responsibilities', '/security', '/security/recovery-key', '/recovery', '/recovery/request', '/sign-out', '/help', '/products', '/directory', '/directory/lunch-finder', '/privacy']) {
         if (path === '/apps/manage') await openAppManagement(page);
         else {
           await page.goto(origin + path);

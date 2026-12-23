@@ -89,6 +89,29 @@ export class AccountExportStore extends AccountSessionsStore {
         'SELECT status,created_at,ended_at FROM account_recovery_keys WHERE person_id=$1 ORDER BY created_at,id LIMIT $2', [personId, limit]);
       const recoveryRequests = await db.query<{ id: string; status: string; requested_at: Date; closed_at: Date | null }>(
         'SELECT id,status,requested_at,closed_at FROM account_recovery_requests WHERE person_id=$1 ORDER BY requested_at,id LIMIT $2', [personId, limit]);
+      // Company access (038, 051-053): own records only; other people appear by role, never by id.
+      const terms = 'SELECT id FROM organization_membership_periods WHERE person_id=$1';
+      const appName = `JOIN organization_installations i ON i.id=r.installation_id JOIN applications a ON a.id=i.application_id
+          JOIN organizations o ON o.id=r.organization_id`;
+      const accessRequests = await db.query<{ id: string; organization_id: string; organization_name: string; app_name: string; capability: string;
+        reason: string; requested_days: number; state: string; requested_at: Date; expires_at: Date; decided_at: Date | null; decision_note: string | null }>(
+        `SELECT r.id,r.organization_id,o.name AS organization_name,a.name AS app_name,r.capability,r.reason,r.requested_days,r.state,
+          r.requested_at,r.expires_at,r.decided_at,r.decision_note FROM organization_access_requests r ${appName}
+          WHERE r.term_id IN (${terms}) ORDER BY r.requested_at,r.id LIMIT $2`, [personId, limit]);
+      const jobs = await db.query<{ organization_id: string; organization_name: string; job: string; started_at: Date; ended_at: Date | null; end_reason: string | null }>(
+        `SELECT r.organization_id,o.name AS organization_name,r.job,r.started_at,r.ended_at,r.end_reason FROM organization_member_jobs r
+          JOIN organizations o ON o.id=r.organization_id WHERE r.term_id IN (${terms}) ORDER BY r.started_at,r.id LIMIT $2`, [personId, limit]);
+      const participation = await db.query<{ organization_id: string; organization_name: string; kind: string; supplier_name: string | null;
+        ends_at: Date; set_at: Date; ended_at: Date | null; end_reason: string | null }>(
+        `SELECT r.organization_id,o.name AS organization_name,r.kind,r.supplier_name,r.ends_at,r.set_at,r.ended_at,r.end_reason
+          FROM organization_external_participants r JOIN organizations o ON o.id=r.organization_id
+          WHERE r.term_id IN (${terms}) ORDER BY r.set_at,r.id LIMIT $2`, [personId, limit]);
+      const delegations = await db.query<{ id: string; direction: string; organization_id: string; organization_name: string; app_name: string;
+        capability: string; starts_at: Date; ends_at: Date; note: string | null; ended_at: Date | null; end_reason: string | null }>(
+        `SELECT r.id,CASE WHEN r.delegator_term_id IN (${terms}) THEN 'lent' ELSE 'received' END AS direction,r.organization_id,
+          o.name AS organization_name,a.name AS app_name,r.capability,r.starts_at,r.ends_at,r.note,r.ended_at,r.end_reason
+          FROM organization_delegations r ${appName}
+          WHERE r.delegator_term_id IN (${terms}) OR r.delegate_term_id IN (${terms}) ORDER BY r.created_at,r.id LIMIT $2`, [personId, limit]);
       const machines = await db.query<{ id: string; kind: string; name: string; purpose: string; status: string; organization_id: string | null;
         created: boolean; responsible: boolean; created_at: Date; expires_at: Date }>(
         `SELECT id,kind,name,purpose,status,owner_organization_id AS organization_id,created_by=$1 AS created,responsible_person_id=$1 AS responsible,created_at,expires_at
@@ -97,7 +120,7 @@ export class AccountExportStore extends AccountSessionsStore {
       await db.query('COMMIT');
       if (actor.expiresAt! <= Math.floor(Date.now() / 1000)) return fail(401, 'account_session_unauthorized');
       const list = <T, R>(rows: T[], map: (row: T) => R) => rows.slice(0, accountExportListLimit).map(map);
-      const truncated = [links, memberships, units, invitations, names, reports, contacts, connections, grants, members, owned, sessions, events, roles, recoveryKeys, recoveryRequests, choices, machines]
+      const truncated = [links, memberships, units, invitations, names, reports, contacts, connections, grants, members, owned, sessions, events, roles, recoveryKeys, recoveryRequests, choices, accessRequests, jobs, participation, delegations, machines]
         .some(result => result.rows.length > accountExportListLimit);
       return {
         contract: accountExportContract,
@@ -132,6 +155,16 @@ export class AccountExportStore extends AccountSessionsStore {
         recoveryKeys: list(recoveryKeys.rows, row => ({ status: row.status, createdAt: iso(row.created_at), endedAt: iso(row.ended_at) })),
         recoveryRequests: list(recoveryRequests.rows, row => ({ requestId: row.id, status: row.status, requestedAt: iso(row.requested_at), closedAt: iso(row.closed_at) })),
         operatorRoles: list(roles.rows, row => ({ role: row.role, grantedAt: iso(row.granted_at), expiresAt: iso(row.expires_at), revokedAt: iso(row.revoked_at) })),
+        appAccessRequests: list(accessRequests.rows, row => ({ requestId: row.id, organizationId: row.organization_id, organizationName: row.organization_name,
+          applicationName: row.app_name, capability: row.capability, reason: row.reason, daysAsked: row.requested_days, state: row.state,
+          requestedAt: iso(row.requested_at), expiresAt: iso(row.expires_at), decidedAt: iso(row.decided_at), decisionNote: row.decision_note })),
+        jobs: list(jobs.rows, row => ({ organizationId: row.organization_id, organizationName: row.organization_name, job: row.job,
+          startedAt: iso(row.started_at), endedAt: iso(row.ended_at), endReason: row.end_reason })),
+        guestOrSupplier: list(participation.rows, row => ({ organizationId: row.organization_id, organizationName: row.organization_name, kind: row.kind,
+          supplierName: row.supplier_name, endsAt: iso(row.ends_at), setAt: iso(row.set_at), endedAt: iso(row.ended_at), endReason: row.end_reason })),
+        capabilitiesLent: list(delegations.rows, row => ({ delegationId: row.id, direction: row.direction, organizationId: row.organization_id,
+          organizationName: row.organization_name, applicationName: row.app_name, capability: row.capability, startsAt: iso(row.starts_at),
+          endsAt: iso(row.ends_at), note: row.note, endedAt: iso(row.ended_at), endReason: row.end_reason })),
         servicesAndAgents: list(machines.rows, row => ({ id: row.id, kind: row.kind, name: row.name, purpose: row.purpose, status: row.status,
           organizationId: row.organization_id, youRegisteredIt: row.created, youAreResponsible: row.responsible,
           createdAt: iso(row.created_at), expiresAt: iso(row.expires_at) })),

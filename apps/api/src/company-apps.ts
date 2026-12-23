@@ -33,6 +33,7 @@ export class CompanyAppsPage extends OrganizationAssignmentStore {
       if (member.term_id) {
         const pairs = (await db.query<{ installation_id: string; capability: string }>(`SELECT DISTINCT installation_id,capability FROM (
             SELECT installation_id,capability FROM organization_assignments WHERE term_id=$1 AND ended_at IS NULL AND expires_at>clock_timestamp()
+            UNION SELECT installation_id,capability FROM organization_delegations WHERE delegate_term_id=$1 AND ended_at IS NULL AND ends_at>clock_timestamp()
           ) c ORDER BY installation_id,capability LIMIT 200`, [member.term_id])).rows;
         for (const pair of pairs) {
           if (!isCapability(pair.capability)) continue;
@@ -51,6 +52,14 @@ export class CompanyAppsPage extends OrganizationAssignmentStore {
         `SELECT id,installation_id,capability,reason,requested_days,state,requested_at,expires_at,decided_at,decision_note
           FROM organization_access_requests WHERE term_id=$1 AND requested_at>clock_timestamp()-interval '30 days'
           ORDER BY requested_at DESC,id LIMIT 50`, [member.term_id])).rows : [];
+      // Lending (DLG-001): what the caller lent or was lent, still current.
+      const lent = member.term_id ? (await db.query<{ id: string; installation_id: string; capability: string; starts_at: Date; ends_at: Date;
+        given: boolean; other_person_id: string }>(`SELECT d.id,d.installation_id,d.capability,d.starts_at,d.ends_at,(d.delegator_term_id=$1) AS given,
+          CASE WHEN d.delegator_term_id=$1 THEN r.person_id ELSE g.person_id END AS other_person_id
+          FROM organization_delegations d JOIN organization_membership_periods g ON g.id=d.delegator_term_id
+          JOIN organization_membership_periods r ON r.id=d.delegate_term_id
+          WHERE (d.delegator_term_id=$1 OR d.delegate_term_id=$1) AND d.ended_at IS NULL AND d.ends_at>clock_timestamp()
+          ORDER BY d.starts_at,d.id LIMIT 50`, [member.term_id])).rows : [];
       return { contract: companyAppsContract, organizationId: org, organizationName: member.name, viewerRole: member.role, canManage: manager,
         installations: installations.map(row => ({ id: row.id, applicationName: row.application_name, clientId: row.client_id,
           publisherName: row.publisher_name, state: row.state, ...(manager ? { revision: row.revision, workspaceBindingRef: row.workspace_binding_ref } : {}),
@@ -59,7 +68,9 @@ export class CompanyAppsPage extends OrganizationAssignmentStore {
         myRequests: requests.map(row => ({ id: row.id, installationId: row.installation_id, capability: row.capability, reason: row.reason,
           days: row.requested_days, state: row.state === 'requested' && row.expires_at.getTime() <= Date.now() ? 'expired' : row.state,
           requestedAt: row.requested_at.toISOString(), ...(row.decided_at ? { decidedAt: row.decided_at.toISOString() } : {}),
-          ...(row.decision_note ? { note: row.decision_note } : {}) })) };
+          ...(row.decision_note ? { note: row.decision_note } : {}) })),
+        myDelegations: lent.map(row => ({ id: row.id, installationId: row.installation_id, capability: row.capability, direction: row.given ? 'given' : 'received',
+          otherPersonId: row.other_person_id, startsAt: row.starts_at.toISOString(), endsAt: row.ends_at.toISOString() })) };
     });
   }
 }

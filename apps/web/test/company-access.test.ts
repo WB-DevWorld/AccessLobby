@@ -17,11 +17,18 @@ const location = (response: Response) => { const url = new URL(response.headers.
 const page = { contract: companyAppsContract, organizationId: org, organizationName: 'Company A', viewerRole: 'member', canManage: false,
   installations: [{ id: inst, applicationName: 'Studio', clientId: 'studio', publisherName: 'Publisher', state: 'confirmed' }],
   myAccess: [{ installationId: inst, capability: 'studio.read', sourceKind: 'direct', expiresAt: '2027-01-30T00:00:00Z' }],
-  myRequests: [{ id: requestId, installationId: inst, capability: 'studio.write', reason: 'Catalogue', days: 30, state: 'requested', requestedAt: '2026-12-22T00:00:00Z' }] };
+  myRequests: [{ id: requestId, installationId: inst, capability: 'studio.write', reason: 'Catalogue', days: 30, state: 'requested', requestedAt: '2026-12-22T00:00:00Z' }],
+  myDelegations: [] as unknown[] };
 
 test('page reads are bound to their contract, organization and installation, and never read as empty', () => {
   assert.equal(parseCompanyApps(page, org)?.myAccess[0]?.capability, 'studio.read');
   assert.equal(parseCompanyApps(page, inst), null, 'another organization');
+  const { myDelegations: _dropped, ...older } = page;
+  assert.equal(parseCompanyApps(older, org), null, 'lending missing is not "none"');
+  const lending = { id: assignment, installationId: inst, capability: 'studio.read', direction: 'given', otherPersonId: person,
+    startsAt: '2026-12-22T00:00:00Z', endsAt: '2026-12-29T00:00:00Z' };
+  assert.equal(parseCompanyApps({ ...page, myDelegations: [lending] }, org)?.myDelegations[0]?.direction, 'given');
+  assert.equal(parseCompanyApps({ ...page, myDelegations: [{ ...lending, direction: 'both' }] }, org), null);
   assert.equal(parseCompanyApps({ ...page, contract: 'other' }, org), null);
   assert.equal(parseCompanyApps({ ...page, myAccess: [{ ...page.myAccess[0], installationId: person }] }, org), null, 'access for an unknown app');
   assert.equal(parseCompanyApps({ ...page, myAccess: [{ ...page.myAccess[0], capability: 'admin' }] }, org), null);
@@ -45,6 +52,12 @@ test('sign-in returns to the apps pages, and nowhere else', () => {
   assert.equal(accountLoginReturn(`/organizations/${org.toUpperCase()}/apps`), `/organizations/${org}/apps`);
   assert.equal(accountLoginReturn(`/organizations/${org}/apps/${inst}`), `/organizations/${org}/apps/${inst}`);
   assert.equal(accountLoginReturn(`/organizations/${org}/apps/${inst}/action`), null);
+  assert.equal(accountLoginReturn(`/organizations/${org}/apps/${inst}/governance`), null);
+  assert.equal(accountLoginReturn(`/organizations/${org}/apps/people/action`), null);
+  for (const tail of [`/${inst}/reviews`, `/${inst}/rules`, '/people']) assert.equal(accountLoginReturn(`/organizations/${org}/apps${tail}`), `/organizations/${org}/apps${tail}`);
+  assert.equal(accountLoginReturn(`/organizations/${org}/apps/people/reviews`), null);
+  assert.equal(accountLoginDestination(`/organizations/${org}/apps/${inst}/reviews`), 'the app’s access reviews');
+  assert.equal(accountLoginDestination(`/organizations/${org}/apps/people`), 'jobs, guests and suppliers');
   assert.equal(accountLoginReturn(`/organizations/${org}/apps?notice=x`), null);
   assert.equal(accountLoginDestination(`/organizations/${org}/apps`), 'the organization’s apps');
   assert.equal(accountLoginDestination(`/organizations/${org}/apps/${inst}`), 'the app’s access page');
