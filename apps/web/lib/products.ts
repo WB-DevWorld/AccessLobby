@@ -47,7 +47,7 @@ export const productFamilies: readonly ProductFamily[] = [
     summary: 'AccessLobby sign-in for the apps and websites you run.',
     audience: 'For developers and app owners',
     now: ['Request a connection for a web app', 'Prove your domain and follow the review',
-      'Decide who may enter your app', 'Check how your app is using AccessLobby', 'Read the developer guide and the API description', 'Add sign-in to a Node.js or Next.js app with a code kit',
+      'Decide who may enter your app', 'Check how your app is using AccessLobby', 'Add and replace your app’s keys', 'Read the developer guide and the API description', 'Add sign-in to a Node.js or Next.js app with a code kit',
       'Connect a WordPress or WooCommerce site with a plugin (beta)'],
     later: ['WordPress sites: the first trial on a live site',
       'Apps from outside publishers: every app needs AccessLobby’s approval first', 'Code kits for other languages',

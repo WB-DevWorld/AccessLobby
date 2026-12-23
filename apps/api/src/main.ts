@@ -14,6 +14,7 @@ import { logoutVerifier, SessionRevocations } from './logout.js';
 import { OrganizationError, OrganizationStore, validId } from './organizations.js';
 import { OrganizationWorkspaceStore } from './organization-workspace.js';
 import { OrganizationUnitStore } from './organization-units.js';
+import { UnitAppRuleStore } from './unit-app-rules.js';
 import { membershipsContract, membershipsContractHeader, parseOrganizationCreateBody,
   parseOrganizationProfileBody } from './organization-profile.js';
 import { ApplicationError, ApplicationStore, ClientRegistryUnavailable } from './applications.js';
@@ -72,6 +73,7 @@ import { ApplicationSignupStore, validSignupClientId } from './application-signu
 import { ApplicationDirectoryStore } from './application-directory.js';
 import { ApplicationInsightsStore } from './application-insights.js';
 import { ApplicationConnectionStore, ConnectionSignals, type ConnectionSignal } from './application-connection.js';
+import { ApplicationKeyStore } from './application-keys.js';
 import { LegalLinksStore } from './legal-links.js';
 import { AlertStatus, alertSettings } from './alert-status.js';
 
@@ -106,6 +108,7 @@ const staffImportOn = staffImportSettings();
 const staffImport = new StaffImportStore(organizations, staffImportOn);
 const organizationContacts = new OrganizationContactsStore(organizations);
 const memberChanges = new MemberChangesStore(organizations);
+const unitAppRules = new UnitAppRuleStore(pool);
 const operators = new OperatorStore(pool);
 const adminStaffImport = new AdminStaffImportStore(pool, operators, staffImportOn);
 const staffScim = staffImportHandler(staffImportOn && new StaffDirectory(pool, organizations, staffImportOn), staffImportOn, requestBudgets);
@@ -152,6 +155,7 @@ const platformRoles = new PlatformRoleStore(pool);
 const platformRegistration = new PlatformRegistrationStore(pool, operators);
 const applicationSignup = new ApplicationSignupStore(pool, operators);
 const applicationInsights = new ApplicationInsightsStore(pool);
+const applicationKeys = new ApplicationKeyStore(pool);
 const applicationConnection = new ApplicationConnectionStore(pool);
 const connectionSignals = new ConnectionSignals(pool);
 const legalLinks = new LegalLinksStore(pool, operators);
@@ -961,6 +965,33 @@ class ApiController {
     }, true);
   }
 
+  // DEV-003: the app's managers add, replace and remove its public keys.
+  @Get('v1/applications/:applicationId/keys')
+  myApplicationKeys(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => {
+      if (Object.keys(req.query).length) throw new ApplicationError(400, 'invalid_application_keys_query');
+      return applicationKeys.detail(id, appId, actor);
+    }, true);
+  }
+
+  @Post('v1/applications/:applicationId/keys')
+  @HttpCode(200)
+  addApplicationKey(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string, @Body() body: unknown) {
+    return this.withPerson(req, res, (id, _requestId, actor) => applicationKeys.add(id, appId, actor, body), true);
+  }
+
+  @Post('v1/applications/:applicationId/keys/:keyId/remove')
+  @HttpCode(200)
+  removeApplicationKey(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string, @Param('keyId') keyId: string, @Body() body: unknown) {
+    return this.withPerson(req, res, (id, _requestId, actor) => applicationKeys.remove(id, appId, actor, keyId, body), true);
+  }
+
+  @Post('v1/applications/:applicationId/key-requirement')
+  @HttpCode(200)
+  requireApplicationKey(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string, @Body() body: unknown) {
+    return this.withPerson(req, res, (id, _requestId, actor) => applicationKeys.require(id, appId, actor, body), true);
+  }
+
   @Post('v1/applications/:applicationId/verify-origin')
   verifyApplicationOrigin(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string) {
     return this.withPerson(req, res, (id, _requestId, actor) => applications.verifyOrigin(id, appId, actor), true);
@@ -1450,6 +1481,23 @@ class ApiController {
   @HttpCode(200)
   changeOrganizationUnitPeople(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string, @Param('unitId') unitId: string, @Body() body: unknown) {
     return this.withPerson(req, res, (id, _requestId, actor) => organizationUnits.changeMembers(id, this.id(orgId), this.id(unitId), body, actor), true);
+  }
+
+  // UNIT-002: give an installed app to everyone in a branch, department or team.
+  @Get('v1/organizations/:organizationId/units/:unitId/app-rules')
+  organizationUnitAppRules(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string, @Param('unitId') unitId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => unitAppRules.listForUnit(id, orgId, unitId, actor), true);
+  }
+
+  @Post('v1/organizations/:organizationId/units/:unitId/app-rules')
+  addOrganizationUnitAppRule(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string, @Param('unitId') unitId: string, @Body() body: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => unitAppRules.addToUnit(id, orgId, unitId, body, actor), true);
+  }
+
+  @Post('v1/organizations/:organizationId/units/:unitId/app-rules/:ruleId/retire')
+  @HttpCode(200)
+  retireOrganizationUnitAppRule(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string, @Param('unitId') unitId: string, @Param('ruleId') ruleId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => unitAppRules.retireFromUnit(id, orgId, unitId, ruleId, actor), true);
   }
 
   private id(value: string) {

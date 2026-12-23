@@ -6,8 +6,9 @@ import { StructureProblem, UnitNotice, UnitTree } from '@/components/organizatio
 import { RetryButton } from '@/components/retry-button';
 import { AccountAccessState, AvailabilityPanel, StatusBadge, SurfaceCard } from '@/components/ui';
 import { getCurrentIdentity, identityApi } from '@/lib/current-identity';
-import { arrangeUnits, loadStructure, loadUnitPeople, parseUnitPageQuery, structurePath, unitKindLabels, unitPath, unitPlaces,
-  type UnitPeople, type UnitPeopleFilters } from '@/lib/organization-units';
+import { capabilities, capabilityLabels } from '@/lib/company-access';
+import { arrangeUnits, loadStructure, loadUnitApps, loadUnitPeople, parseUnitPageQuery, structurePath, unitKindLabels, unitPath, unitPlaces,
+  type UnitApps, type UnitLoad, type UnitPeople, type UnitPeopleFilters } from '@/lib/organization-units';
 import { workspaceUuid } from '@/lib/organization-workspace';
 
 export const dynamic = 'force-dynamic';
@@ -23,6 +24,40 @@ function FindForm({ path, name, label, value }: { path: string; name: 'find' | '
 }
 const more = (path: string, names: [string, string], filters: UnitPeopleFilters, page: UnitPeople) =>
   `${path}?${new URLSearchParams({ ...(filters.personIdPrefix ? { [names[0]]: filters.personIdPrefix } : {}), [names[1]]: page.nextCursor! })}`;
+
+/** UNIT-002: an app for everyone directly in this unit, now and when they join. */
+function Apps({ action, unitId, name, kind, inside, apps }: { action: string; unitId: string; name: string; kind: string; inside: boolean; apps: UnitLoad<UnitApps> }) {
+  if (apps.state !== 'ready') return <SurfaceCard title="Apps for everyone here" id="apps">
+    <AvailabilityPanel title="Apps could not be checked" description="Refresh before giving or stopping an app." action={<RetryButton />} />
+  </SurfaceCard>;
+  const { rules, available } = apps.data;
+  return <SurfaceCard title="Apps for everyone here" id="apps">
+    <p>Give an app to the whole {kind}. People get it when they join and lose it when they leave.{inside ? ` People who are only in something inside ${name} are not included.` : ''}</p>
+    {rules.length > 0 && <ul className="context-list">{rules.map(rule => <li key={rule.id}>
+      <div><strong>{rule.applicationName}</strong><br />{rule.capabilities.map(item => capabilityLabels[item]).join(', ')} · {rule.days} {rule.days === 1 ? 'day' : 'days'} for each person</div>
+      <ActionForm action={action} method="post" pendingLabel="Stopping…">
+        <input type="hidden" name="intent" value="stop-app" /><input type="hidden" name="unitId" value={unitId} /><input type="hidden" name="ruleId" value={rule.id} />
+        <button className="button button-secondary" type="submit" aria-label={`Stop giving ${rule.applicationName}`}
+          data-confirm={`Stop giving ${rule.applicationName} to ${name}? What it gave them ends now. Access they were given another way stays.`}>Stop</button>
+      </ActionForm>
+    </li>)}</ul>}
+    {available.length === 0 ? <p>{rules.length ? `Every app this organization uses is already given to this ${kind}.` : 'This organization has no apps to give yet.'}</p> :
+      <ActionForm className="context-form" action={action} method="post" pendingLabel="Giving app…">
+        <input type="hidden" name="intent" value="give-app" /><input type="hidden" name="unitId" value={unitId} />
+        <label htmlFor="unit-app">App</label>
+        <select id="unit-app" name="installationId" required defaultValue={available.length === 1 ? available[0]!.installationId : ''}>
+          {available.length > 1 && <option value="" disabled>Choose an app</option>}
+          {available.map(item => <option key={item.installationId} value={item.installationId}>{item.applicationName}</option>)}
+        </select>
+        <fieldset className="choice-group unit-choices"><legend>What they can do</legend>
+          {capabilities.map(item => <label key={item}><input type="checkbox" name="capability" value={item} /> <span>{capabilityLabels[item]}</span></label>)}</fieldset>
+        <label htmlFor="unit-app-days">For how many days</label>
+        <input id="unit-app-days" name="days" type="number" inputMode="numeric" required min={1} max={400} defaultValue={90} aria-describedby="unit-app-days-help" />
+        <small id="unit-app-days-help">Counted for each person from today, or from the day they join.</small>
+        <button className="button button-primary" type="submit">Give to everyone here</button>
+      </ActionForm>}
+  </SurfaceCard>;
+}
 
 export default async function UnitPage({ params, searchParams }: {
   params: Promise<{ id: string; unitId: string }>; searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -40,9 +75,10 @@ export default async function UnitPage({ params, searchParams }: {
   const units = arrangeUnits(structure.data.units), unit = units.find(item => item.id === unitId);
   if (!unit) return <StructureProblem state="not-found" back={home} />;
   const manager = structure.data.viewerRole !== 'member', kind = unitKindLabels[unit.kind].toLowerCase();
-  // Only owners and administrators may see who could be added, so this read waits for the role.
-  const candidateResult = manager ? await loadUnitPeople(id, unitId, 'candidates', candidates, identityApi) : null;
-  if (candidateResult?.state === 'signed-out') return signedOut;
+  // Only owners and administrators may see who could be added and which apps are given, so these reads wait for the role.
+  const [candidateResult, apps] = manager ? await Promise.all([loadUnitPeople(id, unitId, 'candidates', candidates, identityApi),
+    loadUnitApps(id, unitId, identityApi)]) : [null, null];
+  if (candidateResult?.state === 'signed-out' || apps?.state === 'signed-out') return signedOut;
   const holder = units.find(item => item.id === unit.parentId), inside = units.some(item => item.parentId === unit.id);
   const members = memberResult.state === 'ready' ? memberResult.data : null, others = candidateResult?.state === 'ready' ? candidateResult.data : null;
   return <AppShell active="contexts" title={unit.name} description={`${unitKindLabels[unit.kind]} in ${holder ? holder.path : structure.data.organizationName}.`}
@@ -62,7 +98,7 @@ export default async function UnitPage({ params, searchParams }: {
                 <button className="button button-secondary" type="submit" name="change" value={person.isLead ? 'clear_lead' : 'set_lead'}
                   aria-label={`${person.isLead ? 'Remove as lead' : 'Make lead'}: ${person.personId}`}>{person.isLead ? 'Remove as lead' : 'Make lead'}</button>
                 <button className="button button-secondary" type="submit" name="change" value="remove" aria-label={`Remove from ${unit.name}: ${person.personId}`}
-                  data-confirm={`Remove this person from ${unit.name}? They stay a member of ${structure.data.organizationName}.`}>Remove</button>
+                  data-confirm={`Remove this person from ${unit.name}? They stay a member of ${structure.data.organizationName}.${apps?.state === 'ready' && apps.data.rules.length ? ' Apps they have through it end now.' : ''}`}>Remove</button>
               </ActionForm>}
             </li>)}</ul>}
         {members?.nextCursor && <Link className="text-link" href={more(path, ['find', 'after'], people, members)}>Next people</Link>}
@@ -80,6 +116,7 @@ export default async function UnitPage({ params, searchParams }: {
             </ActionForm>}
         {others?.nextCursor && <Link className="text-link" href={more(path, ['addFind', 'addAfter'], candidates, others)}>Next members</Link>}
       </SurfaceCard>}
+      {apps && <Apps action={`${home}/action`} unitId={unit.id} name={unit.name} kind={kind} inside={inside} apps={apps} />}
       {(inside || manager) && <SurfaceCard title={`Inside this ${kind}`}>
         {inside ? <UnitTree organizationId={id} units={units} parentId={unit.id} /> : <p>Nothing sits inside it.</p>}
         {manager && <p><Link className="text-link" href={`${home}?inside=${unit.id}#add`}>Add inside {unit.name}</Link></p>}
@@ -102,7 +139,7 @@ export default async function UnitPage({ params, searchParams }: {
           <input type="hidden" name="intent" value="close" /><input type="hidden" name="unitId" value={unit.id} />
           <input type="hidden" name="expectedRevision" value={unit.revision} />
           <p>It leaves the structure for good. Its people stay members of the organization.</p>
-          <button className="button button-secondary" type="submit" data-confirm={`Close ${unit.name}? This cannot be undone. Its people stay members of the organization.`}>Close {unit.name}</button>
+          <button className="button button-secondary" type="submit" data-confirm={`Close ${unit.name}? This cannot be undone. Its people stay members of the organization, and apps given to all of them here end now.`}>Close {unit.name}</button>
         </ActionForm>}
       </SurfaceCard>}
     </section>

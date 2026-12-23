@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { UnitNotice, UnitTree } from '../components/organization-units';
 import { accountLoginReturn } from '../lib/auth-return';
 import { arrangeUnits, handleOrganizationUnitAction, loadStructure, organizationUnitsContract as contract, parseStructure, parseUnitPageQuery,
-  parseUnitPeople, unitPlaces } from '../lib/organization-units';
+  parseUnitApps, parseUnitPeople, unitAppRulesContract, unitPlaces } from '../lib/organization-units';
 
 const uuid = (n: number) => `${String(n).padStart(8, '0')}-0000-4000-8000-000000000000`;
 const org = uuid(99), origin = 'https://accesslobby.test', page = `/organizations/${org}/structure`;
@@ -100,4 +100,31 @@ test('a form from elsewhere, a changed form and an ended session change nothing'
     assert.equal(attempt.sent.length, 0); assert(!attempt.to?.includes('notice=closed'));
   }
   assert.equal((await send(close, { status: 401 })).status, 303);
+});
+
+test('an app is given to or stopped for a whole team in one confirmed change (UNIT-002)', async () => {
+  const apps = { contract: unitAppRulesContract, organizationId: org, unitId: uuid(5),
+    rules: [{ id: uuid(1), installationId: uuid(2), applicationName: 'Studio', capabilities: ['finance'], days: 90, createdAt: '2026-12-22T00:00:00.000Z' }],
+    available: [{ installationId: uuid(3), applicationName: 'Shop' }] };
+  assert.deepEqual(parseUnitApps(apps, org, uuid(5)), { rules: [{ id: uuid(1), applicationName: 'Studio', capabilities: ['finance'], days: 90 }], available: apps.available });
+  for (const bad of [{ ...apps, unitId: uuid(6) }, { ...apps, contract }, { ...apps, rules: [{ ...apps.rules[0], capabilities: ['root'] }] },
+    { ...apps, rules: [{ ...apps.rules[0], days: 0 }] }, { ...apps, available: null }]) assert.equal(parseUnitApps(bad, org, uuid(5)), null);
+
+  const here = `${page}/${uuid(5)}`, saved = (changed = true) => ({ contract: unitAppRulesContract, organizationId: org, unitId: uuid(5), id: uuid(1), changed });
+  const give: [string, string][] = [['intent', 'give-app'], ['unitId', uuid(5)], ['installationId', uuid(3)], ['days', '90'], ['capability', 'finance'], ['capability', 'sales.read']];
+  const given = await send(give, { status: 201, body: saved() });
+  assert.deepEqual(given.sent, [{ path: `/v1/organizations/${org}/units/${uuid(5)}/app-rules`, method: 'POST',
+    body: { installationId: uuid(3), capabilities: ['finance', 'sales.read'], days: 90 } }]);
+  assert.equal(given.to, `${here}?notice=given`);
+  assert.equal((await send(give, { status: 409, body: { error: 'unit_app_rule_exists' } })).to, `${here}?notice=unit_app_rule_exists`);
+  assert.equal((await send(give, { body: result(1) })).to, `${here}?notice=unavailable`);
+  for (const form of [give.slice(0, 4), [...give, ['capability', 'finance']], [...give.slice(0, 4), ['capability', 'root']], give.map(([k, v]) => [k, k === 'days' ? '401' : v]),
+    give.map(([k, v]) => [k, k === 'installationId' ? '' : v])] as [string, string][][]) {
+    const attempt = await send(form); assert.equal(attempt.sent.length, 0); assert.equal(attempt.to, `${here}?notice=invalid_unit_app_rule`);
+  }
+  const stop: [string, string][] = [['intent', 'stop-app'], ['unitId', uuid(5)], ['ruleId', uuid(1)]];
+  const stopped = await send(stop, { body: saved() });
+  assert.equal(stopped.sent[0]!.path, `/v1/organizations/${org}/units/${uuid(5)}/app-rules/${uuid(1)}/retire`); assert.equal(stopped.to, `${here}?notice=stopped`);
+  assert.equal((await send(stop, { body: saved(false) })).to, `${here}?notice=unchanged`);
+  assert.equal((await send([...stop, ['capability', 'finance']])).sent.length, 0);
 });

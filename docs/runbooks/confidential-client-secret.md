@@ -1,5 +1,7 @@
 # Give a server-side app its own client secret
 
+An app's own managers can now register a public key instead, without an administrator ([DEV-003](../handoff/decisions/DEV-003.md)). Prefer that. This runbook is for an app that can only use a shared secret; the two cannot be combined, and AccessLobby refuses to replace a secret set here.
+
 Use this before launch for an app whose own server exchanges and renews sign-ins, such as Matlao. An AccessLobby IAM administrator does it, in each environment separately. Never reuse a staging secret in production.
 
 The secret is created on the app's server and copied only to AccessLobby's IAM. Never put it in chat, an issue, a screenshot, a commit or a report.

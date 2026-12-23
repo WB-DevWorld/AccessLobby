@@ -32,7 +32,7 @@ Workstreams that span several pull requests, one bullet each, with a blank line 
 
 - **Invitations by email** ([INV-001](decisions/INV-001.md)). Merged (PR 277, migration 035, a private mail worker) and part of the releases installed on staging since 22 December. Next: the owner adds the mail account (below) and one invitation is sent to a test address. Inviter names and invitation reports: [INV-002](decisions/INV-002.md), migration 054. Organization contacts ([ORG-002](decisions/ORG-002.md), 055), a check page before membership changes ([MBR-001](decisions/MBR-001.md)) and inviting a list ([INV-003](decisions/INV-003.md)).
 
-- **Branches, departments and teams** ([UNIT-001](decisions/UNIT-001.md), migration 066). Pages and API in review. Next: give an app to a whole unit (067), after the installed-app migrations it builds on.
+- **Branches, departments and teams** ([UNIT-001](decisions/UNIT-001.md), migration 066). Giving an app to everyone in one ([UNIT-002](decisions/UNIT-002.md), 067) follows. PR 286 has been on staging since 23 December 00:46 UTC; the pages still need a signed-in look there.
 
 - **Large companies: staff import** ([SCIM-001](decisions/SCIM-001.md)). Built with migration 068 and off everywhere (`STAFF_IMPORT_ENABLED`). Next: staging installs it, then one test directory connects ([runbook](../runbooks/staff-import.md)).
 
@@ -42,7 +42,7 @@ Workstreams that span several pull requests, one bullet each, with a blank line 
 
 - **Seven product families** ([PRD-002](decisions/PRD-002.md)). Named on the home page, the signed-in home page and `/products`, each with its real state. The public app directory at `/directory` shows only apps whose owner chose to be listed ([DIR-001](decisions/DIR-001.md)). Long descriptions written by AI are built but switched off ([DIR-002](decisions/DIR-002.md)); operators watch, limit and switch AI at `/admin/ai` ([AIC-001](decisions/AIC-001.md)). Next: a first staging run of the AI writer.
 
-- **Developer documentation and tools.** Public guide and API reference at `/developers` ([DEV-001](decisions/DEV-001.md)). Node.js and Next.js kit in `packages/node-kit`, not on npm ([DEV-005](decisions/DEV-005.md)). Other apps link to `/switch` for switching apps ([DEV-007](decisions/DEV-007.md)). App managers see their app's connection at `/apps/manage/[id]/connection` (migration 057, [DEV-002](decisions/DEV-002.md)). Next: owner-managed keys.
+- **Developer documentation and tools.** Public guide and API reference at `/developers` ([DEV-001](decisions/DEV-001.md)). Node.js and Next.js kit in `packages/node-kit`, not on npm ([DEV-005](decisions/DEV-005.md)). Other apps link to `/switch` for switching apps ([DEV-007](decisions/DEV-007.md)). App managers see their app's connection at `/apps/manage/[id]/connection` (migration 057, [DEV-002](decisions/DEV-002.md)) and set its public keys at `/apps/manage/[id]/keys` (migration 058, [DEV-003](decisions/DEV-003.md)); the activation worker copies keys to the sign-in service, so keys wait while automatic activation is off. Next: support contact during sign-in.
 
 - **WordPress sites** ([WPP-001](decisions/WPP-001.md), [SES-008](decisions/SES-008.md), issue #59). Plugin 0.2.0-beta.1 with a guide and download at `/developers/wordpress`; tested on disposable WordPress and WooCommerce sites only. Next: the owner names the first live site and agrees, then a trial there. Updates reach sites only after a production install.
 
