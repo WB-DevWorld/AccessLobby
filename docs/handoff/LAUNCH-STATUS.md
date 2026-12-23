@@ -1,6 +1,6 @@
 # AccessLobby status for the 26 December 2026 launch
 
-**Updated: 23 December 2026, 12:58 (Accra time, which is UTC).** Refreshed about every 15 minutes until the launch is finished. The other teams' repositories were last read at 12:42.
+**Updated: 23 December 2026, 13:14 (Accra time, which is UTC).** Refreshed about every 15 minutes until the launch is finished. The other teams' repositories were last read at 13:14.
 
 **The newest version is on the branch `claude/project-thread-2wrvl3`.** The file on `main` is a copy from the day it was merged. Updates stay on the branch because every merge to `main` installs a new release on staging and interrupts sign-in there for more than a minute. To read the newest version:
 
@@ -22,7 +22,7 @@ The launch: a small opening of the Matlao shop to invited members, with 5 to 20 
 | --- | --- | --- |
 | Production website, API and sign-in answer from outside | Passed | [Public check](https://github.com/WB-DevWorld/AccessLobby/actions/workflows/public-uptime.yml), 23 December 10:32 |
 | Production sign-in page opens | Passed. A full sign-in is not checked by machine, because no test account is stored | [Sign-in check](https://github.com/WB-DevWorld/AccessLobby/actions/workflows/sign-in-journey.yml), 23 December 07:10 |
-| Staging runs main's newest release | No, on purpose. It runs `bf99af1`; main's `b201469` waits because staging installs are paused | `/health/ready`, 23 December 12:58 |
+| Staging runs main's newest release | No, on purpose. It runs `bf99af1`; main's `cef8426` waits because staging installs are still paused | `/health/ready`, 23 December 13:14 |
 | Matlao's new sign-in code works with the older AccessLobby on production | Yes, by reading both sources. Not tried signed in | 23 December, Matlao `7f0bdd2` against AccessLobby `94baac1` |
 
 ## What AccessLobby owns
@@ -40,7 +40,7 @@ Sign-in, sign-up, email verification, password reset, two-step sign-in, the pers
 
 ## In progress
 
-- Normal AccessLobby development continues on `main` and staging: pull request 312 is merged and on staging, 313 and 283 merged after 12:00 and are not on staging. Merging goes on, but staging stays on `bf99af1` until installs are back on, so work merged after 12:00 today can't be tried there yet. Pull requests 315 to 320 are open. Pull request 314 is closed, and 319 carries the link to this page. None is needed for the launch, and none reaches production.
+- Normal AccessLobby development continues on `main` and staging: pull request 312 is merged and on staging, 313, 283 and 316 merged after 12:00 and are not on staging. Merging goes on, but staging stays on `bf99af1` until installs are back on, so work merged after 12:00 today can't be tried there yet. Pull requests 315, 317 to 320 and 322 are open; 319 is in the merge queue. Pull request 314 is closed, and 319 carries the link to this page. None is needed for the launch, and none reaches production.
 
 ## Left to do on AccessLobby's side
 
@@ -85,15 +85,15 @@ Read from their branches and documents. AccessLobby has not checked their live s
 
 | Repository | State | Effect on the launch |
 | --- | --- | --- |
-| Matlao (`ContentDomains`), `8c6e902`, [status](https://github.com/WB-DevWorld/ContentDomains/blob/status/launch-2026-12-26/LAUNCH-STATUS.md) | Staging runs `8c6e902`, with delivery choices, manual Mobile Money, policy pages and hiding suspended people. Its merges are on hold for the staging disk. Its cut-off for the matlao.com release is Thursday 24 December, 10:00 | A signed-in checkout test on staging, then the production release |
-| Medusa (`CETECH_Medusa`), `658c998`, [status](https://github.com/WB-DevWorld/CETECH_Medusa/blob/claude/project-thread-vemhgr/docs/handover/LAUNCH-STATUS.md) | Manual Mobile Money and its fix merged, switched off (PRs 33 and 39). Its staging can't yet be shown to run the newest version. That update, and its merges, wait for the staging disk | Mobile Money, delivery and plan tests wait for that staging update |
-| ERPNext (`CETECH-ERPNext`), `c670abe`, [status](https://github.com/WB-DevWorld/CETECH-ERPNext/blob/claude/launch-status/docs/status/LAUNCH_STATUS.md) | **Production is not updated.** The Deploy did not come by 12:00, so the old versions run on. A new time waits for the owner. No launch stock or products on production yet | Products on production depend on it |
+| Matlao (`ContentDomains`), `8c6e902`, [status](https://github.com/WB-DevWorld/ContentDomains/blob/status/launch-2026-12-26/LAUNCH-STATUS.md) | Staging runs `8c6e902`, with delivery choices, manual Mobile Money, policy pages and hiding suspended people. Its merges were on hold for the staging disk, which has space again. Its cut-off for the matlao.com release is Thursday 24 December, 10:00 | A signed-in checkout test on staging, then the production release |
+| Medusa (`CETECH_Medusa`), `658c998`, [status](https://github.com/WB-DevWorld/CETECH_Medusa/blob/claude/project-thread-vemhgr/docs/handover/LAUNCH-STATUS.md) | Manual Mobile Money and its fix merged, switched off (PRs 33 and 39). Its staging can't yet be shown to run the newest version. That update now waits only for access to Dokploy | Mobile Money, delivery and plan tests wait for that staging update |
+| ERPNext (`CETECH-ERPNext`), `b6e5b8f`, [status](https://github.com/WB-DevWorld/CETECH-ERPNext/blob/claude/launch-status/docs/status/LAUNCH_STATUS.md) | **Production is not updated.** The Deploy did not come by 12:00, so the old versions run on. A new time waits for the owner. Six prepared launch products are in the staging PIM, waiting for review. No launch stock or products on production yet | Products on production depend on it |
 | Bridge (`cetech_commerce_bridge`), `fe39c59` | The launch stays on 0.21.0. Later work (PRs 67 and 68) is merged, not released | Reaches production with the ERPNext update |
 | PIM (`cetech_pim`), `433d0dc` | The launch stays on 0.28.0. Later work is merged, not released | Reaches production with the ERPNext update |
 
 ## Risks
 
-- **The shared staging server is almost full.** Matlao reports 381 MB free at 12:24, down from 453 MB at 12:07. All teams on it are holding builds and deploys. AccessLobby's staging is on that server, so its automatic installs are off since 12:12 and it stays on `bf99af1`. Nothing was installed there after 11:05. Freeing space there waits for the owner.
+- **Space on the shared staging server.** It nearly ran out today (378 MB free at the lowest). ERPNext cleared space with the owner's yes and reports 11.4 GB free at 13:08. AccessLobby's automatic installs there are still off, from 12:12, until our own check. It can fill up again, so every team should watch it.
 - **Products on production.** The largest risk to the date, and not AccessLobby's.
 - **Mobile Money while signed out.** Until Matlao's longer sign-ins are on, production sign-ins there end after about 15 minutes. The order page must open again after a new sign-in.
 - **Little time.** The joint test, the go or no-go at 18:00 on Thursday, and two public holidays are close together.
@@ -109,6 +109,7 @@ Read from their branches and documents. AccessLobby has not checked their live s
 
 | Time | What |
 | --- | --- |
+| 23 Dec 13:14 | Read all five other repositories. The shared staging server has space again, so staging work can go on. AccessLobby's installs there restart after a check |
 | 23 Dec 12:42 | Read all five other repositories. Matlao, Medusa and ERPNext are all holding staging work until the shared server has space, so the joint tests can't start |
 | 23 Dec 12:20 | AccessLobby's staging installs are paused until the shared server has space. Merging to `main` goes on without them. Staging sign-in still answers |
 | 23 Dec 12:11 | Read all five other repositories. Staging disk almost full: asked for a hold on AccessLobby's merges and staging installs. Matlao's staging now has the launch changes. ERPNext's production update did not happen by 12:00 |
