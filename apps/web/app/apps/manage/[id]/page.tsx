@@ -11,6 +11,8 @@ import { getCurrentIdentity, identityApi } from '@/lib/current-identity';
 import { applicationLifecycleNotices, lifecycleUuid, ownerApplicationState, parseApplicationLifecycle } from '@/lib/application-lifecycle';
 import { ownerProgressCopy, parseOwnerApplicationProgress, type OwnerApplicationProgress } from '@/lib/owner-application-progress';
 import { applicationTransferNotices, parseApplicationTransferState, type ApplicationTransferState } from '@/lib/application-transfers';
+import { issuer } from '@/lib/oidc';
+import { pluginService } from '@/lib/wordpress-plugin';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Manage application request', robots: { index: false, follow: false } };
@@ -178,6 +180,7 @@ export default async function ApplicationRequest({ params, searchParams }: {
         {progress.canManageEntry && <p><Link className="button button-secondary" href={`/apps/manage/${app.id}/grants`}>Manage entry grants</Link></p>}
         {progress.phase === 'active' && <p><Link className="text-link" href={`/apps/manage/${app.id}/insights`}>See how many people use this app</Link></p>}
       </> : <p className="context-alert" role="alert">Current progress could not be confirmed, or the request changed. Refresh before relying on a previous approval.</p>}
+      {app.status !== 'cancelled' && <p><Link className="button button-secondary" href={`/apps/manage/${app.id}/listing`}>Description and public listing</Link></p>}
       <p><a className="text-link" href={`/apps/manage/${app.id}`}>Refresh progress</a></p>
       {progress?.phase === 'active' && <details className="information-details">
         <summary>How to check sign-in at the app</summary>
@@ -190,6 +193,12 @@ export default async function ApplicationRequest({ params, searchParams }: {
       </details>}
       <details className="information-details"><summary>What this progress means</summary><p>These are stored registry facts. The operator rechecks DNS and IAM at activation. Active registration does not prove that app sign-in or local permissions work.</p></details>
     </SurfaceCard>
+    {app.platform === 'wordpress' && app.status !== 'cancelled' && <SurfaceCard title="Put this in the WordPress plugin">
+      <p>In WordPress, open Settings, then AccessLobby, and enter these in step 2. You can save them now; sign-in starts when this app is active.</p>
+      <dl><DataRow label="Client ID" mono>{app.clientId}</DataRow>
+        <DataRow label="AccessLobby service">{pluginService(issuer()) ?? 'Other addresses'}</DataRow></dl>
+      <p><Link className="text-link" href="/developers/wordpress">WordPress guide</Link></p>
+    </SurfaceCard>}
     <SignupCard appId={app.id} detail={signup} noticeKey={query.signup} />
     <OwnerCard appId={app.id} appName={app.name} state={ownerState} noticeKey={query.transfer} />
     <section className="context-grid" aria-label="Application request details">

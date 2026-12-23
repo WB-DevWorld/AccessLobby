@@ -3,6 +3,7 @@ import type { Pool, PoolClient } from 'pg';
 import type { AuthenticatedSubject } from './auth.js';
 import { isCurrentPersonAuthentication } from './identity.js';
 import { lockRequestClientAuthentication, RequestAuthenticationError } from './request-authentication.js';
+import { choiceAppliesTo, chosenMemberships, latestOrganizationChoice, organizationChoicePath } from './organization-choice-rules.js';
 import { organizationProfile, organizationProfileColumns, type OrganizationProfileChange, type OrganizationProfileInput,
   type OrganizationProfileRow } from './organization-profile.js';
 
@@ -20,6 +21,9 @@ const organizationRole = (role: unknown): role is OrganizationRole => role === '
 const inviterAuthorityPredicate = `EXISTS (SELECT 1 FROM persons ip JOIN organization_memberships im
   ON im.person_id = ip.id AND im.organization_id = i.organization_id AND im.status = 'active'
   WHERE ip.id = i.invited_by AND ip.status = 'active' AND (im.role = 'owner' OR (im.role = 'administrator' AND i.role = 'member')))`;
+interface MembershipRow extends OrganizationProfileRow { id: string; name: string; role: OrganizationRole; joined_at: Date; status: 'active' | 'suspended' }
+const profiledMembership = (row: MembershipRow) =>
+  ({ id: row.id, name: row.name, role: row.role, organizationStatus: row.status, ...organizationProfile(row) });
 interface OrganizationPerson { id: string; status: string; session_not_before: string }
 
 export class OrganizationStore {
@@ -162,16 +166,27 @@ export class OrganizationStore {
   async activeMemberships(personId: string, auth: AuthenticatedSubject | undefined, withProfile: true):
     Promise<({ id: string; name: string; role: OrganizationRole; organizationStatus: 'active' | 'suspended' } & ReturnType<typeof organizationProfile>)[]>;
   async activeMemberships(personId: string, auth?: AuthenticatedSubject, withProfile = false) {
+    const { rows } = await this.memberships(personId, auth, withProfile);
+    return rows.map(row => withProfile ? profiledMembership(row) : { id: row.id, name: row.name, role: row.role });
+  }
+
+  /** v0.3 (ORG-001): only the organization the person chose for this app, and nothing until they choose. */
+  async sharedOrganization(personId: string, auth: AuthenticatedSubject) {
+    const { state, rows } = await this.memberships(personId, auth, true);
+    return { choice: { state, path: organizationChoicePath(auth.client) }, organizations: state === 'chosen' ? rows.map(profiledMembership) : [] };
+  }
+
+  private memberships(personId: string, auth: AuthenticatedSubject | undefined, withSuspended: boolean) {
     return this.transaction(auth, async db => {
       const { person } = await this.people(db, personId, auth, [], false);
-      const result = await db.query<{ id: string; name: string; role: OrganizationRole; status: 'active' | 'suspended' } & OrganizationProfileRow>(
-        `SELECT o.id, o.name, m.role, o.status, o.organization_type, o.type_status, o.business_category FROM organization_memberships m
+      const result = await db.query<MembershipRow>(
+        `SELECT o.id, o.name, m.role, m.joined_at, o.status, o.organization_type, o.type_status, o.business_category FROM organization_memberships m
           JOIN organizations o ON o.id = m.organization_id WHERE m.person_id = $1 AND m.status = 'active'
-          AND (o.status = 'active' OR ($2::boolean AND o.status = 'suspended')) ORDER BY o.name, o.id`, [personId, withProfile]);
+          AND (o.status = 'active' OR ($2::boolean AND o.status = 'suspended')) ORDER BY o.name, o.id`, [personId, withSuspended]);
+      // Every contract version respects the person's choice for the calling app.
+      const choice = choiceAppliesTo(auth) ? await latestOrganizationChoice(db, personId, auth.client) : null;
       await this.current(db, person, auth, false);
-      return result.rows.map(row => withProfile
-        ? { id: row.id, name: row.name, role: row.role, organizationStatus: row.status, ...organizationProfile(row) }
-        : { id: row.id, name: row.name, role: row.role });
+      return chosenMemberships(result.rows, choice);
     });
   }
 

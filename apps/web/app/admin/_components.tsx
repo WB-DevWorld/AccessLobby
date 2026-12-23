@@ -20,8 +20,10 @@ const sections = [
   { key: 'activations', href: '/admin/activations', label: 'Activation progress' },
   { key: 'audit', href: '/admin/audit', label: 'Operator history' },
   { key: 'registration', href: '/admin/registration', label: 'Sign-up' },
+  { key: 'directory', href: '/admin/directory', label: 'App directory' },
   { key: 'legal', href: '/admin/legal', label: 'Legal links' },
   { key: 'deletions', href: '/admin/deletion-requests', label: 'Deletion requests' },
+  { key: 'recovery', href: '/admin/recovery-requests', label: 'Recovery requests' },
 ] as const;
 
 // Pages await identity, current grants and records before returning this frame.

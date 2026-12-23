@@ -69,9 +69,9 @@ export function organizationProfile(row: OrganizationProfileRow): OrganizationPr
   return { organizationType: row.organization_type, typeStatus: row.type_status, businessCategory: row.business_category };
 }
 
-/** Peer membership projection negotiation (ADR 007, ADR 023). Absent means v0.1. */
+/** Peer membership projection negotiation (ADR 007, ADR 023, ORG-001). Absent means v0.1. */
 export const membershipsContractHeader = 'x-accesslobby-memberships-contract';
-export const membershipsContracts = Object.freeze(['accesslobby.memberships.v0.1', 'accesslobby.memberships.v0.2'] as const);
+export const membershipsContracts = Object.freeze(['accesslobby.memberships.v0.1', 'accesslobby.memberships.v0.2', 'accesslobby.memberships.v0.3'] as const);
 export type MembershipsContract = typeof membershipsContracts[number];
 export function membershipsContract(value: unknown): MembershipsContract {
   if (value === undefined) return 'accesslobby.memberships.v0.1';

@@ -30,6 +30,10 @@ test('the export holds the person\'s own record and nothing that identifies a se
     const orgId = randomUUID();
     await f.pool.query("INSERT INTO organizations(id,name,created_by) VALUES($1,'Harbour Clinic',$2)", [orgId, other.id]);
     await f.pool.query("INSERT INTO organization_memberships(organization_id,person_id,role,status) VALUES($1,$2,'owner','active'),($1,$3,'member','active')", [orgId, other.id, person.id]);
+    const unitId = randomUUID();
+    await f.pool.query("INSERT INTO organization_units(id,organization_id,kind,name,created_by) VALUES($1,$2,'team','Night nurses',$3)", [unitId, orgId, other.id]);
+    await f.pool.query('INSERT INTO organization_unit_members(id,unit_id,organization_id,person_id,added_by,is_lead) VALUES($1,$2,$3,$4,$5,true)',
+      [randomUUID(), unitId, orgId, person.id, other.id]);
     const app = { ...web, client: 'matlao-web', sid: randomUUID() };
     await connections.record(person.id, app);
     await peers.issue(app, person.id);
@@ -42,6 +46,8 @@ test('the export holds the person\'s own record and nothing that identifies a se
     assert.equal(result.person.status, 'active');
     assert.deepEqual(result.signInLinks.map(link => link.subject), [web.subject]);
     assert.deepEqual(result.organizations.map(org => [org.name, org.role, org.status]), [['Harbour Clinic', 'member', 'active']]);
+    assert.deepEqual(result.organizationUnits.map(unit => [unit.organizationName, unit.kind, unit.name, unit.lead, unit.endedAt]),
+      [['Harbour Clinic', 'team', 'Night nurses', true, null]]);
     assert.deepEqual(result.connectedApps.map(item => item.clientId), ['matlao-web']);
     assert.equal(result.currentAppSessions.length, 1);
     assert.equal(result.currentAppSessions[0]!.clientId, 'matlao-web');

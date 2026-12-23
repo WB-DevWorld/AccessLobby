@@ -6,6 +6,7 @@ type CopyIdentifierProps = {
   label: string;
   value: string;
   description: string;
+  /** What the button copies, when it is not an ID. */
   copyLabel?: string;
 };
 

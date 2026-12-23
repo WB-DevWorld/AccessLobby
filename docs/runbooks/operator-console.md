@@ -140,6 +140,10 @@ Source only until a release containing migration 021 is installed. [ADR 031](../
 
 Console rules: no self-change; only an owner grants or revokes `platform_admin` or `platform_owner` or changes an administrator's or owner's roles; the last active owner cannot be revoked (also refused by the CLI with `last_platform_owner`); every change needs native step-up.
 
+### Show or hide the app directory for visitors
+
+A platform owner, platform administrator or application operator opens `/admin/directory`, enters a change reference and selects **Hide from visitors** or **Show to everyone** (second sign-in step required). It takes effect on the next page load. Signed-in people can always read the directory, and the switch never lists an app: only its owner can. Each change is in `/admin/audit` as `operator.directory.closed` or `operator.directory.opened`.
+
 ### Open or close sign-up
 
 1. An owner or administrator opens `/admin/registration`, enters a change reference and selects **Open sign-up** or **Close sign-up** (step-up required). The sign-in gateway and the home page follow the saved choice within a few seconds; existing accounts are not affected. If the gateway cannot reach the API, new accounts are refused and sign-in continues.

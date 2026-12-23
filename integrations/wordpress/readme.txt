@@ -4,7 +4,7 @@ Tags: sso, openid-connect, accesslobby, authentication, woocommerce
 Requires at least: 6.9
 Tested up to: 7.1
 Requires PHP: 8.3
-Stable tag: 0.1.0-alpha.10
+Stable tag: 0.2.0-beta.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -13,10 +13,15 @@ Controlled first-party AccessLobby SSO with local WordPress data ownership, expl
 == Description ==
 AccessLobby authenticates people. WordPress retains its user IDs, roles and capabilities. WooCommerce retains customers, orders, addresses, downloads, subscriptions and guest-checkout policy. No password synchronization or email-based account linking.
 
-This alpha requires reviewed first-party client registration. Arbitrary third-party publisher activation and WordPress Multisite are not supported. See the bundled documentation for exact qualification status, privacy boundaries and operational requirements.
+This beta has been tested on sites set up for testing, not on a live site. AccessLobby approves each site before sign-in works. Sites of outside companies and WordPress Multisite are not supported. See the bundled documentation for exact qualification status, privacy boundaries and operational requirements.
 
 == Installation ==
-Back up a non-production site. Upload the release ZIP through Plugins > Add New > Upload Plugin. Activate, open Settings > AccessLobby and follow docs/setup.md. Remain in WordPress + AccessLobby until users are linked and the migration gate is satisfied.
+1. Back up your site. Start on a copy.
+2. Upload the ZIP under Plugins > Add Plugin > Upload Plugin, and activate it.
+3. Open Settings > AccessLobby and follow the four steps. "Check this site" says what to fix.
+4. Keep WordPress + AccessLobby until your team has connected its accounts.
+
+Guide: https://app.accesslobby.com/developers/wordpress
 
 == Frequently Asked Questions ==
 = What if someone connects an AccessLobby identity to my account? =
@@ -25,10 +30,23 @@ You receive an email. Contact the site administrator, who can remove the connect
 No. The connector creates an explicit identity mapping to the existing WordPress user after proof of both accounts. JIT, if enabled, creates only a safe local role for a validated new identity.
 = Does the plugin enable guest checkout? =
 The plugin does not change WooCommerce guest-checkout settings.
-= Can any external WordPress operator activate it? =
-Not yet. The current AccessLobby identity contract is first-party only; external publisher privacy/onboarding is a separate gate.
+= Can any site use it? =
+Not yet. AccessLobby approves each site, and sites of outside companies are not open.
+= What does AccessLobby receive? =
+That a person signed in to this site and that the sign-in is still in use. It does not receive orders, messages or pages visited.
+= Where do updates come from? =
+From AccessLobby's website. They appear on the Plugins page, and are installed only if they match the published checksum.
 
 == Changelog ==
+= 0.2.0-beta.1 =
+* People stay signed in for up to 12 hours, or 2 hours without a visit, instead of about 15 minutes.
+* New settings page in four steps, with addresses to copy and a request form filled in for you.
+* "Check this site" finds HTTPS, clock, caching, security-plugin and registration problems. Also in Tools > Site Health.
+* Error pages say what happened and what to do, and offer another account.
+* An expired dashboard session opens sign-in in a new tab instead of an empty box.
+* Personal data export and erasure, and a suggested privacy policy text.
+* Updates from AccessLobby's website with a checksum. A translation template is included.
+
 = 0.1.0-alpha.10 =
 * Enforced mode accepts only Application Passwords on XML-RPC and REST; account passwords are refused there.
 * Email the account holder when an AccessLobby connection is added or removed.

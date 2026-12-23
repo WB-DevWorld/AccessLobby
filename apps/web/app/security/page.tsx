@@ -3,6 +3,7 @@ import { LocalTime } from '@/components/local-time';
 import { AppShell } from '@/components/app-shell';
 import { ActionForm } from '@/components/action-form';
 import { AccountAccessState, AvailabilityPanel, DataRow, SurfaceCard } from '@/components/ui';
+import { RecoveryAlert } from '@/components/recovery-alert';
 import { RetryButton } from '@/components/retry-button';
 import { signInServiceAccountUrl } from '@/lib/sign-in-settings';
 import { getCurrentAccessToken, getCurrentIdentity, identityApi } from '@/lib/current-identity';
@@ -40,9 +41,15 @@ export default async function Security({ searchParams }: { searchParams: Promise
   const notice = typeof query.notice === 'string' && Object.hasOwn(accountSessionNotices, query.notice) ? accountSessionNotices[query.notice] : null;
   const methodNotice = typeof query.notice === 'string' && Object.hasOwn(signInMethodNotices, query.notice) ? signInMethodNotices[query.notice] : null;
   return <AppShell active="security" title="Security" description="Your sign-in methods and the sessions recorded by participating apps.">
+    <RecoveryAlert person={identity.person} />
     {methodNotice && <p className="context-alert" role={methodNotice.role}>{methodNotice.text}</p>}
     {notice && <p className="context-alert" role={['ended', 'unchanged', 'others_ended'].includes(query.notice ?? '') ? 'status' : 'alert'}>{notice}</p>}
     <SignInMethodsSection methods={await methods} />
+    <section className="surface-card" id="recovery-key" aria-labelledby="recovery-key-title">
+      <h2 id="recovery-key-title">If you lose your email address</h2>
+      <p>A recovery key is the way back in when you can no longer open the email address on your account. Save one while you are signed in.</p>
+      <Link className="button button-secondary" href="/security/recovery-key">Recovery key</Link>
+    </section>
     <h2 id="recorded-sessions-heading">Recorded app sessions</h2>
     <p>Ending a recorded session takes effect when that app next checks it. To end this browser’s shared sign-in, use <Link href="/sign-out">sign-out choices</Link>.</p>
     <details className="information-details"><summary>How ending a recorded session works</summary>

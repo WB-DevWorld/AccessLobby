@@ -14,7 +14,7 @@ namespace {
 
 	require __DIR__ . '/bootstrap.php';
 	define( 'ARRAY_A', 'ARRAY_A' );
-	define( 'ACCESSLOBBY_WP_VERSION', '0.1.0-alpha.10' );
+	define( 'ACCESSLOBBY_WP_VERSION', '0.2.0-beta.1' );
 	$GLOBALS['alwp_clock'] = 2000000000;
 	$GLOBALS['alwp_case'] = $argv[1] ?? '';
 	$GLOBALS['alwp_cookie'] = 'owned-old-browser-cookie';
@@ -34,6 +34,7 @@ namespace {
 	function wp_get_session_token() { return $GLOBALS['alwp_current_token']; }
 	function get_current_user_id() { return 7; }
 	function wp_doing_cron() { return false; }
+	function wp_doing_ajax() { return false; }
 	function did_action( $name ) { return 0; }
 	function do_action( $name, ...$args ) {}
 	function wp_generate_uuid4() { return '00000000-0000-4000-8000-000000000002'; }

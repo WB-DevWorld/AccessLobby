@@ -1,6 +1,10 @@
 # Administrator guide
 
-Settings → AccessLobby shows connection metadata, issuer/API/client, exact routes, version/environment, linked/total and unlinked privileged counts, emergency status and migration references. Secrets and token values are excluded. All changes require manage_options and a WordPress settings nonce. A connection metadata check requires a POST/admin nonce.
+Settings → AccessLobby has four steps (register, connect, choose, check), the open items before AccessLobby only, and the account links. Secrets and token values are excluded. All changes require manage_options and a WordPress settings nonce.
+
+**Check this site** sends anonymous requests to AccessLobby and to this site's own sign-in and sign-out addresses, signs nobody in and stores its last result, which Tools → Site Health also shows. Some hosts block a site from calling itself; those two checks then say so, and a real sign-in in a private window replaces them. The registration check asks AccessLobby for a silent sign-in: a known client ID with this exact return address is sent back, any other is refused.
+
+**Personal data.** Tools → Export Personal Data lists a person's connection (AccessLobby person ID, service, state, date). Tools → Erase Personal Data removes the connection and keeps the WordPress account. An administrator's connection cannot be erased in AccessLobby-only mode. Settings → Privacy offers a text for your policy. The person's AccessLobby account is separate and is deleted at AccessLobby.
 
 The two normal modes are WordPress + AccessLobby and AccessLobby only. JIT is separately opt-in. Default role is explicit subscriber/customer; role claims are ignored. If another plugin later adds a capability beyond reading to that role, only JIT account creation stops (`unsafe_default_role`) and the settings page shows the role as unsafe. Linked people keep signing in. Authentication does not grant paid membership, B2B approval, staff status or administrator access. Local authorization plugins continue checking local capabilities and records.
 

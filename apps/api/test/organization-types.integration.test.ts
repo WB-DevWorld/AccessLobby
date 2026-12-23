@@ -56,7 +56,7 @@ test('create and profile bodies require exact keys', () => {
   assert.equal(membershipsContract(undefined), 'accesslobby.memberships.v0.1');
   assert.equal(membershipsContract('accesslobby.memberships.v0.1'), 'accesslobby.memberships.v0.1');
   assert.equal(membershipsContract('accesslobby.memberships.v0.2'), 'accesslobby.memberships.v0.2');
-  for (const bad of ['', '2', 'v0.2', 'accesslobby.memberships.v0.3', 'accesslobby.memberships.v0.1, accesslobby.memberships.v0.2', ['accesslobby.memberships.v0.2']]) {
+  for (const bad of ['', '2', 'v0.2', 'accesslobby.memberships.v0.4', 'accesslobby.memberships.v0.1, accesslobby.memberships.v0.2', ['accesslobby.memberships.v0.2']]) {
     assert.throws(() => membershipsContract(bad), denied(400, 'unsupported_memberships_contract'), String(bad));
   }
 });

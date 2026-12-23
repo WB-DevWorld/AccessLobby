@@ -27,7 +27,8 @@ It is not published on npm. Build it with `npm pack`, then install the file.
 | `privateKey` | Leave this out for now: app owners cannot register a key in AccessLobby yet. PKCS #8 PEM; the kit then proves it is your app on every token request |
 | `callbackPath` | Default `/auth/callback` |
 | `logoutUri`, `signedOutPath` | Default `/`. Where the person lands after signing out everywhere, or of this app only |
-| `onSignIn(person)` | Find or create your user. A small returned value comes back as `session.data` |
+| `organization`, `website` | `true` and the AccessLobby website address. The kit then reads the one organization the person chose to share. It is `session.organization`, and the second value `onSignIn` receives |
+| `onSignIn(person, organization)` | Find or create your user. A small returned value comes back as `session.data` |
 | `onError({ kind, code, requestId, cause })` | For your log. `cause` is your own error from `onSignIn` and may hold private data; the rest is safe |
 | `errorPage(error, request)` | Your own page. Use `error.status`, `error.title` and `error.detail` |
 
@@ -36,6 +37,7 @@ It is not published on npm. Build it with `npm pack`, then install the file.
 ## Limits
 
 - Sessions live in the cookie. An ended session is remembered in the process that ended it, so a copied cookie could work on another process until the session runs out, about 15 minutes. Signing out everywhere ends it on all of them at the next check.
+- `session.organization` is what the person chose when they signed in. A change arrives with their next sign-in, within about 15 minutes. It gives no entry and no role.
 - It does not link accounts your app already has, and has no backchannel sign-out route; the session check covers that.
 - Your app decides what a person may do. Signing in gives nobody a role.
 

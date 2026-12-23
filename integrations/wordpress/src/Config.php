@@ -2,6 +2,43 @@
 namespace AccessLobby\WordPress;
 
 final class Config {
+	/** The AccessLobby services an administrator can choose by name instead of typing addresses. */
+	private const SERVICES = array(
+		'accesslobby' => array(
+			'issuer' => 'https://accounts.accesslobby.com/realms/accesslobby-first-party',
+			'api'    => 'https://api.accesslobby.com',
+			'web'    => 'https://app.accesslobby.com',
+		),
+		'staging'     => array(
+			'issuer' => 'https://stagingiam.accesslobby.com/realms/accesslobby-first-party',
+			'api'    => 'https://stagingapi.accesslobby.com',
+			'web'    => 'https://staging.accesslobby.com',
+		),
+	);
+
+	/** Addresses of a named service, or null for "custom" and anything unknown. */
+	public static function service( string $name ): ?array {
+		return self::SERVICES[ $name ] ?? null;
+	}
+
+	/** Which named service these settings use. A new site starts with the live service. */
+	public static function service_name( array $c ): string {
+		if ( '' === $c['issuer'] && '' === $c['api'] ) {
+			return 'accesslobby';
+		}
+		foreach ( self::SERVICES as $name => $service ) {
+			if ( $c['issuer'] === $service['issuer'] && $c['api'] === $service['api'] ) {
+				return $name;
+			}
+		}
+		return 'custom';
+	}
+
+	/** AccessLobby's own website for these settings; empty when the service is not a named one. */
+	public static function web( array $c ): string {
+		return self::service( self::service_name( $c ) )['web'] ?? '';
+	}
+
 	public static function get(): array {
 		return array_merge(
 			array(
