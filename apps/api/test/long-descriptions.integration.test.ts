@@ -6,6 +6,7 @@ import type { Pool } from 'pg';
 import { ApplicationDirectoryStore } from '../src/application-directory.js';
 import { ApplicationError } from '../src/applications.js';
 import type { AuthenticatedSubject } from '../src/auth.js';
+import { AiSpending } from '../src/ai-spending.js';
 import { tick } from '../src/description-service.js';
 import { DescriptionQueue, longDescriptionText } from '../src/long-descriptions.js';
 import { openIsolatedDatabase } from './isolated-database.js';
@@ -121,24 +122,24 @@ test('the AI never overwrites the owner, or publishes an app that stopped being 
 });
 
 test('the writer respects its key, its daily limit and its three attempts', live, async () => {
-  const { pool, close } = await openIsolatedDatabase(), directory = new ApplicationDirectoryStore(pool, true), queue = new DescriptionQueue(pool);
+  const { pool, close } = await openIsolatedDatabase(), directory = new ApplicationDirectoryStore(pool, true), queue = new DescriptionQueue(pool), spending = new AiSpending(pool);
   const job = async (id: string) => (await pool.query('SELECT status,attempts FROM application_description_jobs WHERE application_id=$1', [id])).rows[0];
   const again = () => pool.query('UPDATE application_description_jobs SET not_before=now()');
   try {
     const owner = await person(pool), lunch = await app(pool, owner.id);
     await directory.change(owner.id, lunch.id, { description, listed: true, expectedVersion: '0' }, owner.actor);
-    assert.deepEqual(await tick(queue, null, 10), { state: 'not_set_up' });
-    assert.deepEqual(await tick(queue, never, 0), { state: 'limited' });
+    assert.deepEqual(await tick(queue, null, 10, spending), { state: 'not_set_up' });
+    assert.deepEqual(await tick(queue, never, 0, spending), { state: 'limited' });
     assert.deepEqual(await job(lunch.id), { status: 'queued', attempts: 0 });
 
     const broken = async () => { throw new Anthropic.AuthenticationError(401, {}, 'secret detail', new Headers()); };
-    assert.deepEqual(await tick(queue, broken, 10), { state: 'failed', appId: lunch.id, reason: 'provider_refused_key' });
+    assert.deepEqual(await tick(queue, broken, 10, spending), { state: 'failed', appId: lunch.id, reason: 'provider_refused_key' });
     assert.deepEqual(await job(lunch.id), { status: 'queued', attempts: 0 }, 'a bad key is not the app’s fault');
-    assert.deepEqual(await tick(queue, never, 10), { state: 'idle' }, 'and is not tried again at once');
+    assert.deepEqual(await tick(queue, never, 10, spending), { state: 'idle' }, 'and is not tried again at once');
 
     const cut = async () => ({ stop_reason: 'max_tokens', content: [], usage: {} }) as never;
-    for (const status of ['queued', 'queued', 'failed']) { await again(); await tick(queue, cut, 10); assert.equal((await job(lunch.id)).status, status); }
-    await again(); assert.deepEqual(await tick(queue, never, 10), { state: 'idle' });
-    assert.deepEqual(await tick(queue, never, 4), { state: 'limited' }, 'failed attempts count');
+    for (const status of ['queued', 'queued', 'failed']) { await again(); await tick(queue, cut, 10, spending); assert.equal((await job(lunch.id)).status, status); }
+    await again(); assert.deepEqual(await tick(queue, never, 10, spending), { state: 'idle' });
+    assert.deepEqual(await tick(queue, never, 4, spending), { state: 'limited' }, 'failed attempts count');
   } finally { await close(); }
 });
