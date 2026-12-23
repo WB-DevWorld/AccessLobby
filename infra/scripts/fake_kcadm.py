@@ -326,6 +326,52 @@ if is_amr and not path.startswith("authentication/config/") and not path.startsw
         sys.exit(0)
     sys.exit(3)
 
+# Approved companies (SSO-001). "companyMetadata": issuer address -> published settings.
+if path.startswith("identity-provider/") and not (command == "get" and path == "identity-provider/instances"
+                                                  and option("--format") != "csv"):
+    after = (fixture / "updated").exists()
+    known = json.loads(state["providersAfter" if after else "providers"])
+
+    def keep():
+        state["providers"] = state["providersAfter"] = json.dumps(known)
+        save()
+
+    if command == "get" and path == "identity-provider/instances":
+        emit_rows(known)
+        sys.exit(0)
+    if command == "create" and path == "identity-provider/import-config":
+        address = json.loads(option("-b"))["fromUrl"].removesuffix("/.well-known/openid-configuration")
+        if address not in state.get("companyMetadata", {}):
+            fail("Internal error")
+        emit_json(state["companyMetadata"][address])
+        sys.exit(0)
+    alias = path.split("/")[2] if path.count("/") > 1 else None
+    match = next((item for item in known if item["alias"] == alias), None)
+    if command == "create" and path == "identity-provider/instances":
+        body = json.loads(pathlib.Path(option("-f")).read_text())
+        log({"command": "company-body", "path": path, "body": body})
+        known.append(body)
+        keep()
+        sys.exit(0)
+    if not match:
+        fail()
+    if command == "get" and path.endswith("/mappers"):
+        emit_json(state.get("companyMappers", []))
+    elif command == "get":
+        emit_json(match)
+    elif command == "update" and option("-f"):
+        body = json.loads(pathlib.Path(option("-f")).read_text())
+        log({"command": "company-body", "path": path, "body": body})
+        known[known.index(match)] = body
+        keep()
+    elif command == "update":
+        if not ignored(path):
+            match.update({key: typed(value) for key, value in setters().items()})
+            keep()
+    else:
+        sys.exit(3)
+    sys.exit(0)
+
 if command == "get":
     after = (fixture / "updated").exists()
     if path == "identity-provider/instances":
@@ -473,6 +519,11 @@ if command == "create":
     sys.exit(0)
 
 if command == "delete":
+    if path.startswith("authentication/executions/"):
+        for flow in flows.values():
+            flow["executions"] = [row for row in flow["executions"] if row["id"] != path.rsplit("/", 1)[1]]
+        save()
+        sys.exit(0)
     if path.startswith("authentication/flows/"):
         identifier = path.rsplit("/", 1)[1]
         alias = next((name for name, flow in flows.items() if flow["id"] == identifier), None)

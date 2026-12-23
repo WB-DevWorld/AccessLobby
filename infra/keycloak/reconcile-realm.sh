@@ -55,6 +55,14 @@ sign_in_methods="${IAM_OPTIONAL_SIGN_IN_METHODS:-true}"
 # sign-in steps that can satisfy it, so the two are always switched together.
 operator_mfa="${OPERATOR_MFA_REQUIRED:-false}"
 
+# Large companies whose staff may sign in through the company's own system
+# (SSO-001). Empty means none, which is the default everywhere. Setting an entry
+# is the owner's approval of that company: the last field names it. Entries are
+# separated by ";", fields by "|":
+#   short-name|Company name|issuer|client ID|client secret|email domains|approval
+# Example: acme|Acme Ltd|https://login.acme.example/tenant|1234|secret|acme.example,acme.test|OWNER-12
+company_providers="${COMPANY_SIGN_IN_PROVIDERS:-}"
+
 validate_boolean() {
   case "$2" in
     true|false) ;;
@@ -91,6 +99,65 @@ validate_boolean OPERATOR_MFA_REQUIRED "$operator_mfa"
 validate_nonempty IAM_LOGIN_THEME "$login_theme"
 validate_nonempty IAM_DISPLAY_NAME "$display_name"
 validate_lifespan IAM_ACCESS_TOKEN_LIFESPAN "$access_token_lifespan"
+
+# Reads COMPANY_SIGN_IN_PROVIDERS into company_* maps, or refuses before anything
+# is read or written. The value holds secrets, so no message repeats any of it.
+company_slugs=()
+declare -A company_name=() company_issuer=() company_client=() company_secret=() company_domains=() company_approval=()
+company_setting_failure() {
+  echo "COMPANY_SIGN_IN_PROVIDERS entry $1 is not valid: $2" >&2
+  exit 2
+}
+read_company_providers() {
+  local entry number=0 slug name provider_issuer client secret domains approval extra domain seen_domains=" " entries=() list=()
+  [[ -n "$company_providers" ]] || return 0
+  if [[ "$company_providers" == *[[:cntrl:]]* ]]; then company_setting_failure 0 'use one line'; fi
+  IFS=';' read -ra entries <<<"$company_providers"
+  for entry in "${entries[@]}"; do
+    number=$((number + 1))
+    IFS='|' read -r slug name provider_issuer client secret domains approval extra <<<"$entry"
+    [[ -z "$extra" && "$(tr -cd '|' <<<"$entry" | wc -c)" -eq 6 ]] || company_setting_failure "$number" 'it needs exactly seven fields'
+    [[ "$slug" =~ ^[a-z0-9]([a-z0-9-]{0,28}[a-z0-9])$ && -z "${company_name[$slug]:-}" ]] ||
+      company_setting_failure "$number" 'the short name must be unique, with 2 to 30 lower-case letters, digits or hyphens'
+    [[ "$name" =~ ^[A-Za-z0-9][A-Za-z0-9\ .,\&\'()-]{0,59}$ ]] || company_setting_failure "$number" 'the company name has unsupported characters'
+    # Plain HTTP only to this machine, for tests.
+    [[ "$provider_issuer" =~ ^(https://[A-Za-z0-9.-]+(:[0-9]{1,5})?|http://(localhost|127\.0\.0\.1)(:[0-9]{1,5})?)(/[A-Za-z0-9._~/-]*)?$ ]] ||
+      company_setting_failure "$number" 'the issuer must be an HTTPS address'
+    # A shared issuer would let anyone with an account at that service in.
+    case "$provider_issuer" in
+      https://accounts.google.com*|https://appleid.apple.com*|*/common/*|*/organizations/*|*/consumers/*|*/9188040d-6c67-4c5b-b112-36a304b66dad/*)
+        company_setting_failure "$number" 'the issuer must belong to this one company' ;;
+    esac
+    [[ "$client" =~ ^[A-Za-z0-9._~:/-]{1,200}$ ]] || company_setting_failure "$number" 'the client ID has unsupported characters'
+    [[ "$secret" =~ ^[A-Za-z0-9._~+/=!@#%^*:,-]{8,300}$ ]] || company_setting_failure "$number" 'the client secret is missing or has unsupported characters'
+    [[ "$approval" =~ ^[A-Za-z0-9._:/-]{4,120}$ ]] || company_setting_failure "$number" 'the approval reference is missing'
+    [[ "$domains" =~ ^[a-z0-9.,-]+$ && "$domains" != *, ]] || company_setting_failure "$number" 'the email domains are missing or not in lower case'
+    IFS=',' read -ra list <<<"$domains"
+    for domain in "${list[@]}"; do
+      [[ "$domain" =~ ^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]([a-z0-9-]{0,61}[a-z0-9])?$ ]] || company_setting_failure "$number" 'an email domain is not valid'
+      [[ "$seen_domains" != *" $domain "* ]] || company_setting_failure "$number" 'an email domain is used twice'
+      case "$domain" in
+        gmail.com|googlemail.com|outlook.com|hotmail.com|live.com|msn.com|yahoo.com|ymail.com|icloud.com|me.com|aol.com|proton.me|protonmail.com|gmx.com|mail.com)
+          company_setting_failure "$number" 'a public email service is not a company domain' ;;
+      esac
+      seen_domains+="$domain "
+    done
+    company_slugs+=("$slug") company_name[$slug]="$name" company_issuer[$slug]="$provider_issuer" company_client[$slug]="$client"
+    company_secret[$slug]="$secret" company_domains[$slug]="$domains" company_approval[$slug]="$approval"
+  done
+}
+read_company_providers
+if (( ${#company_slugs[@]} > 0 )); then
+  # A first company sign-in makes the account without the sign-up form, so it would skip the terms box.
+  if [[ "$terms_required" == true ]]; then
+    echo 'COMPANY_SIGN_IN_PROVIDERS cannot be used with IAM_TERMS_ACCEPTANCE_REQUIRED=true yet: those people would not be asked for the terms' >&2
+    exit 2
+  fi
+  if [[ "$sign_in_methods" != true ]]; then
+    echo 'COMPANY_SIGN_IN_PROVIDERS needs IAM_OPTIONAL_SIGN_IN_METHODS=true' >&2
+    exit 2
+  fi
+fi
 
 # WebAuthn relying-party ID: the issuer's host name, never a path, port or IP
 # address. Without IAM_PUBLIC_ORIGIN the engine derives it from its configured
@@ -190,22 +257,51 @@ kcadm_run() {
   printf '%s\n' "$output"
 }
 
-# Inspect configured brokers, including hidden, disabled and organization ones,
-# and external user storage. Never remove providers or migrate existing users.
+# AccessLobby signs its own accounts in (ADR 021). The one exception is a
+# company the owner approved (SSO-001). Inspect configured brokers, including
+# hidden, disabled and organization ones, and external user storage. Anything but
+# this script's own company providers refuses. Never remove providers or migrate
+# existing users. company_present lists the company providers that exist.
+company_present=""
+own_authentication_failure() {
+  echo "Own-authentication policy refused: $1 inventory is not empty or unavailable" >&2
+  exit 1
+}
 require_own_authentication() {
   # JSON whitespace is space, horizontal tab, CR and LF only. POSIX [:space:]
   # additionally accepts form-feed and vertical-tab, which are invalid JSON.
-  local providers storage empty_array=$'^[ \t\r\n]*\\[[ \t\r\n]*\\][ \t\r\n]*$'
-  if ! providers=$(kcadm_live get identity-provider/instances -r "$realm" -q first=0 -q max=1 2>/dev/null) ||
-     [[ ! "$providers" =~ $empty_array ]]; then
-    echo 'Own-authentication policy refused: identity-provider inventory is not empty or unavailable' >&2
-    exit 1
+  local providers storage rows alias type enabled empty_array=$'^[ \t\r\n]*\\[[ \t\r\n]*\\][ \t\r\n]*$'
+  company_present=""
+  providers=$(kcadm_live get identity-provider/instances -r "$realm" -q first=0 -q max=1 2>/dev/null) ||
+    own_authentication_failure identity-provider
+  if [[ ! "$providers" =~ $empty_array ]]; then
+    # One row that is not ours is enough to refuse.
+    [[ "$providers" =~ \"alias\"[[:space:]]*:[[:space:]]*\"company- ]] || own_authentication_failure identity-provider
+    rows=$(kcadm_live get identity-provider/instances -r "$realm" -q first=0 -q max=1000 --format csv --noquotes \
+      --fields alias,providerId,enabled 2>/dev/null) && [[ -n "$rows" ]] || own_authentication_failure identity-provider
+    while IFS=, read -r alias type enabled; do
+      [[ "$alias" =~ ^company-[a-z0-9-]{2,30}$ && "$type" == oidc && ( "$enabled" == true || "$enabled" == false ) ]] ||
+        own_authentication_failure identity-provider
+      company_present+="$alias,$enabled"$'\n'
+    done <<<"$rows"
   fi
   if ! storage=$(kcadm_live get components -r "$realm" -q type=org.keycloak.storage.UserStorageProvider 2>/dev/null) ||
      [[ ! "$storage" =~ $empty_array ]]; then
-    echo 'Own-authentication policy refused: user-storage inventory is not empty or unavailable' >&2
-    exit 1
+    own_authentication_failure user-storage
   fi
+}
+# After every write: exactly the companies set up in this run are on.
+require_only_approved_companies() {
+  local alias enabled wanted
+  while IFS=, read -r alias enabled; do
+    [[ -n "$alias" ]] || continue
+    wanted=false
+    if [[ " ${company_ready[*]:-} " == *" $alias "* ]]; then wanted=true; fi
+    [[ "$enabled" == "$wanted" ]] || own_authentication_failure identity-provider
+  done <<<"$company_present"
+  for alias in ${company_ready[@]+"${company_ready[@]}"}; do
+    grep -Fxq "$alias,true" <<<"$company_present" || own_authentication_failure identity-provider
+  done
 }
 
 # Verification and password reset only work when the engine can send mail. Check
@@ -263,12 +359,17 @@ sign_in_failure() {
 
 # Normalized "requirement,provider,level,index" rows; sub-flows are flow:ALIAS.
 owned_flow_shape() {
-  local rows requirement provider level index subflow name
+  local rows requirement provider level index subflow name redirector=0
   rows=$(kcadm_run get "authentication/flows/$flow_alias/executions" -r "$realm" \
     --format csv --noquotes --fields requirement,providerId,level,index,authenticationFlow,displayName) || return 1
   while IFS=, read -r requirement provider level index subflow name; do
     [[ -z "$requirement$provider$level$index" ]] && continue
     [[ "$subflow" == true ]] && provider="flow:$name"
+    # SSO-001: the step that follows a company's own start address sits between
+    # the cookie and the forms. It does nothing without that address, so both
+    # shapes are the reviewed one.
+    if [[ "$requirement,$provider,$level,$index" == ALTERNATIVE,identity-provider-redirector,0,1 ]]; then redirector=1; continue; fi
+    if [[ "$level" == 0 && "$index" =~ ^[0-9]+$ ]]; then index=$((index - redirector)); fi
     printf '%s,%s,%s,%s\n' "$requirement" "$provider" "$level" "$index"
   done <<<"$rows"
 }
@@ -684,6 +785,146 @@ reconcile_password_reset() {
   fi
 }
 
+# Sign-in through an approved company's own system (SSO-001).
+#
+# First time: a new address gets an account; an address that already has one is
+# linked only after that account's own password, so a company cannot take over an
+# account by naming its address. Every time: the person's own second step, if they
+# set one up, is still asked for.
+company_first_shape='ALTERNATIVE,idp-create-user-if-unique,0,0
+ALTERNATIVE,flow:accesslobby-company-existing-account,0,1
+REQUIRED,idp-confirm-link,1,0
+REQUIRED,idp-username-password-form,1,1'
+company_after_shape='CONDITIONAL,flow:accesslobby-company-second-step,0,0
+REQUIRED,conditional-user-configured,1,0
+ALTERNATIVE,auth-otp-form,1,1
+ALTERNATIVE,webauthn-authenticator,1,2
+ALTERNATIVE,auth-recovery-authn-code-form,1,3
+REQUIRED,allow-access-authenticator,0,1'
+company_ready=()
+
+create_company_flow() {
+  kcadm_run create authentication/flows -r "$realm" -s "alias=$flow_alias" -s providerId=basic-flow \
+    -s topLevel=true -s builtIn=false -s 'description=AccessLobby company sign-in' >/dev/null
+  if [[ "$flow_alias" == accesslobby-company-first ]]; then
+    add_execution "$flow_alias" idp-create-user-if-unique 10 >/dev/null
+    add_subflow "$flow_alias" accesslobby-company-existing-account 20 'Link an existing account after its own password'
+    add_execution accesslobby-company-existing-account idp-confirm-link 10 >/dev/null
+    add_execution accesslobby-company-existing-account idp-username-password-form 20 >/dev/null
+  else
+    add_subflow "$flow_alias" accesslobby-company-second-step 10 'The second step of people who set one up'
+    add_execution accesslobby-company-second-step conditional-user-configured 10 >/dev/null
+    add_execution accesslobby-company-second-step auth-otp-form 20 >/dev/null
+    add_execution accesslobby-company-second-step webauthn-authenticator 30 >/dev/null
+    add_execution accesslobby-company-second-step auth-recovery-authn-code-form 40 >/dev/null
+    # A flow whose every step was skipped is refused, so it ends with one that always succeeds.
+    add_execution "$flow_alias" allow-access-authenticator 20 >/dev/null
+  fi
+  apply_flow_requirements
+}
+ensure_company_flow() {
+  local flow_alias="$1" expected_flow_shape="$2" id
+  id=$(owned_flow_id)
+  if [[ -n "$id" && "$(owned_flow_shape)" != "$expected_flow_shape" ]]; then
+    # In use, the engine refuses this delete: a changed flow is then reviewed by a person.
+    kcadm_run delete "authentication/flows/$id" -r "$realm" >/dev/null 2>&1 ||
+      sign_in_failure "the $flow_alias flow differs from the reviewed shape; inspect it privately"
+    id=''
+  fi
+  [[ -n "$id" ]] || create_company_flow
+  [[ "$(owned_flow_shape)" == "$expected_flow_shape" ]] || sign_in_failure "the $flow_alias flow does not match the reviewed shape"
+}
+# Follow a company's start address (kc_idp_hint) in flow $1. Added once and kept.
+ensure_company_redirector() {
+  local execution
+  if kcadm_run get "authentication/flows/$1/executions" -r "$realm" --format csv --noquotes --fields providerId |
+     grep -Fxq identity-provider-redirector; then return 0; fi
+  execution=$(add_execution "$1" identity-provider-redirector 15)
+  [[ "$execution" =~ ^[A-Za-z0-9-]+$ ]] || sign_in_failure 'the company sign-in step was not created'
+  kcadm_run update "authentication/flows/$1/executions" -r "$realm" \
+    -b "{\"id\":\"$execution\",\"requirement\":\"ALTERNATIVE\",\"priority\":15}" >/dev/null
+}
+# With no company left, both flows go back to the shape that earlier releases expect.
+remove_company_redirector() {
+  local rows execution provider
+  rows=$(kcadm_run get "authentication/flows/$1/executions" -r "$realm" --format csv --noquotes --fields id,providerId) || return 0
+  while IFS=, read -r execution provider; do
+    if [[ "$provider" == identity-provider-redirector ]]; then
+      kcadm_run delete "authentication/executions/$execution" -r "$realm" >/dev/null
+    fi
+  done <<<"$rows"
+}
+json_text() {
+  if [[ "$1" =~ \"$2\"[[:space:]]*:[[:space:]]*\"([^\"\\]*)\" ]]; then printf '%s' "${BASH_REMATCH[1]}"; fi
+}
+# The company's published addresses, or on a bad day those already saved for the same issuer.
+company_metadata() {
+  local slug="$1" document field value
+  document=$(kcadm_run create identity-provider/import-config -r "$realm" -o \
+    -b "{\"providerId\":\"oidc\",\"fromUrl\":\"${company_issuer[$slug]%/}/.well-known/openid-configuration\"}" 2>/dev/null) || document=""
+  if [[ "$(json_text "$document" issuer)" != "${company_issuer[$slug]}" ]]; then
+    grep -q "^company-$slug," <<<"$company_present" || return 1
+    document=$(kcadm_run get "identity-provider/instances/company-$slug" -r "$realm" 2>/dev/null) || return 1
+    [[ "$(json_text "$document" issuer)" == "${company_issuer[$slug]}" ]] || return 1
+  fi
+  for field in authorizationUrl tokenUrl jwksUrl; do
+    value=$(json_text "$document" "$field")
+    [[ "$value" =~ ^(https://|http://(localhost|127\.0\.0\.1)[:/])[A-Za-z0-9._~:/?=%-]+$ ]] || return 1
+    printf '"%s":"%s",' "$field" "$value"
+  done
+}
+write_company_provider() {
+  local slug="$1" alias="company-$1" metadata representation domains
+  metadata=$(company_metadata "$slug") || return 1
+  domains="${company_domains[$slug]//./\\\\.}"
+  representation="$kcadm_config_dir/company.json"
+  # Written only inside this job's private directory (umask 077), never echoed. The email claim
+  # must be in the company's signed ID token and at one of its domains, at every sign-in.
+  printf '{"alias":"%s","displayName":"%s","providerId":"oidc","enabled":true,"trustEmail":true,"storeToken":false,"addReadTokenRoleOnCreate":false,"linkOnly":false,"hideOnLogin":true,"firstBrokerLoginFlowAlias":"accesslobby-company-first","postBrokerLoginFlowAlias":"accesslobby-company-after","config":{%s"issuer":"%s","clientId":"%s","clientSecret":"%s","clientAuthMethod":"client_secret_post","defaultScope":"openid profile email","useJwksUrl":"true","validateSignature":"true","pkceEnabled":"true","pkceMethod":"S256","disableUserInfo":"true","syncMode":"IMPORT","filteredByClaim":"true","claimFilterName":"email","claimFilterValue":"(?i)[^@\\\\s]+@(%s)"}}' \
+    "$alias" "${company_name[$slug]}" "$metadata" "${company_issuer[$slug]}" "${company_client[$slug]}" "${company_secret[$slug]}" \
+    "${domains//,/|}" >"$representation"
+  if grep -q "^$alias," <<<"$company_present"; then
+    kcadm_run update "identity-provider/instances/$alias" -r "$realm" -n -f "$representation" >/dev/null
+  else
+    kcadm_run create identity-provider/instances -r "$realm" -f "$representation" >/dev/null
+  fi
+  rm -f -- "$representation"
+  # A mapper added by hand could rewrite who the person is.
+  [[ "$(kcadm_run get "identity-provider/instances/$alias/mappers" -r "$realm" | tr -d '[:space:]')" == '[]' ]] ||
+    sign_in_failure 'an approved company has extra mappers; review them privately'
+}
+reconcile_company_sign_in() {
+  local slug alias enabled
+  # Off first. The setting and the links stay, so approving the company again restores them.
+  while IFS=, read -r alias enabled; do
+    [[ "$enabled" == true && -z "${company_name[${alias#company-}]:-}" ]] || continue
+    kcadm_run update "identity-provider/instances/$alias" -r "$realm" -s enabled=false >/dev/null
+    echo "Company sign-in: turned off one company"
+  done <<<"$company_present"
+  if (( ${#company_slugs[@]} == 0 )); then
+    if [[ -n "$company_present" ]]; then
+      remove_company_redirector "$flow_alias"
+      remove_company_redirector accesslobby-step-up
+    fi
+    return 0
+  fi
+  ensure_company_flow accesslobby-company-first "$company_first_shape"
+  ensure_company_flow accesslobby-company-after "$company_after_shape"
+  for slug in "${company_slugs[@]}"; do
+    # One company's outage must not stop everybody's deploy.
+    if write_company_provider "$slug"; then
+      company_ready+=("company-$slug")
+    else
+      echo "Company sign-in: $slug is not on, because its published sign-in settings could not be read or do not match" >&2
+      if grep -Fxq "company-$slug,true" <<<"$company_present"; then
+        kcadm_run update "identity-provider/instances/company-$slug" -r "$realm" -s enabled=false >/dev/null
+      fi
+    fi
+  done
+  ensure_company_redirector "$flow_alias"
+  if [[ "$operator_mfa" == true ]]; then ensure_company_redirector accesslobby-step-up; fi
+}
+
 ready=false
 for _ in $(seq 1 60); do
   if kcadm_run config credentials \
@@ -821,7 +1062,6 @@ expect_string webAuthnPolicyPasswordlessResidentKey required
 expect_boolean webAuthnPolicyPasswordlessPasskeysEnabled "$sign_in_methods"
 expect_string webAuthnPolicyPasswordlessMediation conditional
 verify_sign_in_methods
-require_own_authentication
 
 # The registration flow's built-in "Terms and conditions" step. Only its
 # requirement changes; its priority is sent back unchanged because the engine
@@ -1130,6 +1370,10 @@ sign_in_changes=0
 reconcile_sign_in_references
 reconcile_sign_in_scope
 ensure_operator_step_up
+# After every sign-in flow exists; then nothing but approved companies may be there.
+reconcile_company_sign_in
+require_own_authentication
+require_only_approved_companies
 
 # Email templates cannot see the app's name, so store each registered name in the
 # realm's message texts, which they can read (ADR 029). Names come from reviewed
@@ -1319,4 +1563,4 @@ reconcile_activation_worker() {
 
 reconcile_activation_worker
 
-echo "Realm reconciled: theme=$login_theme registration=$registration verify_email=$verify_email reset_password=$reset_password access_token_lifespan=$access_token_lifespan refresh_token_rotation=true remembered_session=$remembered_session sign_in_flow=$wanted_binding optional_sign_in_methods=$sign_in_methods terms_required=$terms_required confirmed_email_changes=true app_tokens=limited apps_changed=$limited_apps sign_in_methods=amr sign_in_changes=$sign_in_changes operator_mfa=$operator_mfa password_reset=sign_in_again password_policy=set events_days=$((events_expiration / 86400)) admin_events=true"
+echo "Realm reconciled: theme=$login_theme registration=$registration verify_email=$verify_email reset_password=$reset_password access_token_lifespan=$access_token_lifespan refresh_token_rotation=true remembered_session=$remembered_session sign_in_flow=$wanted_binding optional_sign_in_methods=$sign_in_methods company_sign_in=${#company_ready[@]} terms_required=$terms_required confirmed_email_changes=true app_tokens=limited apps_changed=$limited_apps sign_in_methods=amr sign_in_changes=$sign_in_changes operator_mfa=$operator_mfa password_reset=sign_in_again password_policy=set events_days=$((events_expiration / 86400)) admin_events=true"

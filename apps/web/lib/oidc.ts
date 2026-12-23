@@ -1,3 +1,4 @@
+import { companySlug } from './company-sign-in';
 import { createRemoteJWKSet, jwtVerify, EncryptJWT, jwtDecrypt } from 'jose';
 import { randomBytes, createHash } from 'node:crypto';
 
@@ -70,9 +71,10 @@ export async function discover(): Promise<Discovery> {
 }
 /** Registration and email verification wait for a person to open an email, so
  * their pending flow lives as long as the engine's 30-minute login timeout and
- * the 30-minute verification link set by reconcile-realm.sh. */
+ * the 30-minute verification link set by reconcile-realm.sh. A company's own
+ * sign-in may ask for its own second step, so it gets the same time. */
 export function flowSeconds(intent: string | null): number {
-  return intent === 'register' || intent === 'verify-email' ? 1800 : 300;
+  return intent === 'register' || intent === 'verify-email' || intent === 'company' ? 1800 : 300;
 }
 export function challenge() {
   const state = base64url(randomBytes(32));
@@ -84,7 +86,7 @@ export function challenge() {
 /** Request assurance from the issuer; this URL never establishes authority.
  * kcAction comes only from parseSignInAction's finite list (sign-in-actions.ts). */
 export function authorizationUrl(doc: Pick<Discovery, 'authorization_endpoint'>,
-  flow: { state: string; nonce: string; codeChallenge: string }, intent: 'register' | 'switch' | 'operator' | 'verify-email' | 'two-step' | 'renew' | null, kcAction?: string) {
+  flow: { state: string; nonce: string; codeChallenge: string }, intent: 'register' | 'switch' | 'operator' | 'verify-email' | 'two-step' | 'renew' | 'company' | null, kcAction?: string, company?: string) {
   const url = new URL(doc.authorization_endpoint);
   for (const [name, value] of Object.entries({ client_id: clientId(), redirect_uri: callbackUrl(), response_type: 'code',
     scope: 'openid profile email', state: flow.state, nonce: flow.nonce, code_challenge: flow.codeChallenge, code_challenge_method: 'S256' })) {
@@ -99,6 +101,12 @@ export function authorizationUrl(doc: Pick<Discovery, 'authorization_endpoint'>,
   if (intent === 'verify-email') url.searchParams.set('kc_action', 'VERIFY_EMAIL');
   // Application-initiated action: the engine sets up the authenticator app on its own pages.
   if (intent === 'two-step') url.searchParams.set('kc_action', 'CONFIGURE_TOTP');
+  // SSO-001: a hint, never a permission. Without that company the engine shows its ordinary page.
+  if ((intent === 'company') !== (company !== undefined)) throw new Error('A company sign-in names one company');
+  if (company !== undefined) {
+    if (!companySlug(company)) throw new Error('Invalid company');
+    url.searchParams.set('kc_idp_hint', `company-${company}`);
+  }
   if (kcAction !== undefined) {
     if (intent !== null || !/^[A-Za-z_-]{1,40}(?::[0-9a-f-]{36})?$/.test(kcAction)) throw new Error('Invalid application-initiated action');
     url.searchParams.set('kc_action', kcAction);

@@ -87,9 +87,9 @@ export function SignInMethodsSection({ methods }: { methods: SignInMethods | nul
         <div className="context-actions"><a className="button button-secondary" href={signInActionHref('add-passkey')}>Add a passkey</a></div>
       </SurfaceCard>}
       <SurfaceCard title="Password">
-        <p><StatusBadge>Set</StatusBadge></p>
-        <p>Everyone can sign in with a password.</p>
-        <div className="context-actions"><a className="button button-secondary" href={signInActionHref('change-password')}>Change password</a></div>
+        <p>{methods.password.length ? <StatusBadge>Set</StatusBadge> : <StatusBadge tone="neutral">Not set</StatusBadge>}</p>
+        <p>{methods.password.length ? 'Everyone can sign in with a password.' : 'You sign in through your company. A password of your own keeps your account open to you if you leave it.'}</p>
+        <div className="context-actions"><a className="button button-secondary" href={signInActionHref('change-password')}>{methods.password.length ? 'Change password' : 'Create a password'}</a></div>
       </SurfaceCard>
       </div>
     </>}

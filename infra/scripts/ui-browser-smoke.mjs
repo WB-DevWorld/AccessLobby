@@ -68,10 +68,13 @@ const directoryAnswer = url => {
     applications: empty ? [] : publicApps.filter(app => app.name.toLowerCase().includes(q.toLowerCase())) };
 };
 const developerPaths = ['/developers', '/developers/connect', '/developers/kits', '/developers/api'];
+let companyLinked = true;
 const api = createServer(async (req, res) => {
   const requestUrl = new URL(req.url, apiOrigin);
   const json = value => { res.setHeader('content-type', 'application/json'); res.end(JSON.stringify(value)); };
   if (req.url === '/iam/.well-known/openid-configuration') return json({ issuer: `${apiOrigin}/iam`, authorization_endpoint: `${apiOrigin}/iam/auth`, token_endpoint: `${apiOrigin}/iam/token`, jwks_uri: `${apiOrigin}/iam/certs`, end_session_endpoint: `${apiOrigin}/iam/logout` });
+  if (req.url === '/iam/account/linked-accounts/company-acme' && req.method === 'DELETE') { companyLinked = false; res.statusCode = 204; res.end(); return; }
+  if (req.url === '/iam/account/linked-accounts?linked=true') return json(!companyLinked ? [] : [{ connected: true, providerAlias: 'company-acme', providerName: 'company-acme', displayName: 'Acme Ltd', linkedUsername: 'sample@acme.test', social: false }]);
   if (req.url?.startsWith('/iam/logout')) { res.end('Synthetic issuer sign-out endpoint'); return; }
   if (!req.url?.startsWith('/v1/')) { res.statusCode = 404; return json({ error: 'fixture_route_missing' }); }
   const appAnswer = () => {
@@ -861,6 +864,24 @@ try {
       await page.setViewportSize({ width, height: 900 });
       await page.screenshot({ path: resolve(artifacts, `admin-staff-import-${width}.png`), fullPage: true });
     }
+  });
+  await check('Security shows a company that can open the account, and disconnects it once confirmed', async () => {
+    await page.goto(`${origin}/security`);
+    const section = page.getByRole('region', { name: 'Company sign-in', exact: true });
+    await section.getByText('Disconnect Acme Ltd', { exact: true }).click();
+    for (const width of [390, 1366]) {
+      await page.setViewportSize({ width, height: 900 });
+      await section.scrollIntoViewIfNeeded();
+      await section.screenshot({ path: resolve(artifacts, `company-sign-in-${width}.png`) });
+    }
+    await section.getByLabel('Stop Acme Ltd opening my account', { exact: true }).check();
+    await section.getByRole('button', { name: 'Disconnect', exact: true }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Cancel', exact: true }).click(); assert.equal(companyLinked, true);
+    await section.getByRole('button', { name: 'Disconnect', exact: true }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Confirm change', exact: true }).click();
+    await page.waitForURL('**/security?notice=company_disconnected'); assert.equal(companyLinked, false);
+    await page.getByRole('status').filter({ hasText: 'can no longer open your account' }).waitFor();
+    assert.equal(await section.count(), 0); companyLinked = true;
   });
   await check('WordPress request transports its platform and exact fixed subdirectory routes', async () => {
     await openAppManagement(page);

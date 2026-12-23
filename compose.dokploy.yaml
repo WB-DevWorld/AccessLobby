@@ -113,6 +113,9 @@ services:
       IAM_ACCESS_TOKEN_LIFESPAN: ${IAM_ACCESS_TOKEN_LIFESPAN:-900}
       IAM_PUBLIC_ORIGIN: ${IAM_PUBLIC_ORIGIN:?}
       IAM_OPTIONAL_SIGN_IN_METHODS: ${IAM_OPTIONAL_SIGN_IN_METHODS:-true}
+      # Companies whose staff may sign in through the company's own system (SSO-001).
+      # Empty is off. Setting it for a company is the owner's approval; it holds secrets.
+      COMPANY_SIGN_IN_PROVIDERS: ${COMPANY_SIGN_IN_PROVIDERS:-}
       # Same value as the API's: the website gets the sign-in steps the API asks for (MFA-001).
       OPERATOR_MFA_REQUIRED: ${OPERATOR_MFA_REQUIRED:-false}
       # ADR 034: the activation worker's own service account; no file switches it off.
