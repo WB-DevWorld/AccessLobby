@@ -6,8 +6,8 @@ How AccessLobby tests "Sign in with AccessLobby" for outside companies ([PRV-001
 
 Runs on one machine with a disposable database and a loopback Keycloak. No real person's data.
 
-1. `EXTERNAL_LIVE_PASSWORD=<random> python3 infra/scripts/render-external-live-realm.py <keycloak>/data/import/realm.json`
-2. Copy `infra/keycloak/themes/accesslobby` into the Keycloak `themes` folder and start it: `bin/kc.sh start-dev --import-realm --http-port 18080 --hostname http://127.0.0.1:18080`
+1. `python3 infra/scripts/render-external-live-realm.py <keycloak>/data/import/realm.json`
+2. Copy `infra/keycloak/themes/accesslobby` into the Keycloak `themes` folder and start it with a random password in its environment: `EXTERNAL_LIVE_PASSWORD=<random> bin/kc.sh start-dev --import-realm --http-port 18080 --hostname http://127.0.0.1:18080`
 3. In `apps/api`: `EXTERNAL_LIVE_ISSUER=http://127.0.0.1:18080/realms/accesslobby-first-party EXTERNAL_LIVE_PASSWORD=<same> TEST_DATABASE_URL=<disposable PostgreSQL> node --import tsx --test test/external-sign-in-live.test.ts`
 
 The test signs one person in to two companies' apps with one password prompt. It fails if anything the companies receive could match the person. The permission page is still a stand-in in this test.

@@ -3,17 +3,19 @@
 The reviewed realm template, plus the outside sign-in service's own client and
 one test person. For a loopback Keycloak only; never import it anywhere else.
 
-Usage: EXTERNAL_LIVE_PASSWORD=... render-external-live-realm.py <output.json>
+The file holds no password. Keycloak fills it in from its own environment
+variable EXTERNAL_LIVE_PASSWORD while it imports the file.
+
+Usage: render-external-live-realm.py <output.json>
 """
 import json
-import os
 import pathlib
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 
 
-def render(password: str) -> dict:
+def render() -> dict:
     template = (ROOT / "infra/keycloak/realm.template.json").read_text()
     for name in ("__WEB_ORIGIN__", "__API_ORIGIN__"):
         template = template.replace(name, "http://127.0.0.1:9")
@@ -30,13 +32,12 @@ def render(password: str) -> dict:
     realm["users"] = [{
         "username": "ama", "enabled": True, "email": "ama@example.test", "emailVerified": True,
         "firstName": "Ama", "lastName": "Example",
-        "credentials": [{"type": "password", "value": password, "temporary": False}],
+        "credentials": [{"type": "password", "value": "${EXTERNAL_LIVE_PASSWORD}", "temporary": False}],
     }]
     return realm
 
 
 if __name__ == "__main__":
-    secret = os.environ.get("EXTERNAL_LIVE_PASSWORD", "")
-    if len(sys.argv) != 2 or len(secret) < 12:
+    if len(sys.argv) != 2:
         sys.exit(__doc__)
-    pathlib.Path(sys.argv[1]).write_text(json.dumps(render(secret), indent=2))
+    pathlib.Path(sys.argv[1]).write_text(json.dumps(render(), indent=2))
