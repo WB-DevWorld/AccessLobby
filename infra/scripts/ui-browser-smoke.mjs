@@ -922,7 +922,7 @@ try {
       await form.getByText('Filled in from your WordPress plugin.').waitFor();
       // Scoped to the visible region: a streamed page briefly holds a second, hidden copy.
       for (const [id, value] of Object.entries(values)) assert.equal(await form.locator(`#${id}`).inputValue(), value);
-      assert(await page.locator('#app-backchannel').isVisible());
+      assert(await form.locator('#app-backchannel').isVisible());
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
       await page.screenshot({ path: resolve(artifacts, `wordpress-request-${width}.png`), fullPage: true });
     }
