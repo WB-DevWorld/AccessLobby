@@ -64,6 +64,9 @@ export class AccountExportStore extends AccountSessionsStore {
       const connections = await db.query<{ client_id: string; name: string | null; first_connected_at: Date; last_signed_in_at: Date; disconnected_at: Date | null }>(
         `SELECT c.client_id,a.name,c.first_connected_at,c.last_signed_in_at,c.disconnected_at FROM person_application_connections c
           LEFT JOIN applications a ON a.client_id=c.client_id WHERE c.person_id=$1 ORDER BY c.first_connected_at,c.client_id LIMIT $2`, [personId, limit]);
+      const favourites = await db.query<{ application_id: string; name: string; added_at: Date }>(
+        `SELECT f.application_id,a.name,f.added_at FROM person_favourite_applications f
+          JOIN applications a ON a.id=f.application_id WHERE f.person_id=$1 ORDER BY f.added_at,f.application_id LIMIT $2`, [personId, limit]);
       const grants = await db.query<{ application_id: string; name: string; status: string; granted_at: Date; expires_at: Date | null; revoked_at: Date | null }>(
         `SELECT g.application_id,a.name,g.status,g.granted_at,g.expires_at,g.revoked_at FROM application_grants g
           JOIN applications a ON a.id=g.application_id WHERE g.person_id=$1 ORDER BY g.granted_at,g.application_id LIMIT $2`, [personId, limit]);
@@ -93,7 +96,7 @@ export class AccountExportStore extends AccountSessionsStore {
       await db.query('COMMIT');
       if (actor.expiresAt! <= Math.floor(Date.now() / 1000)) return fail(401, 'account_session_unauthorized');
       const list = <T, R>(rows: T[], map: (row: T) => R) => rows.slice(0, accountExportListLimit).map(map);
-      const truncated = [links, memberships, units, invitations, names, reports, contacts, connections, grants, members, owned, sessions, events, roles, recoveryKeys, recoveryRequests, choices]
+      const truncated = [links, memberships, units, invitations, names, reports, contacts, connections, favourites, grants, members, owned, sessions, events, roles, recoveryKeys, recoveryRequests, choices]
         .some(result => result.rows.length > accountExportListLimit);
       return {
         contract: accountExportContract,
@@ -116,6 +119,7 @@ export class AccountExportStore extends AccountSessionsStore {
           email: row.email, updatedAt: iso(row.updated_at) })),
         connectedApps: list(connections.rows, row => ({ clientId: row.client_id, name: row.name,
           firstConnectedAt: iso(row.first_connected_at), lastSignedInAt: iso(row.last_signed_in_at), disconnectedAt: iso(row.disconnected_at) })),
+        favouriteApps: list(favourites.rows, row => ({ applicationId: row.application_id, applicationName: row.name, addedAt: iso(row.added_at) })),
         appEntryGrants: list(grants.rows, row => ({ applicationId: row.application_id, applicationName: row.name, status: row.status,
           grantedAt: iso(row.granted_at), expiresAt: iso(row.expires_at), revokedAt: iso(row.revoked_at) })),
         appsJoined: list(members.rows, row => ({ applicationId: row.application_id, applicationName: row.name, firstEnteredAt: iso(row.first_entered_at) })),
