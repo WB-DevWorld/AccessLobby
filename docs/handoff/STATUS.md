@@ -28,7 +28,7 @@ Workstreams that span several pull requests, one bullet each, with a blank line 
 
 - **Safer operator roles** ([ROL-001](decisions/ROL-001.md), [ROL-002](decisions/ROL-002.md)). End dates, a preview before every role change, and a second operator's approval for high-risk actions (off while there is only one operator). Next: a public trust page.
 
-- **Foundations for the unbuilt products.** Private app totals ([INS-001](decisions/INS-001.md)) come first, then the one organization a person lets an app see ([ORG-001](decisions/ORG-001.md)), then identities for AI agents and services. Permissions by purpose, and anything for outside companies, wait for the owner's privacy and consent rules.
+- **Foundations for the unbuilt products.** Private app totals ([INS-001](decisions/INS-001.md)) come first, then the one organization a person lets an app see ([ORG-001](decisions/ORG-001.md)), then a register of services and AI agents ([MID-001](decisions/MID-001.md), 041), API only. Next: their sign-in with their own key and their pages, then permissions by purpose and company checks, switched off until the owner opens them.
 
 - **Invitations by email** ([INV-001](decisions/INV-001.md)). Merged (PR 277, migration 035, a private mail worker) and part of the releases installed on staging since 22 December. Next: the owner adds the mail account (below) and one invitation is sent to a test address. Inviter names and invitation reports: [INV-002](decisions/INV-002.md), migration 054. Organization contacts ([ORG-002](decisions/ORG-002.md), 055), a check page before membership changes ([MBR-001](decisions/MBR-001.md)) and inviting a list ([INV-003](decisions/INV-003.md)).
 
