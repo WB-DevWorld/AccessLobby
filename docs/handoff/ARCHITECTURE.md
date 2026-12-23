@@ -122,6 +122,7 @@ Migrations are applied in the order in `apps/api/src/migration-files.ts`. Versio
 | `003_organizations` | `organizations`, `organization_memberships`, `organization_invitations`, `organization_events`. |
 | `004_applications` | `applications`, `application_grants`, `application_events`. |
 | `005_peer_session_receipts` | `peer_session_receipts`. |
+| `071_session_following_receipts` | Longer app sessions (SES-008): nullable `peer_session_receipts.absolute_expires_at`. Set only for v0.2 receipts, where `expires_at` is the moving idle limit and never passes it. |
 | `006_wordpress_platform` | `applications.platform` of `web` or `wordpress`. |
 | `009_platform_operators` | `platform_operator_roles`, `operator_audit_events`. Initial roles cover reading and review. |
 | `010_application_reviews` | `application_reviews`. |
@@ -149,6 +150,7 @@ Migrations are applied in the order in `apps/api/src/migration-files.ts`. Versio
 | `034_authority_events` | Authority events ([EVT-001](decisions/EVT-001.md)): every membership, role, organization status, entry grant, app status or owner, and person status change appends an ordered event in the same transaction; deliveries to enrolled apps are tracked separately. |
 | `036_organization_installations` | Customer installations and membership periods ([INST-001](decisions/INST-001.md)): a publisher organization offers its app, the customer confirms with a workspace reference; each stay in an organization is a period with its own ID. |
 | `044_account_recovery` | Account recovery without email (REC-001): `account_recovery_keys` (hash only), `account_recovery_requests` and `account_recovery_approvals` (one row per operator, so nobody approves twice). Gaps in the numbers are reserved for other open work. |
+| `066_organization_units` | Branches, departments and teams of an organization, who is in them, and their history (UNIT-001). Ends unit stays when an organization membership ends. Grants nothing. |
 | `070_organization_choices` | `person_application_organization_choices`: which one organization, or none, a person lets a connected app see (ORG-001). Append-only versions; the newest counts. Only narrows `GET v1/my-organizations`; grants nothing. |
 
 Person status is `active` or `suspended`. Rows are not deleted to suspend someone. IAM and identity use different databases. Do not add a foreign key from one product database to another.

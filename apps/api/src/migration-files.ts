@@ -36,6 +36,7 @@ export const migrationFiles = [
   '036_organization_installations.sql',
   '040_application_insights.sql',
   '044_account_recovery.sql',
-  // Other numbers up to 069 are reserved for work in progress.
+  '066_organization_units.sql',
   '070_organization_choices.sql',
+  '071_session_following_receipts.sql',
 ] as const;

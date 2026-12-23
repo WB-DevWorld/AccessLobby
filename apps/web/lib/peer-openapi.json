@@ -155,17 +155,18 @@
           }
         ],
         "summary": "Resolve the signed-in person's durable ID",
-        "description": "Resolves only the token's own subject. The first valid call for an (issuer, sub) creates the person. With `x-accesslobby-session-receipt: 1` the response adds `peerSession`; issuance also enforces application entry. Only an absent `peerSession` means an older API; a malformed one must fail sign-in.",
+        "description": "Resolves only the token's own subject. The first valid call for an (issuer, sub) creates the person. With `x-accesslobby-session-receipt: 1` or `2` the response adds `peerSession`; issuance also enforces application entry. Only an absent `peerSession` means an older API; a malformed one must fail sign-in.",
         "parameters": [
           {
             "name": "x-accesslobby-session-receipt",
             "in": "header",
             "required": false,
-            "description": "Send `1` to request an optional `accesslobby.peer-session.v0.1` receipt. Any other value is ignored.",
+            "description": "Asks for an optional session receipt. `1` gives `accesslobby.peer-session.v0.1`, which ends with the access token. `2` gives `accesslobby.peer-session.v0.2`, which follows the sign-in for up to 12 hours. Any other value is ignored, so send `2` only when `/v1/consumer-capabilities` lists it.",
             "schema": {
               "type": "string",
               "enum": [
-                "1"
+                "1",
+                "2"
               ]
             }
           },
@@ -644,7 +645,21 @@
           }
         ],
         "summary": "Check a session receipt (when due, at most every 30 s)",
-        "description": "Send no body. `active:false` means end that local session. On outage, keep serving for less than 90 s since the last successful check, then deny.",
+        "description": "Send no body. `active:false` means end that local session. On outage, keep serving for less than 90 s since the last successful check, then deny. Call it on the person's own request. For a request the page makes by itself, such as a polling timer, also send `x-accesslobby-session-activity: background`: the check works the same but does not count as a visit.",
+        "parameters": [
+          {
+            "name": "x-accesslobby-session-activity",
+            "in": "header",
+            "required": false,
+            "description": "Send `background` when the person did nothing. Only v0.2 receipts use it: a visit moves `idleExpiresAt`, a background check does not.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "background"
+              ]
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Current receipt state.",
@@ -659,7 +674,14 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PeerSessionStatus"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/PeerSessionStatus"
+                    },
+                    {
+                      "$ref": "#/components/schemas/PeerSessionStatusV2"
+                    }
+                  ]
                 }
               }
             }
@@ -1199,7 +1221,14 @@
           "peerSessions": {
             "type": "string",
             "const": "accesslobby.peer-session.v0.1",
-            "description": "Receipt contract this API issues."
+            "description": "The receipt contract every API version issues."
+          },
+          "peerSessionVersions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Every receipt contract this API issues, for example `accesslobby.peer-session.v0.1` and `accesslobby.peer-session.v0.2`. Absent on an older API."
           }
         }
       },
@@ -1236,7 +1265,14 @@
             "type": "string"
           },
           "peerSession": {
-            "$ref": "#/components/schemas/PeerSessionIssued"
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PeerSessionIssued"
+              },
+              {
+                "$ref": "#/components/schemas/PeerSessionIssuedV2"
+              }
+            ]
           }
         }
       },
@@ -1249,7 +1285,7 @@
           "checkAfterSeconds",
           "offlineGraceSeconds"
         ],
-        "description": "Present only when requested. Expiry is min(issue time + 3600 s, access token exp).",
+        "description": "Present only when requested with `1`. Expiry is min(issue time + 3600 s, access token exp).",
         "properties": {
           "contract": {
             "type": "string",
@@ -1264,6 +1300,52 @@
             "type": "integer",
             "minimum": 1,
             "description": "Unix time in seconds."
+          },
+          "checkAfterSeconds": {
+            "type": "integer",
+            "const": 30
+          },
+          "offlineGraceSeconds": {
+            "type": "integer",
+            "const": 90
+          }
+        }
+      },
+      "PeerSessionIssuedV2": {
+        "type": "object",
+        "required": [
+          "contract",
+          "receipt",
+          "expiresAt",
+          "idleExpiresAt",
+          "idleTimeoutSeconds",
+          "checkAfterSeconds",
+          "offlineGraceSeconds"
+        ],
+        "description": "Present only when requested with `2`. The end is at most 12 hours after the person signed in, or after this receipt was made when the person chose to stay signed in on the device.",
+        "properties": {
+          "contract": {
+            "type": "string",
+            "const": "accesslobby.peer-session.v0.2"
+          },
+          "receipt": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{43}$",
+            "description": "Opaque capability. Server-side only; never in cookies, browser storage, URLs or logs."
+          },
+          "expiresAt": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Unix time in seconds. The latest end. It never moves later."
+          },
+          "idleExpiresAt": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Unix time in seconds. The session ends here unless the person visits before it. Never later than `expiresAt`."
+          },
+          "idleTimeoutSeconds": {
+            "type": "integer",
+            "const": 7200
           },
           "checkAfterSeconds": {
             "type": "integer",
@@ -1306,6 +1388,44 @@
           }
         }
       },
+      "PeerSessionStatusV2": {
+        "type": "object",
+        "required": [
+          "contract",
+          "active",
+          "expiresAt",
+          "idleExpiresAt",
+          "checkAfterSeconds",
+          "requestId"
+        ],
+        "properties": {
+          "contract": {
+            "type": "string",
+            "const": "accesslobby.peer-session.v0.2"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "expiresAt": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Receipt expiry. May shorten, never extend, the local session."
+          },
+          "idleExpiresAt": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Unix time in seconds. The session ends here unless the person visits before it. Never later than `expiresAt`."
+          },
+          "checkAfterSeconds": {
+            "type": "integer",
+            "const": 30
+          },
+          "requestId": {
+            "type": "string"
+          }
+        },
+        "description": "The answer for a v0.2 receipt."
+      },
       "PeerSessionEnded": {
         "type": "object",
         "required": [
@@ -1317,7 +1437,11 @@
         "properties": {
           "contract": {
             "type": "string",
-            "const": "accesslobby.peer-session.v0.1"
+            "enum": [
+              "accesslobby.peer-session.v0.1",
+              "accesslobby.peer-session.v0.2"
+            ],
+            "description": "The contract of the receipt that ended."
           },
           "active": {
             "const": false

@@ -35,7 +35,7 @@ def main(args, plugin, repo, runtime):
         'docker build locked AccessLobby API and PHP-FPM mysqli curl',
         'docker run mariadb:11.4',
         'docker run postgres:17',
-        'docker run quay.io/keycloak/keycloak:26.7.0',
+        'docker run quay.io/keycloak/keycloak:26.8.4',
         'docker run nginx:1.28-alpine',
         'wp core install inside php-fpm',
         'docker run node:24',
@@ -351,7 +351,7 @@ def start_keycloak(work, plugin, repo, network, containers, issuer, api, sites, 
          '-e', 'KC_BOOTSTRAP_ADMIN_USERNAME=fixture_operator', '-e', 'KC_BOOTSTRAP_ADMIN_PASSWORD=' + admin_password,
          '-e', 'KC_PROXY_HEADERS=xforwarded', '-e', f'KC_HOSTNAME={issuer.rsplit("/realms", 1)[0]}',
          '-e', 'KC_HTTP_ENABLED=true', '--entrypoint', '/bin/bash',
-         os.environ.get('ALWP_KEYCLOAK_IMAGE', 'quay.io/keycloak/keycloak:26.7.0'),
+         os.environ.get('ALWP_KEYCLOAK_IMAGE', 'quay.io/keycloak/keycloak:26.8.4'),
          '-c', 'set -e; alwp_java_home=$(dirname "$(dirname "$(readlink -f "$(command -v java)")")"); '
                'cp -L "$alwp_java_home/lib/security/cacerts" /tmp/alwp-cacerts; chmod u+w /tmp/alwp-cacerts; '
                'keytool -importcert -noprompt -alias alwp-fixture -keystore /tmp/alwp-cacerts -storepass changeit -file /certs/ca.crt >/tmp/alwp-keytool.out; '
@@ -693,9 +693,9 @@ def load_assertions(work):
 
 
 def component_versions(work):
-    versions = {'edgePort': EDGE_PORT, 'nginx': '1.28-alpine', 'phpImage': '8.4.28-fpm-bookworm', 'keycloak': '26.7.0', 'mariadb': '11.4',
+    versions = {'edgePort': EDGE_PORT, 'nginx': '1.28-alpine', 'phpImage': '8.4.28-fpm-bookworm', 'keycloak': '26.8.4', 'mariadb': '11.4',
                 'images': {name: image_reference(name) for name in (
-                    'nginx:1.28-alpine', 'mariadb:11.4', 'postgres:17', 'quay.io/keycloak/keycloak:26.7.0',
+                    'nginx:1.28-alpine', 'mariadb:11.4', 'postgres:17', 'quay.io/keycloak/keycloak:26.8.4',
                     'alwp-fixture-api:consolidated', 'alwp-fixture-php:8.4')}}
     for path in (work / 'logs').glob('integration-a.json'):
         data = json.loads(path.read_text(encoding='utf-8'))

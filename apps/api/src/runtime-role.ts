@@ -9,8 +9,8 @@ import type { PoolClient } from 'pg';
  */
 
 /** History tables: no DELETE for the runtime role; their triggers refuse every change too. */
-export const appendOnlyTables = ['operator_audit_events', 'application_events', 'organization_events', 'organization_membership_terms', 'authority_events',
-  'person_application_organization_choices'] as const;
+export const appendOnlyTables = ['operator_audit_events', 'application_events', 'organization_events', 'organization_membership_terms',
+  'authority_events', 'organization_unit_events', 'person_application_organization_choices'] as const;
 
 const roleName = /^[a-z][a-z0-9_]{2,62}$/;
 

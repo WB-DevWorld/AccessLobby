@@ -131,6 +131,7 @@ final class Controller {
 			'local_user'    => $local,
 			'local_session' => $local ? Security::fingerprint( wp_get_session_token() ) : '',
 			'binding'       => hash( 'sha256', $bind ),
+			'fresh'         => '1' === $this->input( 'fresh' ),
 			'configuration' => Config::fingerprint( $c ),
 		);
 		$url   = $this->oidc->authorize( $c, $flow );
@@ -158,9 +159,13 @@ final class Controller {
 		$this->store->state_get( $state, 'auth_flow', true );
 		$this->cookie( $state, '', time() - 3600 );
 		$c = Config::get();
-		if ( ! is_string( $flow['configuration'] ?? null ) || ! Config::recognizes( $c, $flow['configuration'] ) || $this->input( 'error' ) ||
+		if ( ! is_string( $flow['configuration'] ?? null ) || ! Config::recognizes( $c, $flow['configuration'] ) ||
 			( $this->input( 'iss' ) && $this->input( 'iss' ) !== $c['issuer'] ) ) {
 			throw new Failure( 'invalid_authorization_response' );
+		}
+		if ( '' !== $this->input( 'error' ) ) {
+			$reason = self::issuer_error( $this->input( 'error' ), $this->input( 'error_description' ) );
+			throw new Failure( $reason ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- a fixed word from issuer_error().
 		}
 		$this->local_proof( $flow );
 		$identity = $this->oidc->callback( $c, $flow, $this->input( 'code' ) );
@@ -186,6 +191,17 @@ final class Controller {
 		$this->store->audit( 'callback_succeeded', get_current_user_id() );
 		wp_safe_redirect( Security::destination( $flow['destination'], home_url( '/' ), site_url( '/' ) ), 303 );
 		exit;
+	}
+
+	/** The sign-in service returned the person without a code. Its text is never shown, only classified. */
+	private static function issuer_error( string $error, string $description ): string {
+		if ( 'access_denied' === $error ) {
+			return 'sign_in_cancelled';
+		}
+		if ( 'temporarily_unavailable' === $error ) {
+			return 'authentication_expired' === $description ? 'authentication_expired' : 'upstream_unavailable_or_denied';
+		}
+		return 'invalid_authorization_response';
 	}
 
 	public function backchannel( \WP_REST_Request $request ): \WP_REST_Response {
@@ -261,20 +277,41 @@ final class Controller {
 			$this->store->state_get( $state, 'logout_flow', true );
 			$this->cookie( $state, '', time() - 3600 );
 		}
+		// Lets "Check this site" tell this page from a firewall's or another plugin's answer.
+		header( 'X-AccessLobby-Route: 1' );
 		login_header( __( 'Signed out', 'accesslobby-sso' ) );
-		echo '<p>' . esc_html__( 'You are signed out of this site.', 'accesslobby-sso' ) . '</p><p><a href="' . esc_url( Config::route( 'start' ) ) . '">' . esc_html__( 'Continue with AccessLobby', 'accesslobby-sso' ) . '</a></p>';
+		echo '<p>' . esc_html__( 'You are signed out of this site.', 'accesslobby-sso' ) . '</p><p><a href="' . esc_url( Config::route( 'start' ) ) . '">' . esc_html__( 'Continue with AccessLobby', 'accesslobby-sso' ) . '</a></p><p><a href="' . esc_url( add_query_arg( 'fresh', '1', Config::route( 'start' ) ) ) . '">' . esc_html__( 'Use another account', 'accesslobby-sso' ) . '</a></p>';
 		login_footer();
 	}
 
 	private function fail( \Throwable $error ): void {
 		$code = $error instanceof Failure ? $error->getMessage() : 'authentication_failed';
 		$this->store->audit( $code, get_current_user_id() );
-		$message = __( 'AccessLobby could not complete this request. No new sign-in was established. Try again or contact the site administrator.', 'accesslobby-sso' );
-		if ( 'account_link_required' === $code ) {
-			$message = __( 'This identity needs an explicit account link. Sign in with your existing site account in hybrid mode, then choose Connect AccessLobby, or contact the site administrator.', 'accesslobby-sso' );
-		} elseif ( 'verified_email_required' === $code ) {
-			$message = __( 'Your AccessLobby email address is not verified yet. Open your AccessLobby account, choose Verify email and follow the link in the email. Then sign in here again.', 'accesslobby-sso' );
+		$head = is_user_logged_in() ? __( 'That did not finish', 'accesslobby-sso' ) : __( 'You are not signed in', 'accesslobby-sso' );
+		$body = '<h1>' . esc_html( $head ) . '</h1><p>' . esc_html( Messages::visitor( $code ) ) . '</p>';
+		$next = array();
+		if ( is_user_logged_in() ) {
+			$next[ get_edit_profile_url() ] = __( 'Back to your profile', 'accesslobby-sso' );
+		} else {
+			$start                   = Config::route( 'start' );
+			$next[ $start ]          = __( 'Try again', 'accesslobby-sso' );
+			$fresh                   = add_query_arg( 'fresh', '1', $start );
+			$next[ $fresh ]          = 'session_ended' === $code || 'ended_issuer_session' === $code ?
+				__( 'Sign in with your password', 'accesslobby-sso' ) : __( 'Use another account', 'accesslobby-sso' );
+			$next[ home_url( '/' ) ] = __( 'Back to the site', 'accesslobby-sso' );
+			if ( ! Messages::offers_password( $code ) ) {
+				unset( $next[ $fresh ] );
+			}
 		}
-		wp_die( esc_html( $message ) . '<p>' . esc_html( $code ) . '</p>', esc_html__( 'AccessLobby', 'accesslobby-sso' ), array( 'response' => 400 ) );
+		$web = Config::web( Config::get() );
+		if ( '' !== $web && in_array( $code, array( 'verified_email_required', 'identity_suspended' ), true ) ) {
+			$next[ $web . '/' ] = __( 'Open AccessLobby', 'accesslobby-sso' );
+		}
+		$body .= '<ul>';
+		foreach ( $next as $url => $label ) {
+			$body .= '<li><a href="' . esc_url( $url ) . '">' . esc_html( $label ) . '</a></li>';
+		}
+		$body .= '</ul><p>' . esc_html__( 'Support code:', 'accesslobby-sso' ) . ' <code>' . esc_html( $code ) . '</code></p>';
+		wp_die( wp_kses_post( $body ), esc_html__( 'AccessLobby', 'accesslobby-sso' ), array( 'response' => 400 ) );
 	}
 }

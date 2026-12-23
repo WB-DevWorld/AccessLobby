@@ -13,10 +13,11 @@ import { PostgresIdentityStore, type IdentityStore } from './identity.js';
 import { logoutVerifier, SessionRevocations } from './logout.js';
 import { OrganizationError, OrganizationStore, validId } from './organizations.js';
 import { OrganizationWorkspaceStore } from './organization-workspace.js';
+import { OrganizationUnitStore } from './organization-units.js';
 import { membershipsContract, membershipsContractHeader, parseOrganizationCreateBody,
   parseOrganizationProfileBody } from './organization-profile.js';
 import { ApplicationError, ApplicationStore, ClientRegistryUnavailable } from './applications.js';
-import { PeerSessions, PeerSessionError } from './peer-sessions.js';
+import { peerSessionContract, peerSessionContracts, PeerSessions, PeerSessionError } from './peer-sessions.js';
 import { OperatorError, OperatorStore } from './operators.js';
 import { assertOperatorAssurance, operatorAssuranceCapability } from './operator-assurance.js';
 import { ApplicationReviewStore } from './application-reviews.js';
@@ -78,6 +79,7 @@ const peerSessions = new PeerSessions(pool, settings.issuer, client => applicati
 });
 const organizations = new OrganizationStore(pool);
 const organizationWorkspace = new OrganizationWorkspaceStore(organizations);
+const organizationUnits = new OrganizationUnitStore(organizations);
 const emailInvitations = new EmailInvitationStore(organizations);
 const operators = new OperatorStore(pool);
 const applicationReviews = new ApplicationReviewStore(pool, operators);
@@ -143,7 +145,8 @@ class ApiController {
   capabilities(@Req() req: any, @Res() res: any) {
     res.setHeader('cache-control', 'no-store');
     if (!this.acceptBudget(res, requestBudgets.decideAnonymous('capability', req.socket?.remoteAddress))) return;
-    return res.json({ contract: 'accesslobby.consumer-capabilities.v0.1', peerSessions: 'accesslobby.peer-session.v0.1' });
+    return res.json({ contract: 'accesslobby.consumer-capabilities.v0.1', peerSessions: peerSessionContract,
+      peerSessionVersions: peerSessionContracts });
   }
 
   /** The sign-in gateway asks this before any request that creates an account,
@@ -190,7 +193,8 @@ class ApiController {
       contract: 'accesslobby.identity.v0.1', person: { id, status: 'active' }, requestId,
       // REC-001: only the AccessLobby website learns this, to warn the person on its own pages.
       ...(actor.client === 'accesslobby-web' && await accountRecovery.isOpen(id) ? { accountRecoveryOpen: true } : {}),
-      ...(req.headers['x-accesslobby-session-receipt'] === '1' ? { peerSession: await peerSessions.issue(actor, id) } : {}),
+      ...(['1', '2'].includes(req.headers['x-accesslobby-session-receipt']) ?
+        { peerSession: await peerSessions.issue(actor, id, req.headers['x-accesslobby-session-receipt'] === '2') } : {}),
       };
     });
   }
@@ -239,7 +243,8 @@ class ApiController {
     // An invalid receipt is charged to the socket; a matching receipt only to its
     // durable person and verified client, before any further policy work.
     const outcome = await attemptCapability(requestBudgets, req.socket?.remoteAddress,
-      async (admit): Promise<object> => end ? peerSessions.end(match[1]!, client, admit) : peerSessions.status(match[1]!, client, admit),
+      async (admit): Promise<object> => end ? peerSessions.end(match[1]!, client, admit) : peerSessions.status(match[1]!, client, admit,
+        req.headers['x-accesslobby-session-activity'] === 'background'),
       error => error instanceof PeerSessionError && error.status === 401);
     if (outcome.ok) return res.status(200).json({ ...outcome.value, requestId });
     if ('rejection' in outcome) return sendRejection(res, outcome.rejection, requestId);
@@ -1041,6 +1046,42 @@ class ApiController {
   @Delete('v1/organizations/:organizationId/members/:personId')
   removeMember(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string, @Param('personId') personId: string) {
     return this.withPerson(req, res, (id, _requestId, actor) => organizations.leaveOrRemove(id, this.id(orgId), this.id(personId), actor), true);
+  }
+
+  /** UNIT-001: branches, departments and teams. */
+  @Get('v1/organizations/:organizationId/units')
+  organizationUnitList(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => {
+      if (Object.keys(req.query).length) throw new OrganizationError(400, 'invalid_unit_query');
+      return organizationUnits.list(id, this.id(orgId), actor);
+    }, true);
+  }
+
+  @Post('v1/organizations/:organizationId/units')
+  createOrganizationUnit(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string, @Body() body: unknown) {
+    return this.withPerson(req, res, (id, _requestId, actor) => organizationUnits.create(id, this.id(orgId), body, actor), true);
+  }
+
+  @Patch('v1/organizations/:organizationId/units/:unitId')
+  updateOrganizationUnit(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string, @Param('unitId') unitId: string, @Body() body: unknown) {
+    return this.withPerson(req, res, (id, _requestId, actor) => organizationUnits.update(id, this.id(orgId), this.id(unitId), body, actor), true);
+  }
+
+  @Post('v1/organizations/:organizationId/units/:unitId/close')
+  @HttpCode(200)
+  closeOrganizationUnit(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string, @Param('unitId') unitId: string, @Body() body: unknown) {
+    return this.withPerson(req, res, (id, _requestId, actor) => organizationUnits.close(id, this.id(orgId), this.id(unitId), body, actor), true);
+  }
+
+  @Get('v1/organizations/:organizationId/units/:unitId/people')
+  organizationUnitPeople(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string, @Param('unitId') unitId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => organizationUnits.people(id, this.id(orgId), this.id(unitId), req.query, actor), true);
+  }
+
+  @Post('v1/organizations/:organizationId/units/:unitId/people')
+  @HttpCode(200)
+  changeOrganizationUnitPeople(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string, @Param('unitId') unitId: string, @Body() body: unknown) {
+    return this.withPerson(req, res, (id, _requestId, actor) => organizationUnits.changeMembers(id, this.id(orgId), this.id(unitId), body, actor), true);
   }
 
   private id(value: string) {

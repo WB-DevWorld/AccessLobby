@@ -43,7 +43,7 @@ This page lists every status code and `error` value that a peer app can receive 
 
 | Status | Codes |
 | --- | --- |
-| 200 | `accesslobby.identity.v0.1`, with `peerSession` only when you sent `x-accesslobby-session-receipt: 1` (`main.ts:100-106`) |
+| 200 | `accesslobby.identity.v0.1`, with `peerSession` only when you sent `x-accesslobby-session-receipt: 1` or `2` (`main.ts:100-106`) |
 | 400 | `session_receipt_unavailable` (receipt only) |
 | 401 | `unauthorized`, `session_ended`, `invalid_peer_session` (receipt only) |
 | 403 | `identity_suspended` |

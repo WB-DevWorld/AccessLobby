@@ -23,9 +23,14 @@ final class Reconciler {
 				'headers'             => array(
 					'Authorization'           => 'PeerSession ' . $receipt,
 					'x-accesslobby-client-id' => $c['client_id'],
-				),
+				) + ( self::background() ? array( 'x-accesslobby-session-activity' => 'background' ) : array() ),
 			)
 		);
+	}
+
+	/** An open admin tab polls Heartbeat by itself. That must not keep an unattended session alive. */
+	private static function background(): bool {
+		return wp_doing_ajax() && isset( $_REQUEST['action'] ) && 'heartbeat' === $_REQUEST['action'];
 	}
 
 	/**
@@ -35,7 +40,7 @@ final class Reconciler {
 	 */
 	private function receipt_current( array $peer, int $started, ?int $observed = null ): bool {
 		$now = $observed ?? time();
-		return $now >= $started && is_int( $peer['expiresAt'] ?? null ) && $peer['expiresAt'] > $now;
+		return $now >= $started && PeerSession::current( $peer, $now );
 	}
 
 	private function within_grace( array $data, array $peer, int $started ): bool {
@@ -109,7 +114,7 @@ final class Reconciler {
 				return $this->retire( $user, $token );
 			}
 			$body = $result['data'];
-			if ( 200 !== $result['status'] || 'accesslobby.peer-session.v0.1' !== ( $body['contract'] ?? null ) ||
+			if ( 200 !== $result['status'] || ( $peer['contract'] ?? PeerSession::V1 ) !== ( $body['contract'] ?? null ) ||
 				! is_bool( $body['active'] ?? null ) ) {
 				return $this->within_grace( $data, $peer, $now ) ? $user : 0;
 			}
@@ -117,13 +122,12 @@ final class Reconciler {
 				return $this->retire( $user, $token );
 			}
 			// Only a complete positive status can renew grace. A status may
-			// shorten the existing receipt lifetime/check interval, never extend it.
-			if ( ! is_int( $body['expiresAt'] ?? null ) || $body['expiresAt'] <= time() ||
-				$body['expiresAt'] > $peer['expiresAt'] || ! is_int( $body['checkAfterSeconds'] ?? null ) ||
-				$body['checkAfterSeconds'] < 1 || $body['checkAfterSeconds'] > 30 ) {
+			// shorten the existing receipt end/check interval, never extend it.
+			$renewed = PeerSession::renewed( $peer, $body );
+			if ( null === $renewed ) {
 				return $this->within_grace( $data, $peer, $now ) ? $user : 0;
 			}
-			$peer['expiresAt']         = $body['expiresAt'];
+			$peer                      = $renewed;
 			$peer['checkAfterSeconds'] = min( $check_after, $body['checkAfterSeconds'] );
 			$data['peer_session']      = $peer;
 			$data['last_checked']      = $now;
@@ -155,7 +159,7 @@ final class Reconciler {
 			throw new Failure( 'session_configuration_changed' );
 		}
 		$result = $this->request( $c, $peer['receipt'], 'end' );
-		if ( 200 !== $result['status'] || 'accesslobby.peer-session.v0.1' !== ( $result['data']['contract'] ?? null ) ||
+		if ( 200 !== $result['status'] || ( $peer['contract'] ?? PeerSession::V1 ) !== ( $result['data']['contract'] ?? null ) ||
 			true !== ( $result['data']['ended'] ?? null ) ) {
 			throw new Failure( 'shared_logout_marker_unavailable' );
 		}
