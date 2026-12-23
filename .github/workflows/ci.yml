@@ -1324,12 +1324,13 @@ jobs:
           observed=$(status -X POST -d 'client_id=reference-consumer' "$gateway$realm/protocol/openid-connect/ext/par/request" -H 'Host: iam.example.test')
           if [ "$observed" != 404 ]; then echo "Excluded PAR POST returned $observed"; exit 1; fi
           # SSO-001: the four company sign-in paths reach the engine, which has no such company here. GET only.
+          # The engine may itself answer 404, so the page must not be the gateway's own refusal.
           for path in "$realm/broker/company-acme/login" "$realm/broker/company-acme/endpoint" \
             "$realm/broker/after-first-broker-login" "$realm/broker/after-post-broker-login"; do
             engine=$(status "$direct$path")
-            observed=$(status "$gateway$path" -H 'Host: iam.example.test')
+            observed=$(curl --path-as-is -sS -o /tmp/gateway-company.txt -w '%{http_code}' "$gateway$path" -H 'Host: iam.example.test')
             refused=$(status -X POST -d x=1 "$gateway$path" -H 'Host: iam.example.test')
-            if [ "$observed" != "$engine" ] || [ "$observed" = 404 ] || [ "$observed" = 200 ] || [ "$refused" != 403 ]; then
+            if [ "$observed" != "$engine" ] || [ "$observed" = 200 ] || [ "$refused" != 403 ] || grep -q '<center>nginx' /tmp/gateway-company.txt; then
               echo "Company path $path returned $observed (engine $engine, POST $refused)"; exit 1
             fi
           done
