@@ -70,6 +70,7 @@ Each environment gets its own values. **S** marks a secret: generate it fresh, k
 | `MAIL_SMTP_PORT`, `MAIL_MAX_PER_HOUR` | | `587` and `60` (optional, defaults) | same |
 | `ANTHROPIC_API_KEY` | S | unset until the owner makes a key ([DIR-002](../handoff/decisions/DIR-002.md)). Reaches only the `description-writer` service; without it no long description is written. | own key |
 | `DESCRIPTION_WRITER_MAX_PER_DAY` | | `3` (optional, default; 0 to 500). The monthly limit is at `/admin/ai` and, as a second stop, in the Claude Console. | `3` |
+| `WRITER_EGRESS_SUBNET` | | `10.213.47.0/28` (optional, default). Set another free private range if this one is used on the server, or for a second copy on one server. | `10.213.47.0/28` |
 
 Write each value unquoted on its own line. The promotion adapter refuses duplicate, multi-line or missing pin values, and needs all four policy switches set explicitly. Keycloak's own SMTP details are **not** environment values: they are set only in Keycloak (section 8). The `MAIL_*` values reach only the `mail-worker` service.
 

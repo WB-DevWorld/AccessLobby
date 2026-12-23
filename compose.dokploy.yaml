@@ -368,9 +368,14 @@ networks:
     driver: bridge
     internal: false
   # The description writer's outbound connection to the AI provider. Not the shared proxy network.
+  # It has its own fixed range because a server shared by many projects can run out of Docker's
+  # automatic ones, and then nothing installs. A second copy on one server needs another range.
   writer-egress:
     driver: bridge
     internal: false
+    ipam:
+      config:
+        - subnet: ${WRITER_EGRESS_SUBNET:-10.213.47.0/28}
   # The mail worker's outbound connection to the mail provider. Not the shared proxy network.
   mail-egress:
     driver: bridge
