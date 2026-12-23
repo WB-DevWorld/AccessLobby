@@ -17,12 +17,12 @@ const page = (username: string): SignInPage => html => {
 
 test('real Keycloak: one sign-in, two companies, nothing that matches a person', { skip: !issuer || !password || !process.env.TEST_DATABASE_URL }, () =>
   externalFixture(async f => {
-    const apps = [await f.app((await f.organizations.create(f.owner, 'Test shop')).id), await f.app((await f.organizations.create(f.owner, 'Test clinic')).id)];
+    const records = await f.recorded(), apps = [await records.company('Test shop'), await records.company('Test clinic')];
     const browser = f.browser(), exposures: ExternalExposure[] = [];
     for (const app of apps) {
       const asked = await browser.signIn(app, { scope: 'openid profile email' });
       assert.equal(asked.landed.pathname, `/apps/sharing/${app.id}/sign_in`);
-      f.allow(app.id, false, true);
+      await (await records.person()).answer(app.id, 'allowed', false, true);
       const landed = new URL((await browser.follow(`${f.service.origin}/interaction/${asked.query.get('continue')}/permission`)).url);
       const seen = await f.complete(app, { query: landed.searchParams, verifier: asked.verifier });
       assert.equal(seen.userInfo.email, 'ama@example.test');
@@ -32,7 +32,7 @@ test('real Keycloak: one sign-in, two companies, nothing that matches a person',
     }
     // The password was typed once; the second app used the same AccessLobby sign-in.
     assert.equal(f.prompts(), 1);
-    const link = (await f.db.pool.query<{ person_id: string; subject: string }>('SELECT person_id,subject FROM iam_subject_links')).rows;
+    const link = (await f.db.pool.query<{ person_id: string; subject: string }>('SELECT person_id,subject FROM iam_subject_links WHERE issuer=$1', [issuer])).rows;
     assert.equal(link.length, 1);
     assert.notEqual(exposures[0]!.idToken.sid, exposures[1]!.idToken.sid);
     assert.deepEqual(auditExternalPrivacy(exposures, [link[0]!.person_id, link[0]!.subject]).findings, []);

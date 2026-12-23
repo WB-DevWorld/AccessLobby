@@ -4,6 +4,7 @@ import type { Pool } from 'pg';
 import Provider, { errors, interactionPolicy, type AdapterFactory, type ClientMetadata, type Configuration, type JWKS, type KoaContextWithOIDC } from 'oidc-provider';
 import { ExternalAdmission } from './external-admission.js';
 import { ExternalIdentityStore } from './external-identities.js';
+import { pageHeaders, signedOutPage, signOutPage, unavailablePage, unfinishedPage } from './external-pages.js';
 import { ExternalSessionEndings } from './external-session-endings.js';
 import { ExternalSignInState, stateHash } from './external-sign-in-state.js';
 import { AccessLobbySignIn, type UpstreamFlow, type UpstreamOptions } from './external-upstream.js';
@@ -18,12 +19,14 @@ import { lockRequestAuthentication, RequestAuthenticationError } from './request
  * app alone, and a name or email address only when the person allowed it. The
  * access token is random text with nothing inside; it works only at /me here.
  *
- * Nothing starts this service: there is no entry point, container or address,
- * and the database refuses to activate an outside app.
+ * Nothing starts this service: its entry point (EXT-002) is switched off, no
+ * container or address exists, and the database refuses an active outside app.
  */
 export const signInPurpose = 'sign_in';
 /** What the person currently allows. Anything but `allowed` releases nothing. */
-export type Release = (personId: string, applicationId: string) => Promise<{ state: string; name: boolean; email: boolean }>;
+export type Release = (personId: string, applicationId: string) => Promise<{ state: string; name: boolean; email: boolean;
+  /** One organization that approved this app and that the person chose (CNS-004). */
+  work?: { organization: string; role: string; workspace: string } | null }>;
 export interface ExternalSignInOptions {
   issuer: string;
   /** Private signing keys. Never shared with AccessLobby's own issuer. */
@@ -38,7 +41,7 @@ export interface ExternalSignInOptions {
   /** Behind a TLS proxy that sets X-Forwarded-* itself. */
   trustProxy?: boolean;
 }
-export const previousSubjectClaim = 'accesslobby_previous_sub';
+export const previousSubjectClaim = 'accesslobby_previous_sub', workClaim = 'accesslobby_work';
 const accessTokenSeconds = 300;
 const interactionSeconds = 900;
 const uidPattern = /^[A-Za-z0-9_-]{10,64}$/;
@@ -83,15 +86,16 @@ export function externalSignIn(pool: Pool, options: ExternalSignInOptions): { pr
 
   const configuration: Configuration = {
     adapter, jwks: options.jwks, cookies: { keys: options.cookieKeys, long: { signed: true, sameSite: 'lax' }, short: { signed: true, sameSite: 'lax' } },
-    subjectTypes: ['pairwise'], responseTypes: ['code'], scopes: ['openid', 'profile', 'email'],
-    claims: { openid: ['sub', previousSubjectClaim], profile: ['name'], email: ['email', 'email_verified'] },
+    subjectTypes: ['pairwise'], responseTypes: ['code'], scopes: ['openid', 'profile', 'email', 'work'],
+    claims: { openid: ['sub', previousSubjectClaim], profile: ['name'], email: ['email', 'email_verified'], work: [workClaim] },
     clientAuthMethods: ['none'], pkce: { required: () => true }, extraClientMetadata: { properties: ['accesslobby_application_id'] },
     clientBasedCORS: () => false,
     ...(options.fetcher ? { fetch: options.fetcher } : {}),
     features: {
       devInteractions: { enabled: false }, resourceIndicators: { enabled: false }, dPoP: { enabled: false },
       pushedAuthorizationRequests: { enabled: false }, revocation: { enabled: true }, backchannelLogout: { enabled: true },
-      rpInitiatedLogout: { enabled: true, logoutSource, postLogoutSuccessSource: ctx => page(ctx, 'You are signed out of this app’s AccessLobby sign-in.') },
+      rpInitiatedLogout: { enabled: true, logoutSource: (ctx, form) => page(ctx, signOutPage(form, !!ctx.oidc.client)),
+        postLogoutSuccessSource: ctx => page(ctx, signedOutPage(!!ctx.oidc.client)) },
     },
     ttl: { AccessToken: accessTokenSeconds, AuthorizationCode: 60, IdToken: 300, Interaction: interactionSeconds,
       Session: 12 * 60 * 60, Grant: accessTokenSeconds + 60 },
@@ -105,7 +109,7 @@ export function externalSignIn(pool: Pool, options: ExternalSignInOptions): { pr
     interactions: { policy, url: (_ctx, interaction) => `/interaction/${interaction.uid}` },
     renderError(ctx, out) {
       // The app's developer sees the code; the person sees what to do.
-      page(ctx, `Sign-in could not be completed. Go back to the app and try again. (${out.error})`);
+      page(ctx, ctx.status >= 500 ? unavailablePage : unfinishedPage(out.error));
     },
     async loadExistingGrant(ctx) {
       const login = ctx.oidc.result?.login as LoginResult | undefined, client = ctx.oidc.client, session = ctx.oidc.session;
@@ -114,7 +118,7 @@ export function externalSignIn(pool: Pool, options: ExternalSignInOptions): { pr
       if (!allowed || !await admission.admit(login.accountId, applicationId, true)) return undefined;
       const asked = [...ctx.oidc.requestParamOIDCScopes];
       const grant = new ctx.oidc.provider.Grant({ accountId: login.accountId, clientId: client.clientId });
-      const granted = asked.filter(scope => scope === 'openid' || (scope === 'profile' && allowed.name) || (scope === 'email' && allowed.email));
+      const granted = asked.filter(scope => scope === 'openid' || (scope === 'profile' && allowed.name) || (scope === 'email' && allowed.email) || (scope === 'work' && !!allowed.work));
       const refused = asked.filter(scope => !granted.includes(scope));
       grant.addOIDCScope(granted.join(' '));
       if (refused.length) grant.rejectOIDCScope(refused.join(' '));
@@ -142,7 +146,8 @@ export function externalSignIn(pool: Pool, options: ExternalSignInOptions): { pr
           const { previousSubject } = await identities.subjectFor(personId, applicationId);
           return { sub: personId, ...(previousSubject ? { [previousSubjectClaim]: previousSubject } : {}),
             ...(allowed.name && profile?.name ? { name: profile.name } : {}),
-            ...(allowed.email && profile?.email ? { email: profile.email, email_verified: true } : {}) };
+            ...(allowed.email && profile?.email ? { email: profile.email, email_verified: true } : {}),
+            ...(allowed.work ? { [workClaim]: { organization: allowed.work.organization, role: allowed.work.role, workspace: allowed.work.workspace } } : {}) };
         },
       };
     },
@@ -238,8 +243,9 @@ export function externalSignIn(pool: Pool, options: ExternalSignInOptions): { pr
       if (match[2] === '/permission') return permission(request, response, match[1]!);
       return begin(request, response, match[1]!);
     })().catch(error => {
-      if (!(error instanceof errors.OIDCProviderError)) console.error(JSON.stringify({ event: 'external.sign_in_failed', category: (error as Error)?.name }));
-      if (!response.headersSent) plain(response, 400);
+      const refused = error instanceof errors.OIDCProviderError;
+      if (!refused) console.error(JSON.stringify({ event: 'external.sign_in_failed', category: (error as Error)?.name }));
+      if (!response.headersSent) plain(response, refused ? 400 : 503);
       else response.end();
     });
   };
@@ -257,18 +263,9 @@ async function body(request: IncomingMessage): Promise<string> {
 }
 function redirect(response: ServerResponse, location: string) { response.writeHead(303, { ...headers, location }).end(); }
 function plain(response: ServerResponse, status: number) {
-  response.writeHead(status, { ...headers, 'content-type': 'text/plain; charset=utf-8' })
-    .end('Sign-in could not be completed. Go back to the app and try again.');
+  response.writeHead(status, pageHeaders).end(status >= 500 ? unavailablePage : unfinishedPage());
 }
-/** Plain words until the designed pages exist. Never echoes a request value. */
-function page(ctx: KoaContextWithOIDC, text: string) {
-  ctx.set(headers);
-  ctx.type = 'text/plain; charset=utf-8';
-  ctx.body = text;
-}
-function logoutSource(ctx: KoaContextWithOIDC, form: string) {
-  ctx.set({ ...headers, 'content-security-policy': "default-src 'none'; frame-ancestors 'none'; base-uri 'none'" });
-  ctx.type = 'html';
-  ctx.body = `<!doctype html><html lang="en"><title>Sign out</title><h1>Sign out of this app’s AccessLobby sign-in?</h1>${form}` +
-    '<button type="submit" form="op.logoutForm" name="logout" value="yes">Sign out</button></html>';
+function page(ctx: KoaContextWithOIDC, html: string) {
+  ctx.set(pageHeaders);
+  ctx.body = html;
 }

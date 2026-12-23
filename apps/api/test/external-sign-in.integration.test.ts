@@ -71,6 +71,20 @@ test('an unconfirmed email address is never shared', live, () => fixture(async f
   assert.deepEqual(Object.keys(seen.userInfo).sort(), ['name', 'sub']);
 }));
 
+test('work details leave only when asked for and allowed, and end as soon as they no longer stand', live, () => fixture(async f => {
+  const app = await f.app((await f.organizations.create(f.owner, 'Seller')).id), browser = f.browser();
+  const work = { organization: 'Accra Clinic', role: 'member', workspace: 'clinic-7' };
+  f.permissions.set(app.id, { state: 'allowed', name: false, email: false, work });
+  assert.deepEqual(Object.keys((await f.complete(app, await browser.signIn(app))).userInfo), ['sub']);
+  const seen = await f.complete(app, await browser.signIn(app, { scope: 'openid work' }));
+  assert.deepEqual(seen.userInfo.accesslobby_work, work);
+  assert(!('accesslobby_work' in seen.idToken));
+  f.permissions.set(app.id, { state: 'allowed', name: false, email: false, work: null });
+  assert.deepEqual(Object.keys(await (await f.userinfo(seen.accessToken)).json() as object), ['sub']);
+  f.permissions.set(app.id, { state: 'organization_ended', name: false, email: false, work: null });
+  assert.equal((await f.userinfo(seen.accessToken)).status, 401);
+}));
+
 test('codes work once, only for their app and with their proof', live, () => fixture(async f => {
   const company = (await f.organizations.create(f.owner, 'Seller')).id;
   const [app, other] = [await f.app(company), await f.app(company)], browser = f.browser();
