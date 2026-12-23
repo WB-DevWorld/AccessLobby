@@ -1,6 +1,6 @@
 # AccessLobby status for the 26 December 2026 launch
 
-**Updated: 23 December 2026, 15:06 (Accra time, which is UTC).** Refreshed about every 15 minutes until the launch is finished. The other teams' repositories were last read at 14:50.
+**Updated: 23 December 2026, 15:22 (Accra time, which is UTC).** Refreshed about every 15 minutes until the launch is finished. The other teams' repositories were last read at 15:22.
 
 **The newest version is on the branch `claude/project-thread-2wrvl3`.** The file on `main` is a copy from the day it was merged. Updates stay on the branch because every merge to `main` installs a new release on staging and interrupts sign-in there for more than a minute. To read the newest version:
 
@@ -22,7 +22,7 @@ The launch: a small opening of the Matlao shop to invited members, with 5 to 20 
 | --- | --- | --- |
 | Production website, API and sign-in answer from outside | Passed | [Public check](https://github.com/WB-DevWorld/AccessLobby/actions/workflows/public-uptime.yml), 23 December 14:26 |
 | Production sign-in page opens | Passed. A full sign-in is not checked by machine, because no test account is stored | [Sign-in check](https://github.com/WB-DevWorld/AccessLobby/actions/workflows/sign-in-journey.yml), 23 December 07:10 |
-| Staging runs main's newest release | Not yet. It runs `3c0065b`; `43dca1c` merged at about 15:00 and installs by itself | `/health/ready`, 23 December 15:05 |
+| Staging runs main's newest release | Yes, `43dca1c` | `/health/ready`, 23 December 15:22 |
 | Matlao's new sign-in code works with the older AccessLobby on production | Yes, by reading both sources. Not tried signed in | 23 December, Matlao `7f0bdd2` against AccessLobby `94baac1` |
 
 ## What AccessLobby owns
@@ -40,7 +40,7 @@ Sign-in, sign-up, email verification, password reset, two-step sign-in, the pers
 
 ## In progress
 
-- Normal AccessLobby development continues on `main` and staging: everything up to pull request 320 is on staging. 322 merged at about 15:00 and follows. Pull request 323 is open. The link to this page is on `main` since 13:34. None is needed for the launch, and none reaches production.
+- Normal AccessLobby development continues on `main` and staging: everything merged so far, up to pull request 322, is on staging. Pull requests 323 and 324 are open. The link to this page is on `main` since 13:34. None is needed for the launch, and none reaches production.
 
 ## Left to do on AccessLobby's side
 
@@ -109,6 +109,7 @@ Read from their branches and documents. AccessLobby has not checked their live s
 
 | Time | What |
 | --- | --- |
+| 23 Dec 15:22 | Read all five other repositories: no change. Staging runs `43dca1c` |
 | 23 Dec 14:50 | Read all five other repositories: no change that affects sign-in. Staging runs `3c0065b`. All teams wait for the owner on staging Medusa and the ERPNext production update |
 | 23 Dec 14:34 | Public check at 14:26: production passed. Staging failed it, because a release was being installed there from 14:25 to 14:28; it answers again |
 | 23 Dec 14:18 | Read all five other repositories. Matlao's staging is ready for the first practice order. It waits for six products to be published in staging Medusa |
