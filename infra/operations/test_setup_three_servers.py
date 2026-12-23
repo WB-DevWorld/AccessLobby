@@ -114,7 +114,7 @@ class SetupTests(unittest.TestCase):
         self.assertNotIn(".key ", said)
 
     def test_a_deployment_is_followed_to_its_own_end(self):
-        for end in ("done", "error"):
+        for end in ("done", "error", "cancelled"):
             answers = [["old"], ["old", "running"], ["old", end]]
             call = lambda method, body=None, **_: None if body else [
                 {"deploymentId": str(n), "status": "done" if status == "old" else status} for n, status in enumerate(answers.pop(0))]

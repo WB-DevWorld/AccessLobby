@@ -253,7 +253,7 @@ def deploy(call, identifier, name, wait=time.sleep, say=print):
     for _ in range(240):
         states = [status for key, status in rows().items() if key not in before]
         need(len(states) < 2, f"{name}: another deployment started at the same time")
-        need(states != ["error"], f"{name}: the deployment failed; its log is in Dokploy")
+        need(not {"error", "cancelled"} & set(states), f"{name}: the deployment failed; its log is in Dokploy")
         if states == ["done"]:
             return say(f"{name}: installed")
         wait(5)
