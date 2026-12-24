@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { NextRequest } from 'next/server';
 import { POST } from '../app/auth/logout/route';
 import { sealUntil } from '../lib/oidc';
-import { peerSessionContract, webReceiptSessionContract, webSessionPayload, type SessionReceipt } from '../lib/session-receipt';
+import { peerSessionContract, protectedWebSession, webReceiptSessionContract, webSessionPayload, type SessionReceipt } from '../lib/session-receipt';
 
 test('local sign-out clears only web cookies; invalid or cross-origin requests do not sign out', async () => {
   const prior = process.env.WEB_BASE_URL;
@@ -96,5 +96,38 @@ test('shared sign-out redirects to issuer only after explicit choice', async () 
     for (const [name, value] of [['WEB_BASE_URL', previous.origin], ['OIDC_ISSUER', previous.issuer], ['OIDC_CLIENT_ID', previous.client]] as const) {
       if (value === undefined) delete process.env[name]; else process.env[name] = value;
     }
+  }
+});
+
+test('signing out here ends a copied cookie at once, and leaves other sessions alone', async () => {
+  const keys = ['WEB_BASE_URL', 'OIDC_CLIENT_ID', 'SESSION_SECRET', 'API_INTERNAL_URL'] as const;
+  const previous = Object.fromEntries(keys.map(key => [key, process.env[key]])), oldFetch = globalThis.fetch;
+  process.env.WEB_BASE_URL = 'http://localhost:3000'; process.env.OIDC_CLIENT_ID = 'accesslobby-web';
+  process.env.SESSION_SECRET = Buffer.alloc(32, 12).toString('base64url'); process.env.API_INTERNAL_URL = 'http://api';
+  const now = Math.floor(Date.now() / 1000);
+  const peer = (letter: string): SessionReceipt => ({ contract: peerSessionContract, receipt: letter.repeat(43), expiresAt: now + 300,
+    checkAfterSeconds: 30, offlineGraceSeconds: 90 });
+  let statusReads = 0;
+  globalThis.fetch = (async (input: string | URL | Request) => {
+    assert.equal(String(input), 'http://api/v1/peer-sessions/status', 'No other call: shared sign-in stays');
+    statusReads++;
+    return Response.json({ contract: peerSessionContract, active: true, expiresAt: now + 300, checkAfterSeconds: 30 });
+  }) as typeof fetch;
+  try {
+    const cookie = (letter: string) => sealUntil(webSessionPayload('token-' + letter, peer(letter), now), now + 300);
+    // One session the server has seen, one it has not, and one that stays signed in.
+    const [seen, unseen, other] = [await cookie('M'), await cookie('N'), await cookie('P')];
+    for (const value of [seen, other]) assert.equal((await protectedWebSession(value)).state, 'active');
+    for (const value of [seen, unseen]) {
+      const response = await POST(new NextRequest('http://localhost:3000/auth/logout', { method: 'POST', body: 'scope=current',
+        headers: { origin: 'http://localhost:3000', 'content-type': 'application/x-www-form-urlencoded', cookie: `al-session=${value}` } }));
+      assert.equal(response.headers.get('location'), 'http://localhost:3000/');
+      assert.equal((await protectedWebSession(value)).state, 'signed-out');
+    }
+    assert.equal((await protectedWebSession(other)).state, 'active');
+    assert.equal(statusReads, 2);
+  } finally {
+    globalThis.fetch = oldFetch;
+    for (const key of keys) { if (previous[key] === undefined) delete process.env[key]; else process.env[key] = previous[key]; }
   }
 });
