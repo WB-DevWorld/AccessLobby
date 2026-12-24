@@ -44,7 +44,7 @@ Workstreams that span several pull requests, one bullet each, with a blank line 
 
 - **Large companies: company sign-in** ([SSO-001](decisions/SSO-001.md)). Built and off everywhere (`COMPANY_SIGN_IN_PROVIDERS` is empty). Next: staging installs it switched off. Each company then needs the owner's approval ([runbook](../runbooks/company-sign-in.md)).
 
-- **Open experience gaps** ([XQG-002](DECISIONS_LOG.md#xqg-002)). [Experience audit](../ui/EXPERIENCE-AUDIT.md): next a signed-in load test (EA-009), and a staging recheck of the signed-in pages (EA-013 to EA-017).
+- **Open experience gaps** ([XQG-002](DECISIONS_LOG.md#xqg-002)). [Experience audit](../ui/EXPERIENCE-AUDIT.md): the signed-in load test passed on a local copy (EA-009). Next, on staging: the same test, which waits on the test account below, and a recheck of the signed-in pages (EA-013 to EA-017), which needs the owner signed in.
 
 - **Seven product families** ([PRD-002](decisions/PRD-002.md)). Named on the home page, the signed-in home page and `/products`, each with its real state. The public app directory at `/directory` shows only apps whose owner chose to be listed ([DIR-001](decisions/DIR-001.md)). Long descriptions written by AI are built but switched off ([DIR-002](decisions/DIR-002.md)); operators watch, limit and switch AI at `/admin/ai` ([AIC-001](decisions/AIC-001.md)). A person's app list starts with their favourites and recently used apps ([DIR-003](decisions/DIR-003.md)). Next: a first staging run of the AI writer.
 
