@@ -79,6 +79,9 @@ test('one address runs out alone, browser steps and app calls are counted apart,
     for (let n = 0; n < 4; n++) assert.equal((await get('/jwks', '203.0.113.1')).status, 200);
     assert.equal(await (await get('/health', '203.0.113.1')).text(), 'ok');
     assert.equal(limitClass('/accesslobby-signed-out'), null);
+    // The library also answers these spellings, so each must count (EXT-003).
+    for (const path of ['/ME', '/me/', '/Me?x=1', 'http://elsewhere.test/me', '/TOKEN', '/token/revocation']) assert.equal(limitClass(path), 'capability', path);
+    for (const path of ['/AUTH', '/auth/abc', '/Session/end', 'http://elsewhere.test/auth', '/nothing', '//', '']) assert.equal(limitClass(path), 'auth-resolution', path);
   } finally { server.closeAllConnections(); server.close(); }
 });
 

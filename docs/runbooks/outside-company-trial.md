@@ -27,7 +27,7 @@ The test signs one person in to two companies' apps with one password prompt. It
 ## 3. Gates before a real company takes part
 
 - The lawyer has checked the rules, terms and permission wording.
-- "Left before opening" in [EXT-002](../handoff/decisions/EXT-002.md) is done, with evidence.
+- "Left before opening" in [EXT-003](../handoff/decisions/EXT-003.md) is done, with evidence, and the service is [installed and checked](outside-sign-in.md).
 - The owner has approved this trial, the company and the environment. Opening to other companies is a separate approval.
 
 ## 4. What the trial must show

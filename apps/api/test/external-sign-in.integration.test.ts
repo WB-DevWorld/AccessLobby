@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict';
-import { randomBytes, randomUUID } from 'node:crypto';
+import { generateKeyPairSync, randomBytes, randomUUID } from 'node:crypto';
+import { createServer, get } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { test } from 'node:test';
 import { jwtVerify } from 'jose';
 import { auditExternalPrivacy, type ExternalExposure } from '../src/external-privacy.js';
 import { requestAppSignOut } from '../src/external-session-endings.js';
+import { externalSignIn } from '../src/external-sign-in.js';
 import { externalFixture as fixture } from './external-sign-in-fixture.js';
 
 const live = { skip: !process.env.TEST_DATABASE_URL };
@@ -222,4 +225,55 @@ test('entry rules still apply, and a closed or first-party app is not a client h
     assert.match(refused.text, /invalid_client/);
   }
   assert.equal((await f.exchange(invited, signedIn.query.get('code')!, signedIn.verifier)).status, 401);
+}));
+
+test('an app that never answers cannot hold up the sign-out notices of others (EXT-003)', live, () => fixture(async f => {
+  const company = (await f.organizations.create(f.owner, 'Seller')).id;
+  const [stuck, other] = [await f.app(company), await f.app(company)], ended = randomUUID();
+  await f.db.pool.query("INSERT INTO persons(id,status) VALUES($1,'active')", [ended]);
+  for (const app of [stuck, other]) await f.identities.subjectFor(ended, app.id);
+  await f.db.pool.query("UPDATE persons SET status='suspended' WHERE id=$1", [ended]);
+  // 250 browsers of the silent app are older than the one browser of the other app.
+  const session = (clientId: string, n: number, minutes: number) => f.db.pool.query(`INSERT INTO external_sign_in_state(model,id_hash,payload,expires_at)
+    SELECT 'Session',encode(sha256(($2||i)::bytea),'hex'),jsonb_build_object('accountId',$1::text,'loginTs',1,'authorizations',jsonb_build_object($2::text,jsonb_build_object('sid','sid-'||i))),
+      clock_timestamp()+make_interval(mins=>$4) FROM generate_series(1,$3::int) i`, [ended, clientId, n, minutes]);
+  await session(stuck.clientId, 250, 60);
+  await session(other.clientId, 1, 600);
+  f.down.add(stuck.clientId);
+  assert.deepEqual(await f.endings.run(), { told: 1, failed: 20 });
+  assert(f.ended.has(other.clientId));
+  // The next pass tries the silent app's other browsers, not the same ones again.
+  assert.deepEqual(await f.endings.run(), { told: 0, failed: 20 });
+}));
+
+test('published addresses are the service’s own, whatever name a request carries', live, () => fixture(async f => {
+  const url = new URL(f.service.origin);
+  const text = await new Promise<string>((resolve, reject) => {
+    get({ host: url.hostname, port: url.port, path: '/.well-known/openid-configuration', headers: { host: 'evil.example.test', 'x-forwarded-host': 'evil.example.test', 'x-forwarded-proto': 'https' } }, response => {
+      let body = '';
+      response.on('data', chunk => { body += String(chunk); }).on('end', () => resolve(body));
+    }).on('error', reject);
+  });
+  const document = JSON.parse(text) as Record<string, unknown>;
+  assert.equal(document.token_endpoint, `${f.service.origin}/token`);
+  assert(!text.includes('evil.example.test'));
+}));
+
+test('a sign-out address that leads inside our own network gets nothing', live, () => fixture(async f => {
+  const app = await f.app((await f.organizations.create(f.owner, 'Seller')).id), browser = f.browser();
+  f.allow(app.id);
+  await f.complete(app, await browser.signIn(app));
+  let reached = 0;
+  const inside = createServer((_request, response) => { reached++; response.writeHead(200).end(); });
+  await new Promise<void>(resolve => inside.listen(0, '127.0.0.1', resolve));
+  try {
+    const port = (inside.address() as AddressInfo).port, jwk = generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey.export({ format: 'jwk' });
+    await f.db.pool.query('UPDATE applications SET backchannel_logout_uri=$2 WHERE id=$1', [app.id, `http://localhost:${port}/ended`]);
+    await f.db.pool.query("UPDATE persons SET status='suspended' WHERE id=(SELECT person_id FROM iam_subject_links WHERE subject=$1)", [f.ama.subject]);
+    // As the service runs it: with the real way out, not the fixture's.
+    const real = externalSignIn(f.db.pool, { issuer: 'https://outside.example.test', jwks: { keys: [{ ...jwk, kid: 'k', alg: 'RS256', use: 'sig' } as never] }, cookieKeys: ['c'.repeat(64)],
+      upstream: { issuer: 'https://iam.example.test/realms/test', clientId: 'accesslobby-external' }, release: async () => ({ state: 'allowed', name: false, email: false }), permissionUrl: () => '' });
+    assert.deepEqual(await real.endings.run(), { told: 0, failed: 1 });
+    assert.equal(reached, 0);
+  } finally { inside.close(); inside.closeAllConnections(); }
 }));
