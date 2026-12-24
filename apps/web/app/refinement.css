@@ -202,13 +202,18 @@ p { text-wrap: pretty; }
 .directory-list { list-style: none; margin: 0; padding: 0; }
 .directory-list li { display: flex; gap: 1rem; padding-block: 1.4rem; border-top: 1px solid var(--border); }
 .directory-list li > div { min-width: 0; overflow-wrap: anywhere; }
-.directory-list h2 { margin: 0; font-size: 1.1rem; line-height: 1.35; }
+.directory-group { margin-top: 2rem; }
+.directory-group > h2 { margin: 0 0 .75rem; font-size: 1.25rem; }
+.directory-kinds { display: flex; flex-wrap: wrap; gap: .5rem; }
+.directory-kinds [aria-current] { border-color: var(--primary); color: var(--primary); }
+.directory-list h3 { margin: 0; font-size: 1.1rem; line-height: 1.35; }
 .directory-list p { margin: .3rem 0 0; }
 .directory-logo { width: 3rem; height: 3rem; flex: 0 0 3rem; border-radius: .75rem; object-fit: contain; }
 .directory-list .directory-entry-note { font-size: .84rem; color: var(--text-soft); }
 .directory-list .text-link { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0 .35rem; min-height: 44px; font-size: .9rem; }
 .directory-host { font-weight: 400; color: var(--text-soft); }
-.directory-list h2 a { display: inline-block; min-height: 24px; color: inherit; }
+.directory-list .directory-entry-note .text-link { display: inline-block; min-height: 24px; font-size: inherit; line-height: 24px; }
+.directory-list h3 a { display: inline-block; min-height: 24px; color: inherit; }
 .directory-app-heading { display: flex; align-items: center; gap: 1rem; }
 .directory-app-heading > div { min-width: 0; overflow-wrap: anywhere; }
 .directory-about { margin-block: 2rem; padding-top: 1.5rem; border-top: 1px solid var(--border); overflow-wrap: anywhere; }
