@@ -63,6 +63,38 @@ class RecoveryTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             self.assertEqual(self.run_main([container('web')], 'one', Path(folder) / 's.json'), (0, []))
 
+    def test_docker_away_and_broken_list_are_no_failure(self):
+        with tempfile.TemporaryDirectory() as folder:
+            state = Path(folder) / 'state.json'
+            state.write_text('{"engine": "one", "running": ["web"]}')
+            self.assertEqual(recovery.main(['--state', str(state), '--pid-file', f'{folder}/none']), 0)
+            self.assertIn('web', state.read_text())
+            for broken in ('', '{"engine"', '[]', '{"engine": "one"}'):
+                state.write_text(broken)
+                self.assertEqual(self.run_main([container('web', status='running')], 'one', state), (0, []))
+                self.assertEqual(json.loads(state.read_text())['running'], ['web'])
+
+    def test_failed_start_is_tried_once_more_and_no_further(self):
+        item, tries = container('web', status='running'), []
+
+        def docker(*args, **_):
+            tries.append(args[1])
+            raise RuntimeError('port is taken')
+        with tempfile.TemporaryDirectory() as folder:
+            state = Path(folder) / 'state.json'
+            self.run_main([item], 'one', state)
+            item['State'].update(Status='exited', Running=False)
+            with mock.patch.object(recovery, 'docker', docker), \
+                    mock.patch.object(recovery, 'inspect_all', lambda: [item]), \
+                    mock.patch.object(recovery, 'engine_identity', lambda _: 'two'):
+                codes = [recovery.main(['--state', str(state)]) for _ in range(4)]
+        self.assertEqual((codes, tries), ([1, 0, 0, 0], ['web', 'web']))
+
+    def test_database_known_by_its_service_name(self):
+        item = container('x', image='sha256:abc', labels={'com.docker.compose.service': 'identity-db'})
+        self.assertTrue(recovery.is_database(item))
+        self.assertFalse(recovery.is_database(container('web')))
+
     def test_only_reads_and_starts(self):
         source = (HERE / 'docker_recovery.py').read_text()
         verbs = {part.split("'")[0] for part in source.split("docker('")[1:]}

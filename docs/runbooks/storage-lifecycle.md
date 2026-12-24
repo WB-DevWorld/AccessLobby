@@ -46,4 +46,4 @@ Check: `docker ps -q | wc -l` is unchanged, `/usr/local/bin/docker volume prune 
 
 Way back: `rm /usr/local/bin/docker`, and `systemctl disable --now docker-recovery.timer`.
 
-Limits. The guard covers the command line on the host, not programs that talk to Docker's socket. The helper never starts one-time jobs, Swarm services or containers somebody stopped before the crash (up to a minute old). A container it can't start is written to its log and not tried again.
+Limits. The guard covers the command line on the host, not programs that talk to Docker's socket. The helper never starts one-time jobs, Swarm services or containers somebody stopped before the crash (up to a minute old). A container it can't start is tried once more a minute later and then left to a person; its log says which (`journalctl -u docker-recovery`).

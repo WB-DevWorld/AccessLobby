@@ -6,7 +6,7 @@ the restart policy `unless-stopped`. Each run of this program, once a minute:
 
 - same Docker process as last time: save the list of running containers;
 - another Docker process: start what is on the saved list and is stopped now,
-  databases first, and then save the new list.
+  databases first, and then save the new list. What fails is tried once more a minute later.
 
 It only ever runs `docker ps`, `docker inspect` and `docker start`. It never stops,
 creates or removes anything, and it leaves alone: one-time jobs (no restart policy),
@@ -65,8 +65,9 @@ def eligible(container):
 
 
 def is_database(container):
-    image = container['Config']['Image'].lower()
-    return any(name in image for name in DATABASES)
+    labels = container['Config'].get('Labels') or {}
+    text = f"{container['Config']['Image']} {labels.get('com.docker.compose.service', '')}".lower()
+    return any(name in text for name in DATABASES + ('db', 'database'))
 
 
 def running_ids(containers):
@@ -92,15 +93,33 @@ def wait_ready(ids, seconds=90):
 
 def save(path, data):
     temporary = path.with_suffix('.tmp')
-    temporary.write_text(json.dumps(data))
-    os.chmod(temporary, 0o600)
+    with open(temporary, 'w') as file:
+        os.chmod(temporary, 0o600)
+        file.write(json.dumps(data))
+        file.flush()
+        os.fsync(file.fileno())
     os.replace(temporary, path)
 
 
-def recover(saved, containers, dry_run):
-    waiting = to_start(saved['running'], containers)
-    print(f'Docker restarted. {len(waiting)} container(s) to start again.', flush=True)
-    failed = 0
+def load(path):
+    """The saved list, or None when there is none or it can't be read."""
+    try:
+        saved = json.loads(path.read_text())
+        if isinstance(saved['engine'], str) and isinstance(saved['running'], list):
+            return saved
+        raise ValueError('unexpected content')
+    except FileNotFoundError:
+        return None
+    except (ValueError, KeyError, TypeError) as error:
+        print(f'The saved list is unreadable ({error}). Starting a new one.', flush=True)
+        return None
+
+
+def recover(ids, containers, dry_run):
+    """Start what is on the list and stopped. Returns the IDs that did not start."""
+    waiting = to_start(ids, containers)
+    print(f'{len(waiting)} container(s) to start again.', flush=True)
+    failed = []
     databases = [c for c in waiting if is_database(c)]
     others = [c for c in waiting if not is_database(c)]
     for group in (databases, others):
@@ -115,7 +134,7 @@ def recover(saved, containers, dry_run):
                 started.append(container['Id'])
                 print(f'started {name}', flush=True)
             except (RuntimeError, subprocess.TimeoutExpired) as error:
-                failed += 1
+                failed.append(container['Id'])
                 print(f'FAILED {name}: {error}', flush=True)
         if group is databases:
             wait_ready(started)
@@ -134,19 +153,31 @@ def main(argv=None):
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
             return 0
-        engine = engine_identity(args.pid_file)
+        try:
+            engine = engine_identity(args.pid_file)
+        except (OSError, ValueError):
+            print('Docker is not running. The saved list stays as it is.', flush=True)
+            return 0
+        saved = load(args.state)
         containers = inspect_all()
-        failed = 0
-        if args.state.exists():
-            saved = json.loads(args.state.read_text())
-            if saved['engine'] != engine:
-                failed = recover(saved, containers, args.dry_run)
-                if not args.dry_run:
-                    containers = inspect_all()
-        if engine != engine_identity(args.pid_file):
-            return 1  # Docker restarted while we looked: keep the old list, try again
-        if not args.dry_run:
-            save(args.state, {'engine': engine, 'running': running_ids(containers)})
+        failed = []
+        if saved and saved['engine'] != engine:
+            print('Docker restarted.', flush=True)
+            failed = recover(saved['running'], containers, args.dry_run)
+        elif saved and saved.get('retry'):
+            print('Second and last try.', flush=True)
+            if recover(saved['retry'], containers, args.dry_run):
+                print('Some containers did not start. A person must look at them.', flush=True)
+        if args.dry_run:
+            print(f'would save {len(running_ids(containers))} running container(s)', flush=True)
+            return 0
+        containers = inspect_all()
+        try:
+            if engine != engine_identity(args.pid_file):
+                return 0  # Docker restarted while we looked: keep the old list, look again
+        except (OSError, ValueError):
+            return 0
+        save(args.state, {'engine': engine, 'running': running_ids(containers), 'retry': failed})
         return 1 if failed else 0
 
 

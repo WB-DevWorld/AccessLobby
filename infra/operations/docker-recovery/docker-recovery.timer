@@ -2,8 +2,7 @@
 Description=Check every minute whether Docker restarted
 
 [Timer]
-OnBootSec=90
-OnUnitInactiveSec=60
+OnCalendar=minutely
 AccuracySec=5
 
 [Install]
