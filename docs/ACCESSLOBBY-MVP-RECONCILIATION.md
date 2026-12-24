@@ -1,5 +1,7 @@
 # AccessLobby MVP reconciliation — 2026-09-29 UTC
 
+> **Archive.** Written in September 2026 and kept as evidence. Do not use it as current. Today's state is in [STATUS.md](handoff/STATUS.md); every current guide is in the [knowledge index](../PROJECT_KNOWLEDGE_INDEX.md).
+
 ## Conclusion and evidence boundary
 
 AccessLobby has a working controlled staging identity platform, with organization workflows implemented beyond the original narrow MVP. Its first production MVP is **PARTIAL**. First-party application onboarding is implemented, CI-qualified and published, but its pinned candidate has not been observed deployed or accepted. No production deployment or production acceptance is evidenced.

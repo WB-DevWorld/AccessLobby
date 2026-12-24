@@ -183,6 +183,7 @@ export default async function OrganizationPage({ params, searchParams }: {
       <Link className="text-link" href={`${path}/structure`}>Branches, departments and teams</Link>
       {manager && <Link className="text-link" href={emailInvitationsHref(id)}>Email invitations</Link>}
       {manager && <Link className="text-link" href={workspaceHref(id, 'invitations')!}>Invitation history</Link>}
+      {manager && <Link className="text-link" href={`${path}/listing`}>Public listing</Link>}
       {overview.data.staffImport && <Link className="text-link" href={`${path}/staff-import`}>Staff import</Link>}
       <Link className="text-link" href={`${path}/apps`}>Apps</Link>
       {manager && outsideAppsEnabled() && <Link className="text-link" href={workAppsPath(id)}>Outside apps we use</Link>}

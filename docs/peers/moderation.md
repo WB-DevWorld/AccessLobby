@@ -9,7 +9,8 @@ This guide covers what every app that signs people in with AccessLobby must do a
 | Appeals heard by the system that acted; peer staff may refer | **Owner decisions, 12 December 2026.** |
 | ZeroTrust Verify verifies people and organisations | **Owner decision, 12 December 2026.** The way results reach AccessLobby is proposed. |
 | `organizationStatus` in `accesslobby.memberships.v0.2` | **Pending.** It is being added in PR #158, which is not merged. |
-| `accesslobby.standing.v0.1`, `accesslobby.moderation-referral.v0.1`, `accesslobby.verification-result.v0.1` | **Proposed.** These are not built, and the routes do not exist. |
+| `accesslobby.standing.v0.1` | **In source** ([STD-001](../handoff/decisions/STD-001.md)). On production only after its next release. |
+| `accesslobby.moderation-referral.v0.1`, `accesslobby.verification-result.v0.1` | **Proposed.** These are not built, and the routes do not exist. |
 
 **Who must follow it.** Ecosystem peer apps follow all of it. External apps, once admitted, follow sections 1, 2 and 5. They may refer (section 3) only if an AccessLobby operator enables it for that app.
 
@@ -62,16 +63,16 @@ Matlao's design is a worked example: [Matlao's implementation of the platform co
 | --- | --- | --- |
 | 403 `identity_suspended` on `/v1/me` or any bearer route | The person is suspended platform-wide | End every local session for that person, including any session acting for an organisation. Refuse sign-in and show "your account is not active". **Hide their public content and profile** as "account unavailable". |
 | 401 `invalid_peer_session` or `active:false` on a receipt check | The session ended. Causes include sign-out elsewhere, suspension, entry revoked or app suspended. | End that local session. Do **not** treat it as a sanction, and hide nothing on this alone. |
-| `standing: "suspended"` from `accesslobby.standing.v0.1` (proposed) | Suspended, possibly `until` a set time | As for 403: hide content. Poll again after `until`. |
+| `standing: "suspended"` from `accesslobby.standing.v0.1` | Suspended. It may be lifted, so delete nothing | As for 403: hide content. Ask again later. |
 | `standing: "active"` again | Reinstated | Restore only what you hid **because of the signal**. Never lift your own sanctions. |
-| `standing: "closed"` (proposed) | Account closed | Hide permanently, then delete or anonymise under your retention rules. |
+| `standing: "closed"` | Account closed | Hide permanently, then delete or anonymise under your retention rules. |
 | `organizationStatus: "suspended"` in memberships v0.2 (pending, PR #158) | The organisation is suspended platform-wide | End "acting for" sessions for it. Show it as "unavailable". |
 | An organisation missing from `/v1/my-organizations` | The membership ended, or (before v0.2) the organisation was suspended | End "acting for" that organisation. |
 | 403 `application_entry_denied` | No admission to your app | Show "no access yet". This is not a sanction. |
 
 **Keep signal holds separate.** When you hide content because of AccessLobby standing, record it as a signal hold, not as one of your sanctions. Your staff never edit signal holds. When the standing returns to `active`, remove the signal hold and nothing else. Anything your staff hid stays hidden.
 
-**Until the standing signal exists,** you learn about a suspension only when the person tries to use your app. Hide their content at that moment.
+**Ask about people who are not signed in.** Register a service for your app, let your server sign in with its own key, and call `POST /v1/standing` with IDs you already have, up to 100 at a time ([contract](../integration-contract-v0.1.md)). Every 15 minutes is often enough for most apps. `unknown` means AccessLobby does not tell you about that ID, for example because the person disconnected your app: it is never a reason to delete. Without a service, you learn about a suspension only when the person tries to use your app. Hide their content at that moment.
 
 ## 3. Refer a person or organisation to AccessLobby
 

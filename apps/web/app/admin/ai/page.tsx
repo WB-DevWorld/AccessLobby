@@ -31,7 +31,7 @@ export default async function AiPage({ searchParams }: { searchParams: Promise<R
             <option value="">All states</option>{aiStates.map(state => <option key={state} value={state}>{aiStateLabels[state]} ({view.counts[state]})</option>)}</select>
             <button className="button button-primary" type="submit">Apply filter</button><Link className="button button-secondary" href="/admin/ai">Clear filter</Link></div>
         </form>
-        {!view.descriptions.length ? <p>{query.state || query.after ? 'No descriptions match this filter.' : 'Nothing yet. An app joins the queue when its owner lists it in the app directory.'}</p>
+        {!view.descriptions.length ? <p>{query.state || query.after ? 'No descriptions match this filter.' : 'Nothing yet. An app joins the queue when its owner lists it in the public directory.'}</p>
           : <AdminTable label="Long descriptions"><thead><tr><th scope="col">App</th><th scope="col">State</th><th scope="col">What happened</th><th scope="col">Cost so far</th><th scope="col">Next step</th></tr></thead>
             <tbody>{view.descriptions.map(row => <tr key={row.applicationId}>
               <td><Link href={`/admin/applications/${row.applicationId}`}>{row.name}</Link><br /><code>{row.clientId}</code></td>
@@ -41,7 +41,7 @@ export default async function AiPage({ searchParams }: { searchParams: Promise<R
               <td>{row.state === 'failed' ? canManage ? <ActionForm action="/admin/ai/retry" method="post" pendingLabel="Queuing…"><input type="hidden" name="applicationId" value={row.applicationId} />
                 <button className="button button-secondary button-compact" type="submit" aria-label={`Try again for ${row.name}`}>Try again</button></ActionForm> : 'An operator who may change AI can try again.'
                 : row.state === 'waiting' && row.listed && row.nextTryAt ? <>Not before <AdminDate value={row.nextTryAt} /></>
-                  : row.state === 'written' && row.origin !== 'owner' && row.listed ? <Link href={`/directory/${row.clientId}`}>Read the text</Link> : 'None'}</td>
+                  : row.state === 'written' && row.origin !== 'owner' && row.listed ? <Link href={`/directory/${row.clientId}`} prefetch={false}>Read the text</Link> : 'None'}</td>
             </tr>)}</tbody></AdminTable>}
         <div className="context-actions" role="group" aria-label="Long description pages">
           {view.nextCursor && <Link className="button button-secondary" href={`/admin/ai${aiQueryString({ state: query.state, after: view.nextCursor })}`}>Next page</Link>}

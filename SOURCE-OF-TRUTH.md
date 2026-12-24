@@ -6,6 +6,8 @@ Current owner instructions govern intent. Sanitized decisions here reflect focus
 
 The September 29 [current-state audit](docs/ACCESSLOBBY-CURRENT-STATE-AUDIT.md) and [MVP reconciliation](docs/ACCESSLOBBY-MVP-RECONCILIATION.md) incorporate later controlled-pilot/generic-consumer corrections, the account and first-party onboarding implementation, exact-revision operator evidence and native-document checks. They preserve historical expectations and unresolved ownership rather than silently redefining product intent.
 
+Summaries of the earlier working papers are in [origins and early choices](docs/handoff/PROJECT_ORIGINS.md).
+
 Runtime truth comes from committed SHA, CI, migration state and observed deployment. Historical suggestions do not prove implementation. A disagreement is recorded as SOURCE EXPECTATION / LIVE FACT / CONFLICT / RESOLUTION before altering product truth.
 
 ## Accepted own-authentication policy — 29 November 2026

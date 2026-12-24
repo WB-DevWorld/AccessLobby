@@ -1,11 +1,15 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { ActionForm } from '@/components/action-form';
+import { directoryOrganizationHref } from '@/components/directory-entry';
+import { OperatorVerificationAction } from '@/components/operator-verification-action';
 import { AvailabilityPanel, DataRow, SurfaceCard } from '@/components/ui';
 import { RetryButton } from '@/components/retry-button';
 import { contactLabel, organizationContactKinds } from '@/lib/organization-contacts';
 import { getAdminContext } from '@/lib/admin';
 import { adminUuid } from '@/lib/admin-model';
 import { identityApi } from '@/lib/current-identity';
+import { listingDecisionNotices, type OrganizationDirectoryState } from '@/lib/organization-listing';
 import { loadOrganizationInspection } from '@/lib/organization-inspection-data';
 import { organizationEventLabels, organizationInspectionHref, parseOrganizationInspectionQuery, organizationSectionLabels,
   parseOrganizationEvents, parseOrganizationInspection, parseOrganizationInvitations, parseOrganizationMembers,
@@ -59,6 +63,26 @@ function InspectionTable({ section, page }: { section: OrganizationSection; page
   </AdminTable>;
 }
 
+/** DIR-004: the public listing, and the power to take it down. */
+function DirectoryCard({ id, name, directory, canManage }: { id: string; name: string; directory: OrganizationDirectoryState | null; canManage: boolean }) {
+  return <SurfaceCard title="Public directory">{!directory ? <p>The listing could not be read.</p> : <>
+    <dl className="admin-detail"><DataRow label="Listing">{directory.blocked ? 'Taken down by an operator' : directory.listed ? 'Listed by an owner' : 'Not listed'}</DataRow>
+      <DataRow label="Description">{directory.description ?? 'None'}</DataRow></dl>
+    {directory.listed && directory.publicId && <Link className="text-link" href={directoryOrganizationHref(directory.publicId)} prefetch={false}>Open the public page</Link>}
+    {canManage && directory.version !== '0' && <details className="information-details"><summary>{directory.blocked ? 'Allow listing again' : 'Take the listing down'}</summary>
+      <ActionForm key={directory.version} className="context-form" action={`/admin/organizations/${id}/directory/action`} method="post" pendingLabel="Saving decision…">
+        <input type="hidden" name="expectedVersion" value={directory.version} />
+        <label htmlFor="listing-reference">Change reference</label>
+        <input id="listing-reference" name="reference" required minLength={4} maxLength={120} pattern="[A-Za-z0-9._:\/\-]{4,120}" autoCapitalize="none" spellCheck={false} aria-describedby="listing-reference-help" />
+        <small id="listing-reference-help">A short note for the operator history, without spaces. Needs a fresh second sign-in step. {directory.blocked
+          ? 'The owner must then choose to list the organization again.' : 'The owner sees that AccessLobby took the listing down and cannot list the organization until you allow it.'}</small>
+        <div className="context-actions">{directory.blocked
+          ? <button className="button button-primary" type="submit" name="blocked" value="false">Allow listing again</button>
+          : <button className="button button-danger" type="submit" name="blocked" value="true" data-confirm={`Take down the public listing of ${name}?`}>Take down</button>}</div>
+      </ActionForm></details>}
+  </>}</SurfaceCard>;
+}
+
 export default async function AdminOrganization({ params, searchParams }: {
   params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
@@ -66,7 +90,8 @@ export default async function AdminOrganization({ params, searchParams }: {
   if (context.state !== 'ready') return <AdminAccessState returnTo={`/admin/organizations/${(await params).id}`} context={context} />;
   const { id } = await params;
   if (!adminUuid(id)) notFound();
-  const query = parseOrganizationInspectionQuery(await searchParams);
+  const { notice: key, ...search } = await searchParams, query = parseOrganizationInspectionQuery(search);
+  const notice = typeof key === 'string' && Object.hasOwn(listingDecisionNotices, key) ? key : null;
   if (!query) return <AdminFrame active="organizations" title="Organization record" description="View members, invitations and history.">
     <InvalidAdminQuery /><Link className="text-link" href={`/admin/organizations/${id}`}>Start with this organization</Link>
   </AdminFrame>;
@@ -90,6 +115,8 @@ export default async function AdminOrganization({ params, searchParams }: {
   const organization = detail.data;
   return <AdminFrame active="organizations" title="Organization record" description="View members, invitations and history.">
     <Link className="text-link" href="/admin/organizations">Back to organizations</Link>
+    {notice && <div className={`context-alert${['blocked', 'allowed', 'unchanged'].includes(notice) ? ' context-success' : ''}`} role={['blocked', 'allowed', 'unchanged'].includes(notice) ? 'status' : 'alert'}>
+      <p>{listingDecisionNotices[notice]}</p>{notice === 'operator_step_up_required' && <OperatorVerificationAction />}</div>}
     <section className="context-grid" aria-label="Organization details">
       <SurfaceCard title={organization.name}><dl className="admin-detail">
         <DataRow label="Organization ID" mono>{organization.id}</DataRow>
@@ -109,6 +136,7 @@ export default async function AdminOrganization({ params, searchParams }: {
           const contact = organization.contacts!.find(item => item.kind === kind);
           return <DataRow key={kind} label={label}>{contact ? contactLabel(contact) : 'Not set'}</DataRow>;
         })}</dl><p className="hero-note">Typed by an owner or administrator. The addresses are not confirmed.</p></>}</SurfaceCard>
+      <DirectoryCard id={organization.id} name={organization.name} directory={organization.directory} canManage={context.access.capabilities.manageRegistration === true} />
     </section>
     <SurfaceCard title="Organization investigation">
       <p>Read-only records.</p>

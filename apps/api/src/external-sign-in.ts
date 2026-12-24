@@ -19,8 +19,8 @@ import { lockRequestAuthentication, RequestAuthenticationError } from './request
  * app alone, and a name or email address only when the person allowed it. The
  * access token is random text with nothing inside; it works only at /me here.
  *
- * Nothing starts this service: its entry point (EXT-002) is switched off, no
- * container or address exists, and the database refuses an active outside app.
+ * Nothing starts this service: its entry point (EXT-002) is switched off, and
+ * its container (EXT-003) is a separate file that no environment installs.
  */
 export const signInPurpose = 'sign_in';
 /** What the person currently allows. Anything but `allowed` releases nothing. */
@@ -220,6 +220,12 @@ export function externalSignIn(pool: Pool, options: ExternalSignInOptions): { pr
 
   const inner = provider.callback();
   const handler: RequestListener = (request, response) => {
+    // The library builds the addresses it publishes from the request. They are
+    // this service's own, whatever name or header a request carries.
+    request.headers.host = issuer.host;
+    delete request.headers['x-forwarded-host'];
+    delete request.headers[':authority'];
+    if (options.trustProxy) request.headers['x-forwarded-proto'] = issuer.protocol.slice(0, -1);
     void (async () => {
       const url = new URL(request.url ?? '/', options.issuer);
       if (url.pathname === '/signed-in' && request.method === 'GET') {

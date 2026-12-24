@@ -21,6 +21,7 @@ const cliRefusals = Object.freeze({
   'activation-worker': 'Private activation worker failed; inspect protected configuration\n',
   'mail-worker': 'DATABASE_URL (or DATABASE_URL_FILE) is required\n',
   'description-service': 'DATABASE_URL (or DATABASE_URL_FILE) is required\n',
+  'external-sign-in-service': 'Sign-in for outside apps is switched off\n',
   'provision-app': 'Usage: provision-app <application-uuid> --plan | --activate-first-party <review-reference>\n',
   'suspend-app': 'Usage: suspend-app <application-uuid> --suspend <reference>\n',
   'invalidate-person-authentication-cli': 'person_authentication_invalidation_failed\n'
@@ -98,9 +99,9 @@ async function main() {
   let work, admin, database, created = false, server, image, running, failed = false, cleaning = false;
   const containers = [], tag = randomUUID(), databaseName = 'al_image_' + tag.replaceAll('-', '');
   // SEC-004: the migration job writes the API's own role to a fresh volume; the API gets nothing else.
-  const roleName = 'al_image_role_' + tag.replaceAll('-', '').slice(0, 12), volume = 'al-api-image-' + tag, credentials = '/var/lib/accesslobby/database';
-  let volumeCreated = false;
-  const deadline = Date.now() + 180000;
+  const roleName = 'al_image_role_' + tag.replaceAll('-', '').slice(0, 12), volume = 'al-api-image-' + tag, keysVolume = volume + '-outside', outsideKeys = '/var/lib/accesslobby/outside-sign-in', credentials = '/var/lib/accesslobby/database';
+  let volumeCreated = false, keysVolumeCreated = false;
+  const deadline = Date.now() + 210000;
   let commandEnv;
   async function command(args, input, allowFailure = false) {
     const child = spawn('/usr/bin/docker', ['--host', 'unix:///var/run/docker.sock', '--config', join(work, 'docker'), ...args], { env: commandEnv, stdio: ['pipe', 'pipe', 'pipe'] });
@@ -177,6 +178,19 @@ async function main() {
       assert.match(r.headers.get('content-security-policy')??'',/default-src 'none'; frame-ancestors 'none'/);
     }
     report.checks.actualImageResponseHardeningHeaders=true;
+    // EXT-003: the outside sign-in service from the same image, with the switch on only here. It makes its keys on a
+    // fresh volume as uid 1000, answers with its own issuer, and keeps the keys over a restart.
+    phase='outside_sign_in';
+    const reserveOutside = createServer(); reserveOutside.listen(0,'127.0.0.1'); await once(reserveOutside,'listening'); const outsidePort=reserveOutside.address().port; await new Promise(resolve=>reserveOutside.close(resolve));
+    const outsideOrigin='http://127.0.0.1:'+outsidePort, outsideEnv=join(work,'outside.env'), outsideName='al-api-image-'+randomUUID(); containers.push(outsideName);
+    writeFileSync(outsideEnv,['OUTSIDE_APPS_ENABLED=true','DATABASE_URL_FILE='+credentials+'/api-url','OUTSIDE_SIGN_IN_ORIGIN='+outsideOrigin,'OIDC_ISSUER='+issuer,'WEB_BASE_URL='+origin,'OUTSIDE_SIGN_IN_KEYS_FILE='+outsideKeys+'/keys.json','PORT='+outsidePort].join('\n')+'\n',{mode:0o600,flag:'wx'});
+    await docker(['volume','create','--label','accesslobby.api-image-fixture='+tag,keysVolume]); keysVolumeCreated=true;
+    await docker(['run','-d','--pull','never','--name',outsideName,'--label','accesslobby.api-image-fixture='+tag,'--network','host','--read-only','--cap-drop','ALL','--security-opt','no-new-privileges','--pids-limit','128','--memory','256m','--env-file',outsideEnv,'-v',volume+':'+credentials+':ro','-v',keysVolume+':'+outsideKeys,image,'node','dist/external-sign-in-service.js']);
+    const outsideKeyIds=async()=>{for(let i=0;i<80;i++){try{const r=await fetch(outsideOrigin+'/health',{signal:AbortSignal.timeout(1000)});if(r.status===200){const keys=(await (await fetch(outsideOrigin+'/jwks',{signal:AbortSignal.timeout(5000)})).json()).keys;assert(keys.every(key=>key.d===undefined));return keys.map(key=>key.kid);}}catch(error){if(error.code==='ERR_ASSERTION')throw error;}await new Promise(resolve=>setTimeout(resolve,250));}throw new Error('outside_sign_in_not_ready');};
+    const firstKeys=await outsideKeyIds();assert.equal(firstKeys.length,2);
+    const published=await (await fetch(outsideOrigin+'/.well-known/openid-configuration',{signal:AbortSignal.timeout(5000)})).json();
+    assert.equal(published.issuer,outsideOrigin);assert.equal(published.token_endpoint,outsideOrigin+'/token');assert.deepEqual(published.code_challenge_methods_supported,['S256']);
+    await docker(['restart',outsideName]);assert.deepEqual(await outsideKeyIds(),firstKeys);report.checks.outsideSignInStartsOnlyWithItsSwitchAndKeepsItsKeys=true;
     assert.equal(await docker(['image','inspect','--format','{{.Id}}',imageTag]),image);report.checks.imageIdentityUnchanged=true;report.passed=true;
   } catch { report.passed=false;report.failure=phase;failed=true; }
   finally {
@@ -191,6 +205,7 @@ async function main() {
       catch {report.passed=false;report.cleanupFailed=true;}
     }
     if(volumeCreated) {try {await docker(['volume','rm',volume]);}catch{report.passed=false;report.cleanupFailed=true;}}
+    if(keysVolumeCreated) {try {await docker(['volume','rm',keysVolume]);}catch{report.passed=false;report.cleanupFailed=true;}}
     if(server) await new Promise(resolve=>server.close(resolve));
     if(created) {try {await admin.query('DROP DATABASE '+databaseName+' WITH (FORCE)');await admin.query('DROP ROLE IF EXISTS '+roleName);}catch{report.passed=false;report.cleanupFailed=true;}}
     await admin?.end();if(work)rmSync(work,{recursive:true,force:true});report.finishedAt=new Date().toISOString();

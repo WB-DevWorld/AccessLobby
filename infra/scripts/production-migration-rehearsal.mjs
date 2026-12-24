@@ -101,17 +101,20 @@ async function schemaObjects() {
 const widenableChecks = new Set(['platform_operator_roles.platform_operator_roles_role_check',
   // Migration 023 (ADR 032): account history also records 'app_disconnected'.
   'account_security_events.account_security_events_action_check']);
-/** Reviewed numeric widenings: the exact previous and new definitions. Migration 023
+/** Reviewed exact widenings: the exact previous and new definitions. Migration 023
  * lets a disconnection record zero ended sessions; a separate new constraint keeps
- * app_session_ended above zero. */
-const widenedNumericChecks = new Map([
+ * app_session_ended above zero. Migration 077 (EXT-003) also accepts an active
+ * outside app that an organization owns; every first-party row stays accepted. */
+const widenedExactChecks = new Map([
   ['account_security_events.account_security_events_receipt_count_check', ['CHECK ((receipt_count > 0))', 'CHECK ((receipt_count >= 0))']],
+  ['applications.applications_check', ["CHECK (((status <> 'active'::text) OR ((trust_class = 'first_party'::text) AND (activated_at IS NOT NULL) AND (origin_verified_at IS NOT NULL))))",
+    "CHECK (((status <> 'active'::text) OR ((activated_at IS NOT NULL) AND (origin_verified_at IS NOT NULL) AND ((trust_class = 'first_party'::text) OR ((trust_class = 'external'::text) AND (owner_organization_id IS NOT NULL))))))"]],
 ]);
 function widenedCheck(previousRow, currentRows) {
   const key = previousRow.relname + '.' + previousRow.conname;
   const now = currentRows.find(row => row.relname === previousRow.relname && row.conname === previousRow.conname);
-  const numeric = widenedNumericChecks.get(key);
-  if (numeric) return previousRow.definition === numeric[0] && now?.definition === numeric[1];
+  const exact = widenedExactChecks.get(key);
+  if (exact) return previousRow.definition === exact[0] && now?.definition === exact[1];
   if (!widenableChecks.has(key)) return false;
   const values = definition => new Set([...definition.matchAll(/'([a-z_]+)'::text/g)].map(match => match[1]));
   if (!now || !/^CHECK \(/.test(now.definition) || !/^CHECK \(/.test(previousRow.definition)) return false;

@@ -34,9 +34,9 @@ export default async function ApplicationListingPage({ params, searchParams }: {
   const success = typeof key === 'string' && listingNoticeSucceeded(key), canList = listing.block === null || listing.listed;
   return <AppShell active="apps" title={app.name} description="What people read about your app, and who can find it." actions={back}>
     {notice && <p className={`context-alert${success ? ' context-success' : ''}`} role={success ? 'status' : 'alert'}>{notice}</p>}
-    <div className="context-grid"><SurfaceCard title="App directory">
+    <div className="context-grid"><SurfaceCard title="Public directory">
       <p><StatusBadge tone={state.tone}>{state.label}</StatusBadge></p>
-      <p>{state.detail}{listing.shown && <> <Link className="text-link" href="/directory">See the app directory</Link></>}</p>
+      <p>{state.detail}{listing.shown && <> <Link className="text-link" href="/directory" prefetch={false}>See the public directory</Link></>}</p>
       {listing.changedAt && <p className="hero-note">Last changed <LocalTime value={listing.changedAt} />{listing.changedAutomatically ? ', automatically' : ''}.</p>}
     </SurfaceCard>
     <SurfaceCard title="Description and listing">
@@ -46,7 +46,7 @@ export default async function ApplicationListingPage({ params, searchParams }: {
         <textarea id="listing-description" name="description" rows={4} minLength={10} maxLength={280} defaultValue={listing.description ?? ''} aria-describedby="listing-description-help" />
         <small id="listing-description-help">10 to 280 characters. Say what people can do with the app. Signed-in people who can see the app read this in their app list.</small>
         {canList ? <>
-          <label htmlFor="listing-choice">Public app directory</label>
+          <label htmlFor="listing-choice">Public directory</label>
           <select id="listing-choice" name="listed" defaultValue={String(listing.listed)} aria-describedby="listing-choice-help">
             <option value="false">Do not list this app</option><option value="true">List this app</option>
           </select>

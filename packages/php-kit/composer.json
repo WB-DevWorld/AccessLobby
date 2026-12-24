@@ -1,0 +1,21 @@
+{
+  "name": "accesslobby/php-kit",
+  "description": "AccessLobby sign-in for PHP and Laravel apps",
+  "type": "library",
+  "version": "0.1.0",
+  "require": {
+    "php": ">=8.3",
+    "ext-curl": "*",
+    "ext-json": "*",
+    "ext-openssl": "*",
+    "firebase/php-jwt": "^7.0"
+  },
+  "require-dev": {
+    "illuminate/contracts": "^12.0 || ^13.0",
+    "phpstan/phpstan": "^2.1",
+    "phpunit/phpunit": "^11.5"
+  },
+  "autoload": { "psr-4": { "AccessLobby\\Kit\\": "src/" } },
+  "config": { "sort-packages": true, "allow-plugins": false },
+  "scripts": { "test": "phpunit", "analyze": "phpstan analyse --memory-limit=512M" }
+}

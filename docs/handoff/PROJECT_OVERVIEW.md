@@ -1,102 +1,111 @@
 # Project overview
 
-[Shared memory](README.md) · [Current status](STATUS.md) · [Decisions](DECISIONS_LOG.md)
+[Knowledge index](../../PROJECT_KNOWLEDGE_INDEX.md) · [Shared memory](README.md) · [Current status](STATUS.md) · [Decisions](decisions/README.md)
 
-The baseline for this guide is `850c95a`. See the [constitution](../../PROJECT-CONSTITUTION.md) for ownership and the [integration contract](../integration-contract-v0.1.md) for the protocol.
+What AccessLobby is, for whom, and where its limits are. Compared with main at `a83a82f` on 24 December 2026. Main is newer than production: [STATUS.md](STATUS.md) says what runs where.
 
-## Problem
+## Why it exists
 
-People need one human sign-in they can reuse across independent applications. Those applications must not share databases, and they must not treat an email address or an IAM subject as the permanent person. AccessLobby sits between the IAM engine and the applications. It proves who the person is. Each application decides what that person may do.
+People should not need a new account for every application, and applications should not each build passwords, recovery and sign-in security. The easy answer, one shared user database, ties every product together and lets one mistake reach all of them.
 
-POII and DonLoft are intended later adopters. They are not dependencies of this repository. Issues [8](https://github.com/WB-DevWorld/AccessLobby/issues/8) and [9](https://github.com/WB-DevWorld/AccessLobby/issues/9) are open. No adoption is claimed.
+AccessLobby takes the middle way. It proves who a person is and gives them one permanent ID. Each application keeps its own data and decides itself what that person may do.
 
 ## Objectives
 
-- Give each human a durable AccessLobby person UUID that survives email and credential changes.
-- Map a verified `(issuer, subject)` pair to that UUID exactly once.
-- Let an admitted compatible application sign in with OIDC Authorization Code and PKCE, then call `GET /v1/me`.
-- Keep membership, application admission, and resource authorization as three different checks.
-- Give operators explicit database-backed roles for inspection, review, person controls, and application activation.
-- Support a controlled WordPress pilot without taking over WordPress users, roles, or commerce data.
-- Ship the first-party web app as an installable PWA whose offline shell never authenticates anyone. That owner decision is in [SOURCE-OF-TRUTH.md](../../SOURCE-OF-TRUTH.md) and [docs/standards/PWA.md](../standards/PWA.md).
+- One permanent person ID that survives a new email address, a new password or a new sign-in provider.
+- Any admitted application can connect with standard OpenID Connect and one versioned API.
+- Three separate questions stay separate: is this person a **member** of an organization, may they **enter** this app, what may they **do** in it?
+- People see and control their account, sessions, connected apps and data.
+- Operators have the least power they need, every action is recorded, and dangerous ones need a second person.
+- Losing AccessLobby must never lock its own operators out of recovery.
 
-## Scope that is in this repository
+## What it offers
 
-| In scope | Out of scope |
-| --- | --- |
-| NestJS identity API, Next.js web app, reference consumer, WordPress plugin, Keycloak theme and owned IAM build, Compose and operator tooling | POII and DonLoft implementations |
-| First-party realm `accesslobby-first-party` per environment | A finished global realm topology. ADR 002 is provisional. |
-| AccessLobby's own authentication. Upstream social login and brokered enterprise login are excluded by ADR 021. | Machine, SAML, and enterprise federation profiles. The contract defers them. |
-| First-party application registry, review, private activation, grants, suspension | External publishers. ADR 013 kept first-party delivery independent of the closed external preview. Migrations `007` and `008` stay reserved. |
-| Staging candidate verification and controlled promotion. Manual private qualification is covered by [PR 139](https://github.com/WB-DevWorld/AccessLobby/pull/139). | Production promotion. Issue [10](https://github.com/WB-DevWorld/AccessLobby/issues/10) is open. |
+The website shows seven product families with their real state ([PRD-002](decisions/PRD-002.md)). The list on the website comes from [`products.ts`](../../apps/web/lib/products.ts), which is the place to read or change it.
 
-The UI pack in [docs/ui/00-UI-IMPLEMENTATION-README.md](../ui/00-UI-IMPLEMENTATION-README.md) still describes an early wave covering account overview, identity profile and recovery. The same file says the running app also has contexts, organizations, and app routes, and that those later slices were not accepted on staging merely by existing. Do not delete the later routes to "return to wave 1." Do not present visual-reference numbers as live facts.
-
-## Users and workflows
-
-### Person
-
-1. [The home page](../../apps/web/app/page.tsx) offers sign-in. `/auth/login` starts Authorization Code with PKCE S256. The [callback](../../apps/web/app/auth/callback/route.ts) validates the exchange and resolves the person.
-2. A validated [return destination](../../apps/web/lib/auth-return.ts) can take precedence. The [default landing rule](../../apps/web/lib/account-landing.ts) sends a personal-only user to `/account` and people with memberships or pending invitations to `/contexts`.
-3. Personal screens cover identity, recovery, security history and applications. Check [the route tree](../../apps/web/app/) for organization, invitation and administration pages. Signed-in acceptance requires separate evidence.
-4. [Sign-out](../../apps/web/app/sign-out/page.tsx) offers the scope. [POST /auth/logout](../../apps/web/app/auth/logout/route.ts) handles the choice. Local sign-out clears this app's session. Shared sign-out also starts RP-initiated logout for that browser. Participating peers handle backchannel logout. Other devices can remain signed in.
-
-Account lifecycle issue [25](https://github.com/WB-DevWorld/AccessLobby/issues/25) and web sign-in qualification issue [6](https://github.com/WB-DevWorld/AccessLobby/issues/6) remain open. Local registration and password reset stay off until SMTP is configured. `.env.example` defaults `PUBLIC_REGISTRATION_ENABLED`, `IAM_VERIFY_EMAIL`, and `IAM_RESET_PASSWORD_ENABLED` to `false`.
-
-### Application owner
-
-A first-party owner can request an application, prove its hostname by DNS TXT and inspect readiness. Managing entry grants requires ownership of an active first-party `grant_required` app. See [applications.ts](../../apps/api/src/applications.ts). [Organization invitations](../../apps/api/src/organizations.ts) use separate roles. An organization owner may invite administrators and members. An administrator may invite members.
-
-### Platform operator
-
-PostgreSQL holds four platform roles — `support_reader`, `application_reviewer`, `identity_operator`, `application_operator`. Migration `009` created the first two. Migration `011` widened the check to all four. VERIFIED in those SQL files. Grants go through the `manage-operator` CLI (`apps/api/src/manage-operator.ts`). [ADR 031](../adr/031-platform-roles-and-registration-control.md) (source on its PR branch until merged) adds `platform_owner` and `platform_admin` in migration `021`, an audited, step-up-gated console route to grant and revoke roles, and the saved sign-up setting. The first owner is still granted by the CLI. The console UI is under `apps/web/app/admin/`. Operator issues [72](https://github.com/WB-DevWorld/AccessLobby/issues/72), [74](https://github.com/WB-DevWorld/AccessLobby/issues/74), [76](https://github.com/WB-DevWorld/AccessLobby/issues/76), [85](https://github.com/WB-DevWorld/AccessLobby/issues/85), and [90](https://github.com/WB-DevWorld/AccessLobby/issues/90) are open. An earlier staging rendering observation is recorded in [SOURCE-OF-TRUTH.md](../../SOURCE-OF-TRUTH.md). It does not accept later rounds.
-
-`OPERATOR_MFA_REQUIRED=true` additionally requires access-token `acr` value `2` for `/v1/admin/*`. The default in `apps/api/src/config.ts` is false when the variable is unset. The contract says advertisement of the flag is not evidence that engine MFA is enrolled.
-
-### Peer application
-
-A peer registers an exact redirect URI, uses Code + PKCE, validates tokens, calls `GET /v1/me`, and stores its own mapping from `(issuer, sub, person.id)` to a local user. It must not link by email. The reference consumer in `examples/reference-consumer/` demonstrates this in memory. It is not a production app. The WordPress plugin in `integrations/wordpress/` is a separate PHP product at version `0.1.0-alpha.9` (VERIFIED in its README). Hybrid mode stays on in the mission notes. Keep JIT and enforced mode off unless a later accepted runbook says otherwise. This audit did not re-read the live WordPress settings.
-
-### Operator of the platform itself
-
-Deployment, backup, monitoring, and IAM recovery are procedures under `docs/runbooks/` and tools under `infra/operations/`. They are not implied by a merged pull request. The staging workflow can verify a published release without installing it. The manual qualification job compares the enrolled service with its protected installation record. Review its [open findings](ISSUES_AND_KNOWN_LIMITATIONS.md#private-qualification-review) before any dispatch decision. See [docs/runbooks/staging-delivery-workflow.md](../runbooks/staging-delivery-workflow.md).
-
-## Technology stack
-
-Versions refer to the source at `850c95a` unless a row names other evidence.
-
-| Layer | Choice | Where |
+| Family | In short | State on main |
 | --- | --- | --- |
-| Language and packages | Node 24 (Dockerfiles pin `node:24.24.0-alpine3.24`), pnpm `11.19.0`, TypeScript `5.9.3` | Root [package.json](../../package.json), [apps/api/package.json](../../apps/api/package.json), [apps/web/package.json](../../apps/web/package.json), Dockerfiles |
-| Web | Next.js `16.5.3`, React `19.2.0`, JOSE `6.2.12` | `apps/web/package.json`. Consult the installed version’s documentation before changing routing or caching. |
-| API | NestJS `12.6.0` (`@nestjs/common`, `core`, `platform-express`), `pg` `8.16.3`, JOSE `6.2.12`, `tsx` `4.20.5` | `apps/api/package.json`. The API has one controller in `apps/api/src/main.ts`. |
-| Reference consumer | Node, JOSE `6.2.12`, no TypeScript dependency on the API | `examples/reference-consumer/package.json` |
-| Database | PostgreSQL `17.12` for local IAM and identity databases | `infra/compose.local.yaml` |
-| IAM candidate in source | Owned derivative `26.8.2-accesslobby.guava1` of upstream Keycloak `26.8.2`, Quarkus `3.40.1.1`, JDK 21 | `infra/keycloak/source-build/pins.json` |
-| IAM reported installed | `26.7.4` in the 5 December protected observation | LEDGER in [docs/runbooks/release-checkpoint.md](../runbooks/release-checkpoint.md). Not re-checked on the host in this audit. Do not replace it from this document. |
-| Gateway | nginx `1.31.11-alpine-slim` pinned by digest | `infra/iam-gateway/Dockerfile` |
-| WordPress plugin | PHP `8.3+`, WordPress `6.9+`, plugin `0.1.0-alpha.9` | `integrations/wordpress/README.md`. CI matrix intent includes PHP 8.3/8.4/8.5. This audit did not run PHP. |
-| Browser tests | Playwright `1.63.0` at the repo root | Root `package.json` |
-| CI | GitHub Actions. `verify` joins fast Python checks, application tests, native PostgreSQL inspection, IAM smoke, and the private IAM console. | `.github/workflows/ci.yml`, [CONTRIBUTING.md](../../CONTRIBUTING.md) |
-| Hosting design | Dokploy Compose files at the repo root and under `infra/`. They are not proof that a host is running this checkout. | `compose.dokploy.yaml`, `compose.consumer.dokploy.yaml`, `compose.enben-staging.dokploy.yaml`, `infra/compose.production.yaml` |
+| Accounts | One account, second steps and passkeys, sessions, recovery key, download my data | Available |
+| Organizations | Invitations, roles, contacts, branches and teams | Partly |
+| Identity Infrastructure | Connect an app: review, keys, checks, guide, code kits for Node.js, PHP and Python, WordPress plugin (beta) | Partly |
+| Trust and Governance | See and end access, deletion requests, a public trust page | Partly |
+| Discovery | Directory of apps and organizations with one search, favourites | Available |
+| Intelligence | Private totals for app owners and organizations, and how often their directory listing is seen | Available |
+| Machine Identity | Services and AI agents with an owner, an end date and their own key | Partly |
 
-Workspace globs in `pnpm-workspace.yaml` include `packages/*`. No `packages/` directory was present in this audit.
+**Built and switched off:** company staff import ([SCIM-001](decisions/SCIM-001.md)), company sign-in ([SSO-001](decisions/SSO-001.md)), everything for outside companies ([PRV-001](decisions/PRV-001.md)), results of identity and business checks ([VER-001](decisions/VER-001.md)), and AI-written descriptions ([DIR-002](decisions/DIR-002.md)). Each needs a decision or an account from the owner.
 
-Dependency overrides in the workspace file force minimum `body-parser`, `multer`, `qs`, `sharp`, and `source-map-js`. Do not remove them as unused noise without reading why they were pinned.
+## Scope
 
-## Requirements that stay in force
+| Inside | Outside |
+| --- | --- |
+| Sign-in, person IDs, account self-service | What a person may do inside an application |
+| Organizations, membership, access to apps | An application's own data, files, orders and roles |
+| Registering, reviewing and activating apps | Building POII, DonLoft, Matlao or the CETECH shop |
+| A sign-in kit, a plugin and a sample app | Payments, licences and entitlements |
+| Operating AccessLobby itself | Verifying that a company legally exists. A type or name is what its owner says it is |
 
-- OIDC only. RS256 access tokens. Audience `accesslobby-api`. Client taken from `azp`. Positive expiry required.
-- First valid `(issuer, subject)` creates a person. Later calls return the same UUID. Unique constraint plus an advisory lock. See `apps/api/src/identity.ts`.
-- Peers authorize resources themselves. No cross-database foreign keys.
-- Server-side web session. Tokens stay out of client components. Cookies are encrypted with `SESSION_SECRET` (`dir` / `A256GCM`) in `apps/web/lib/oidc.ts`.
-- Truthful UI. Failed live calls must not fall back to fake success data. `.cursor/rules/frontend.mdc`.
-- Evidence before claims. Do not say CI, backup, staging acceptance, or production is done because the code exists.
+AccessLobby signs people in itself. It takes no sign-in from social networks. The one exception is staff of a company the owner has approved by name ([ADR 021](../adr/021-own-authentication-policy.md), [SSO-001](decisions/SSO-001.md)).
 
-## Related reading
+## Who uses it
 
-- [docs/MVP-0.md](../MVP-0.md) — early product cut. Later ADRs extend it. Confirm a rule against the contract before treating MVP-0 as current.
-- [docs/account-types-and-workflows.md](../account-types-and-workflows.md) — actor workflows.
-- [docs/consumer-onboarding.md](../consumer-onboarding.md) — how a client is registered.
-- [docs/security.md](../security.md) — security notes. Read before changing auth.
-- [docs/ACCESSLOBBY-MVP-RECONCILIATION.md](../ACCESSLOBBY-MVP-RECONCILIATION.md) and [docs/ACCESSLOBBY-BROADER-ROADMAP-STATUS.md](../ACCESSLOBBY-BROADER-ROADMAP-STATUS.md) — historical reconciliation. Dates matter.
+| Actor | Can | Cannot |
+| --- | --- | --- |
+| **Person** | Sign in, manage account, sessions, apps and data | See another person's account |
+| **Organization member** | See the organization, use apps it gives them, ask for access | Change others |
+| **Organization administrator** | Invite and remove members, manage apps and access | Appoint owners or administrators |
+| **Organization owner** | All of that, and appoint administrators and owners | Leave as the only owner |
+| **App manager** (a person, or an organization's owners and administrators) | Request an app, prove its domain, decide who enters, manage keys and listing | Activate it alone |
+| **Operator** | One or more of the roles below | Act without a record |
+| **Connected app** | Learn who signed in and whether they may enter | List people or read other apps |
+| **Service or AI agent** | Sign in with its own key to the apps its owner chose | Act as a person |
+
+Operator roles: `support_reader` reads, `application_reviewer` decides on apps, `identity_operator` manages people, `application_operator` activates and suspends apps, `platform_admin` and `platform_owner` manage operators and settings ([ADR 031](../adr/031-platform-roles-and-registration-control.md)). Roles can end by themselves, and high-risk actions can need a second operator ([ROL-001](decisions/ROL-001.md), [ROL-002](decisions/ROL-002.md)). The first owner is made with a private command; nobody receives a role through a token or an organization.
+
+More detail: [account actors and workflows](../account-types-and-workflows.md).
+
+## The main journeys
+
+1. **Sign in.** The website sends the person to the sign-in service and back, checks the answer, asks the API who it is, and only then creates a session.
+2. **Connect an app.** Its owner requests it and proves the domain. A reviewer decides, an operator activates, and a private worker registers it.
+3. **Enter an app.** The app signs the person in through AccessLobby, asks whether they may enter, and finds or creates its own local user.
+4. **Give a company's people access.** The company installs an app, then gives access directly or by group, job or team, with an end date if wanted.
+5. **Leave.** Sign out of one app or all of them, disconnect an app, leave an organization, ask for deletion.
+
+Flows are drawn in the [architecture guide](ARCHITECTURE.md).
+
+## Technology
+
+Versions live in the manifests; this table says what and why.
+
+| Layer | Choice | Version source |
+| --- | --- | --- |
+| Sign-in | Keycloak behind an nginx gateway | [`infra/keycloak/Dockerfile`](../../infra/keycloak/Dockerfile), [`infra/iam-gateway/Dockerfile`](../../infra/iam-gateway/Dockerfile) |
+| API | NestJS, TypeScript, direct SQL with `pg`, `jose` for tokens | [`apps/api/package.json`](../../apps/api/package.json) |
+| Website | Next.js and React, rendered on the server, installable | [`apps/web/package.json`](../../apps/web/package.json) |
+| Data | PostgreSQL 17, two separate databases | [`compose.dokploy.yaml`](../../compose.dokploy.yaml) |
+| WordPress | PHP 8.3 or newer, WordPress 6.9 or newer | [plugin README](../../integrations/wordpress/README.md) |
+| Runtime and packages | Node 24, pnpm | [`package.json`](../../package.json) |
+| Delivery | GitHub Actions, images in GitHub's registry, Dokploy with Docker Compose | [workflows](../../.github/workflows/) |
+
+`pnpm-workspace.yaml` forces minimum versions of a few indirect packages because older ones had known flaws. Keep them until the direct packages require newer ones.
+
+## Rules that stay in force
+
+- OpenID Connect only, with PKCE. RS256 access tokens for the audience `accesslobby-api`, always with an expiry.
+- A person is found by issuer and subject. Never by email.
+- No application reads another's database, and none reads AccessLobby's.
+- Tokens stay on servers. A browser holds only a sealed cookie.
+- A page never shows invented data, and an outage never looks like "nothing found".
+- Code that exists is not a feature that works. Say what was proven, where and when.
+
+The [product boundaries](../../PROJECT-CONSTITUTION.md), [ownership](../../OWNERSHIP.md) and [integration contract](../integration-contract-v0.1.md) are the binding texts.
+
+## Who connects to it
+
+| App | State | Source |
+| --- | --- | --- |
+| Matlao | Pilot on production since 18 December 2026 | HISTORICAL: [history, T19](PROJECT_HISTORY.md#t19) and [STATUS.md](STATUS.md) |
+| POII, DonLoft | Registered on staging; adoption tracked in issues [8](https://github.com/WB-DevWorld/AccessLobby/issues/8) and [9](https://github.com/WB-DevWorld/AccessLobby/issues/9) | HISTORICAL: [history](PROJECT_HISTORY.md) |
+| CETECH shop | In preparation | HISTORICAL: [launch page](https://github.com/WB-DevWorld/AccessLobby/blob/claude/project-thread-2wrvl3/docs/handoff/LAUNCH-STATUS.md) |
+| WordPress sites | Disposable test sites only | [WPP-001](decisions/WPP-001.md) |
