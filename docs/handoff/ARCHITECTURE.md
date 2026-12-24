@@ -51,6 +51,7 @@ The gateway refuses an account creation unless the API says that sign-up is open
 | Staging and today's production | One server each, all services above | [`compose.dokploy.yaml`](../../compose.dokploy.yaml) |
 | Next production, no visitors yet | Three servers: two run the application, two hold the databases, and each has a voter for automatic takeover | [`compose.production-app.yaml`](../../compose.production-app.yaml), [`-database`](../../compose.production-database.yaml), [`-voter`](../../compose.production-voter.yaml), [ADR 038](../adr/038-three-server-production.md) |
 | During an install | A small separate page that says AccessLobby will be back | [`infra/holding-page`](../../infra/holding-page), [runbook](../runbooks/holding-page.md) |
+| On the monitoring server, not installed yet | A public status page that reads the checks made there, so it does not depend on AccessLobby | [`infra/status-page`](../../infra/status-page), [runbook](../runbooks/status-page.md) |
 
 [`infra/compose.production.yaml`](../../infra/compose.production.yaml) is an early baseline that no environment uses; tests still read it.
 
@@ -65,7 +66,7 @@ The gateway refuses an account creation unless the API says that sign-up is open
 | `examples/reference-consumer/` | A sample connected app. It imports nothing from the API |
 | `design/` | Colour and size tokens that generate the styles of the website, sign-in pages and emails |
 | `infra/keycloak/` | Image, realm template, realm reconciliation, themes. `runtime/` and `source-build/` guard an archived own build |
-| `infra/iam-gateway/`, `infra/holding-page/` | The restricted entrance to sign-in; the page shown during an install |
+| `infra/iam-gateway/`, `infra/holding-page/`, `infra/status-page/` | The restricted entrance to sign-in; the page shown during an install; the public status page |
 | `infra/production/` | Database takeover, routing and health files for three servers |
 | `infra/private-iam/` | Private access to Keycloak's own console |
 | `infra/operations/` | Installing, backup, monitoring, inspection and release checks |

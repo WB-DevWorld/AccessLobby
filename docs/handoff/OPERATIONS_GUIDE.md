@@ -23,6 +23,8 @@ How AccessLobby is run day to day, and what to do when something breaks. The ste
 | GitHub, sign-in journey | The sign-in form; the full journey once a test account exists | Email |
 | Every install | Health, sign-in, website, installed version | The release report |
 
+A [public status page](../runbooks/status-page.md) built on the first of these is ready but not installed. Once it is, use its notice to tell people what is being done during a long outage.
+
 **Not watched yet:** whether a backup is missing, and whether the three-server database has lost its live copy. Look at both by hand each week. An alert for each is recommended.
 
 ## Logs

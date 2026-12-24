@@ -14,8 +14,8 @@ services:
     read_only: true
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
-    mem_limit: 96m
-    memswap_limit: 96m
+    mem_limit: 128m
+    memswap_limit: 128m
     cpus: 0.25
     environment:
       PROMETHEUS_URL: http://prometheus:9090

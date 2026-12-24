@@ -60,7 +60,7 @@
 | What do people agree to, and what do we keep? | [Legal drafts](docs/legal/README.md), [privacy and consent rules](docs/handoff/decisions/PRV-001.md) |
 | How is it run day to day, and what if it breaks? | [Operations guide](docs/handoff/OPERATIONS_GUIDE.md) |
 | How is it installed and released? | [Deployment](docs/runbooks/deployment.md), [automatic staging](docs/runbooks/staging-auto-promotion.md), [go-live and production](docs/runbooks/go-live-accesslobby-com.md), [three servers](docs/runbooks/three-server-production.md) |
-| How is it watched? | [Uptime, alerts and the sign-in journey](docs/runbooks/public-uptime.md) |
+| How is it watched? | [Uptime, alerts and the sign-in journey](docs/runbooks/public-uptime.md), [public status page](docs/runbooks/status-page.md) |
 | How is it backed up and restored? | [Recovery](docs/runbooks/recovery.md), [backup and monitoring jobs](docs/runbooks/production-operations.md) |
 | Every other procedure | [Runbooks by job](docs/runbooks/README.md) |
 

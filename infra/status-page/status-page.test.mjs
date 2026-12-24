@@ -13,7 +13,7 @@ const address = id => services.find(service => service.id === id).address;
 const series = (id, values, newest = 10) => ({ metric: { instance: `${address(id)}/some/path` }, values: values.map((value, index) => [NOW / 1000 - newest - 30 * (values.length - 1 - index), String(value)]) });
 const up = () => services.map(service => series(service.id, [1, 1, 1, 1, 1]));
 
-/** Answers by the shape of the query, like the real thing. `test/prometheus` in the runbook runs a real one. */
+/** Answers by the shape of the query, like the real thing. How a real one was tried: docs/runbooks/status-page.md. */
 function fake({ probes = up(), errors = [], failing = [], oldest = 7 * DAY, missing = 0 } = {}) {
   const live = services.filter(service => service.environment === 'live');
   const each = value => live.map(service => ({ metric: { instance: address(service.id) }, value: [NOW / 1000, String(value)] }));
