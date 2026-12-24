@@ -1,6 +1,6 @@
 # AccessLobby status for the 28 December 2026 launch (planned for 26 December until 24 December, 17:21)
 
-**Updated: 24 December 2026, 18:50 (Accra time, which is UTC).** Refreshed about every 15 minutes until the launch is finished. The other teams' repositories were last read at 18:35.
+**Updated: 24 December 2026, 18:51 (Accra time, which is UTC).** Refreshed about every 15 minutes until the launch is finished. The other teams' repositories were last read at 18:35.
 
 **The newest version is on the branch `claude/project-thread-2wrvl3`.** The file on `main` is a copy from the day it was merged. Updates stay on the branch because every merge to `main` installs a new release on staging and interrupts sign-in there for more than a minute. To read the newest version:
 
@@ -42,7 +42,7 @@ This page will say when our own steps start and finish.
 | --- | --- | --- |
 | Production website, API and sign-in answer from outside | Passed | [Public check](https://github.com/WB-DevWorld/AccessLobby/actions/workflows/public-uptime.yml), 24 December 14:27 |
 | Production sign-in page opens | Passed. A full sign-in is not checked by machine, because no test account is stored | [Sign-in check](https://github.com/WB-DevWorld/AccessLobby/actions/workflows/sign-in-journey.yml), 23 December 07:10 |
-| Staging runs main's newest release | Yes, `6c0c979` | `/health/ready`, 24 December 18:50 |
+| Staging runs main's newest release | Yes, `6c0c979` | `/health/ready`, 24 December 18:51 |
 | Matlao's new sign-in code works with the older AccessLobby on production | Yes, by reading both sources. Not tried signed in | 23 December, Matlao `7f0bdd2` against AccessLobby `94baac1` |
 
 ## What AccessLobby owns
@@ -83,7 +83,7 @@ Sign-in, sign-up, email verification, password reset, two-step sign-in, the pers
 | Matlao | Confirm that used renewal tokens are refused, before longer sign-ins | **Answered 23 December, see [below](#answer-to-matlao-used-renewal-tokens)** |
 | Medusa | Nothing. For your customer sign-in (CM-036, PR 57) | Read in the source on 24 December, not tried: it uses the lasting AccessLobby person ID and takes only confirmed emails, as it should. Medusa itself does not connect to AccessLobby. Known limit: a customer token already given out works for up to a day, but the shop's code checks the AccessLobby session before each use and stops when we refuse the person (read in its `57e8356`, not tried) |
 | Matlao | Confirm its staging registration | The sign-in address, return address and login page work signed out (checked 23 December 21:22). Four of eleven values still need someone signed in on staging |
-| Tool Tracker ([issue 344](https://github.com/WB-DevWorld/AccessLobby/issues/344)) | A staging registration today, then production, wanted for 26 December | **First answer given.** Its planned values fit our form. **Active on staging since 12:58.** A full sign-in with a real account passed at 13:04, and so did sign-out. Still open: renewing a sign-in, and that a second person can't see the first person's data. Its production values have arrived. Production is not filed. Production needs the owner's yes |
+| Tool Tracker ([issue 344](https://github.com/WB-DevWorld/AccessLobby/issues/344)) | A staging registration today, then production, wanted for 26 December | **Staging is finished: every check passed** on 24 December, by its report, the renewal at 18:39 included. Not tested: "Keep me signed in" after some hours. **Production:** the owner said yes at 18:45. We file the request, the owner adds the DNS record, then comes the review, and we ask in the issue before the activation |
 | POII ([issue 343](https://github.com/WB-DevWorld/AccessLobby/issues/343)) | Our side of its staging client secret, and the hosting maintenance time | **First answer given.** The secret step comes next, now that Matlao's is finished; its time is not set. The maintenance is confirmed for 24 December, 18:45. POII's launch does not wait for the secret |
 | ERPNext | Staff sign-in with AccessLobby, first on staging (its ADR-0015) | Not needed for the launch. Your request ([issue 365](https://github.com/WB-DevWorld/AccessLobby/issues/365)) is answered: a public client with PKCE, no secret. Your staging is ready since 13:43. Next is the owner's staging request |
 | ERPNext | Our view on its proposals for product details, mainly P8, goods with a lowest age ([its issue 157](https://github.com/WB-DevWorld/CETECH-ERPNext/issues/157)) | **First answer given, 24 December, 17:33** ([our comment](https://github.com/WB-DevWorld/CETECH-ERPNext/issues/157#issuecomment-8041191331)). We agree with P8 and have no objection to the rest. AccessLobby has no age check today, and no date for one. Not for the launch |
@@ -167,6 +167,7 @@ Read from their branches and documents. AccessLobby has not checked their live s
 
 | Time | What |
 | --- | --- |
+| 24 Dec 18:51 | **Tool Tracker's sign-in test on our staging is finished and passed,** by its report: sign-in, renewal at 18:39, sign-out, and a second person who can't see the first person's data. It is the first time an app renewed a sign-in with us under the receipt rules production uses. The owner said yes at 18:45 to its registration on production. We file it and go as far as the review; the activation is a separate step |
 | 24 Dec 18:50 | **The maintenance of the older production Dokploy finished at 18:49.** It is free for all teams again. Only its control panel was away, for about 11 seconds, and the live sites stayed up. No real deployment has gone through it since, so the first team to deploy should watch it to the end and tell us if something is wrong. **To Matlao:** you can turn on longer sign-ins now. **To ERPNext:** your staging release no longer waits for this |
 | 24 Dec 18:43 | **The maintenance of the older production Dokploy starts at 18:45,** with last checks and a fresh saved copy first. Please start no deployment through it, staging included, until this page says it is finished |
 | 24 Dec 18:35 | **Our staging release `6c0c979` passed its automatic sign-in check.** No more installs there until the CETECH shop's test tonight has ended. **The owner approved longer sign-ins on matlao.com at 18:18,** by Matlao's page; Matlao turns them on right after tonight's maintenance. **To Matlao:** please write the time of the first sign-in after that, and we check the first renewal in our records. ERPNext's PIM 0.32.0 and Bridge 0.27.0 are released and wait for room on staging. All teams hold their releases from 18:40 |
