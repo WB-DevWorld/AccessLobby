@@ -310,6 +310,13 @@ for site in sites:
         if slug == 'redis-cache':
             wp('redis', 'enable', quiet=True)
             assert wp('eval', 'echo wp_using_ext_object_cache() ? "yes" : "no";', quiet=True).strip() == 'yes', 'Object cache is not active'
+        if slug == 'wordfence':
+            # Wordfence turns Application Passwords off for the whole site unless its owner allows them.
+            # The run needs them on to prove this plugin's own machine password setting.
+            available = 'echo wp_is_application_passwords_available() ? "yes" : "no";'
+            assert wp('eval', available, quiet=True).strip() == 'no', 'Wordfence no longer turns Application Passwords off; update docs/troubleshooting.md'
+            wp('eval', 'wfConfig::set("loginSec_disableApplicationPasswords", 0);', quiet=True)
+            assert wp('eval', available, quiet=True).strip() == 'yes', 'Application Passwords are still off'
         if slug == 'wp-super-cache':
             wp('eval', 'wp_cache_enable();wp_cache_setting("wpsc_served_header",true);', quiet=True)
     if site['woo']:
