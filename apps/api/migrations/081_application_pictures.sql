@@ -30,4 +30,4 @@ CREATE TABLE IF NOT EXISTS application_picture_decisions (
   changed_at timestamptz NOT NULL DEFAULT clock_timestamp()
 );
 
-INSERT INTO schema_migrations(version) VALUES ('078_application_pictures') ON CONFLICT (version) DO NOTHING;
+INSERT INTO schema_migrations(version) VALUES ('081_application_pictures') ON CONFLICT (version) DO NOTHING;
