@@ -72,4 +72,5 @@ export const migrationFiles = [
   '073_organization_stop_deletions.sql',
   '074_agent_permissions.sql',
   '077_outside_app_activation.sql',
+  '078_application_pictures.sql',
 ] as const;
