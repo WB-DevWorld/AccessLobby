@@ -34,7 +34,7 @@ If the staging test is not finished by then, step 4 moves to after step 5. This 
 | --- | --- | --- |
 | Production website, API and sign-in answer from outside | Passed | [Public check](https://github.com/WB-DevWorld/AccessLobby/actions/workflows/public-uptime.yml), 24 December 00:29 |
 | Production sign-in page opens | Passed. A full sign-in is not checked by machine, because no test account is stored | [Sign-in check](https://github.com/WB-DevWorld/AccessLobby/actions/workflows/sign-in-journey.yml), 23 December 07:10 |
-| Staging runs main's newest release | Yes, `c574630`. Two more installs are to come before 10:19 | `/health/ready`, 24 December 05:46 |
+| Staging runs main's newest release | Staging runs `c574630`. Main's newest, `45df45a`, installs next, and one more follows before 10:19 | `/health/ready`, 24 December 05:46 |
 | Matlao's new sign-in code works with the older AccessLobby on production | Yes, by reading both sources. Not tried signed in | 23 December, Matlao `7f0bdd2` against AccessLobby `94baac1` |
 
 ## What AccessLobby owns
@@ -52,7 +52,7 @@ Sign-in, sign-up, email verification, password reset, two-step sign-in, the pers
 
 ## In progress
 
-- Normal AccessLobby development continues on `main` and staging: everything up to pull request 341 is on staging. Pull requests 345, 348, 349, 351, 352, 353 and 354 are merged and on staging. 347 and 350 are still open. Merges and staging installs stay open until 10:19 on Thursday 24 December, on the owner's word, so that the waiting pull requests get in. **Each one installs on staging and can stop sign-in there for a minute or two. Teams testing on staging before 10:19 should expect it, and try again after two minutes.** There have been four, the last at 05:33. **Two are still to come: one around 06:10 to 06:20, and one later, before 10:19.** We pause at once if a team is in the middle of a joint test and says so on its status page, or when ERPNext starts its production update. The link to this page is on `main` since 13:34. None is needed for the launch, and none reaches production.
+- Normal AccessLobby development continues on `main` and staging: everything up to pull request 341 is on staging. Pull requests 345, 348, 349, 351, 352, 353 and 354 are merged and on staging. 347 is merged and installs next. 350 is still open. Merges and staging installs stay open until 10:19 on Thursday 24 December, on the owner's word, so that the waiting pull requests get in. **Each one installs on staging and can stop sign-in there for a minute or two. Teams testing on staging before 10:19 should expect it, and try again after two minutes.** There have been four, the last at 05:33. **Two are still to come: one that can start at any moment until about 06:20, and one later, before 10:19.** We pause at once if a team is in the middle of a joint test and says so on its status page, or when ERPNext starts its production update. The link to this page is on `main` since 13:34. None is needed for the launch, and none reaches production.
 
 - The CETECH shop's sign-in, wanted for 26 December at `cetechbpa.com/intl`. Its sign-in code ([PR 20](https://github.com/WB-DevWorld/Complicated-Storefront/pull/20), `4d718a0`) passed a full sign-in test on our own machine against `94baac1`, the release production runs. Not tested yet: staging, order history against a real Medusa, and the real path through `cetechbpa.com`. Both registrations wait for the owner to file them.
 
