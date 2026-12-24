@@ -19,7 +19,9 @@ Advice from the [retrospective](PROJECT_RETROSPECTIVE.md), 23 December 2026, in 
 | 7 | Move production to three servers, with a restore test and a rehearsed way back | Sign-in survives the loss of one server | The owner's yes and the remaining orders |
 | 8 | Give connected apps a small test set for the contract | Contract changes are noticed at once | Agreement with the app teams |
 | 9 | Give each switched-off feature a trial date or remove it | Less code to look after | Product decisions |
-| 10 | Refresh the overview and architecture guides, and tidy the old issues | New people start from the truth | One documentation task |
+| 10 | Tidy the old issues, and reorder the integration contract around what an app must do | New people start from the truth | One documentation task |
+| 11 | Choose how much data loss and downtime is acceptable, and add alerts for missing backups | Backups match a real need | The owner's numbers |
+| 12 | Fill in OWASP ASVS level 1 with evidence, then ask for an outside security test | Weak points found by us first | Time, then a budget |
 
 ## Task dependencies from 11 December
 

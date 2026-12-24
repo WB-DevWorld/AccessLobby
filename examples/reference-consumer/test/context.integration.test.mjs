@@ -2,11 +2,10 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
-import { setTimeout as delay } from 'node:timers/promises';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { SignJWT, exportJWK, generateKeyPair } from 'jose';
-import { listenOnClaimedPort } from './claimed-port.mjs';
+import { listenOnClaimedPort, untilLive } from './claimed-port.mjs';
 
 const personId = '76257b81-2222-4444-aaaa-638fa68c529c';
 const orgId = '19d98b15-3333-4444-bbbb-7dad53c3fc97';
@@ -64,7 +63,7 @@ test('peer selection checks live membership while resource access still needs it
   let origin = '';
   let childStderr = '';
   const child = await listenOnClaimedPort(async port => {
-    origin = `http://127.0.0.1:${port}`;
+    origin = `http://127.0.0.1:${port}`; childStderr = '';
     const spawned = spawn(process.execPath, ['server.mjs'], {
       cwd: fileURLToPath(new URL('..', import.meta.url)),
       env: { ...process.env, PORT: String(port), CONSUMER_ORIGIN: origin,
@@ -73,13 +72,8 @@ test('peer selection checks live membership while resource access still needs it
       stdio: ['ignore', 'ignore', 'pipe'],
     });
     spawned.stderr.on('data', chunk => { childStderr = (childStderr + chunk).slice(-4000); });
-    for (let attempt = 0; attempt < 40; attempt++) {
-      try { if ((await fetch(`${origin}/health/live`)).ok) return spawned; }
-      catch { if (spawned.exitCode !== null) throw new Error(`Consumer exited\n${childStderr}`); }
-      await delay(50);
-    }
-    throw new Error(`Consumer did not start\n${childStderr}`);
-  });
+    return untilLive(spawned, origin, () => childStderr);
+  }).catch(async error => { await new Promise(resolve => upstream.close(resolve)); throw error; });
   try {
     const callbackForLogin = async () => {
       const login = await fetch(`${origin}/login`, { redirect: 'manual' });

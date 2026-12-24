@@ -25,7 +25,7 @@ JOBS = frozenset({"fast-checks", "release-slot", "quality-gate", "native-postgre
                   "Application and release tests", "iam-smoke", "private-iam-console", "verify"})
 SCOPE_JOB = "ci-scope"
 # Markdown that no build, image, database or browser test reads.
-DOCUMENTS = re.compile(r"(?:docs/(?:adr|handoff|runbooks|ui)/(?:\w[\w.-]*/)*\w[\w.-]*|README|AGENTS|CLAUDE|CONTRIBUTING)\.md\Z")
+DOCUMENTS = re.compile(r"(?:docs/(?:adr|handoff|runbooks|ui)/(?:\w[\w.-]*/)*\w[\w.-]*|README|AGENTS|CLAUDE|CONTRIBUTING|SECURITY|PROJECT_KNOWLEDGE_INDEX)\.md\Z")
 MAX_FILES = 300
 ATTEMPTS, PAUSE_SECONDS = 7, 10
 

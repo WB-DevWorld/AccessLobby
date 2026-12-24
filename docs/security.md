@@ -1,7 +1,37 @@
-# MVP security notes
+# Security notes
+
+The security rules the code follows, and where each is enforced. Compared with the source at `a83a82f` on 24 December 2026. To report a weakness see [SECURITY.md](../SECURITY.md); for the wider view see the [standards assessment](handoff/STANDARDS_ASSESSMENT.md).
+
+## Who can reach what
+
+| Boundary | Rule | Enforced in |
+| --- | --- | --- |
+| Browser to website | A sealed, HttpOnly cookie only; no token in the page | [`oidc.ts`](../apps/web/lib/oidc.ts) |
+| Website or app to API | A checked access token, then the person, app and session are looked up again | [`auth.ts`](../apps/api/src/auth.ts), [`request-authentication.ts`](../apps/api/src/request-authentication.ts) |
+| Public to sign-in service | Allowed paths only, with limits per client | [`default.conf`](../infra/iam-gateway/default.conf) |
+| API to database | An account that cannot change tables or history | [SEC-004](handoff/DECISIONS_LOG.md#sec-004) |
+| API to sign-in service | No administrative credential. A private worker holds a narrow one | [ADR 034](adr/034-activation-from-the-operator-console.md) |
+| Workers to the internet | One outgoing network for each worker that needs it | [`compose.dokploy.yaml`](../compose.dokploy.yaml) |
+| Operator | A database role, checked on every request; a second step and a second person where switched on | [`operators.ts`](../apps/api/src/operators.ts), [`second-person.ts`](../apps/api/src/second-person.ts) |
+| Outside contributors | Read, never run | [SEC-005](handoff/decisions/SEC-005.md) |
+
+## Account safety
+
+- Passwords have 12 to 128 characters and may not equal the username or email address. Keycloak hashes them and slows down guessing.
+- An authenticator app, passkeys, security keys and recovery codes are supported ([guide](runbooks/optional-sign-in-methods.md)).
+- An access token lasts 15 minutes. A renewal token works once. "Keep me signed in" lasts 30 days, only for people who choose it.
+- The API limits requests per person and app ([request budgets](runbooks/request-budgets.md)); the gateway limits sign-in, sign-up and reset attempts per client.
+
+## Secrets
+
+They live in the deployment's settings and the owner's password manager, never in Git, logs or images. The migration job makes the API's database password and the activation worker's secret on a single server; on three servers both are set by the owner ([ADR 038](adr/038-three-server-production.md)). Replace a secret at once if it was shown anywhere.
+
+## Token and session rules
 
 Validation: OIDC discovery issuer and JWKS origin, signed RS256 access tokens, exact issuer, API audience and allowed authorized party; browser code + PKCE, state, ID token signature/audience/nonce; exact callbacks and encrypted HttpOnly cookies. No password handling in Next; the reference consumer has only an optional controlled legacy-account proof fixture. No email linking or unauthenticated identity lookup. Web sessions expire without refresh. Shared sign-out uses verified backchannel logout and durable first-party session revocation; an offline peer may retain a local session until its expiry unless it independently checks/reconciles revocation.
 `WEB_BASE_URL` must be a plain HTTPS origin outside localhost; the web process fails closed if the configured public origin would produce an insecure session cookie.
+
+## Deployment rules
 
 Production requires HTTPS, trusted proxy headers, admin isolation, secrets out of Git/logs, restricted database network, rate/brute-force controls, monitored auth failures and backup/restore proof. The local development realm is deliberately not a production security configuration. A security review must check cookie size and Keycloak token contents with a real pilot account before promotion.
 

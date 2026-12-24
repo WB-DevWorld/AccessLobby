@@ -137,7 +137,8 @@ class DocumentTests(unittest.TestCase):
 
     def test_documentation_only_is_light(self):
         self.assertEqual(self.mode(["docs/handoff/STATUS.md", "docs/handoff/decisions/DEL-003.md", "docs/adr/036-a.md",
-                                    "docs/runbooks/a.md", "docs/ui/EXPERIENCE-AUDIT.md", "README.md", "AGENTS.md"]), "light")
+                                    "docs/runbooks/a.md", "docs/ui/EXPERIENCE-AUDIT.md", "README.md", "AGENTS.md", "SECURITY.md",
+                                    "PROJECT_KNOWLEDGE_INDEX.md"]), "light")
         self.assertEqual(self.mode([f"docs/adr/{n}.md" for n in range(150)]), "light")
 
     def test_any_other_file_tests_everything(self):

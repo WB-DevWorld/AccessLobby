@@ -20,7 +20,7 @@ Production is behind main by every change since 14 December, including Keycloak 
 
 Workstreams that span several pull requests, one bullet each, with a blank line between bullets. Open pull requests are not listed: GitHub's list is the record.
 
-- **26 December launch of the Matlao shop.** AccessLobby's production stays on `94baac1`. Left: Matlao's client secret step (owner's yes), and no staging installs during the teams' joint test on 24 December. Current state: the launch file linked at the top.
+- **26 December launch of the Matlao shop.** AccessLobby's production stays on `94baac1`. On 24 December production began to require the client secret of `matlao` (16:04 UTC), and the owner's sign-in on matlao.com passed at 16:18. The CETECH shop's sign-in has been active on production since 16:02, without a real sign-in yet. Left: Matlao turns on longer sign-ins, then the first renewal, not yet observed on production, is checked. Current state: the launch file linked at the top.
 
 - **Production on three servers** ([HOST-002](decisions/HOST-002.md), [HOST-003](decisions/HOST-003.md), [ADR 038](../adr/038-three-server-production.md)). The databases' live copy takes over by itself. Compose files, scripts and [runbook](../runbooks/three-server-production.md) in source, rehearsed on simulated servers. Since 23 December installed with test data on the three OVH servers, without visitors or a public address. There, six failure tests lost no saved change ([evidence](https://github.com/WB-DevWorld/AccessLobby/pull/331)). Rehearsed on simulated servers since: a backup and full restore, Traefik behind a load balancer, and signing in during a takeover. On 24 December the real servers got release `c574630` and a monitoring collector each. A sudden loss of server 3 then lost no saved change, and the load balancer's health address stayed available. Next, after the launch: load balancer, certificate, scheduled backups with a restore from storage, and a sign-in by a real person. Moving live traffic or data needs the owner's separate yes, after the 26 December launch.
 
@@ -64,6 +64,8 @@ Workstreams that span several pull requests, one bullet each, with a blank line 
 
 - **Split the API's 900-line controller.** After the organization-app pull requests.
 
+- **One knowledge base** ([MEM-006](decisions/MEM-006.md)). The [knowledge index](../../PROJECT_KNOWLEDGE_INDEX.md) is the entry point, and documents change with the code. The main guides were compared with the source on 24 December. Next: the same check about every three days, and the pages listed as [needing a refresh](ISSUES_AND_KNOWN_LIMITATIONS.md#documents-that-need-a-refresh).
+
 ## Waiting on the owner
 
 - Production install of the release above, after staging passes ([GOV-001](DECISIONS_LOG.md#gov-001)).
@@ -84,7 +86,7 @@ Workstreams that span several pull requests, one bullet each, with a blank line 
 
 - Old staging retirement, after its remaining sites move.
 
-- For the alerts ([ADR 036](../adr/036-error-and-sign-in-alerts.md); watching staging since 22 December, production from its next install): one ordinary test account on staging and one on production, stored as repository secrets ([steps](../runbooks/public-uptime.md#sign-in-journey)). Also the password for the monitoring stack's collector on the production server: it is set up in Dokploy, not yet deployed. The stack has checked the six public addresses and read `/health/alerts` since 22 December ([ALR-002](decisions/ALR-002.md)).
+- For the alerts ([ADR 036](../adr/036-error-and-sign-in-alerts.md); watching staging since 22 December, production from its next install): one ordinary test account on staging and one on production, stored as repository secrets ([steps](../runbooks/public-uptime.md#sign-in-journey)). The monitoring stack has checked the six public addresses and read `/health/alerts` since 22 December, and its collector has run on the production server since 24 December ([ALR-002](decisions/ALR-002.md)).
 
 ## Owner decisions 22 December
 
