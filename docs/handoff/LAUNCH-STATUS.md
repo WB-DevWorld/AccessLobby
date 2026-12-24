@@ -1,6 +1,6 @@
 # AccessLobby status for the 26 December 2026 launch
 
-**Updated: 24 December 2026, 15:54 (Accra time, which is UTC).** Refreshed about every 15 minutes until the launch is finished. The other teams' repositories were last read at 15:22.
+**Updated: 24 December 2026, 15:54 (Accra time, which is UTC).** Refreshed about every 15 minutes until the launch is finished. The other teams' repositories were last read at 15:54.
 
 **The newest version is on the branch `claude/project-thread-2wrvl3`.** The file on `main` is a copy from the day it was merged. Updates stay on the branch because every merge to `main` installs a new release on staging and interrupts sign-in there for more than a minute. To read the newest version:
 
@@ -14,7 +14,7 @@ The launch: a small opening of the Matlao shop to invited members, with 5 to 20 
 
 **For Matlao (24 December, 13:04):** the owner's sign-in on staging.matlao.com works since about 13:02, with an account that has a Matlao profile there. The invite-only page seen before that came from an account without one, so no staging invite code is needed. Please check before the sign-in check on matlao.com that the owner's account has a profile there too, so that it doesn't stop on this.
 
-**For Matlao, next steps:** your release is finished. We now wait for the owner's finished sign-in on matlao.com, and then do our client secret step. **Please leave session renewal off until this page says our step is done.** Used renewal tokens are refused, as you asked; [details](#answer-to-matlao-used-renewal-tokens).
+**For Matlao, next steps:** your release is finished, and the owner's sign-in on matlao.com works since 15:46. Our client secret step is next, after the CETECH shop's step and with the owner's yes to the time. **Please leave session renewal off until this page says our step is done.** Used renewal tokens are refused, as you asked; [details](#answer-to-matlao-used-renewal-tokens).
 
 **For all teams that build on the shared staging server (24 December, 15:50):** the owner said yes at 15:47 to one trim of the shared build cache, and we did it at 15:49. Free space went from 9.5 to 13.2 GB, and the build cache from 6.2 to 2.9 GB. No container, image or volume was removed ([details](https://github.com/WB-DevWorld/AccessLobby/issues/367#issuecomment-8038455889)). **You may resume held builds, one at a time, while more than 10 GB is free, launch fixes first.** The yes was for this one time, so another trim needs a new one. AccessLobby's own installs add about 100 MB each.
 
@@ -26,8 +26,8 @@ The launch: a small opening of the Matlao shop to invited members, with 5 to 20 
 
 **Order of work on the production server, Thursday 24 December.** One at a time, and each only with the owner's go-ahead:
 
-1. Matlao's release. **Finished on 24 December, 13:23.** Next, the owner's sign-in check on matlao.com.
-2. Our client secret step for Matlao.
+1. Matlao's release. **Finished on 24 December, 13:23,** and the owner's sign-in on matlao.com works since 15:46, by Matlao's page.
+2. Our client secret step for Matlao. **Ready to go,** once step 4 is finished and the owner agrees to the time: before 18:40, or after step 5.
 3. ERPNext's production update. **Finished on 24 December,** ahead of steps 1 and 2 (ERPNext's page, 10:49). The server is free again.
 4. Switching on the CETECH shop's production sign-in, in any free gap, also before step 2. Its hosted staging test passed at 14:13. **The owner said yes at 15:52, and it is under way.** It restarts nothing, and the same kind of step for Matlao took about five minutes with its approval. It never overlaps the others.
 5. The update of the older production Dokploy, **confirmed by the owner for today from 18:45,** expected to finish by about 19:15.
@@ -145,9 +145,9 @@ Read from their branches and documents. AccessLobby has not checked their live s
 | Matlao (`ContentDomains`), `d27ebe0`, [status](https://github.com/WB-DevWorld/ContentDomains/blob/status/launch-2026-12-26/LAUNCH-STATUS.md) | Staging ran the release version `27e41a1` from about 04:33 and has since moved on to `50148c1`. It has the three-step bag, delivery choices, manual Mobile Money and policy pages. It is ready for the first practice order. Clearer sign-in links (PR 269) and a faster shop list (PR 272) are in. **matlao.com runs the release `27e41a1` since 13:23 on 24 December.** It has no cut-off any more. The owner's sign-in on matlao.com is still to be checked | The owner's sign-in on matlao.com, then our client secret step |
 | Medusa (`CETECH_Medusa`), `7686fe0`, [status](https://github.com/WB-DevWorld/CETECH_Medusa/blob/claude/project-thread-vemhgr/docs/handover/LAUNCH-STATUS.md) | Manual Mobile Money and its fix merged, switched off (PRs 33 and 39). Its launch version `ca288fa` is on staging since 03:37 and **on production since 09:49 on 24 December**; since 13:04 production runs `b5fb68a`, which adds documents and checks only. By its own record, the shop launches on three new production servers, created on 23 December. The crash tests and an off-site restore passed. Alerts are on and the owner received the test alert. Products and stock, a paid checkout and the practice order are still to do | The shop's opening. Tests of the staff's half of Mobile Money, and of plans |
 | ERPNext (`CETECH-ERPNext`), `0cc9c07`, [status](https://github.com/WB-DevWorld/CETECH-ERPNext/blob/claude/launch-status/docs/status/LAUNCH_STATUS.md) | **Production is updated** since 10:44 on 24 December, and all its checks passed, by its page. Every new function is off there. Its staging runs the new launch versions since 20:55, by Matlao's record. The six launch products show in Matlao's staging shop, and the first practice order waits for someone signed in. The stock count is back (39 products), and the costs are still needed. The first 29 launch products are in the production PIM since 11:17 and wait for approval. No launch stock there yet | Products on production depend on it |
-| Bridge (`cetech_commerce_bridge`), `25dd310` | The launch version 0.23.0 is on production since 10:44, by ERPNext's page | None for sign-in |
-| PIM (`cetech_pim`), `64ddc31` | The launch version 0.30.0 is on production since 10:44, by ERPNext's page | None for sign-in |
-| CETECH shop (`Complicated-Storefront`), `2665b83`, [status](https://github.com/WB-DevWorld/Complicated-Storefront/blob/claude/project-thread-y0ladg/docs/status/LAUNCH-STATUS.md) | A second shop, wanted by the owner at `cetechbpa.com/intl` by 26 December. Its first version is merged, not deployed. It still needs a server, products, quantity prices and its own payment return address | Separate from Matlao's shop, which keeps its place in the order. Customers can order as guests |
+| Bridge (`cetech_commerce_bridge`), `1f7bc87` | The launch version 0.23.0 is on production since 10:44, by ERPNext's page | None for sign-in |
+| PIM (`cetech_pim`), `e6974f7` | The launch version 0.30.0 is on production since 10:44, by ERPNext's page | None for sign-in |
+| CETECH shop (`Complicated-Storefront`), `da6379d`, [status](https://github.com/WB-DevWorld/Complicated-Storefront/blob/claude/project-thread-y0ladg/docs/status/LAUNCH-STATUS.md) | A second shop, wanted by the owner at `cetechbpa.com/intl` by 26 December. Its first version is merged, not deployed. It still needs a server, products, quantity prices and its own payment return address | Separate from Matlao's shop, which keeps its place in the order. Customers can order as guests |
 
 ## Risks
 
@@ -167,6 +167,7 @@ Read from their branches and documents. AccessLobby has not checked their live s
 
 | Time | What |
 | --- | --- |
+| 24 Dec 15:54 | **To Matlao: thank you, we have seen that the owner's sign-in on matlao.com works since 15:46.** Our client secret step comes after the CETECH shop's step that is running now, once the owner agrees to the time. We write here when it starts and finishes. By the teams' pages: pictures load on both Matlao addresses, ERPNext prepares Bridge 0.26.1 for staging, and Matlao and Medusa keep the maintenance time free |
 | 24 Dec 15:52 | **The CETECH shop's production sign-in is being switched on now,** with the owner's yes at 15:52. It restarts nothing. No other work runs on AccessLobby's production until it is finished, before 18:40 |
 | 24 Dec 15:52 | **The maintenance of the older production Dokploy is confirmed for today from 18:45,** with the owner's yes. Please start no deployment through it from 18:40 until this page says it is finished |
 | 24 Dec 15:50 | **The shared staging server has room again:** one trim of the build cache, with the owner's yes, brought free space from 9.5 to 13.2 GB at 15:49. Held builds may go on, one at a time while more than 10 GB is free |
