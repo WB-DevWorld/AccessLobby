@@ -16,7 +16,7 @@ const successNotices = ['job_set', 'job_cleared', 'participation_set', 'particip
 const idPattern = '[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}';
 
 /** JOB-001: each member's job drives the job rules of every app. */
-function Jobs({ action, jobs }: { action: string; jobs: MemberJob[] }) {
+function Jobs({ action, jobs, person }: { action: string; jobs: MemberJob[]; person: string | null }) {
   return <SurfaceCard title="Jobs" id="jobs">
     <p>Each app’s job rules give people what their job needs. Changing or clearing a job ends what the old one gave.</p>
     {jobs.length === 0 ? <p>No jobs set yet.</p> :
@@ -24,9 +24,9 @@ function Jobs({ action, jobs }: { action: string; jobs: MemberJob[] }) {
     <ActionForm className="context-form" action={action} method="post" pendingLabel="Saving job…">
       <input type="hidden" name="intent" value="job" />
       <label htmlFor="job-person">AccessLobby ID</label>
-      <input id="job-person" name="personId" required pattern={idPattern} autoComplete="off" />
+      <input id="job-person" name="personId" required pattern={idPattern} autoComplete="off" defaultValue={person ?? undefined} />
       <label htmlFor="job-name">Job</label>
-      <input id="job-name" name="job" maxLength={60} aria-describedby="job-help" />
+      <input id="job-name" name="job" maxLength={60} aria-describedby="job-help" defaultValue={person ? jobs.find(item => item.personId === person)?.job : undefined} />
       <small id="job-help">For example “Sales”. Leave empty to clear their job.</small>
       <button className="button button-primary" type="submit">Save job</button>
     </ActionForm>
@@ -34,7 +34,7 @@ function Jobs({ action, jobs }: { action: string; jobs: MemberJob[] }) {
 }
 
 /** GUEST-001: guests and suppliers always have a sponsor and an end date. */
-function Guests({ action, self, participants }: { action: string; self: string; participants: Participant[] }) {
+function Guests({ action, self, participants, person }: { action: string; self: string; participants: Participant[]; person: string | null }) {
   return <SurfaceCard title="Guests and suppliers" id="guests">
     <p>Guests and suppliers are members with an end date and a sponsor who answers for them. At the end date, their access to every app stops.</p>
     {participants.length === 0 ? <p>No guests or suppliers.</p> :
@@ -51,7 +51,7 @@ function Guests({ action, self, participants }: { action: string; self: string; 
     <ActionForm className="context-form" action={action} method="post" pendingLabel="Saving…">
       <input type="hidden" name="intent" value="participation" />
       <label htmlFor="guest-person">Member’s AccessLobby ID</label>
-      <input id="guest-person" name="personId" required pattern={idPattern} autoComplete="off" />
+      <input id="guest-person" name="personId" required pattern={idPattern} autoComplete="off" defaultValue={person ?? undefined} />
       <fieldset className="choice-group">
         <legend>They are</legend>
         <label><input type="radio" name="kind" value="guest" defaultChecked /> A guest</label>
@@ -94,12 +94,14 @@ export default async function PeoplePage({ params, searchParams }: {
   const query = await searchParams;
   const key = typeof query.notice === 'string' && Object.hasOwn(companyAccessNotices, query.notice) ? query.notice : null;
   const success = key !== null && successNotices.includes(key);
+  // Opened from a member row: that person is filled in.
+  const person = typeof query.person === 'string' && workspaceUuid(query.person) ? query.person.toLowerCase() : null;
   return <AppShell active="contexts" title={`${apps.data.organizationName}: jobs, guests and suppliers`}
     description="Jobs decide what people get in each app. Guests and suppliers have an end date." personStatus={identity.person.status} actions={back}>
     {key && <p className={`context-alert${success ? ' context-success' : ''}`} role={success ? 'status' : 'alert'}>{companyAccessNotices[key]}</p>}
     <section className="context-grid">
-      <Jobs action={action} jobs={jobs.data} />
-      <Guests action={action} self={identity.person.id} participants={participants.data} />
+      <Jobs action={action} jobs={jobs.data} person={person} />
+      <Guests action={action} self={identity.person.id} participants={participants.data} person={person} />
     </section>
   </AppShell>;
 }
