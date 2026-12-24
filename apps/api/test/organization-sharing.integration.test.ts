@@ -142,7 +142,59 @@ test('work details stop at once when the organization stops, the person leaves, 
     assert.equal(await state(), 'organization_ended');
     await f.decide('allowed');
     assert.equal(await state(), 'allowed');
-    for (const sql of ['DELETE FROM organization_sharing_decisions', "UPDATE organization_sharing_decisions SET choice='allowed'", 'TRUNCATE organization_sharing_decisions']) await assert.rejects(f.pool.query(sql), /append-only|permission denied/);
+    for (const sql of ['DELETE FROM organization_sharing_decisions', "UPDATE organization_sharing_decisions SET choice='allowed'", 'TRUNCATE organization_sharing_decisions CASCADE']) await assert.rejects(f.pool.query(sql), /append-only|permission denied/);
+  } finally { await f.close(); }
+});
+
+test('when the organization stops or removes the app, the company must delete its members’ work details', async () => {
+  const f = await fixture('optional');
+  try {
+    const list = async () => (await f.sharing.stops(f.seller.id, f.seller.actor, f.company.id)).stops;
+    const due = async () => (await list()).map(stop => [stop.organizationAnswer, stop.everything, stop.name, stop.email, stop.work]);
+    const confirm = async () => (await f.sharing.confirmDeleted(f.seller.id, f.seller.actor, f.company.id, { stops: (await list()).map(({ applicationId, purposeCode, version, organizationAnswer, subject }) =>
+      ({ applicationId, purposeCode, version, organizationAnswer, subject })) })).confirmed;
+    const installation = await f.install(); await f.decide('allowed');
+    // A member who shares without work details, or whose app never got a private ID, leaves nothing to delete.
+    await f.answer(null); await f.decide('withdrawn');
+    assert.deepEqual(await due(), []);
+    await f.decide('allowed'); await f.answer(f.customer.id); await f.decide('withdrawn');
+    assert.deepEqual(await due(), []);
+    await f.decide('allowed');
+    const { subject } = await new ExternalIdentityStore(f.pool).subjectFor(f.member.id, f.app);
+    assert.deepEqual(await due(), []);
+
+    await f.decide('withdrawn');
+    assert.deepEqual(await due(), [[5, false, false, false, true]]);
+    const [stop] = await list();
+    assert.equal(stop!.subject, subject);
+    assert.equal(Date.parse(stop!.deleteBy) - Date.parse(stop!.stoppedAt), 30 * 86_400_000);
+    assert.deepEqual((await f.sharing.company(f.seller.id, f.seller.actor, f.company.id)).stops, { open: 1, overdue: 0 });
+    // Refusing afterwards keeps the first date; allowing again cancels it.
+    await f.decide('refused');
+    assert.deepEqual(await list(), [stop]);
+    await f.decide('allowed');
+    assert.deepEqual(await due(), []);
+
+    // Stopping again is a new stop, and each is stated once.
+    await f.decide('withdrawn');
+    assert.deepEqual(await due(), [[8, false, false, false, true]]);
+    await assert.rejects(f.sharing.confirmDeleted(f.seller.id, f.seller.actor, f.company.id, { stops: [{ applicationId: stop!.applicationId, purposeCode: stop!.purposeCode, version: stop!.version,
+      organizationAnswer: stop!.organizationAnswer, subject }] }), fails(409, 'sharing_stops_changed'));
+    assert.equal(await confirm(), 1);
+    assert.deepEqual(await due(), []);
+
+    // Removing the app counts as stopping, also after an earlier statement.
+    await f.decide('allowed');
+    await f.installations.end(f.boss.id, installation.id, { expectedRevision: installation.revision }, f.boss.actor);
+    assert.deepEqual(await due(), [[10, false, false, false, true]]);
+    // The member stopping later is its own stop. The organization's keeps its earlier date.
+    const before = (await list())[0]!;
+    await f.answer(null, 'refused');
+    assert.deepEqual((await due()).map(item => item.slice(0, 2)), [[10, false], [0, true]]);
+    assert.equal((await list())[0]!.deleteBy, before.deleteBy);
+    assert.equal(await confirm(), 2);
+    assert.deepEqual(await due(), []);
+    for (const sql of ['DELETE FROM organization_stop_deletions', 'UPDATE organization_stop_deletions SET version=1', 'TRUNCATE organization_stop_deletions']) await assert.rejects(f.pool.query(sql), /append-only|permission denied/);
   } finally { await f.close(); }
 });
 

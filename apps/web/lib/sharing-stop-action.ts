@@ -20,7 +20,7 @@ export async function handleStopConfirmation(request: Request, organizationId: s
   if (!signedIn) return actionNotSavedRedirect(page, expectedOrigin);
   if (request.headers.get('content-type')?.split(';', 1)[0]?.trim().toLowerCase() !== 'application/x-www-form-urlencoded') return error('Invalid deletion statement', 400);
   const text = await request.text();
-  // 100 lines of at most 145 characters, plus the encoding of three separators each.
+  // 100 lines of at most 156 characters, plus the encoding of four separators each.
   if (text.length > 20_000) return error('Invalid deletion statement', 413);
   const form = new URLSearchParams(text), values = form.getAll('stop'), stops = values.map(parseStopValue);
   if ([...form.keys()].some(key => key !== 'stop') || values.length > 100 || new Set(values).size !== values.length || stops.includes(null)) return error('Invalid deletion statement', 400);
