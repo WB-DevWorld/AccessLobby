@@ -28,6 +28,12 @@ export const organizationTypeLabel = (value: OrganizationType | null) =>
 export const typeStatusLabels: Record<OrganizationTypeStatus, string> = {
   self_described: 'Self-described', pending: 'Verification pending', verified: 'Verified', rejected: 'Verification not confirmed',
 };
+/** VER-001: who checked the type. Name and address stay what the organization wrote. */
+export const typeStatusDetails: Record<Exclude<OrganizationTypeStatus, 'self_described'>, string> = {
+  pending: 'ZeroTrust Verify is checking this type. Until it answers, the type is only what an owner chose.',
+  verified: 'ZeroTrust Verify checked this type. The name and business category are still what the organization wrote.',
+  rejected: 'ZeroTrust Verify could not confirm this type. It is only what an owner chose.',
+};
 
 const headers = { 'cache-control': 'private, no-store, max-age=0', 'x-content-type-options': 'nosniff' };
 const error = (text: string, status: number) => actionFailurePage(text, status, headers);
