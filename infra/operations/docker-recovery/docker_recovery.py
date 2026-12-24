@@ -165,7 +165,8 @@ def main(argv=None):
         if saved and saved['engine'] != engine:
             print('Docker restarted.', flush=True)
             tries = 1
-            failed = recover(saved['running'], containers, args.dry_run)
+            # What still waited for another try counts too, or a second crash would lose it.
+            failed = recover(saved['running'] + saved.get('retry', []), containers, args.dry_run)
         elif saved and saved.get('retry'):
             tries = saved.get('tries', TRIES) + 1
             print(f'Try {tries} of {TRIES}.', flush=True)

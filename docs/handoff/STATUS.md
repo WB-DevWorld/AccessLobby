@@ -62,7 +62,7 @@ Workstreams that span several pull requests, one bullet each, with a blank line 
 
 - **Automatic dependency updates** ([DEP-002](DECISIONS_LOG.md#dep-002)). [Runbook](../runbooks/dependency-updates.md). The daily merge task runs from 23 December. Node 24.24.0 and nginx 1.31.11 are on staging since 22 December 11:40 UTC. PR 268 is on staging since 22 December 19:54 UTC. The Java exception (CVE-2026-91403) expires on 10 January 2027: Keycloak 26.8.4-2 still has the same Java, so a fixed image or the owner's decision is needed before then. Next: a fresh sign-in on staging with these libraries.
 
-- **Shared staging storage and Docker** ([STO-001](decisions/STO-001.md), [runbook](../runbooks/storage-lifecycle.md)). Nine teams agreed one storage plan on 24 December, and AccessLobby looks after the server. A Docker bug stopped every app there that evening for up to about 30 minutes; all run again. The command guard and recovery helper are in source and tested on a throwaway Docker 28.5.0, not installed. Next: install both on staging, then agree one hour after the launch to update Docker.
+- **Shared staging storage and Docker** ([STO-001](decisions/STO-001.md), [runbook](../runbooks/storage-lifecycle.md)). Nine teams agreed one storage plan on 24 December, with protection against another outage, and AccessLobby looks after the server. A Docker bug stopped every app there that evening for up to about 30 minutes; all run again. The command guard and recovery helper are in source and tested on a throwaway Docker 28.5.0, not installed. Next: install both on staging with the owner's yes; on 5 January, decide the one stop to update Docker.
 
 - **Split the API's 900-line controller.** After the organization-app pull requests.
 

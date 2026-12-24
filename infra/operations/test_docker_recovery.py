@@ -103,6 +103,15 @@ class RecoveryTests(unittest.TestCase):
         codes, tries, saved = self.crash_with_failing_start(failures=99, runs=8)
         self.assertEqual((codes, tries, saved['retry']), ([1, 1, 1, 1, 1, 0, 0, 0], 5, []))
 
+    def test_second_crash_keeps_what_still_waits_for_a_try(self):
+        items = [container('db', image='postgres:17'), container('web', status='running')]
+        with tempfile.TemporaryDirectory() as folder:
+            state = Path(folder) / 'state.json'
+            state.write_text(json.dumps({'engine': 'two', 'running': ['web'], 'retry': ['db'], 'tries': 1}))
+            items[1]['State'].update(Status='exited', Running=False)
+            self.assertEqual(self.run_main(items, 'three', state), (0, ['db', 'web']))
+            self.assertEqual(json.loads(state.read_text())['running'], ['db', 'web'])
+
     def test_database_known_by_its_service_name(self):
         item = container('x', image='sha256:abc', labels={'com.docker.compose.service': 'identity-db'})
         self.assertTrue(recovery.is_database(item))

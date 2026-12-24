@@ -1,11 +1,13 @@
 # Storage and Docker on the shared staging server
 
-Rules nine teams agreed on 24 December 2026 for the staging server they share, which AccessLobby looks after ([STO-001](../handoff/decisions/STO-001.md)). The full agreement, with every team's reasons, is in [issue 367](https://github.com/WB-DevWorld/AccessLobby/issues/367).
+Rules nine teams agreed on 24 December 2026 for the staging server they share, which AccessLobby looks after ([STO-001](../handoff/decisions/STO-001.md)). The final agreement, with findings, dates and how differences were settled, is in [issue 367](https://github.com/WB-DevWorld/AccessLobby/issues/367).
 
 ## Never on a shared server
 
 - `docker buildx history`, in any form. On 24 December it crashed Docker 28.5.0 and stopped 71 containers. The bug is in BuildKit's history listing; [its fix](https://github.com/moby/buildkit/pull/6614) is in BuildKit 0.29, which Docker has from 29.4.0. Production is not checked, so don't run it there either.
 - `docker volume prune` or `docker system prune --volumes`. A volume goes only by name, with the owner's written yes that lists it, its team's confirmation and a log entry written first. One exception: a volume a test made itself in the same run.
+- Dokploy's buttons that clean Docker, unless the owner's written yes names what goes. By its current code, the one for unused volumes runs `docker volume prune --all --force`, which also removes named volumes of every team. The guard below can't stop it.
+- `docker compose down` with `-v` or `--volumes`, without the same yes as for any volume. The guard lets it pass.
 - Docker's `live-restore` setting. Dokploy uses Swarm mode, and Docker 28.5.0 then refuses to start at all (tested).
 - A command nobody has listed. Safe to read: `docker ps`, `inspect`, `image ls`, `volume ls`, `network ls`, `service ls`, `info`, `version`, and `df`. `docker system df` is heavy: at most twice a day.
 
@@ -22,7 +24,7 @@ Rules nine teams agreed on 24 December 2026 for the staging server they share, w
 3. Start the existing containers, databases first. Each team starts its own.
 4. Tell every team on the shared issue.
 
-`unless-stopped` containers do not come back after a crash of Docker alone, because Docker marks them as stopped by hand. `always` ones do.
+`unless-stopped` containers do not come back after a crash of Docker alone, because Docker stops them itself on its return and marks them as stopped by hand. `on-failure` ones stay down too if the app closes cleanly. `always` ones come back. Docker 29.10.2 behaves the same (tested by POII), so the helper below stays useful after the update.
 
 ## Guard and recovery helper
 
@@ -46,4 +48,4 @@ Check: `docker ps -q | wc -l` is unchanged, `/usr/local/bin/docker volume prune 
 
 Way back: `rm /usr/local/bin/docker`, and `systemctl disable --now docker-recovery.timer`.
 
-Limits. The guard covers the command line on the host, not programs that talk to Docker's socket. The helper never starts one-time jobs, Swarm services or containers somebody stopped before the crash (up to a minute old). A container it can't start is tried again every minute, five times in all, and then left to a person; its log says which (`journalctl -u docker-recovery`).
+Limits. The guard covers the command line on the host, not programs that talk to Docker's socket. The helper never starts one-time jobs, Swarm services or containers somebody stopped before the crash (up to a minute old). A container it can't start is tried again every minute, five times in all (also when Docker restarts in between), and then left to a person; its log says which (`journalctl -u docker-recovery`).
