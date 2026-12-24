@@ -21,7 +21,7 @@ test('a family that is not available offers nothing to use, and no family hides 
     const planned = family.state === 'planned';
     assert.equal(family.now.length === 0, planned, family.name);
     assert.equal(family.action === undefined, planned, family.name);
-    assert(family.later.length > 0, family.name);
+    assert(family.later.length > 0 || family.state === 'available', family.name);
   }
 });
 

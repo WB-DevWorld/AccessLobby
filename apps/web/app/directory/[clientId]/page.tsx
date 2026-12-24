@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
 import { PublicNavigationLink as Link } from '@/components/browsing-preferences';
-import { DirectoryEntryDetails, DirectoryLogo, DirectorySignIn } from '@/components/directory-entry';
+import { DirectoryEntryDetails, DirectoryLogo, DirectoryOwnerLink, DirectorySignIn } from '@/components/directory-entry';
 import { PublicShell } from '@/components/public-shell';
 import { RetryButton } from '@/components/retry-button';
 import { AvailabilityPanel } from '@/components/ui';
@@ -17,22 +17,23 @@ const load = cache((clientId: string) => getDirectoryApplication(clientId, readS
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const app = await load((await params).clientId);
-  return typeof app === 'object' ? { title: app.name, description: app.description } : { title: 'App directory', robots: { index: false, follow: true } };
+  return typeof app === 'object' ? { title: app.name, description: app.description } : { title: 'Directory', robots: { index: false, follow: true } };
 }
 
 export default async function DirectoryApplicationPage({ params }: { params: Params }) {
   const [legal, app] = await Promise.all([getLegalLinks(), load((await params).clientId)]);
   if (app === 'missing') notFound();
-  const back = <p><Link className="text-link" href="/directory">All listed apps</Link></p>;
-  if (app === 'unavailable') return <PublicShell legal={legal}><div className="directory"><h1>App directory</h1>
+  const back = <p><Link className="text-link" href="/directory">See everything listed</Link></p>;
+  if (app === 'unavailable') return <PublicShell legal={legal}><div className="directory"><h1>Directory</h1>
     <AvailabilityPanel title="This app could not be checked" description="Please try again." action={<RetryButton />} />{back}</div></PublicShell>;
-  if (app === 'sign_in') return <PublicShell legal={legal}><div className="directory"><h1>App directory</h1><DirectorySignIn /></div></PublicShell>;
+  if (app === 'sign_in') return <PublicShell legal={legal}><div className="directory"><h1>Directory</h1><DirectorySignIn /></div></PublicShell>;
   const long = app.longDescription;
   return <PublicShell legal={legal}>
     <header className="products-heading directory-app-heading"><DirectoryLogo app={app} />
-      <div><p className="eyebrow">App directory</p><h1>{app.name}</h1></div></header>
+      <div><p className="eyebrow">Directory</p><h1>{app.name}</h1></div></header>
     <div className="directory">
       <p className="reading-lede">{app.description}</p>
+      <DirectoryOwnerLink organization={app.organization} />
       <DirectoryEntryDetails app={app} />
       {long && <section className="directory-about" aria-labelledby="directory-about-title"><h2 id="directory-about-title">About {app.name}</h2>
         {long.writtenByAi && <p className="directory-ai-note"><span className="status-badge status-neutral">Written by AI</span> From public information. The app’s owner has not reviewed it yet.</p>}

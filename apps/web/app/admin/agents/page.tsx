@@ -5,6 +5,7 @@ import { AvailabilityPanel, DataRow, SurfaceCard } from '@/components/ui';
 import { getAdminContext, getAdminData } from '@/lib/admin';
 import { auditPageHref } from '@/lib/audit-tools';
 import { adminMachineNotices, adminMachineStatuses, machineAccess, machineId, machineKind, machineStatus, parseAdminMachineIdentities, type AdminMachineIdentity, type AdminMachineStatus } from '@/lib/machine-identities';
+import { otherAppLabel } from '@/lib/agent-permissions';
 import { AdminAccessState, AdminDate, AdminFrame, adminMetadata } from '../_components';
 
 export const dynamic = 'force-dynamic';
@@ -55,6 +56,8 @@ export default async function AdminAgents({ searchParams }: { searchParams: Prom
             <DataRow label="Owner"><Link className="text-link" href={`/admin/${agent.owner.type === 'organization' ? 'organizations' : 'people'}/${agent.owner.id}`}>{agent.owner.name ?? <code>{agent.owner.id}</code>}</Link></DataRow>
             <DataRow label="Responsible person"><Link className="text-link" href={`/admin/people/${agent.responsiblePersonId}`}><code>{agent.responsiblePersonId}</code></Link></DataRow>
             {agent.applications.map(app => <DataRow label="App" key={app.id}><Link className="text-link" href={`/admin/applications/${app.id}`}>{app.name}</Link> · {machineAccess(app.access)}</DataRow>)}
+            {agent.otherApplications.map(app => <DataRow label="App of another owner" key={app.id}>{app.name} · {machineAccess(app.access)} · {otherAppLabel[app.state]}</DataRow>)}
+            {!agent.applications.length && !agent.otherApplications.length && <DataRow label="App">None yet. Its owner asks other apps’ owners after your approval.</DataRow>}
             <DataRow label="Ends"><AdminDate value={agent.expiresAt} /></DataRow>
             {agent.decisionReference && <DataRow label="Change reference" mono>{agent.decisionReference}</DataRow>}
           </dl>

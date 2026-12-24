@@ -30,10 +30,22 @@ const unitIds = [1, 2, 3].map(n => `7000000${n}-0000-4000-8000-000000000000`), s
 const installationId = '66666666-6666-4666-8666-666666666666', offerId = '77777777-7777-4777-8777-777777777777';
 const key = Buffer.alloc(32, 32);
 const agentId = '77777777-7777-4777-8777-777777777777';
+const permissionId = '88888888-8888-4888-8888-888888888888', personAgentsContract = 'accesslobby.person-agents.v0.1';
+const agentPermission = { id: permissionId, agent: { id: agentId, name: 'Weekly report writer', organizationName: 'Sample organization' }, application: { clientId: 'connected-sample-app', name: 'Connected sample app' },
+  access: 'read', allowedAt: '2026-12-20T10:00:00.000Z', expiresAt: '2027-01-20T10:00:00.000Z', endedAt: null, endReason: null, state: 'allowed' };
+const endedAgentPermission = { ...agentPermission, id: '99999999-9999-4999-8999-999999999998', access: 'write', endedAt: '2026-12-20T10:00:00.000Z', endReason: 'replaced', state: 'ended' };
+const personAgent = { contract: personAgentsContract, agent: { id: agentId, name: 'Weekly report writer', purpose: 'Reads sales figures and writes the weekly report for the team.', organizationName: 'Sample organization', mine: false,
+  expiresAt: '2027-03-01T00:00:00.000Z', working: true }, applications: [{ id: appId, clientId: 'connected-sample-app', name: 'Connected sample app', access: 'write' }], permissions: [agentPermission, endedAgentPermission] };
+const machineAccess = (state = 'requested') => ({ contract: 'accesslobby.application-machine-access.v0.1', application: { id: appId, name: 'Owned sample app' }, truncated: false, services: [
+  { id: permissionId, kind: 'service', name: 'Nightly order copy', purpose: 'Copies new orders to accounting every night.', organization: { id: otherId, name: 'Accounting partner' }, requestedAccess: 'write', serviceWorking: true,
+    requestedAt: '2026-12-20T10:00:00.000Z', decidedAt: null, endedAt: null, state, ...(state === 'allowed' ? { access: 'read', expiresAt: '2027-03-20T10:00:00.000Z' } : { access: null, expiresAt: null }) },
+  { id: offerId, kind: 'ai_agent', name: 'Stock helper', purpose: 'Answers staff questions about stock.', organization: { id: otherId, name: 'Accounting partner' }, requestedAccess: 'read', serviceWorking: false,
+    requestedAt: '2026-12-01T10:00:00.000Z', decidedAt: '2026-12-02T10:00:00.000Z', endedAt: null, state: 'allowed', access: 'read', expiresAt: '2027-03-02T10:00:00.000Z' }] });
 const agent = (over = {}) => ({ id: agentId, kind: 'ai_agent', name: 'Weekly report writer', purpose: 'Reads sales figures and writes the weekly report for the team.',
   owner: { type: 'organization', id: organizationId, name: 'Sample organization' }, responsiblePersonId: otherId, state: 'approved', version: 3,
   createdAt: '2026-12-01T00:00:00.000Z', expiresAt: '2027-03-01T00:00:00.000Z', decidedAt: '2026-12-01T00:00:00.000Z', stoppedAt: null,
   applications: [{ id: appId, name: 'Owned sample app', access: 'read', available: true }],
+  otherApplications: [{ id: permissionId, clientId: 'shop-orders', name: 'Orders of another shop', access: 'read', state: 'allowed', expiresAt: '2027-02-01T10:00:00.000Z' }],
   signIn: { clientId: `machine-${agentId}`, status: 'ready', keyId: 'k'.repeat(43), problem: null }, ...over });
 const sharingContract = 'accesslobby.sharing-permissions.v0.1', sharingApp = '99999999-9999-4999-8999-999999999999', sharingUrl = `/apps/sharing/${sharingApp}/orders`;
 const sharingScreen = { contract: sharingContract, applicationId: sharingApp, purposeCode: 'orders', company: 'Outside Shop Ltd', app: 'Outside sample shop', requestId: otherId, language: 'en',
@@ -89,11 +101,23 @@ const listingAnswer = () => ({ contract: 'accesslobby.application-listing.v0.1',
   application: { id: appId, name: 'Owned sample app', status: 'active' }, canChange: true, listing: { description: listing.description, listed: listing.listed,
     shown: listing.listed, openToEveryone: directoryOpen, block: null, version: String(listing.version), changedAt: listing.version ? recordedAt : null, changedAutomatically: false },
   longDescription: { ...long, version: String(long.version), changedAt: long.version ? recordedAt : null, aiAvailable: true, waiting: long.origin === null && listing.listed } });
+// DIR-004: a listed organization and its app; the page shows both kinds from one answer.
+const kitchenId = '88888888-8888-4888-8888-888888888888';
+const publicOrganizations = [{ id: kitchenId, name: 'Mensah Kitchens and catering for schools and offices', organizationType: 'business', businessCategory: 'Catering',
+  description: 'We cook lunch for offices and schools, and deliver it before noon on working days.' }];
+const organizationListing = { description: null, listed: false, version: 0 };
+const organizationListingAnswer = () => ({ contract: 'accesslobby.organization-listing.v0.1', organizationId, canChange: organizationRole === 'owner',
+  listing: { publicId: organizationListing.version ? kitchenId : null, description: organizationListing.description, listed: organizationListing.listed, blocked: false,
+    openToEveryone: directoryOpen, version: String(organizationListing.version), changedAt: organizationListing.version ? recordedAt : null } });
+const appOwner = app => app.clientId === 'lunch-finder' ? { id: kitchenId, name: publicOrganizations[0].name } : null;
 const directoryAnswer = url => {
-  const q = url.searchParams.get('q') ?? '';
-  return { contract: 'accesslobby.application-directory.v0.1', query: q, nextCursor: null,
-    applications: empty ? [] : publicApps.filter(app => app.name.toLowerCase().includes(q.toLowerCase())) };
+  const q = url.searchParams.get('q') ?? '', kind = url.searchParams.get('kind');
+  const group = (items, wanted) => kind && kind !== wanted ? null
+    : { items: empty ? [] : items.filter(item => `${item.name} ${item.description}`.toLowerCase().includes(q.toLowerCase())), nextCursor: null };
+  return { contract: 'accesslobby.directory.v0.1', query: q, kind,
+    applications: group(publicApps.map(app => ({ ...app, organization: appOwner(app) })), 'apps'), organizations: group(publicOrganizations, 'organizations') };
 };
+const listingPaths = [`/directory/organizations/${kitchenId}`, `/organizations/${organizationId}/listing`];
 const developerPaths = ['/developers', '/developers/connect', '/developers/kits', '/developers/kits/php', '/developers/kits/python', '/developers/api'];
 let companyLinked = true;
 const api = createServer(async (req, res) => {
@@ -107,14 +131,19 @@ const api = createServer(async (req, res) => {
   const appAnswer = () => {
     const app = publicApps.find(item => requestUrl.pathname.endsWith(`/${item.clientId}`));
     if (!app) { res.statusCode = 404; return json({ error: 'application_not_found' }); }
-    return json({ contract: 'accesslobby.application-directory.v0.1', application: { ...app,
+    return json({ contract: 'accesslobby.application-directory.v0.1', application: { ...app, organization: appOwner(app),
       longDescription: app.clientId === 'lunch-finder' ? { text: aiText, writtenByAi: true, sources: aiSources } : null } });
   };
-  if (requestUrl.pathname === '/v1/public/applications') {
+  const organizationAnswer = () => {
+    const found = publicOrganizations.find(item => requestUrl.pathname.endsWith(`/${item.id}`));
+    if (!found) { res.statusCode = 404; return json({ error: 'organization_not_found' }); }
+    return json({ contract: 'accesslobby.directory.v0.1', organization: { ...found, applications: [publicApps[0]], moreApplications: false } });
+  };
+  if (requestUrl.pathname === '/v1/public/directory' || requestUrl.pathname.startsWith('/v1/public/directory/organizations/')) {
     // Anonymous by contract: the website must not send anyone's token here.
     if (unavailable || req.headers.authorization) { res.statusCode = 503; return json({ error: 'directory_unavailable' }); }
     if (!directoryOpen) { res.statusCode = 403; return json({ error: 'directory_sign_in_required' }); }
-    return json(directoryAnswer(requestUrl));
+    return requestUrl.pathname === '/v1/public/directory' ? json(directoryAnswer(requestUrl)) : organizationAnswer();
   }
   if (requestUrl.pathname.startsWith('/v1/public/applications/')) {
     if (unavailable || req.headers.authorization) { res.statusCode = 503; return json({ error: 'directory_unavailable' }); }
@@ -153,6 +182,11 @@ const api = createServer(async (req, res) => {
       const { action, text } = mutations.at(-1).body;
       Object.assign(long, action === 'accept' ? { origin: 'accepted' } : { text, origin: 'owner', sources: [] }, { version: long.version + 1 });
       return json({ ...listingAnswer(), changed: true });
+    }
+    if (req.url === `/v1/organizations/${organizationId}/listing`) {
+      const { description, listed } = mutations.at(-1).body;
+      Object.assign(organizationListing, { description, listed, version: organizationListing.version + 1 });
+      return json({ ...organizationListingAnswer(), changed: true });
     }
     const favourite = /^\/v1\/applications\/([0-9a-f-]{36})\/favourite$/.exec(req.url);
     if (favourite) {
@@ -199,6 +233,10 @@ const api = createServer(async (req, res) => {
       agentStopped = true;
       return json({ contract: 'accesslobby.machine-identities.v0.1', identity: currentAgent(), changed: true });
     }
+    if (req.url === `/v1/machine-identities/${agentId}/app-requests`) return json({ contract: 'accesslobby.machine-identities.v0.1', identity: currentAgent(), changed: true });
+    if (req.url === `/v1/applications/${appId}/machine-access/${permissionId}/answer`) return json({ ...machineAccess('allowed'), changed: true });
+    if (req.url === `/v1/account/agents/${agentId}/permissions`) return json({ ...personAgent, permissionId });
+    if (req.url === `/v1/account/agent-permissions/${permissionId}/stop`) return json({ contract: personAgentsContract, permissionId, stopped: true, changed: true });
     if (req.url === `/v1/organizations/${organizationId}/company-checks`) return json({ contract: companyContract, state: 'waiting' });
     if (req.url === `/v1/organizations/${organizationId}/sharing-stops/confirmation`) return json({ contract: stopsContract, confirmed: mutations.at(-1).body.stops.length });
     if (req.url === `/v1/organization-installations/${otherId}/confirmation`) return json({ contract: 'accesslobby.organization-installations.v0.1', installation: { state: mutations.at(-1).body.decision === 'accept' ? 'confirmed' : 'declined' } });
@@ -229,7 +267,12 @@ const api = createServer(async (req, res) => {
   if (unavailable || (sectionsUnavailable && req.url !== '/v1/me')) { res.statusCode = 503; return json({ error: 'unavailable' }); }
   if (req.url === '/v1/me') return json({ contract: 'accesslobby.identity.v0.1', person: { id: personId, status: 'active' }, ...(recoveryOpen ? { accountRecoveryOpen: true } : {}) });
   if (requestUrl.pathname.startsWith('/v1/applications/directory/')) return appAnswer();
-  if (requestUrl.pathname === '/v1/applications/directory') return json(directoryAnswer(requestUrl));
+  if (requestUrl.pathname.startsWith('/v1/directory/organizations/')) return organizationAnswer();
+  if (requestUrl.pathname === '/v1/directory') return json(directoryAnswer(requestUrl));
+  if (requestUrl.pathname === `/v1/organizations/${organizationId}/listing`) {
+    if (organizationRole === 'member') { res.statusCode = 403; return json({ error: 'membership_permission_denied' }); }
+    return json(organizationListingAnswer());
+  }
   if (req.url === '/v1/account/recovery') return json(recoveryState());
   if (req.url === '/v1/contexts') return json({ person: { id: personId }, contexts: [{ type: 'personal' }, ...(membership ? [{ type: 'organization', id: organizationId, name: 'Sample organization', role: 'owner', ...organizationFacts }] : []),
     ...(sameName ? [{ type: 'organization', id: otherId, name: 'sample  Organization', role: 'member', ...organizationFacts, organizationType: 'cooperative' }] : [])],
@@ -374,6 +417,17 @@ const api = createServer(async (req, res) => {
   if (req.url === `/v1/applications/${appId}/insights`) return json({ contract: 'accesslobby.application-insights.v0.1',
     application: { id: appId, name: ownedApp.name }, countedAt: recordedAt, periodDays: 28, minimum: 5,
     totals: { connected: { value: 1204 }, joined: { value: 37 }, joinedBefore: { value: 0 }, seen: { value: 512 }, returned: { value: null } } });
+  if (req.url === `/v1/applications/${appId}/market`) return json({ contract: 'accesslobby.market-insights.v0.1', application: { id: appId, name: ownedApp.name }, countedAt: recordedAt,
+    periodDays: 28, minimum: 5, minimumOwners: 5, rounding: 10, own: { joined: 37, joinedBefore: 0, seen: 512, returnedShare: 80 },
+    market: empty ? { joined: null, joinedBefore: null, seen: null, returnedShare: null } : { joined: 240, joinedBefore: 190, seen: 2310, returnedShare: 65 } });
+  if (req.url === `/v1/applications/${appId}/machine-access`) return json(empty ? { ...machineAccess(), services: [] } : machineAccess());
+  if (req.url === '/v1/account/agents') return json({ contract: personAgentsContract, truncated: false, permissions: empty ? [] : [agentPermission, endedAgentPermission] });
+  if (req.url === `/v1/account/agents/${agentId}`) return json(personAgent);
+  if (req.url === '/v1/account/sharing-record') return json({ contract: 'accesslobby.sharing-record.v0.1', truncated: false, apps: empty ? [] : [
+    { clientId: 'connected-sample-app', name: 'Connected sample app', firstConnectedAt: recordedAt, lastSignedInAt: recordedAt, disconnectedAt: null,
+      organizationChoices: [{ organizationName: null, none: true, chosenAt: '2026-12-12T10:00:00.000Z' }, { organizationName: 'Sample organization', none: false, chosenAt: '2026-12-01T10:00:00.000Z' }],
+      agentPermissions: [{ id: permissionId, agentId, agentName: 'Weekly report writer', access: 'read', allowedAt: '2026-12-20T10:00:00.000Z', expiresAt: '2027-01-20T10:00:00.000Z', endedAt: null }] },
+    { clientId: 'old-app', name: 'Old sample app', firstConnectedAt: '2026-10-01T10:00:00.000Z', lastSignedInAt: '2026-10-02T10:00:00.000Z', disconnectedAt: '2026-11-01T10:00:00.000Z', organizationChoices: [], agentPermissions: [] }] });
   if (req.url === `/v1/applications/${appId}/support`) return json({ contract: 'accesslobby.application-support.v0.1',
     application: { id: appId, clientId: ownedApp.clientId, name: ownedApp.name }, siteHost: 'app.shop.com', contact: 'mailto:help@shop.com', version: 1, updatedAt: recordedAt, hidden: false, canChange: true });
   if (req.url === '/v1/application-groups') {
@@ -484,38 +538,46 @@ try {
       await page.screenshot({ path: resolve(artifacts, `products-${width}.png`), fullPage: true });
     }
   });
-  await check('app directory: visitors browse and search without signing in, and an outage is not an empty list', async () => {
+  await check('directory: visitors browse and search without signing in, and an outage is not an empty list', async () => {
     for (const width of [390, 1366]) {
       await page.setViewportSize({ width, height: 900 }); await page.goto(`${origin}/directory`);
       await page.getByRole('heading', { name: 'Lunch finder', exact: true }).waitFor();
       await page.screenshot({ path: resolve(artifacts, `directory-${width}.png`), fullPage: true });
     }
     assert.equal(await page.getByRole('link', { name: 'Open Lunch finder (lunch.example.org)', exact: true }).getAttribute('href'), 'https://lunch.example.org/');
-    await page.getByRole('searchbox', { name: 'App name', exact: true }).fill('ledger'); await page.getByRole('searchbox').press('Enter');
+    await page.getByRole('searchbox', { name: 'Search apps and organizations', exact: true }).fill('ledger'); await page.getByRole('searchbox').press('Enter');
     await page.waitForURL(`${origin}/directory?q=ledger`);
     assert.equal(await page.locator('.directory-list li').count(), 1);
+    await page.getByText('No listed organizations match “ledger”.', { exact: true }).waitFor();
     assert.match(await page.locator('meta[name="robots"]').first().getAttribute('content'), /noindex/);
-    await page.goto(`${origin}/directory?q=secret`); await page.getByRole('heading', { name: 'No listed app has “secret” in its name', exact: true }).waitFor();
-    await page.goto(`${origin}/directory?after=not%20a%20cursor`); await page.getByText('This directory link is not valid.').waitFor();
-    empty = true; await page.goto(`${origin}/directory`); await page.getByRole('heading', { name: 'No apps are listed yet', exact: true }).waitFor(); empty = false;
+    await page.goto(`${origin}/directory?q=secret`); await page.getByRole('heading', { name: 'Nothing listed matches “secret”', exact: true }).waitFor();
+    // One search finds an app and an organization; each kind can be shown alone.
+    await page.goto(`${origin}/directory?q=lunch`); await page.getByRole('heading', { level: 3, name: 'Lunch finder', exact: true }).waitFor();
+    await page.getByRole('heading', { level: 3, name: /^Mensah Kitchens/ }).waitFor();
+    await page.getByRole('navigation', { name: 'Show', exact: true }).getByRole('link', { name: 'Organizations', exact: true }).click();
+    await page.waitForURL(`${origin}/directory?q=lunch&kind=organizations`);
+    await page.getByRole('link', { name: 'Organizations', exact: true, includeHidden: false }).and(page.locator('[aria-current="page"]')).waitFor();
+    assert.equal(await page.getByText('Lunch finder').count(), 0);
+    await page.goto(`${origin}/directory?kind=apps&after=not%20a%20cursor`); await page.getByText('This directory link is not valid.').waitFor();
+    empty = true; await page.goto(`${origin}/directory`); await page.getByRole('heading', { name: 'Nothing is listed yet', exact: true }).waitFor(); empty = false;
     unavailable = true;
     try {
       await page.goto(`${origin}/directory`); await page.getByRole('heading', { name: 'The directory could not be checked', exact: true }).waitFor();
-      assert.equal(await page.getByText('No apps are listed yet').count(), 0);
+      assert.equal(await page.getByText('Nothing is listed yet').count(), 0);
     } finally { unavailable = false; }
     // Operators can keep the directory for signed-in people. Visitors are told nothing about what is listed.
     directoryOpen = false;
     try {
       for (const width of [390, 1366]) {
         await page.setViewportSize({ width, height: 900 }); await page.goto(`${origin}/directory?q=lunch`);
-        await page.getByRole('heading', { name: 'Sign in to see the app directory', exact: true }).waitFor();
+        await page.getByRole('heading', { name: 'Sign in to see the directory', exact: true }).waitFor();
         assert.equal(await page.locator('.directory-list, .directory-search').count(), 0);
         await page.screenshot({ path: resolve(artifacts, `directory-closed-${width}.png`), fullPage: true });
       }
       // An app's own page answers the same for a listed app and one that is not.
-      for (const id of ['lunch-finder', 'owned-sample-app']) {
+      for (const id of ['lunch-finder', 'owned-sample-app', `organizations/${kitchenId}`, `organizations/${organizationId}`]) {
         assert.equal((await page.goto(`${origin}/directory/${id}`)).status(), 200);
-        await page.getByRole('heading', { name: 'Sign in to see the app directory', exact: true }).waitFor();
+        await page.getByRole('heading', { name: 'Sign in to see the directory', exact: true }).waitFor();
         assert.equal(await page.getByText('Lunch finder').count(), 0);
       }
       assert.equal(await page.locator('.directory').getByRole('link', { name: 'Sign in', exact: true }).getAttribute('href'), '/auth/login?returnTo=%2Fdirectory');
@@ -533,6 +595,18 @@ try {
     assert.equal((await page.goto(`${origin}/directory/owned-sample-app`)).status(), 404);
     unavailable = true;
     try { await page.goto(`${origin}/directory/lunch-finder`); await page.getByRole('heading', { name: 'This app could not be checked', exact: true }).waitFor(); }
+    finally { unavailable = false; }
+  });
+  await check('an organization page says who wrote it and lists its apps; an unlisted organization is simply not found', async () => {
+    await page.goto(`${origin}/directory/lunch-finder`); await page.getByRole('link', { name: publicOrganizations[0].name, exact: true }).click();
+    await page.waitForURL(`${origin}/directory/organizations/${kitchenId}`);
+    await page.getByText(/AccessLobby has not checked who it is/).waitFor();
+    await page.getByRole('link', { name: 'Lunch finder', exact: true }).waitFor();
+    assert.match(await page.locator('meta[name="robots"]').first().getAttribute('content'), /noindex/);
+    for (const width of [390, 1366]) { await page.setViewportSize({ width, height: 900 }); await page.screenshot({ path: resolve(artifacts, `directory-organization-${width}.png`), fullPage: true }); }
+    assert.equal((await page.goto(`${origin}/directory/organizations/${organizationId}`)).status(), 404);
+    unavailable = true;
+    try { await page.goto(`${origin}/directory/organizations/${kitchenId}`); await page.getByRole('heading', { name: 'This organization could not be checked', exact: true }).waitFor(); }
     finally { unavailable = false; }
   });
   await check('developer documentation: a visitor gets from the guide to one error and to the API file', async () => {
@@ -580,7 +654,8 @@ try {
   });
   const token = await new EncryptJWT({ accessToken: 'ui-test-only' }).setProtectedHeader({ alg: 'dir', enc: 'A256GCM' }).setIssuedAt().setExpirationTime('1h').encrypt(key);
   // Its own line, so that two changes adding pages do not clash on the long lists below.
-  const appToolPaths = [`/apps/manage/${appId}/support`, `/help/app/${ownedApp.clientId}`, '/apps/manage/agents', '/apps/manage/groups', `/apps/manage/agents/${agentId}`, '/apps/sharing', sharingUrl, companyUrl, stoppedUrl, workUrl];
+  const agentPaths = ['/apps/agents', `/apps/agents/${agentId}`, `/apps/manage/${appId}/agents`, `/apps/manage/${appId}/market`, '/apps/record'];
+  const appToolPaths = [...agentPaths, `/apps/manage/${appId}/support`, `/help/app/${ownedApp.clientId}`, '/apps/manage/agents', '/apps/manage/groups', `/apps/manage/agents/${agentId}`, '/apps/sharing', sharingUrl, companyUrl, stoppedUrl, workUrl];
   const session = () => context.addCookies([{ name: 'al-session', value: token, url: origin, httpOnly: true, sameSite: 'Lax' }]);
   await session();
   await check('a directory closed to visitors still opens for signed-in people', async () => {
@@ -634,7 +709,7 @@ try {
       '/security/recovery-key', '/recovery/request'];
     for (const width of [320, 390, 768, 1024, 1920]) {
       await page.setViewportSize({ width, height: 900 });
-      for (const path of [...developerPaths, ...appToolPaths, ...paths, '/trust']) {
+      for (const path of [...listingPaths, ...developerPaths, ...appToolPaths, ...paths, '/trust']) {
         await page.goto(origin + path);
         await page.waitForFunction(() => !document.querySelector('.skeleton') && document.querySelectorAll('main').length === 1);
         const found = await page.evaluate(() => {
@@ -971,16 +1046,53 @@ try {
       await page.screenshot({ path: resolve(artifacts, 'admin-agents-desktop.png'), fullPage: true });
     } finally { operatorAgents = false; mutations.length = 0; }
   });
+  await check('an agent is let into someone else’s app and acts for a person only on purpose', async () => {
+    const nothing = [['/apps/agents', 'No agent acts for you'], [`/apps/manage/${appId}/agents`, 'Nobody has asked'], ['/apps/record', 'Nothing shared yet']];
+    empty = true;
+    try {
+      for (const [path, heading] of nothing) { await page.goto(origin + path); await page.getByRole('heading', { name: heading }).waitFor(); }
+      await page.goto(`${origin}/apps/manage/${appId}/market`); await page.getByText('There are not enough other apps on AccessLobby yet').filter({ visible: true }).waitFor();
+      assert.equal(await page.getByText('Not enough apps yet').filter({ visible: true }).count(), 3);
+    } finally { empty = false; }
+    await page.goto(`${origin}/apps/manage/agents/${agentId}`);
+    await page.getByLabel('The app’s client ID').fill('shop-invoices'); await page.getByRole('button', { name: 'Ask the owner' }).click();
+    await page.waitForURL(`**/apps/manage/agents/${agentId}?notice=app_requested`);
+    assert.deepEqual(mutations.at(-1).body, { clientId: 'shop-invoices', access: 'read' });
+    await page.goto(`${origin}/apps/manage/${appId}/agents`);
+    await page.getByLabel('What it may do').waitFor();
+    assert.equal(await page.getByLabel('What it may do').inputValue(), 'read', 'The lower access is chosen first');
+    await page.getByRole('button', { name: 'Allow', exact: true }).click(); await page.getByRole('button', { name: 'Confirm change' }).click();
+    await page.waitForURL(`**/apps/manage/${appId}/agents?notice=approved`);
+    assert.deepEqual(mutations.at(-1).body, { answer: 'approved', access: 'read', days: 90 });
+    await page.goto(`${origin}/apps/agents/${agentId}`);
+    await page.getByRole('button', { name: 'Allow', exact: true }).click(); await page.getByRole('button', { name: 'Confirm change' }).click();
+    await page.waitForURL(`**/apps/agents/${agentId}?notice=allowed`);
+    assert.deepEqual(mutations.at(-1).body, { clientId: 'connected-sample-app', access: 'read', days: 7 });
+    const before = mutations.length;
+    await page.getByRole('button', { name: 'Stop it' }).click(); await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+    assert.equal(mutations.length, before, 'Cancelling sends nothing');
+    await page.getByRole('button', { name: 'Stop it' }).click(); await page.getByRole('button', { name: 'Confirm change' }).click();
+    await page.waitForURL(`**/apps/agents/${agentId}?notice=stopped`);
+    assert.deepEqual(mutations.at(-1), { path: `/v1/account/agent-permissions/${permissionId}/stop`, method: 'POST', body: { confirm: true } });
+    for (const [width, size] of [[1366, 'desktop'], [390, 'phone']]) {
+      await page.setViewportSize({ width, height: 900 });
+      for (const [index, path] of [...agentPaths, `/apps/manage/agents/${agentId}`].entries()) {
+        await page.goto(origin + path); await page.waitForFunction(() => !document.querySelector('.skeleton') && document.querySelectorAll('main').length === 1);
+        await page.screenshot({ path: resolve(artifacts, `agent-limits-${index}-${size}.png`), fullPage: true });
+      }
+    }
+    await page.setViewportSize({ width: 1366, height: 900 }); mutations.length = 0;
+  });
   await check('an outage never reads as empty, and a refusal never reads as an outage', async () => {
     sectionsUnavailable = true;
     try {
-      for (const path of ['/account', '/contexts', '/apps', '/apps/access', '/apps/connected', '/apps/connected/connected-sample-app/organization', '/apps/manage', `/apps/manage/${appId}`,
+      for (const path of [...agentPaths, '/account', '/contexts', '/apps', '/apps/access', '/apps/connected', '/apps/connected/connected-sample-app/organization', '/apps/manage', `/apps/manage/${appId}`,
         `/apps/manage/${appId}/grants`, `/apps/manage/${appId}/insights`, '/apps/manage/agents', '/apps/manage/groups', `/apps/manage/agents/${agentId}`, '/apps/sharing', sharingUrl, companyUrl, stoppedUrl, workUrl, `/apps/manage/${appId}/connection`, `/apps/manage/${appId}/keys`, `/apps/manage/${appId}/support`, `/apps/manage/${appId}/listing`, '/switch', '/security', '/security/history', `/organizations/${organizationId}`, structure, `${structure}/${unitIds[1]}`]) {
         await page.goto(`${origin}${path}`);
         await page.getByText(/could not be (checked|loaded|confirmed)|cannot be checked/).filter({ visible: true }).first().waitFor();
         await page.getByRole('button', { name: /^(Try|Check) again$/ }).filter({ visible: true }).first().waitFor();
         const text = (await page.locator('#main-content').filter({ visible: true }).allInnerTexts()).join(' ');
-        assert.doesNotMatch(text, /No apps listed|No grants|No apps are|not registered|Nobody has signed in|No services or agents|You share nothing|Nothing to delete|No outside apps yet|in the past 30 days\./, path);
+        assert.doesNotMatch(text, /No apps listed|No grants|No apps are|not registered|Nobody has signed in|No services or agents|You share nothing|No agent acts for you|Nobody has asked|Nothing shared yet|not enough other apps|Nothing to delete|No outside apps yet|in the past 30 days\./, path);
       }
     } finally { sectionsUnavailable = false; }
     await page.goto(`${origin}/organizations/${otherId}`);
@@ -1081,7 +1193,7 @@ try {
     // Compressed bytes on a cold cache. Raise a budget only with a reason in the pull request.
     // Baseline 22 December 2026: 166 to 178 KB, of which 147 to 152 KB is script.
     const budget = 200_000;
-    for (const path of ['/', '/products', '/directory', '/directory/lunch-finder', '/account', '/apps', '/security', '/security/recovery-key', '/recovery/request']) {
+    for (const path of ['/', '/products', '/directory', '/directory/lunch-finder', `/directory/organizations/${kitchenId}`, `/organizations/${organizationId}/listing`, '/account', '/apps', '/security', '/security/recovery-key', '/recovery/request']) {
       const cold = await browser.newContext({ serviceWorkers: 'block' });
       if (path !== '/') await cold.addCookies(await context.cookies());
       const visit = await cold.newPage(), requests = [];
@@ -1273,9 +1385,9 @@ try {
   await check('an app owner describes the app and chooses to list it publicly', async () => {
     await page.goto(`${origin}/apps/manage/${appId}/listing`);
     await page.getByText('Not listed', { exact: true }).filter({ visible: true }).waitFor();
-    assert.equal(await page.getByLabel('Public app directory', { exact: true }).inputValue(), 'false');
+    assert.equal(await page.getByLabel('Public directory', { exact: true }).inputValue(), 'false');
     await page.getByLabel('Short description', { exact: true }).fill('Keeps sample records for a sample team.');
-    await page.getByLabel('Public app directory', { exact: true }).selectOption('true');
+    await page.getByLabel('Public directory', { exact: true }).selectOption('true');
     await page.screenshot({ path: resolve(artifacts, 'listing-form.png'), fullPage: true });
     const count = mutations.length;
     await page.getByRole('button', { name: 'Save', exact: true }).click();
@@ -1286,6 +1398,25 @@ try {
     await page.screenshot({ path: resolve(artifacts, 'listing-saved.png'), fullPage: true });
     await page.setViewportSize({ width: 390, height: 844 }); await page.screenshot({ path: resolve(artifacts, 'listing-phone.png'), fullPage: true });
     await page.setViewportSize({ width: 1366, height: 900 });
+  });
+  await check('an organization owner chooses to list it publicly; an administrator can only read the choice', async () => {
+    const path = `${origin}/organizations/${organizationId}/listing`;
+    await page.goto(`${origin}/organizations/${organizationId}`); await page.getByRole('link', { name: 'Public listing', exact: true }).click(); await page.waitForURL(path);
+    await page.getByText('Not listed', { exact: true }).filter({ visible: true }).waitFor();
+    assert.equal(await page.getByLabel('Public directory', { exact: true }).inputValue(), 'false');
+    await page.getByLabel('Short description', { exact: true }).fill('We keep sample records for sample teams.');
+    await page.getByLabel('Public directory', { exact: true }).selectOption('true');
+    const count = mutations.length;
+    await page.getByRole('button', { name: 'Save', exact: true }).click(); await page.waitForURL('**/listing?notice=listed');
+    assert.equal(mutations.length, count + 1);
+    assert.deepEqual(mutations.at(-1).body, { description: 'We keep sample records for sample teams.', listed: true, expectedVersion: '0' });
+    assert.equal(await page.getByRole('link', { name: 'See the public page', exact: true }).getAttribute('href'), `/directory/organizations/${kitchenId}`);
+    for (const width of [390, 1366]) { await page.setViewportSize({ width, height: 900 }); await page.screenshot({ path: resolve(artifacts, `organization-listing-${width}.png`), fullPage: true }); }
+    try {
+      organizationRole = 'administrator'; await page.goto(path); await page.getByText('Only an organization owner can change this.', { exact: true }).waitFor();
+      assert.equal(await page.getByRole('button', { name: 'Save', exact: true }).count(), 0);
+      organizationRole = 'member'; await page.goto(path); await page.getByRole('heading', { name: 'You cannot see this page', exact: true }).waitFor();
+    } finally { organizationRole = 'owner'; }
   });
   await check('an app owner accepts the AI text or replaces it, and the label goes', async () => {
     await page.goto(`${origin}/apps/manage/${appId}/listing`); await page.getByText(/^AI will research your app/).filter({ visible: true }).waitFor();
@@ -1410,7 +1541,7 @@ try {
     }
     for (const scheme of ['light', 'dark']) {
       await page.emulateMedia({ colorScheme: scheme });
-      for (const path of [...developerPaths, ...appToolPaths, '/trust']) {
+      for (const path of [...listingPaths, ...developerPaths, ...appToolPaths, '/trust']) {
         await page.goto(origin + path);
         results.push({ scheme, path, violations: await scanAccessibility() });
       }

@@ -27,6 +27,10 @@ test('account continuation accepts only its finite GET pages and exact UUID deta
   assert.equal(accountLoginReturn(`/apps/manage/agents/${id}`), `/apps/manage/agents/${id.toLowerCase()}`);
   assert.equal(accountLoginDestination(`/apps/manage/agents/${id}`), 'the service or AI agent');
   assert.equal(accountLoginDestination('/apps/manage/agents'), 'your services and AI agents');
+  for (const [path, words] of [[`/apps/agents/${id}`, 'the AI agent'], [`/apps/manage/${id}/agents`, 'the services and agents that use the app'], [`/apps/manage/${id}/market`, 'the market insights'],
+    ['/apps/agents', 'the AI agents acting for you'], ['/apps/record', 'what you agreed to share']] as const) {
+    assert.equal(accountLoginReturn(path), path.toLowerCase()); assert.equal(accountLoginDestination(path), words);
+  }
   assert.equal(accountLoginReturn(`/apps/manage/${id}/insights`), `/apps/manage/${id.toLowerCase()}/insights`);
   assert.equal(accountLoginDestination(`/apps/manage/${id}/insights`), 'the app’s insights');
   assert.equal(accountLoginReturn('/apps/connected/sample-app/organization'), '/apps/connected/sample-app/organization');
@@ -41,7 +45,7 @@ test('account continuation accepts only its finite GET pages and exact UUID deta
     '/security/', '/security?after=private', '/security#ending', '/SECURITY', '//attacker.example/security',
     'https://attacker.example/security', '/%73ecurity', '/account/../security', '/security\\history', '/security\r\nLocation: /admin',
     `/organizations/${id}/members`, `/organizations/${id}/action`, `/organizations/${id}\n`, `/apps/manage/${id}/grants/`, `/organizations/${id}/grants`, `/organizations/${id}/insights`, `/organizations/${id}/connection`,
-    `/apps/manage/${id}/grants/export`, `/apps/manage/agents/${id}/key`, `/apps/manage/agents/${id}\n`, '/organizations/not-a-uuid', '/apps/manage/%2e%2e']) {
+    `/apps/manage/${id}/grants/export`, `/apps/manage/agents/${id}/key`, `/apps/agents/${id}/action`, `/organizations/${id}/market`, `/organizations/${id}/agents`, `/apps/manage/agents/${id}\n`, '/organizations/not-a-uuid', '/apps/manage/%2e%2e']) {
     assert.equal(accountLoginReturn(path), null);
     assert.equal(accountLoginHref(path), '/auth/login');
   }
