@@ -13,10 +13,15 @@ const oneOf = <T extends string>(value: unknown, allowed: readonly T[]): value i
 const states = ['requested', 'approved', 'rejected', 'stopped', 'expired', 'owner_unavailable', 'responsible_person_needed', 'no_app_available'] as const;
 const signInStates = ['waiting', 'ready', 'failed', 'closed'] as const;
 export type MachineState = typeof states[number];
+const otherAppStates = ['requested', 'allowed', 'paused', 'expired', 'refused', 'ended'] as const;
+export type OtherAppState = typeof otherAppStates[number];
+export const otherAppState = (value: unknown): value is OtherAppState => oneOf(value, otherAppStates);
 export type MachineIdentity = { id: string; kind: 'service' | 'ai_agent'; name: string; purpose: string;
   owner: { type: 'person' | 'organization'; id: string; name: string | null }; responsiblePersonId: string; state: MachineState; version: number;
   createdAt: string; expiresAt: string; decidedAt: string | null; stoppedAt: string | null;
   applications: { id: string; name: string; access: 'read' | 'write'; available: boolean }[];
+  /** MID-003: apps of other owners it asked for. */
+  otherApplications: { id: string; clientId: string; name: string; access: 'read' | 'write'; state: OtherAppState; expiresAt: string | null }[];
   signIn: { clientId: string; status: typeof signInStates[number]; keyId: string; problem: string | null } | null };
 
 export function parseMachineIdentity(value: unknown): MachineIdentity | null {
@@ -24,11 +29,18 @@ export function parseMachineIdentity(value: unknown): MachineIdentity | null {
       !record(value.owner) || !oneOf(value.owner.type, ['person', 'organization']) || !machineId(value.owner.id) ||
       (value.owner.type === 'organization' && !words(value.owner.name, 120)) || !machineId(value.responsiblePersonId) || !oneOf(value.state, states) ||
       !Number.isSafeInteger(value.version) || !when(value.createdAt) || !when(value.expiresAt) || !(value.decidedAt === null || when(value.decidedAt)) ||
-      !(value.stoppedAt === null || when(value.stoppedAt)) || !Array.isArray(value.applications) || !value.applications.length || value.applications.length > 20) return null;
+      !(value.stoppedAt === null || when(value.stoppedAt)) || !Array.isArray(value.applications) || value.applications.length > 20 ||
+      !Array.isArray(value.otherApplications) || value.otherApplications.length > 1000) return null;
   const applications: MachineIdentity['applications'] = [];
   for (const item of value.applications) {
     if (!record(item) || !machineId(item.id) || !words(item.name, 120) || !oneOf(item.access, ['read', 'write']) || typeof item.available !== 'boolean') return null;
     applications.push({ id: item.id, name: item.name, access: item.access, available: item.available });
+  }
+  const otherApplications: MachineIdentity['otherApplications'] = [];
+  for (const item of value.otherApplications) {
+    if (!record(item) || !machineId(item.id) || typeof item.clientId !== 'string' || !/^[a-z0-9_-]{1,80}$/.test(item.clientId) || !words(item.name, 120) ||
+        !oneOf(item.access, ['read', 'write']) || !oneOf(item.state, otherAppStates) || !(item.expiresAt === null || when(item.expiresAt))) return null;
+    otherApplications.push({ id: item.id, clientId: item.clientId, name: item.name, access: item.access, state: item.state, expiresAt: item.expiresAt });
   }
   let signIn: MachineIdentity['signIn'] = null;
   if (value.signIn !== null) {
@@ -40,7 +52,7 @@ export function parseMachineIdentity(value: unknown): MachineIdentity | null {
   return { id: value.id, kind: value.kind, name: value.name, purpose: value.purpose,
     owner: { type: value.owner.type, id: value.owner.id, name: value.owner.type === 'organization' ? value.owner.name as string : null },
     responsiblePersonId: value.responsiblePersonId, state: value.state, version: value.version as number, createdAt: value.createdAt, expiresAt: value.expiresAt,
-    decidedAt: value.decidedAt, stoppedAt: value.stoppedAt, applications, signIn };
+    decidedAt: value.decidedAt, stoppedAt: value.stoppedAt, applications, otherApplications, signIn };
 }
 
 export type MachineOwner = { organizationId: string | null; name: string | null; applications: { id: string; name: string }[] };
@@ -102,7 +114,7 @@ export function machineStatus(identity: MachineIdentity): { label: string; tone:
     case 'expired': return { label: 'Ended', tone: 'neutral', text: 'It reached its end date and can no longer sign in. Register a new one if you still need it.' };
     case 'owner_unavailable': return { label: 'Paused', tone: 'warning', text: 'Its owner is suspended. It works again when the owner is active.' };
     case 'responsible_person_needed': return { label: 'Paused', tone: 'warning', text: 'Its responsible person no longer manages this organization. It works again when an owner or administrator takes responsibility.' };
-    case 'no_app_available': return { label: 'Paused', tone: 'warning', text: 'None of its apps is active under the same owner. It works again when one is.' };
+    case 'no_app_available': return { label: 'Paused', tone: 'warning', text: 'It has no app it may use now. It works when one of its owner’s apps is active, or when another app’s owner says yes.' };
     case 'approved': break;
   }
   switch (identity.signIn?.status) {
@@ -120,7 +132,7 @@ export const machineNotices: Record<string, { text: string; good?: true }> = {
   stopped: { good: true, text: 'Stopped. It can no longer sign in or use any app.' },
   responsibility_taken: { good: true, text: 'You are now the responsible person.' },
   unchanged: { good: true, text: 'Nothing needed to change.' },
-  invalid_machine_identity: { text: 'Not saved. Give it a name, a purpose of at least 10 characters, and at least one app.' },
+  invalid_machine_identity: { text: 'Not saved. Give it a name, a purpose of at least 10 characters, and at least one app if it is yours personally.' },
   machine_identity_app_unavailable: { text: 'Not saved. One of those apps is no longer available to this owner.' },
   machine_identity_name_in_use: { text: 'Not saved. This owner already has one with that name.' },
   machine_identity_limit_reached: { text: 'Not saved. This owner already has 20. Stop one you no longer need first.' },
@@ -128,6 +140,16 @@ export const machineNotices: Record<string, { text: string; good?: true }> = {
   machine_identity_closed: { text: 'Not saved. It has been stopped, has ended or was not approved.' },
   machine_identity_not_found: { text: 'It was not found, or you no longer manage it.' },
   organization_not_found: { text: 'Not saved. You no longer manage that organization.' },
+  app_requested: { good: true, text: 'Asked. The people who manage that app decide next.' },
+  app_ended: { good: true, text: 'Ended. It can no longer use that app.' },
+  invalid_machine_app_request: { text: 'Not sent. Enter the app’s client ID: lower-case letters, numbers, hyphens or underscores.' },
+  machine_app_not_found: { text: 'Not sent. No active app has that client ID. Ask the app’s owner for it.' },
+  machine_app_same_owner: { text: 'Not sent. That app has the same owner. Register a new service or agent and choose the app there.' },
+  machine_app_refused_recently: { text: 'Not sent. That app’s owner said no less than 30 days ago.' },
+  machine_app_limit_reached: { text: 'Not sent. It already has 20 apps of other owners. End one you no longer need first.' },
+  machine_app_organization_required: { text: 'Not sent. Only a service or agent that belongs to an organization can ask, so that the app’s owner sees who is asking.' },
+  machine_app_request_not_found: { text: 'That request was not found.' },
+  machine_identity_not_approved: { text: 'Not sent. AccessLobby must approve it first.' },
   machine_key_is_private: { text: 'Not saved. That was a private key, which must never leave the service. Make a new pair and send only the public key.' },
   machine_key_in_use: { text: 'Not saved. Another service or agent uses that key. Each needs its own pair.' },
   invalid_machine_key: { text: 'Not saved. Paste one public key: P-256, or RSA of 2048 to 4096 bits.' },

@@ -35,6 +35,17 @@ export const usableApplication = `a.status='active' AND a.owner_organization_id 
   AND (m.owner_organization_id IS NOT NULL OR a.owner_person_id=m.owner_person_id)`;
 
 /**
+ * MID-003. SQL for a permission row `g` that lets an identity use another
+ * owner's app `a` now: that owner said yes, still owns the app and is active,
+ * and the end date has not passed.
+ */
+export const permittedApplication = `g.status='approved' AND g.expires_at>clock_timestamp() AND a.status='active'
+  AND a.owner_organization_id IS NOT DISTINCT FROM g.app_owner_organization_id
+  AND (g.app_owner_organization_id IS NOT NULL OR a.owner_person_id=g.app_owner_person_id)
+  AND (g.app_owner_organization_id IS NULL OR EXISTS(SELECT 1 FROM organizations q WHERE q.id=g.app_owner_organization_id AND q.status='active'))
+  AND (g.app_owner_person_id IS NULL OR EXISTS(SELECT 1 FROM persons q WHERE q.id=g.app_owner_person_id AND q.status='active'))`;
+
+/**
  * MID-001. The current state of identity `m`, worked out from the live records
  * on every read, so a suspended owner, a departed responsible person or a
  * passed end date takes effect at once and needs no clean-up job.
@@ -49,9 +60,16 @@ const stateFor = (status: string) => `CASE
     WHERE r.organization_id=m.owner_organization_id AND r.person_id=m.responsible_person_id AND r.status='active'
       AND r.role IN ('owner','administrator') AND p.status='active') THEN 'responsible_person_needed'
   WHEN NOT EXISTS(SELECT 1 FROM machine_identity_applications x JOIN applications a ON a.id=x.application_id
-    WHERE x.machine_identity_id=m.id AND ${usableApplication}) THEN 'no_app_available'
+    WHERE x.machine_identity_id=m.id AND ${usableApplication})
+    AND NOT EXISTS(SELECT 1 FROM machine_app_permissions g JOIN applications a ON a.id=g.application_id
+    WHERE g.machine_identity_id=m.id AND ${permittedApplication}) THEN 'no_app_available'
   ELSE ${status} END`;
 export const machineIdentityState = stateFor('m.status');
+
+/** `allowed` is the only state in which the app may be used. `paused`: the app or its owner is not available, or changed. */
+export type MachineAppPermissionState = 'requested' | 'allowed' | 'paused' | 'expired' | 'refused' | 'ended';
+export const machineAppPermissionState = `CASE WHEN g.status<>'approved' THEN g.status WHEN g.expires_at<=clock_timestamp() THEN 'expired'
+  WHEN ${permittedApplication} THEN 'allowed' ELSE 'paused' END`;
 
 interface MachineIdentityRow {
   id: string; kind: 'service' | 'ai_agent'; name: string; purpose: string;
@@ -60,13 +78,18 @@ interface MachineIdentityRow {
   status: MachineIdentityStatus; state: MachineIdentityState; version: number;
   decided_at: Date | null; stopped_at: Date | null; approvable: boolean;
   applications: { id: string; name: string; access: 'read' | 'write'; available: boolean }[];
+  other_applications: { id: string; clientId: string; name: string; access: 'read' | 'write'; state: MachineAppPermissionState; expiresAt: string | null }[];
   sign_in: { status: 'waiting' | 'ready' | 'failed' | 'closed'; keyId: string; problem: string | null } | null;
 }
 const selection = `SELECT m.*,(SELECT name FROM organizations o WHERE o.id=m.owner_organization_id) AS organization_name,
   ${machineIdentityState} AS state,
   (${stateFor("'approved'")}) IN ('approved','no_app_available') AS approvable,
-  (SELECT json_agg(json_build_object('id',a.id,'name',a.name,'access',x.access,'available',(${usableApplication})) ORDER BY a.name,a.id)
-    FROM machine_identity_applications x JOIN applications a ON a.id=x.application_id WHERE x.machine_identity_id=m.id) AS applications,
+  coalesce((SELECT json_agg(json_build_object('id',a.id,'name',a.name,'access',x.access,'available',(${usableApplication})) ORDER BY a.name,a.id)
+    FROM machine_identity_applications x JOIN applications a ON a.id=x.application_id WHERE x.machine_identity_id=m.id),'[]') AS applications,
+  coalesce((SELECT json_agg(json_build_object('id',g.id,'clientId',a.client_id,'name',a.name,'access',coalesce(g.access,g.requested_access),
+      'state',${machineAppPermissionState},'expiresAt',g.expires_at) ORDER BY g.requested_at DESC,g.id)
+    FROM (SELECT DISTINCT ON (application_id) * FROM machine_app_permissions WHERE machine_identity_id=m.id ORDER BY application_id,requested_at DESC,id) g
+    JOIN applications a ON a.id=g.application_id),'[]') AS other_applications,
   (SELECT json_build_object('status',s.status,'keyId',s.key_id,'problem',s.last_error)
     FROM machine_identity_sign_in s WHERE s.machine_identity_id=m.id) AS sign_in
   FROM machine_identities m`;
@@ -77,6 +100,8 @@ const view = (row: MachineIdentityRow) => ({ id: row.id, kind: row.kind, name: r
   createdAt: row.created_at.toISOString(), expiresAt: row.expires_at.toISOString(),
   decidedAt: row.decided_at?.toISOString() ?? null, stoppedAt: row.stopped_at?.toISOString() ?? null,
   applications: row.applications,
+  // MID-003: apps of other owners it asked for, the newest answer for each.
+  otherApplications: row.other_applications.map(item => ({ ...item, expiresAt: item.expiresAt && new Date(item.expiresAt).toISOString() })),
   // MID-002: null until its owner registers a public key.
   signIn: row.sign_in ? { clientId: `machine-${row.id}`, ...row.sign_in } : null });
 
@@ -97,7 +122,7 @@ export function parseMachineIdentityRequest(input: unknown): MachineIdentityRequ
   if ((input.kind !== 'service' && input.kind !== 'ai_agent') || !name || !purpose ||
       (input.organizationId !== null && !validId(input.organizationId)) ||
       !Number.isSafeInteger(input.days) || (input.days as number) < 1 || (input.days as number) > machineIdentityMaxDays ||
-      !Array.isArray(input.applications) || !input.applications.length || input.applications.length > machineIdentityMaxApplications) return invalid();
+      !Array.isArray(input.applications) || (!input.applications.length && input.organizationId === null) || input.applications.length > machineIdentityMaxApplications) return invalid();
   const applications = input.applications.map((item: unknown) => {
     if (!exactly(item, ['id', 'access']) || !validId(item.id) || (item.access !== 'read' && item.access !== 'write')) return invalid();
     return { id: item.id.toLowerCase(), access: item.access as 'read' | 'write' };
