@@ -77,7 +77,9 @@ class ProductionTopologyTests(unittest.TestCase):
         for name in ("iam", "migrate", "api", "activation-worker", "mail-worker", "description-writer"):
             self.assertTrue([mount for mount in services[name]["volumes"] if mount["target"] == CA and mount["read_only"]], name)
         rules = re.findall(r"^    - (local|host\w*) ", self.patroni, re.M)
-        self.assertEqual(rules, ["local", "local", "hostssl", "hostssl"])
+        self.assertEqual(rules, ["local", "local", "host", "host", "hostssl", "hostssl"])
+        # Without encryption or a password only inside the container, for Dokploy's backup.
+        self.assertEqual(re.findall(r"^    - host all all (\S+) trust$", self.patroni, re.M), ["127.0.0.1/32", "::1/128"])
         for name in ("iam-db", "identity-db"):
             settings = self.database["services"][name]["environment"]
             self.assertEqual({settings["PATRONI_REPLICATION_SSLMODE"], settings["PATRONI_SUPERUSER_SSLMODE"]}, {"verify-full"})

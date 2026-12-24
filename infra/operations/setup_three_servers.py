@@ -6,6 +6,7 @@
     setup_three_servers.py settings.json --release      point what exists at this release, deploy nothing
     setup_three_servers.py settings.json --deploy NAME  deploy one service, such as voter-1
     setup_three_servers.py settings.json --deploy all   the whole first install, in order
+    setup_three_servers.py settings.json --monitoring   make and start what sends each server's health to the monitoring stack
 
 Run it on the owner's own computer. It asks for a Dokploy API key without
 showing it, unless DOKPLOY_API_KEY is set.
@@ -16,6 +17,8 @@ made by make-private-certificates.sh; its keys go only to Dokploy.
 --apply changes nothing that exists, and --release only the source, the
 images and GIT_SHA. Secrets are made once, live only in
 Dokploy, and are read back from there. Nothing here prints a secret.
+--monitoring also asks for the monitoring stack's own password (or reads
+MONITORING_PASSWORD), and keeps it only in the three services it makes.
 """
 import argparse
 import base64
@@ -29,6 +32,7 @@ import time
 from urllib import error, parse, request
 
 REPOSITORY = "https://github.com/WB-DevWorld/AccessLobby.git"
+MONITORING = "https://github.com/WB-DevWorld/Monitoring-Stack.git"
 ADMIN = "accesslobby-admin"
 IMAGES = {"application": ("IAM_IMAGE", "IAM_GATEWAY_IMAGE", "API_IMAGE", "WEB_IMAGE"), "database": ("DATABASE_IMAGE",), "voter": ()}
 # In the order of the runbook's first install.
@@ -250,6 +254,31 @@ def release(call, settings, say=print):
         say(f"{name}: " + ("set to this release" if changed else "already on this release"))
 
 
+def monitoring(call, settings, password, say=print):
+    """The monitoring stack's own collector on each server. It only sends, and publishes nothing."""
+    wanted = settings.get("monitoring") or {}
+    need(re.fullmatch(r"[0-9a-f]{40}|[A-Za-z0-9._/-]+", wanted.get("ref", "")), "monitoring.ref must be a branch, tag or commit")
+    need(re.fullmatch(r"https://[a-z0-9.-]+/api/v1/write", wanted.get("write_url", "")), "monitoring.write_url must end in /api/v1/write")
+    need(re.fullmatch(r"[A-Za-z0-9_-]{24,}", password), "that is not the monitoring password: it has 24 letters and digits or more")
+    servers = server_ids(call, settings)
+    place, found = existing(call, settings)
+    need(place, "the project is not made yet: use --apply first")
+    for number in "123":
+        name = f"collector-{number}"
+        if name not in found:
+            made = call("compose.create", {"name": name, "environmentId": place["environmentId"], "composeType": "docker-compose",
+                                           "serverId": servers[number]})
+            found[name] = call("compose.one", composeId=made["composeId"])
+        row = found[name]
+        need(row.get("serverId") == servers[number], f"{name} is on another server")
+        # No optional parts: AccessLobby has no metrics address of its own.
+        env = {"AGENT_SERVER_NAME": f"accesslobby-production-{number}", "REMOTE_WRITE_URL": wanted["write_url"],
+               "REMOTE_WRITE_USERNAME": "agent", "REMOTE_WRITE_PASSWORD": password, "COMPOSE_PROFILES": ""}
+        call("compose.update", {"composeId": row["composeId"], "sourceType": "git", "customGitUrl": MONITORING, "customGitBranch": wanted["ref"],
+                                "composePath": "./agent/compose.yaml", "autoDeploy": False, "env": "\n".join(f"{key}={value}" for key, value in env.items())})
+        deploy(call, row["composeId"], name, say=say)
+
+
 def report(call, settings, say=print):
     servers = server_ids(call, settings)
     _, found = existing(call, settings)
@@ -287,6 +316,7 @@ def main():
     action = parser.add_mutually_exclusive_group()
     action.add_argument("--apply", action="store_true")
     action.add_argument("--release", action="store_true")
+    action.add_argument("--monitoring", action="store_true")
     action.add_argument("--deploy", metavar="NAME", choices=["all", *(f"{kind}-{number}" for kind, number in SERVICES)])
     options = parser.parse_args()
     try:
@@ -297,6 +327,9 @@ def main():
             apply(call, settings, options.certificates)
         if options.release:
             release(call, settings)
+        if options.monitoring:
+            monitoring(call, settings, os.environ.get("MONITORING_PASSWORD") or getpass.getpass("Monitoring password (stays hidden): ").strip())
+            return 0
         if options.deploy:
             need(report(call, settings, say=lambda _: None), "not everything is as planned: run without --deploy to see what")
             found = existing(call, settings)[1]

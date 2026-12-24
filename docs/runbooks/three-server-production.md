@@ -1,6 +1,6 @@
 # Three-server production
 
-**Prepared 23 December 2026. Rehearsed on simulated servers only; not yet installed on real ones.** Design: [ADR 038](../adr/038-three-server-production.md). Decision: [HOST-002](../handoff/decisions/HOST-002.md). This runbook gives no permission to operate a host. Moving live traffic or data needs the owner's own yes.
+**Installed with test data on the three real servers since 23 December 2026, without visitors. What only the simulated servers have proven is said where it matters.** Design: [ADR 038](../adr/038-three-server-production.md). Decision: [HOST-002](../handoff/decisions/HOST-002.md). This runbook gives no permission to operate a host. Moving live traffic or data needs the owner's own yes.
 
 Keep real addresses, server IDs and secrets in Dokploy and the password manager, never in Git, issues or pull requests. `<server 1>` and so on below mean private addresses.
 
@@ -87,7 +87,27 @@ Each server also needs a sign-in to the image registry in Dokploy, because the i
 | Pool | PROXY protocol version 2, to port 443 on servers 1 and 2 |
 | Health check | HTTP `GET /health` on port **8081**, expects 200, every 5 seconds, timeout 4 seconds, out after 2 failures. It allows a minute without the databases, so a takeover does not take both servers out |
 
-Traefik on both servers must accept the PROXY protocol from the load balancer's private addresses only. Otherwise every visitor seems to come from the load balancer.
+Order it with its address on the private network and the two servers as members by their **private** addresses. The security group then needs no new rule: it already allows everything from that network, and 443 stays closed on the servers' public addresses.
+
+**Traefik, on servers 1 and 2.** In Dokploy, open the server's Traefik file system, `traefik.yml`, and add the private network to the `websecure` entry point. Then restart Traefik there. The load balancer may change its own address when OVH replaces a part of it, so name the whole private network.
+
+```yaml
+entryPoints:
+  websecure:
+    address: ":443"
+    proxyProtocol:
+      trustedIPs: ["<private network, such as 10.0.0.0/24>"]
+```
+
+Without it Traefik cannot read what the load balancer sends, and every request fails. Dokploy may write this file again when Traefik is set up anew, so check it after each Dokploy update.
+
+**Certificate, on servers 1 and 2.**
+
+1. In Cloudflare, under **SSL/TLS > Origin Server**, create a certificate for the three host names. The owner copies the certificate and its key once, straight into the next step and the password manager.
+2. In Dokploy, under **Certificates**, add it twice: once for each application server. The domains need no change: they name no certificate, and Traefik picks the one that fits the host name.
+3. Set Cloudflare to **Full (strict)**.
+
+**Rehearsed on 24 December 2026** with HAProxy as the load balancer and Dokploy's own Traefik version (3.8.0): HTTPS passed on untouched, PROXY protocol version 2, the health check on port 8081, and one throwaway certificate on both servers. Traefik saw the visitor's address, not the load balancer's.
 
 **Not proven yet:** that OVH's load balancer accepts a separate health check port, allowed addresses and PROXY protocol together, and that it works with servers that also have their own public address. Test this with a test host name before the switch. Once a gateway joins the private network, the servers must keep their own public default route.
 
@@ -114,6 +134,8 @@ Nothing has to be done at once.
 | Server 2 | Visitors use server 1. Saving pauses for a few seconds | No live copy: check the latest backup |
 | The server with the main databases | The live copy takes over in 20 to 30 seconds | No live copy: check the latest backup |
 
+People who are signing in just then see an error, and can go on 20 to 30 seconds later. A form that was already open says that the step expired and works again.
+
 A server that only restarts is back before the takeover, in 15 to 20 seconds, and keeps its role.
 
 A server that comes back joins again by itself, and its databases catch up. If it stays away, repair it soon: nothing takes over from a database that has no complete copy.
@@ -130,12 +152,47 @@ A server that comes back joins again by itself, and its databases catch up. If i
 
 ## 7. Backups
 
-Unchanged: both databases every 6 hours to another region, taken on server 2 whether its databases are the main ones or the live copy. The live copy is not a backup, because it copies mistakes too. Do one restore test before the switch.
+Both databases every 6 hours to another region, taken on server 2 whether its databases are the main ones or the live copy. The live copy is not a backup, because it copies mistakes too.
+
+**Set up**, in Dokploy on the service `database-2`, under **Backups**. Add two:
+
+| | Service | Database | User |
+| --- | --- | --- | --- |
+| Sign-in | `iam-db` | `keycloak` | `keycloak` |
+| AccessLobby | `identity-db` | `accesslobby` | `accesslobby` |
+
+For both: type PostgreSQL, the destination in another region with **encryption on**, a prefix of their own, schedule `0 */6 * * *`, keep 28. Run each once by hand and check that the file is not empty. Keep the destination's encryption key in the password manager: without it no backup can be read.
+
+Dokploy runs `pg_dump` inside the container at `localhost`, without a password. `patroni.yml` allows that since 24 December 2026; an older database service answers "no password supplied". Deploy both database services once before setting this up (section 5).
+
+**Restore both databases.** They belong together, so always use two backups of the same time.
+
+1. Stop the application on **both** servers: every container except `database-route` and `sign-in-route`.
+2. Find the main copy: `patronictl list`, section 6. A restore works only there. The live copy follows by itself.
+3. In Dokploy, on the database service of that server, choose **Restore backup** for each database. It replaces what is there.
+4. Deploy the application on server 1, wait until `node-health` runs, then server 2. **Do not skip this:** a backup holds no permissions, and the release's migration job gives them back.
+5. Check one sign-in, and compare the number of people and apps with what you expect.
+
+**If all three servers are lost**, do the first install (section 3) with the secrets from the password manager. Then restore as above.
+
+**Rehearsed on 24 December 2026** on simulated servers, with the exact commands of Dokploy 0.31.13: a backup taken on the live copy, both databases then damaged, and put back. The restore took 2 seconds with test data and 2 minutes 21 seconds until both servers served again. The live copy was complete, and a person signed in. **Not proven yet:** the transfer to and from the storage, a restore on the real servers, and the time with real data.
+
+## Monitoring
+
+Each server needs its own collector of the owner's [monitoring stack](https://github.com/WB-DevWorld/Monitoring-Stack) ([ALR-002](../handoff/decisions/ALR-002.md)) before live traffic moves. It reads the server's memory, disk and containers, only sends, and publishes nothing. It is limited to 184 MB.
+
+1. Add this to `settings.json`: `"monitoring": {"ref": "main", "write_url": "https://<Grafana host>/api/v1/write"}`.
+2. Run `setup_three_servers.py settings.json --monitoring`. The owner enters the Dokploy API key and the monitoring stack's `REMOTE_WRITE_PASSWORD`. Neither is shown. It makes and starts `collector-1`, `collector-2` and `collector-3`.
+3. Within a minute the dashboard *Host and containers* shows `accesslobby-production-1`, `-2` and `-3`.
+
+At the switch, the public addresses in `PROBE_URLS` and `ALARM_URLS` stay the same, because the host names do. The first server's old collector goes when that server does.
+
+**Not covered yet:** an alert when a database has no live copy, or when a backup is missing. Until then, look at `patronictl list` and Dokploy's backup list each week.
 
 ## 8. The switch (needs the owner's yes)
 
 1. Rehearse this whole section with a copy of the data and note the time it takes.
-2. Announce a short stop. Stop the application on the old server.
+2. Check the four things that must be there first: the load balancer with a test host name, the certificate on both servers, backups with one restore done, and all three collectors. Then announce a short stop. Stop the application on the old server.
 3. Dump both databases there, restore them into the main databases on server 3, and compare the number of people, apps and sign-in clients.
 4. Install the same release on servers 1 and 2. Check `node-health`, and one sign-in by a test host name.
 5. Point Cloudflare's three names at the load balancer. Check one sign-in through each connected app.
@@ -144,3 +201,5 @@ Unchanged: both databases every 6 hours to another region, taken on server 2 whe
 ## Rehearsal
 
 `infra/scripts/three_server_rehearsal.py` builds three simulated servers on one computer from the real Compose files and loses each in turn. Run `up`, `test`, then `down`. `up databases` and `test databases` leave the applications out; the `Production database image` workflow runs those on every change to the databases.
+
+On 24 December 2026 all 22 checks passed. No saved change was lost in any of them. It does not cover OVH's load balancer, Cloudflare, Dokploy itself, load, or a server that stays away for hours.
