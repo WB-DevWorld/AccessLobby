@@ -112,7 +112,7 @@ print("full copies:", len(copies), "| goes back to:", copies[0]["finish_time"] i
 
 rows() { # rows of every table of one database, as "table count"
   psql -h "$1" -U "$owner" -d "$2" -v ON_ERROR_STOP=1 -qAtF ' ' -c "SELECT c.oid::regclass, (xpath('/row/n/text()', query_to_xml('SELECT count(*) AS n FROM ' || c.oid::regclass, false, true, '')))[1]
-    FROM pg_class c JOIN pg_namespace s ON s.oid = c.relnamespace WHERE c.relkind = 'r' AND s.nspname NOT IN ('pg_catalog', 'information_schema') ORDER BY 1"
+    FROM pg_class c JOIN pg_namespace s ON s.oid = c.relnamespace WHERE c.relkind = 'r' AND s.nspname NOT IN ('pg_catalog', 'information_schema')" | LC_ALL=C sort
 }
 
 back() {
@@ -197,12 +197,14 @@ CONF
     fail 'could not put it beside the live database'
   fi
   # Compared with the recovered server itself, then shown against the live database.
-  if ! diff <(rows "$work/socket" "$name") <(rows /var/run/postgresql "$made") >/dev/null; then
+  local then_rows made_rows now_rows
+  if ! then_rows=$(rows "$work/socket" "$name") || ! made_rows=$(rows /var/run/postgresql "$made") || [[ "$then_rows" != "$made_rows" ]]; then
     ask "DROP DATABASE \"$made\"" || true
     fail 'the second database is not complete'
   fi
   echo "Tables with another number of rows, then and now:"
-  join -a 1 -a 2 -e none -o 0,1.2,2.2 <(rows /var/run/postgresql "$made" | LC_ALL=C sort) <(rows /var/run/postgresql "$name" | LC_ALL=C sort) | awk '$2 != $3'
+  now_rows=$(rows /var/run/postgresql "$name")
+  LC_ALL=C join -a 1 -a 2 -e none -o 0,1.2,2.2 <(echo "$made_rows") <(echo "$now_rows") | awk '$2 != $3'
   echo "Ready: $made. Nothing in use has changed."
 }
 

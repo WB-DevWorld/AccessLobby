@@ -484,7 +484,7 @@ def rows_in(name, database):
 
 def test_archive(results):
     """Go back to chosen minutes on both sides of a takeover, use one, and undo that."""
-    sql("db", "identity-db", "CREATE TABLE IF NOT EXISTS rehearsal (run text, n int, PRIMARY KEY (run, n))")
+    sql("db", "identity-db", "CREATE TABLE IF NOT EXISTS rehearsal (run text, n int, PRIMARY KEY (run, n)); CREATE TABLE a_second (n int)")
     for service in SERVICES:
         wait(lambda: "full copies: 0" not in archive("db", service, "status")[1], 120, f"the first full copy of {service}")
     record(results, "each database makes its first full copy by itself", True)
@@ -595,13 +595,10 @@ def test_go_back(results):
     time.sleep(2)
     good = int(time.time())
     time.sleep(2)
-    sql("db", "iam-db", f"DELETE FROM credential WHERE user_id IN (SELECT id FROM user_entity WHERE username = '{USER}')")
+    password = f"FROM credential WHERE user_id IN (SELECT id FROM user_entity WHERE username = '{USER}')"
+    sql("db", "iam-db", "DELETE " + password)
     sql("db", "identity-db", "CREATE TABLE made_later (n int)")
-    try:
-        sign_in()
-        broken = False
-    except (Exception, SystemExit):
-        broken = True
+    broken = sql("db", "iam-db", "SELECT count(*) " + password) == "0"
     started = time.monotonic()
     for service in SERVICES:
         archive("db", service, "back", minute(good))

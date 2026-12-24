@@ -207,7 +207,7 @@ A database with a missing value refuses to start and says which. Every command b
 
 `docker exec <container> bash /opt/accesslobby/archive.sh <command>`
 
-**Check it** after 15 minutes, then each week, with `status`, on the server that has the main databases. It must show a full copy from the last day, `waiting: 0 files` or a few, and no `HOLE`.
+**Check it** after 15 minutes, then each week, with `status`, on the server that has the main databases. It must show a full copy from the last day, `waiting: 0 files` or a few, and no `HOLE` or `THE STORAGE DOES NOT ANSWER`.
 
 **Go back.** Both databases belong together, so always use the same minute for both.
 
@@ -223,7 +223,7 @@ A database with a missing value refuses to start and says which. Every command b
 
 **If the storage is away,** saving goes on and the changes wait. After about 4 GB per database, which takes most of a day at least, those minutes are given up so that the disk does not fill. The next full copy starts a new unbroken history.
 
-REHEARSED
+**Rehearsed on 24 December 2026** on simulated servers with small databases. Both databases went back to a chosen second before and after a takeover: no saved row was missing and none was too new. Making the second databases took about 11 seconds for both. A wrong minute, key, server or name was refused. With the storage away, no saved change was lost. After losing every server, new databases held the last stored change. With the whole application, a damaged account came back and the person signed in again. That took about 4 minutes, most of it the two deployments.
 
 **Not proven yet:** real storage, real amounts of data, the memory it needs under load, and the steps on the real servers. **Not covered:** an alert when the archive falls behind.
 
