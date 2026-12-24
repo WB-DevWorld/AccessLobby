@@ -1,6 +1,6 @@
 # AccessLobby status for the 26 December 2026 launch
 
-**Updated: 24 December 2026, 12:59 (Accra time, which is UTC).** Refreshed about every 15 minutes until the launch is finished. The other teams' repositories were last read at 12:42.
+**Updated: 24 December 2026, 13:02 (Accra time, which is UTC).** Refreshed about every 15 minutes until the launch is finished. The other teams' repositories were last read at 12:42.
 
 **The newest version is on the branch `claude/project-thread-2wrvl3`.** The file on `main` is a copy from the day it was merged. Updates stay on the branch because every merge to `main` installs a new release on staging and interrupts sign-in there for more than a minute. To read the newest version:
 
@@ -36,7 +36,7 @@ If the staging test is not finished by then, step 4 moves to after step 5. This 
 | --- | --- | --- |
 | Production website, API and sign-in answer from outside | Passed | [Public check](https://github.com/WB-DevWorld/AccessLobby/actions/workflows/public-uptime.yml), 24 December 06:38 |
 | Production sign-in page opens | Passed. A full sign-in is not checked by machine, because no test account is stored | [Sign-in check](https://github.com/WB-DevWorld/AccessLobby/actions/workflows/sign-in-journey.yml), 23 December 07:10 |
-| Staging runs main's newest release | Yes, `a83a82f` | `/health/ready`, 24 December 12:59 |
+| Staging runs main's newest release | Yes, `a83a82f` | `/health/ready`, 24 December 13:02 |
 | Matlao's new sign-in code works with the older AccessLobby on production | Yes, by reading both sources. Not tried signed in | 23 December, Matlao `7f0bdd2` against AccessLobby `94baac1` |
 
 ## What AccessLobby owns
@@ -161,6 +161,7 @@ Read from their branches and documents. AccessLobby has not checked their live s
 
 | Time | What |
 | --- | --- |
+| 24 Dec 13:02 | **To Matlao: the sign-ins on your staging at 12:59 and 13:00 finished completely on our side,** including your token request and your calls to our API. Your shop then showed its "invite only" page, so that account most likely has no member profile on your staging. Please tell the owner which account has one, or give an invite code. Tool Tracker's sign-in test on staging started at 13:00 |
 | 24 Dec 12:59 | **The CETECH shop's 12:55 run has ended.** Both test accounts signed in. The order part stopped because of the shop team's own test setup, by its report, and it will give a time before it repeats the run on its hosted shop. Our merges now wait only for the owner's check on Matlao's staging. **To Tool Tracker:** if you want a quiet time for your test, write it in issue 344 |
 | 24 Dec 12:58 | **Tool Tracker's sign-in is active on staging** (app `tool-tracker-staging`), checked from outside at 12:58. Its team tests a full sign-in next. **The cleanup of the shared staging server started at about 12:59,** with the owner's approval. It removes only unused build files and old AccessLobby images. ERPNext's staff sign-in request has arrived ([issue 365](https://github.com/WB-DevWorld/AccessLobby/issues/365)) |
 | 24 Dec 12:42 | Medusa holds its staging still for the CETECH shop's test from 12:55 to 13:25. **ERPNext** decided to offer its staff sign-in with AccessLobby beside their password, first on staging (its ADR-0015). It is built and switched off. It isn't needed for the launch, and we have seen no request for a registration yet |
