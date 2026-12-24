@@ -76,7 +76,7 @@ We do not sell your personal information. We share it only:
 
 - with the connected apps you sign in to, as described in section 3;
 - with service providers that host and run AccessLobby for us: EU-hosted servers in Germany, encrypted backups stored with an EU-based storage provider, and an email delivery provider for account emails. **[OWNER TO CONFIRM: final list of service providers and their locations.]**
-- with ZeroTrust Verify, which is the verification service for people and organisations across the AccessLobby ecosystem, **only if and when** you or your organisation ask to be verified. This is not built yet; see section 6;
+- with ZeroTrust Verify, which is the verification service for people and organisations across the AccessLobby ecosystem, **only if and when** you or your organisation ask to be verified. This is not in use yet; see section 6;
 - when the law requires it, or to protect people, the service or our rights.
 
 ## 5. Moderation and suspension
@@ -85,7 +85,7 @@ AccessLobby operators can suspend an AccessLobby account, for example for abuse,
 
 ## 6. Verification
 
-AccessLobby itself does not carry out identity checks, business checks or background checks, and its operators do not verify people or organisations. Verification across the ecosystem is handled by **ZeroTrust Verify**, a separate service. When verification is connected, AccessLobby plans to store only the outcome (for example "verified") and an opaque reference supplied by ZeroTrust Verify, never your documents or evidence. This connection is not built yet. Until it is, every organisation type shown in AccessLobby is self-described.
+AccessLobby itself does not carry out identity checks, business checks or background checks, and its operators do not verify people or organisations. Verification across the ecosystem is handled by **ZeroTrust Verify**, a separate service. AccessLobby can receive results from ZeroTrust Verify, but this is switched off because ZeroTrust Verify does not run yet. Until it does, every organisation type shown in AccessLobby is self-described. When it is switched on, AccessLobby stores only the outcome (for example "verified"), when it was decided and ZeroTrust Verify's own references, never your documents or evidence. The result about you is shown only to you, is in your data download and is deleted when your account is deleted. Apps can see the result about an organisation's type.
 
 ## 7. Where your data is stored
 

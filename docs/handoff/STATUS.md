@@ -34,6 +34,8 @@ Workstreams that span several pull requests, one bullet each, with a blank line 
 
 - **Account recovery without email** ([REC-001](decisions/REC-001.md)). On staging since 23 December (`76d652f`): a saved recovery key, a 7-day wait and two operators; the console's first page shows what waits for an operator. Next: a walk through on staging with test accounts, which needs a second identity operator there and the support address below.
 
+- **Results of identity and business checks** ([VER-001](decisions/VER-001.md), 076). AccessLobby can receive and show them; switched off, because no ZeroTrust Verify service was found to send any. Recovery without an email address or a saved key waits for the same service. On 24 December the owner chose to decide later who provides it, so both stay closed.
+
 - **Safer operator roles** ([ROL-001](decisions/ROL-001.md), [ROL-002](decisions/ROL-002.md), [TRU-001](decisions/TRU-001.md)). End dates, a preview before every role change, and a second operator's approval for high-risk actions (off while there is only one operator), and a public page at `/trust`, seen on staging 23 December. Next: an operator looks at `/admin/approvals` and a role preview on staging.
 
 - **Foundations for the unbuilt products.** Private app totals ([INS-001](decisions/INS-001.md)) come first, then the one organization a person lets an app see ([ORG-001](decisions/ORG-001.md)), then a register of services and AI agents ([MID-001](decisions/MID-001.md), 041) and their sign-in with their own key ([MID-002](decisions/MID-002.md), 043), with pages for owners (`/apps/manage/agents`) and operators (`/admin/agents`). Migration 074 adds using another owner's app after that owner's yes ([MID-003](decisions/MID-003.md)) and a person's limits on an AI agent acting for them ([MID-004](decisions/MID-004.md)); without a migration come a record of what a person agreed to share with today's apps ([CNS-006](decisions/CNS-006.md)) and a comparison with other apps together ([INS-002](decisions/INS-002.md)), and an app's own service can ask whether people and memberships it knows still stand ([STD-001](decisions/STD-001.md), not on staging yet). What a person shares with outside companies ([CNS-001](decisions/CNS-001.md), 042), the check of each outside company ([CNS-002](decisions/CNS-002.md), 048), the list of who stopped and what to delete ([CNS-003](decisions/CNS-003.md), 050) organization approval for work details ([CNS-004](decisions/CNS-004.md), 049) and the deletion list for an organization that stops ([CNS-005](decisions/CNS-005.md), 073) are built and switched off. Opening them needs the lawyer's check, the trial and the owner's approval.
@@ -64,6 +66,8 @@ Workstreams that span several pull requests, one bullet each, with a blank line 
 
 - **Automatic dependency updates** ([DEP-002](DECISIONS_LOG.md#dep-002)). [Runbook](../runbooks/dependency-updates.md). The daily merge task runs from 23 December. Node 24.24.0 and nginx 1.31.11 are on staging since 22 December 11:40 UTC. PR 268 is on staging since 22 December 19:54 UTC. The Java exception (CVE-2026-91403) expires on 10 January 2027: Keycloak 26.8.4-2 still has the same Java, so a fixed image or the owner's decision is needed before then. Next: a fresh sign-in on staging with these libraries.
 
+- **Shared staging storage and Docker** ([STO-001](decisions/STO-001.md), [runbook](../runbooks/storage-lifecycle.md)). Nine teams agreed one storage plan on 24 December, with protection against another outage, and AccessLobby looks after the server. A Docker bug stopped every app there that evening for up to about 30 minutes; all run again. The command guard and recovery helper are in source and tested on a throwaway Docker 28.5.0, not installed. Next: install both on staging with the owner's yes; on 5 January, decide the one stop to update Docker.
+
 - **Split the API's 900-line controller.** After the organization-app pull requests.
 
 - **One knowledge base** ([MEM-006](decisions/MEM-006.md)). The [knowledge index](../../PROJECT_KNOWLEDGE_INDEX.md) is the entry point, and documents change with the code. The main guides were compared with the source on 24 December. Next: the same check about every three days, and the pages listed as [needing a refresh](ISSUES_AND_KNOWN_LIMITATIONS.md#documents-that-need-a-refresh).
@@ -77,6 +81,8 @@ Workstreams that span several pull requests, one bullet each, with a blank line 
 - Later, the order for the load balancer, gateway and floating IP of the three production servers ([HOST-002](decisions/HOST-002.md)).
 
 - Two recovery rules the coordinator set for now ([REC-001](decisions/REC-001.md)): a 7-day wait with two operators, and refusing people who have no recovery key until ZeroTrust Verify is ready. Also a second identity operator, without whom no recovery can be completed.
+
+- Later, who provides ZeroTrust Verify ([VER-001](decisions/VER-001.md); the owner chose "Decide later" on 24 December). Without it, identity and business check results and recovery without an email address or a saved key cannot open.
 
 - Legal text for the terms box, the support address at `/admin/legal` (recovery also needs it), an authenticator for the owner's operator account, and a yes to search indexing on production.
 

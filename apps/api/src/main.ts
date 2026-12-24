@@ -84,6 +84,7 @@ import { ApplicationKeyStore } from './application-keys.js';
 import { ApplicationGroupStore } from './application-groups.js';
 import { ApplicationSupportStore } from './application-support.js';
 import { AdminMachineIdentityStore } from './machine-identities.js';
+import { VerificationResultStore, verificationServiceId } from './verification-results.js';
 import { OutsideAppStore } from './outside-apps.js';
 import { outsideAppsEnabled, SharingPermissionStore } from './sharing-permissions.js';
 import { MachineAppRequestStore } from './machine-app-permissions.js';
@@ -193,6 +194,7 @@ const machineIdentities = new MachineSignInStore(pool);
 const machineApps = new MachineAppRequestStore(pool), personAgents = new PersonAgentStore(pool);
 const sharingRecord = new SharingRecordStore(pool), marketInsights = new MarketInsightsStore(pool);
 const sharingPermissions = new SharingPermissionStore(pool, operators);
+const verificationResults = new VerificationResultStore(pool, verificationServiceId());
 const companyChecks = new OutsideAppStore(pool, operators);
 const verifyMachine = machineTokenVerifier(settings.issuer, jwksUri);
 const adminMachineIdentities = new AdminMachineIdentityStore(pool, operators);
@@ -1339,6 +1341,18 @@ class ApiController {
     return this.withMachine(req, res, machine => machineEntry(pool, machine, clientId()), pass => machinePassEntry(pool, pass, clientId()));
   }
 
+  /** VER-001: ZeroTrust Verify sends the outcome of a check. Not found while no service is named in VERIFICATION_SERVICE_ID. */
+  @Post('v1/verification-results')
+  @HttpCode(200)
+  verificationResult(@Req() req: any, @Res() res: any, @Body() body: any) {
+    return this.withMachine(req, res, machine => verificationResults.record(machine, body), undefined, 'app-registration-write');
+  }
+
+  @Get('v1/account/verification')
+  accountVerification(@Req() req: any, @Res() res: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => verificationResults.own(id, actor), true);
+  }
+
   /** STD-001: an app's own service asks whether people and memberships it knows still stand. Never a person route. */
   @Post('v1/standing')
   @HttpCode(200)
@@ -1347,7 +1361,8 @@ class ApiController {
   }
 
   /** The caller is a machine's own token, or a pass where the route takes one. A person's token is refused. */
-  private async withMachine(req: any, res: any, work: (machine: VerifiedMachine) => Promise<unknown>, passWork?: (pass: string) => Promise<unknown>) {
+  private async withMachine(req: any, res: any, work: (machine: VerifiedMachine) => Promise<unknown>, passWork?: (pass: string) => Promise<unknown>,
+    budgetClass: PrivateBudgetClass = 'private-read') {
     const requestId = randomUUID();
     res.setHeader('x-request-id', requestId);
     res.setHeader('cache-control', 'no-store');
@@ -1365,12 +1380,12 @@ class ApiController {
       }
       const machine = await verifyMachine(token).catch(() => null);
       if (!machine) return refused(401, 'unauthorized');
-      const budget = requestBudgets.decidePrivate('private-read', { personId: machine.identityId, clientId: machineClientId(machine.identityId) });
+      const budget = requestBudgets.decidePrivate(budgetClass, { personId: machine.identityId, clientId: machineClientId(machine.identityId) });
       if (!budget.allowed) return sendRejection(res, budgetRejection(budget), requestId);
       return res.json(await work(machine));
     } catch (error) {
       if (error instanceof OperatorError) return res.status(error.status).json({ error: error.code, requestId });
-      console.error(JSON.stringify({ event: 'machine_entry.unavailable', requestId }));
+      console.error(JSON.stringify({ event: 'machine_request.unavailable', requestId }));
       return res.status(503).json({ error: 'identity_unavailable', requestId });
     }
   }

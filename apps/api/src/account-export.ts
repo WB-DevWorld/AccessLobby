@@ -129,11 +129,14 @@ export class AccountExportStore extends AccountSessionsStore {
         `SELECT a.name AS app,o.name AS company,r.purpose,d.choice,d.share_name,d.share_email,(SELECT w.name FROM organizations w WHERE w.id=d.share_organization_id) AS organization,d.wording,d.language,d.decided_at,d.ask_again_at FROM sharing_decisions d
           JOIN sharing_requests r ON r.id=d.request_id JOIN applications a ON a.id=d.application_id JOIN organizations o ON o.id=r.owner_organization_id
           WHERE d.person_id=$1 ORDER BY d.decided_at,d.application_id,d.purpose_code,d.version LIMIT $2`, [personId, limit]);
+      const identityChecks = await db.query<{ outcome: string; decided_at: Date; evidence_reference: string; case_reference: string }>(
+        // VER-001: what ZeroTrust Verify sent about this person. The evidence itself stays there.
+        'SELECT outcome,decided_at,evidence_reference,case_reference FROM verification_results WHERE person_id=$1 ORDER BY decided_at LIMIT $2', [personId, limit]);
       await this.person(db, personId, actor, 'share');
       await db.query('COMMIT');
       if (actor.expiresAt! <= Math.floor(Date.now() / 1000)) return fail(401, 'account_session_unauthorized');
       const list = <T, R>(rows: T[], map: (row: T) => R) => rows.slice(0, accountExportListLimit).map(map);
-      const truncated = [links, memberships, units, invitations, names, reports, contacts, connections, favourites, grants, members, owned, sessions, events, roles, recoveryKeys, recoveryRequests, choices, accessRequests, jobs, participation, delegations, machines, agentPermissions, sharing]
+      const truncated = [links, memberships, units, invitations, names, reports, contacts, connections, favourites, grants, members, owned, sessions, events, roles, recoveryKeys, recoveryRequests, choices, accessRequests, jobs, participation, delegations, machines, agentPermissions, sharing, identityChecks]
         .some(result => result.rows.length > accountExportListLimit);
       return {
         contract: accountExportContract,
@@ -186,6 +189,8 @@ export class AccountExportStore extends AccountSessionsStore {
           allowedAt: iso(row.allowed_at), expiresAt: iso(row.expires_at), endedAt: iso(row.ended_at), endReason: row.end_reason })),
         sharingDecisions: list(sharing.rows, row => ({ appName: row.app, companyName: row.company, purpose: row.purpose, choice: row.choice, sharedName: row.share_name,
           sharedEmail: row.share_email, sharedOrganization: row.organization, wordingShown: row.wording, language: row.language, decidedAt: iso(row.decided_at), askAgainAt: iso(row.ask_again_at) })),
+        identityChecks: list(identityChecks.rows, row => ({ checkedBy: 'ZeroTrust Verify', outcome: row.outcome, decidedAt: iso(row.decided_at),
+          caseReference: row.case_reference, evidenceReference: row.evidence_reference })),
       };
     } catch (error) { await db.query('ROLLBACK').catch(() => {}); throw error; }
     finally { db.release(); }
