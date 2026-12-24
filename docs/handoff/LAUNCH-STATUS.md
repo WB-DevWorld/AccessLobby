@@ -34,7 +34,7 @@ If the staging test is not finished by then, step 4 moves to after step 5. This 
 | --- | --- | --- |
 | Production website, API and sign-in answer from outside | Passed | [Public check](https://github.com/WB-DevWorld/AccessLobby/actions/workflows/public-uptime.yml), 24 December 00:29 |
 | Production sign-in page opens | Passed. A full sign-in is not checked by machine, because no test account is stored | [Sign-in check](https://github.com/WB-DevWorld/AccessLobby/actions/workflows/sign-in-journey.yml), 23 December 07:10 |
-| Staging runs main's newest release | Staging runs `e14653a`. Main is now at `4355ce2`. More installs follow until 10:19 | `/health/ready`, 24 December 05:14 |
+| Staging runs main's newest release | Yes, `4355ce2`. More installs follow until 10:19 | `/health/ready`, 24 December 05:14 |
 | Matlao's new sign-in code works with the older AccessLobby on production | Yes, by reading both sources. Not tried signed in | 23 December, Matlao `7f0bdd2` against AccessLobby `94baac1` |
 
 ## What AccessLobby owns
@@ -52,7 +52,7 @@ Sign-in, sign-up, email verification, password reset, two-step sign-in, the pers
 
 ## In progress
 
-- Normal AccessLobby development continues on `main` and staging: everything up to pull request 341 is on staging. Pull requests 345, 348 and 351 are merged. They are on staging. Merges and staging installs stay open until 10:19 on Thursday 24 December, on the owner's word, so that the waiting pull requests get in. **Each one installs on staging and can stop sign-in there for a minute or two. Teams testing on staging before 10:19 should expect it, and try again after two minutes.** We expect about three installs. The first pull request (345) joined the merge queue at 02:57. It waits for GitHub's test machines, which all teams share. We pause at once if a team is in the middle of a joint test and says so on its status page, or when ERPNext starts its production update. The link to this page is on `main` since 13:34. None is needed for the launch, and none reaches production.
+- Normal AccessLobby development continues on `main` and staging: everything up to pull request 341 is on staging. Pull requests 345, 348, 349 and 351 are merged and on staging. Merges and staging installs stay open until 10:19 on Thursday 24 December, on the owner's word, so that the waiting pull requests get in. **Each one installs on staging and can stop sign-in there for a minute or two. Teams testing on staging before 10:19 should expect it, and try again after two minutes.** We expect about three installs. The first pull request (345) joined the merge queue at 02:57. It waits for GitHub's test machines, which all teams share. We pause at once if a team is in the middle of a joint test and says so on its status page, or when ERPNext starts its production update. The link to this page is on `main` since 13:34. None is needed for the launch, and none reaches production.
 
 - The CETECH shop's sign-in, wanted for 26 December at `cetechbpa.com/intl`. Its sign-in code ([PR 20](https://github.com/WB-DevWorld/Complicated-Storefront/pull/20), `4d718a0`) passed a full sign-in test on our own machine against `94baac1`, the release production runs. Not tested yet: staging, order history against a real Medusa, and the real path through `cetechbpa.com`. Both registrations wait for the owner to file them.
 
@@ -143,6 +143,7 @@ Read from their branches and documents. AccessLobby has not checked their live s
 
 | Time | What |
 | --- | --- |
+| 24 Dec 05:14 | Staging runs `4355ce2` (PR 349 too), main's newest. Five pull requests are still open |
 | 24 Dec 05:05 | Staging runs `e14653a` (PRs 345, 348 and 351). Its sign-in answers again. It was down at 05:00 during the install |
 | 24 Dec 04:58 | **Matlao's release is now `27e41a1`**, and by its page one release is enough before the shop opens. Its rehearsal on the production server passed. By Medusa's page, all three production updates (Matlao, ERPNext, Medusa) are ready and wait for the owner. AccessLobby is installing `e14653a` (PRs 345, 348 and 351) on staging |
 | 24 Dec 04:26 | AccessLobby's PR 348 is merged too (`5549328`). Its staging install, with PR 345's, is not in yet. PRs 351 and 349 are next. The other teams report no change on production |
