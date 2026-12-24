@@ -1,5 +1,7 @@
 # Account lifecycle and staging promise states
 
+> **Archive.** Written in September 2026 and kept as evidence. Do not use it as current. Today's state is in [STATUS.md](handoff/STATUS.md); every current guide is in the [knowledge index](../PROJECT_KNOWLEDGE_INDEX.md).
+
 AccessLobby must show only account capabilities that are actually enabled in the current environment.
 
 ## Public registration

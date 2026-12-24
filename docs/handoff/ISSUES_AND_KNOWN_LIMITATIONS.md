@@ -1,12 +1,12 @@
 # Issues and known limitations
 
-[Shared memory](README.md) · [Current status](STATUS.md) · [Decisions](DECISIONS_LOG.md) · [Recommendations](NEXT_STEPS.md#recommendations)
+[Knowledge index](../../PROJECT_KNOWLEDGE_INDEX.md) · [Shared memory](README.md) · [Current status](STATUS.md) · [Decisions](DECISIONS_LOG.md) · [Recommendations](NEXT_STEPS.md#recommendations)
 
 [Current status](STATUS.md#next-action) owns priority. This guide explains what the observations prove and how to check the outstanding risks. The first section is current; the later ones are dated records from 11 December.
 
-## Known issues and technical debt, 23 December 2026
+## Known issues and technical debt, 24 December 2026
 
-Read from main at `5cacb18`, the open issues, the [experience audit](../ui/EXPERIENCE-AUDIT.md) and [STATUS.md](STATUS.md). Refreshed about every three days ([MEM-005](decisions/MEM-005.md)). Remove a row when it is fixed; its pull request keeps the evidence.
+Read from main at `a83a82f`, the open issues, the [experience audit](../ui/EXPERIENCE-AUDIT.md) and [STATUS.md](STATUS.md). Refreshed about every three days ([MEM-005](decisions/MEM-005.md)). Remove a row when it is fixed; its pull request keeps the evidence.
 
 ### Not proven yet
 
@@ -17,14 +17,14 @@ Read from main at `5cacb18`, the open issues, the [experience audit](../ui/EXPER
 | No study with real people, screen reader or real phone (EA-002, EA-003) | We do not know whether people understand it | The [second app study](../runbooks/second-app-study.md) and one pass on each device |
 | Handoffs between AccessLobby and apps are not shown on one release (EA-011) | Each side can pass alone and fail together | One recorded journey with both sides |
 | Recovery and a completed deletion are not shown on production (EA-012) | People must be able to rely on both | [Issue 10](https://github.com/WB-DevWorld/AccessLobby/issues/10) |
-| No signed-in load test (EA-009) | The limits under real use are unknown | A test on staging, agreed with those who share the server |
+| Signed-in load is measured on a local copy only (EA-009) | The limits of the real servers are unknown | The same test on staging, agreed with those who share the server |
 | Large-company sign-in, staff import and outside-company sharing were never used | Written against documents, not a real partner | One test directory, one trial company and a lawyer's check, each with the owner's yes |
 
 ### Technical debt in the code
 
 | Debt | Effect | Suggested repair |
 | --- | --- | --- |
-| [`main.ts`](../../apps/api/src/main.ts) holds 221 routes in 1,842 lines | Conflicts, and hard to review | One controller per feature, with no other API change in the queue |
+| [`main.ts`](../../apps/api/src/main.ts) holds more than 220 routes in 1,850 lines | Conflicts, and hard to review | One controller per feature, with no other API change in the queue |
 | Shared lists: [`migration-files.ts`](../../apps/api/src/migration-files.ts), [`account-export.ts`](../../apps/api/src/account-export.ts), [`ui-browser-smoke.mjs`](../../infra/scripts/ui-browser-smoke.mjs), [ARCHITECTURE.md](ARCHITECTURE.md) | Parallel changes collide | One small file per feature, collected automatically |
 | Sign-in settings applied by a script that starts a process per command | Lengthens every install | Fewer calls first; then compare one long-running client |
 | Request limits are kept in memory, per server | With two servers a person may get up to twice the limit ([ADR 038](../adr/038-three-server-production.md)) | A shared counter, if measurements show a need |
@@ -42,9 +42,26 @@ Read from main at `5cacb18`, the open issues, the [experience audit](../ui/EXPER
 | English only; other languages and right-to-left are untested (EA-010) | Excludes some people | Decide the languages, then test |
 | Old staging still serves a few sites | Two staging environments to maintain | Move them, then retire it |
 
+### Risks
+
+Our own judgement on 24 December 2026 (**INFERRED**). The owner decides which to accept.
+
+| Risk | Likelihood | Effect | What reduces it now | Next |
+| --- | --- | --- | --- | --- |
+| AccessLobby stops, and no connected app can sign anyone in | Medium | High | Backups, alerts, holding page; apps keep a session for a short time | The three-server production |
+| Knowledge and decisions rest with very few people | Medium | High | Runbooks and this knowledge base | A second person who has done each procedure once |
+| More is built than people have tried | High | Medium | Switches, staging, honest status | Test accounts, and a limit on untried work |
+| The gap between main and production grows | High | Medium | The old release is tested against the new database | A fixed weekly release |
+| An AI agent acts on a false text or makes a confident mistake | Medium | High | Rules, merge queue, owner's yes for production | Review of sensitive changes by a second person |
+| A supplier's flaw or a changed package | High | Medium | Pinned versions, scans, updates in days | Signed images and a parts list |
+| Staging fails because its server is shared | Medium | Low | Fixed network ranges, checks before an install | Its own server |
+| Legal texts and consent rules are not reviewed | Medium | High | Outside companies are switched off | A lawyer |
+
 ### Documents that need a refresh
 
-[PROJECT_OVERVIEW.md](PROJECT_OVERVIEW.md) and [ARCHITECTURE.md](ARCHITECTURE.md) still describe parts of the early December state. The table of tasks in [NEXT_STEPS.md](NEXT_STEPS.md) dates from 11 December. Issues 2, 5, 6, 7, 12, 25, 27 and 29 are older than most of the work; compare each with the source and close it or say what is left.
+- [`integration-contract-v0.1.md`](../integration-contract-v0.1.md) is correct for the routes it names but has grown by adding. Several headings still say "implementation candidate" for parts that run on staging. It should be reordered around what an app must do.
+- [`deployment.md`](../runbooks/deployment.md) and [`dokploy-staging.md`](../runbooks/dokploy-staging.md) describe the first installs of September. Use the [go-live runbook](../runbooks/go-live-accesslobby-com.md).
+- The table of tasks in [NEXT_STEPS.md](NEXT_STEPS.md) dates from 11 December. Issues 2, 5, 6, 7, 12, 25, 27 and 29 are older than most of the work; compare each with the source and close it or say what is left.
 
 ## Private qualification review
 

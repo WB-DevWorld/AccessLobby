@@ -1,5 +1,7 @@
 # Account architecture reconstruction and implementation audit
 
+> **Archive.** Written in September 2026 and kept as evidence. Do not use it as current. Today's state is in [STATUS.md](handoff/STATUS.md); every current guide is in the [knowledge index](../PROJECT_KNOWLEDGE_INDEX.md).
+
 Status: source reconstruction and code audit recorded **before the implementation changes in this branch** (2026-09-29). This is a map of intended distinctions, implemented behavior, and open decisions; it does not convert a proposal or a UI mock into a grant of authority. The source pack's decision and conflict registers, direct August 7 owner brief (`SRC-0026`), transfer-kit D-008/D-009, August 30 retrospective (`SRC-0048`), May 31 owner brief (`SRC-0032`), AccessLobby 1/2 excerpts, UI chat/images, MVP steps/history, and the repository's ADRs/contracts were checked. The August 30 retrospective and AccessLobby excerpts are secondary syntheses; `03_CONFIRMED_DECISIONS.md` and `15_UNRESOLVED_QUESTIONS.md` distinguish the owner-confirmed boundaries from their suggested details. UI examples are illustrative, not account data or permission policies.
 
 ## Current overlay after PR42 and recovered operator evidence

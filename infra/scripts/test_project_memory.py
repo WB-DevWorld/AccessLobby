@@ -10,6 +10,7 @@ HANDOFF = ROOT / "docs/handoff"
 STATUS = HANDOFF / "STATUS.md"
 DECISIONS = HANDOFF / "DECISIONS_LOG.md"
 MASTER = HANDOFF / "README.md"
+INDEX = ROOT / "PROJECT_KNOWLEDGE_INDEX.md"
 # MEM-002 (22 December 2026): AGENTS.md links status first, then the decisions log and the map.
 MEMORY = [STATUS, DECISIONS, MASTER]
 ARCHIVES = [HANDOFF / "IMPLEMENTATION_STATUS.md", ROOT / "CURRENT-WORK.md"]
@@ -114,8 +115,20 @@ class ProjectMemoryTests(unittest.TestCase):
             self.assertFalse((ROOT / "docs/cursor-handoff" / path.name).exists(),
                              "Reconcile duplicate handoff files with the shared memory")
 
+    def test_knowledge_index_lists_every_guide(self):
+        # MEM-006: a guide nobody can find from the index does not exist for its reader.
+        linked = set(local_links(INDEX))
+        for path in [*ROOT.glob("*.md"), *(ROOT / "docs").glob("*.md"), *HANDOFF.glob("*.md")]:
+            if path in (INDEX, ROOT / "CLAUDE.md", ROOT / "GEMINI.md"):
+                continue
+            with self.subTest(guide=path.relative_to(ROOT).as_posix()):
+                self.assertTrue(path in linked, "add it to PROJECT_KNOWLEDGE_INDEX.md")
+        for path in (AGENTS, ROOT / "README.md", MASTER, HANDOFF / "DOCUMENTATION_MAINTENANCE.md"):
+            with self.subTest(entry=path.name):
+                self.assertIn(INDEX, set(local_links(path)))
+
     def test_local_links(self):
-        for path in [AGENTS, ROOT / "WORKSPACE-GUIDE.md", *sorted(HANDOFF.glob("*.md")), *sorted(DECISION_DIR.glob("*.md"))]:
+        for path in [AGENTS, INDEX, ROOT / "README.md", ROOT / "SECURITY.md", ROOT / "CONTRIBUTING.md", ROOT / "WORKSPACE-GUIDE.md", *sorted(HANDOFF.glob("*.md")), *sorted(DECISION_DIR.glob("*.md"))]:
             with self.subTest(source=path):
                 self.assertTrue(path.is_file())
                 for target in sorted(set(local_links(path))):

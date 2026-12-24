@@ -1,6 +1,6 @@
 # Contribution workflow
 
-Start every session with [AGENTS.md](AGENTS.md) and [current status](docs/handoff/STATUS.md). Reconcile the branch, open pull requests and current issues before choosing work. Put the evidence in the PR description and update `STATUS.md` in the same PR when its state changes.
+Start every session with [AGENTS.md](AGENTS.md) and [current status](docs/handoff/STATUS.md). Reconcile the branch, open pull requests and current issues before choosing work. Put the evidence in the PR description and update `STATUS.md` in the same PR when its state changes. Update the documents your change affects in the same PR; [documentation maintenance](docs/handoff/DOCUMENTATION_MAINTENANCE.md) says which.
 
 Start with a bounded issue, a short-lived branch and one outcome that a named person or operator can use. Describe the existing behaviour, the smallest complete improvement and who can receive it. Carry schema, API, UI, tests and recovery through the same increment when the outcome depends on all of them. Put optional unfinished work behind an explicit server-side capability or leave it out of the supported scope. Preserve compatibility with the version currently installed, including a migration and rollback plan where data or identity contracts change.
 

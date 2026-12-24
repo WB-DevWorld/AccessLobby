@@ -1,5 +1,7 @@
 # AccessLobby broader roadmap status — 2026-09-29 UTC
 
+> **Archive.** Written in September 2026 and kept as evidence. Do not use it as current. Today's state is in [STATUS.md](handoff/STATUS.md); every current guide is in the [knowledge index](../PROJECT_KNOWLEDGE_INDEX.md).
+
 ## Product purpose and current reach
 
 AccessLobby is intended to be an independent branded identity, authentication, SSO, shared organization and broad application-access foundation for first-party and eventually external applications. It owns a durable human identity independent of credentials or contacts. Keycloak supplies replaceable IAM mechanics. Connected applications retain their own users/history, domain roles and resource permissions and can migrate/detach without a cross-database foreign key.

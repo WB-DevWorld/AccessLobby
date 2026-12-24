@@ -64,6 +64,8 @@ Workstreams that span several pull requests, one bullet each, with a blank line 
 
 - **Split the API's 900-line controller.** After the organization-app pull requests.
 
+- **One knowledge base** ([MEM-006](decisions/MEM-006.md)). The [knowledge index](../../PROJECT_KNOWLEDGE_INDEX.md) is the entry point, and documents change with the code. The main guides were compared with the source on 24 December. Next: the same check about every three days, and the pages listed as [needing a refresh](ISSUES_AND_KNOWN_LIMITATIONS.md#documents-that-need-a-refresh).
+
 ## Waiting on the owner
 
 - Production install of the release above, after staging passes ([GOV-001](DECISIONS_LOG.md#gov-001)).
