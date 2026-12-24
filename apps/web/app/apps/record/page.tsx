@@ -5,7 +5,6 @@ import { RetryButton } from '@/components/retry-button';
 import { AccountAccessState, AvailabilityPanel, DataRow, StatusBadge, SurfaceCard } from '@/components/ui';
 import { agentAccessLabel, personAgentsPage } from '@/lib/agent-permissions';
 import { getCurrentIdentity, identityApi } from '@/lib/current-identity';
-import { machineAccess } from '@/lib/machine-identities';
 import { organizationChoicePage } from '@/lib/organization-choice';
 import { parseSharingRecord, sharingRecordPage, type SharedApp } from '@/lib/sharing-record';
 import { outsideAppsEnabled, sharingPath } from '@/lib/sharing-permissions';
