@@ -1,70 +1,49 @@
-# Storage lifecycle
+# Storage and Docker on the shared staging server
 
-How AccessLobby finds what uses a server's disk, and the rules any cleanup must follow ([STO-001](../handoff/decisions/STO-001.md)). **Today there is only a report. Nothing here removes anything, and no server runs it yet.**
+Rules nine teams agreed on 24 December 2026 for the staging server they share, which AccessLobby looks after ([STO-001](../handoff/decisions/STO-001.md)). The full agreement, with every team's reasons, is in [issue 367](https://github.com/WB-DevWorld/AccessLobby/issues/367).
 
-## The report
+## Never on a shared server
 
-`infra/operations/storage_report.py` asks the local Docker engine what exists and writes a dry-run plan. It sends only GET requests, from a fixed list. It cannot remove, stop or change anything in Docker.
+- `docker buildx history`, in any form. On 24 December it crashed Docker 28.5.0 and stopped 71 containers. The bug is in BuildKit's history listing; [its fix](https://github.com/moby/buildkit/pull/6614) is in BuildKit 0.29, which Docker has from 29.4.0. Production is not checked, so don't run it there either.
+- `docker volume prune` or `docker system prune --volumes`. A volume goes only by name, with the owner's written yes that lists it, its team's confirmation and a log entry written first. One exception: a volume a test made itself in the same run.
+- Docker's `live-restore` setting. Dokploy uses Swarm mode, and Docker 28.5.0 then refuses to start at all (tested).
+- A command nobody has listed. Safe to read: `docker ps`, `inspect`, `image ls`, `volume ls`, `network ls`, `service ls`, `info`, `version`, and `df`. `docker system df` is heavy: at most twice a day.
 
-It needs root on the server, because the Docker socket does. Copy `storage_report.py` and `ops_core.py` into one root-owned folder, and make a root-owned policy file with mode 0600:
+## Space
 
-```json
-{"contract": "accesslobby.storage-policy.v1", "environment": "staging",
- "repositories": ["ghcr.io/wb-devworld/accesslobby-api", "ghcr.io/wb-devworld/accesslobby-web",
-                  "ghcr.io/wb-devworld/accesslobby-iam-gateway"],
- "keep_releases": 2, "minimum_age_hours": 24, "quiet_minutes": 30,
- "state_dir": "/var/lib/accesslobby-storage"}
-```
+- Below 10 GB free on the main disk (as `df -h` shows it), builds there that can wait do wait.
+- Dokploy's nightly cleanup (23:50 UTC) removes stopped containers, images and networks nobody uses, and all build cache. It must not run while an app is down. Before 23:50, compare what runs with what should run; if something is missing, switch the job off for that night.
+- The second disk is for each team's own backups and exports, in its own folder. Check for the file `.new-disk` before every write. No databases there, and a copy there is not an off-server backup.
 
-The state folder must exist, belong to root and be closed to others. Then:
+## After Docker stopped
 
-```sh
-python3 storage_report.py --policy /etc/accesslobby-storage/policy.json
-```
+1. Change nothing else: no new deployment, no cleanup.
+2. Save the log: `journalctl -u docker --since "-30min"`.
+3. Start the existing containers, databases first. Each team starts its own.
+4. Tell every team on the shared issue.
 
-It prints totals, saves `storage-latest.json`, and adds a line to `storage-history.jsonl`. The history is the baseline: compare it before and after every change. Docker measures each volume while it answers, so run the report at a quiet time and not more than once a day. Other teams' images are counted, never named. Keep the files private all the same.
+`unless-stopped` containers do not come back after a crash of Docker alone, because Docker marks them as stopped by hand. `always` ones do.
 
-## What each result means
+## Guard and recovery helper
 
-| Result | Meaning |
-| --- | --- |
-| `in_use` | A container in any state, or a service without containers, uses it |
-| `other_owner` | It also or only belongs to a repository that the policy does not list |
-| `no_registry_copy` | It may exist only on this server |
-| `unknown` | It has no name, or its age cannot be trusted |
-| `kept_release` | One of the newest unused releases, kept for going back |
-| `waiting` | It could go, but has not been unused for long enough in every report |
-| `removable` | A later cleanup might remove it, after asking everything again |
+In `infra/operations/docker-recovery/`. Installing, updating or removing them restarts nothing.
 
-The policy file can make these rules stricter, never looser: at least two unused releases stay, and at least 24 hours pass. An unknown setting, a file that others can change, or an incomplete answer from Docker stops the report.
-
-Volumes, databases, backups and networks have no removal rule at all. A build cache is shown as one number, because it is shared by every team on a server.
-
-## The rehearsal
-
-`infra/scripts/storage_rehearsal.py` proves the rules before a cleanup exists. It starts its own Docker engine in a temporary folder and runs a prototype cleanup there. The prototype refuses every other place. It needs root and Docker, and takes about a minute:
+| File | Goes to | Does |
+| --- | --- | --- |
+| `docker-guard` | `/usr/local/bin/docker`, mode 0755 | Refuses the commands above, passes everything else on unchanged |
+| `docker_recovery.py` | `/usr/local/lib/docker-recovery/` | Every minute, saves which containers run. When Docker has restarted, starts those again, databases first |
+| `docker-recovery.service`, `.timer` | `/etc/systemd/system/` | Run it |
 
 ```sh
-sudo python3 infra/scripts/storage_rehearsal.py
+install -m 0755 docker-guard /usr/local/bin/docker
+install -d -m 0755 /usr/local/lib/docker-recovery
+install -m 0644 docker_recovery.py /usr/local/lib/docker-recovery/
+install -m 0644 docker-recovery.service docker-recovery.timer /etc/systemd/system/
+systemctl daemon-reload && systemctl enable --now docker-recovery.timer
 ```
 
-| Must hold | How it is tested |
-| --- | --- |
-| Running apps are unaffected | An app that writes ten times a second keeps its container, start time and rhythm |
-| Active data is protected | Every record that app wrote is there, in order |
-| Active builds and deployments are protected | A build on an image finishes while that image is removed |
-| Shared caches are preserved | With a size limit the dependency layer survives; a full wipe is measured beside it |
-| User data cannot be deleted | A volume that no container uses is byte-for-byte the same |
-| Ownership and permissions hold | Another team's, a shared and a local image stay; unsafe policies and ordinary users are refused |
-| Races are safe | A container appears before the check, and between check and removal; deployments run during the cleanup |
-| It can be watched, audited and stopped | The run is killed, then stopped, and finishes later; each removal has an intent and a result in the log |
+Check: `docker ps -q | wc -l` is unchanged, `docker buildx history ls` answers `refused` (first check that `command -v docker` prints `/usr/local/bin/docker`), and `systemctl status docker-recovery.service` shows success. Before a planned Docker stop, stop the timer only if apps should stay down.
 
-The dependency step in the cache test is simulated, so its times show the effect and not our real build times. The rehearsal does not cover Dokploy, a full disk or a real server's load. Run it after any change to `storage_report.py`; CI runs only the unit tests.
+Way back: `rm /usr/local/bin/docker`, and `systemctl disable --now docker-recovery.timer`.
 
-## Before a cleanup may exist on a server
-
-1. The report has run for seven days, and its owner has read the plan.
-2. The rehearsal passes on the exact version.
-3. The owner has agreed, for that server. On a shared server the change affects every team.
-4. Dokploy's own daily cleanup is switched off in the same step. It removes every unused image and all build cache, whatever these rules say.
-5. The way back is ready: switch the job off. Removed releases download again from the registry.
+Limits. The guard covers the command line on the host, not programs that talk to Docker's socket. The helper never starts one-time jobs, Swarm services or containers somebody stopped before the crash (up to a minute old). A container it can't start is written to its log and not tried again.

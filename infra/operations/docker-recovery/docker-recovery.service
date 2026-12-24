@@ -1,0 +1,10 @@
+[Unit]
+Description=Start again what ran before Docker restarted
+After=docker.service
+ConditionPathExists=/run/docker.pid
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /usr/local/lib/docker-recovery/docker_recovery.py
+TimeoutStartSec=15min
+Nice=5
