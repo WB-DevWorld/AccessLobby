@@ -134,7 +134,7 @@ Nothing has to be done at once.
 | Server 2 | Visitors use server 1. Saving pauses for a few seconds | No live copy: check the latest backup |
 | The server with the main databases | The live copy takes over in 20 to 30 seconds | No live copy: check the latest backup |
 
-People who are signing in just then see an error, and can go on about 20 seconds later. A form that was already open says that the step expired and works again.
+People who are signing in just then see an error, and can go on 20 to 30 seconds later. A form that was already open says that the step expired and works again.
 
 A server that only restarts is back before the takeover, in 15 to 20 seconds, and keeps its role.
 
@@ -201,3 +201,5 @@ At the switch, the public addresses in `PROBE_URLS` and `ALARM_URLS` stay the sa
 ## Rehearsal
 
 `infra/scripts/three_server_rehearsal.py` builds three simulated servers on one computer from the real Compose files and loses each in turn. Run `up`, `test`, then `down`. `up databases` and `test databases` leave the applications out; the `Production database image` workflow runs those on every change to the databases.
+
+On 24 December 2026 all 22 checks passed. No saved change was lost in any of them. It does not cover OVH's load balancer, Cloudflare, Dokploy itself, load, or a server that stays away for hours.
