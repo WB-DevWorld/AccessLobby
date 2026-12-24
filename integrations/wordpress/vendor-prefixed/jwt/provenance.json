@@ -1,17 +1,17 @@
 {
   "package": "firebase/php-jwt",
-  "version": "v7.3.0",
+  "version": "v7.3.1",
   "source": {
     "type": "git",
     "url": "https://github.com/googleapis/php-jwt.git",
-    "reference": "80013d089d8de1b69c8cf4b495d44c11738d8ef3"
+    "reference": "3fa0862d301f0a84395ae359332315206ae64bf3"
   },
   "transformation": "namespace-only",
   "sha256": {
     "BeforeValidException.php": "74fb3c5a7c4492071807693ee55a5da74608bbb671ea2b88ed31c5eab3bc1441",
     "CachedKeySet.php": "a9f467f8865a056bc8fb4fc26c59afa478477a303c6e671ca10a9aceeb3972bc",
     "ExpiredException.php": "b1564ef7df87d1c89a6f2c1427f140e24f446c20e8266c60599972f8956d9f70",
-    "JWK.php": "69062648b7d50c8d12c4049c565170bc5f9e678889bab32448e9cb6d5d954140",
+    "JWK.php": "4ffa74b282a95a0cf9bccae87affef707e099d098572e2e3e411262bf589bcb5",
     "JWT.php": "0aac335baca535370d21197721e9613b5e26a6e7c729b0f2c3a624cf9e48224b",
     "JWTExceptionWithPayloadInterface.php": "3f96b8134e16e480d5da0fb30d0ff8e57441c487aa3b3c4e459881808db8e876",
     "Key.php": "2c9db28a6e7e4f94f4529bf204a71e28db196a17170a72d29a9210955b3e91d4",

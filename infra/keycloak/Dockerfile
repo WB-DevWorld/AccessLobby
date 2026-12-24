@@ -41,7 +41,7 @@ RUN --mount=type=bind,from=packages,source=/removal,target=/removal \
 COPY --from=packages /removal/rpm/ /var/lib/rpm/
 LABEL org.opencontainers.image.source="https://github.com/WB-DevWorld/AccessLobby" \
       org.opencontainers.image.description="Official Keycloak 26.8.4 optimized for PostgreSQL with the AccessLobby theme; qualification required" \
-      io.accesslobby.iam.base="quay.io/keycloak/keycloak:26.8.4-0@sha256:787cf57bff6f1b363a17e15bb87e08b9807159c67c22dc643cf794b740157504"
+      io.accesslobby.iam.base="quay.io/keycloak/keycloak:26.8.4-2@sha256:d6fa62cdbf02f731d58ecc23d26dc90d3696a7bd839d6452189ad19b454bb165"
 # KC_DB stays a runtime setting so development fixtures can still use
 # start-dev. Health and metrics match the persisted build options.
 # KC_RUN_IN_CONTAINER makes kc.sh size the heap from the container memory
