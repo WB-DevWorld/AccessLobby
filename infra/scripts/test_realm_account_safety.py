@@ -49,6 +49,16 @@ class RealmAccountSafetyTests(unittest.TestCase):
     def test_the_template_and_reconciler_name_the_same_policy(self):
         self.assertIn(f"password_policy='{POLICY}'", SCRIPT.read_text())
 
+    def test_the_image_carries_the_common_password_list(self):
+        raw = (ROOT / "infra/keycloak/common-passwords.txt").read_bytes()
+        words = raw.decode().splitlines()
+        self.assertNotIn(b"\r", raw)
+        self.assertEqual(len(set(words)), 10_000)
+        self.assertEqual([word for word in words if not 12 <= len(word) <= 128 or word != word.lower() or word != word.strip()], [])
+        self.assertIn("COPY --chown=1000:0 infra/keycloak/common-passwords.txt "
+                      "/opt/keycloak/data/password-blacklists/common-passwords.txt",
+                      (ROOT / "infra/keycloak/Dockerfile").read_text())
+
     def test_readback_that_lost_a_rule_fails(self):
         for override in ({"passwordPolicy": "length(8)"}, {"passwordPolicy": None},
                          {"eventsExpiration": 604800}, {"adminEventsEnabled": False},
