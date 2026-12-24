@@ -116,10 +116,10 @@ export async function handleRegistrationChange(request: Request, expectedOrigin:
   return redirect(`/admin/registration?notice=${encodeURIComponent(notice)}`, expectedOrigin);
 }
 
-/** DIR-001 notices for who may read the app directory. */
+/** DIR-001 notices for who may read the directory. */
 export const directoryNotices: Record<string, string> = {
-  opened: 'Saved. Everyone can read the app directory now, without signing in.',
-  closed: 'Saved. Only signed-in people can read the app directory now.',
+  opened: 'Saved. Everyone can read the directory now, without signing in.',
+  closed: 'Saved. Only signed-in people can read the directory now.',
   unchanged: 'Nothing changed: that is already the saved setting.',
   operator_step_up_required: 'Changing who sees the directory needs a fresh second sign-in step. Verify access, then submit again.',
   stale_directory_change: 'The setting changed after this page loaded. Review it and try again.',

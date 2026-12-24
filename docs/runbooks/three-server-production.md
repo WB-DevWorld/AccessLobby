@@ -122,6 +122,8 @@ One application server at a time. Never both.
 3. Install. `node-health` starts by itself, last, once everything else is healthy.
 4. Check one sign-in, then do the same on the other server.
 
+**Deploying the same release again changes less than it seems.** Dokploy replaces the files on the server, but Docker keeps a container whose settings did not change. That container goes on with what it read at its start, and no longer sees its mounted folder: `patronictl` then fails inside the database containers. The service itself keeps working. The next release that changes the container's image or settings puts it right.
+
 The database changes in a release run at the first server's install, while the other still runs the old release. If a release removes or renames something the old one uses, both servers must stop for it: say so in the release note. The same goes for a Keycloak update beyond a patch release.
 
 ## 6. When a server is lost
@@ -150,6 +152,16 @@ A server that comes back joins again by itself, and its databases catch up. If i
 
 **Two servers are lost, and only server 2 or 3 is left.** There is no majority, so its databases take no changes. Bring one of the others back if at all possible: that is enough. Taking over by hand from here can lose changes and needs the owner's yes.
 
+**Seen on the real servers on 24 December 2026**, release `c574630`, test data, polled twice a second:
+
+| | Server 3 restarts at once | Server 3 cut off for 60 s | Planned move |
+| --- | --- | --- | --- |
+| Health address on servers 1 and 2 | always 200 | always 200 | always 200 |
+| Website, sign-in page | always 200 | always 200 | always 200 |
+| Anything that needs the database | fails for up to 18.8 s | fails for up to 22.4 s | fails for up to 2.5 s |
+| Saved changes lost | 0 of 392 | 0 of 790 | 0 of 766 |
+| Takeover | not needed | after 21 to 22 s | planned |
+
 ## 7. Backups
 
 Both databases every 6 hours to another region, taken on server 2 whether its databases are the main ones or the live copy. The live copy is not a backup, because it copies mistakes too.
@@ -175,7 +187,7 @@ Dokploy runs `pg_dump` inside the container at `localhost`, without a password. 
 
 **If all three servers are lost**, do the first install (section 3) with the secrets from the password manager. Then restore as above.
 
-**Rehearsed on 24 December 2026** on simulated servers, with the exact commands of Dokploy 0.31.13: a backup taken on the live copy, both databases then damaged, and put back. The restore took 2 seconds with test data and 2 minutes 21 seconds until both servers served again. The live copy was complete, and a person signed in. **Not proven yet:** the transfer to and from the storage, a restore on the real servers, and the time with real data.
+**Rehearsed on 24 December 2026** on simulated servers, with the exact commands of Dokploy 0.31.13: a backup taken on the live copy, both databases then damaged, and put back. The restore took 2 seconds with test data and 2 minutes 21 seconds until both servers served again. The live copy was complete, and a person signed in. On the real servers, Dokploy's backup command works on all four databases, and a dump of each was restored into a trial database without a difference. **Not proven yet:** the transfer to and from the storage, a full restore on the real servers, and the time with real data.
 
 ## Monitoring
 

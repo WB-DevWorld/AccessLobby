@@ -1,62 +1,82 @@
 # Architecture
 
-[Shared memory](README.md) · [Current status](STATUS.md) · [Decisions](DECISIONS_LOG.md)
+[Knowledge index](../../PROJECT_KNOWLEDGE_INDEX.md) · [Shared memory](README.md) · [Current status](STATUS.md) · [Decisions](decisions/README.md)
 
-This map covers [source 850c95a](https://github.com/WB-DevWorld/AccessLobby/tree/850c95a1921ee88c6fe3f2d987130033a4fb1626). Inspect the current revision before editing. Use the [development guide](DEVELOPMENT_GUIDE.md) for local startup and the [project overview](PROJECT_OVERVIEW.md) for actor permissions.
+How AccessLobby is built: parts, data, routes, workers and flows. Compared with the source at `a8d9f88` on 24 December 2026; statements about the source are **VERIFIED** there unless marked otherwise. It describes main, which is newer than production: [STATUS.md](STATUS.md) says what runs where. For actors and scope see the [project overview](PROJECT_OVERVIEW.md); for commands the [development guide](DEVELOPMENT_GUIDE.md).
 
-## System
+## The system
 
 ```mermaid
-flowchart TD
-  B["Browser"] -->|"Sealed cookie"| W["Next.js web"]
-  B -->|"OIDC redirects"| G["IAM gateway"]
-  W -->|"Code exchange"| G
-  G --> K["Keycloak"]
-  K --> D["IAM database"]
-  W -->|"Bearer"| A["NestJS identity API"]
-  P["Independent peer"] -->|"Identity and entry"| A
-  P -->|"Local permissions"| L["Peer data"]
-  A -->|"Discovery and JWKS"| G
-  A --> I["Identity database"]
+flowchart TB
+  Person["Person's browser"] --> Proxy["Reverse proxy (HTTPS)"]
+  App["Connected app's server"] --> Proxy
+  Proxy --> Web["web<br/>Next.js site and installable app"]
+  Proxy --> Api["api<br/>NestJS identity API"]
+  Proxy --> Gw["iam-gateway<br/>nginx, allowed paths only"]
+  Gw --> Iam["iam<br/>Keycloak"]
+  Gw -->|"is sign-up open?"| Api
+  Web --> Api
+  Iam --> IamDb[("iam-db<br/>PostgreSQL")]
+  Api --> IdDb[("identity-db<br/>PostgreSQL")]
+  Act["activation-worker"] --> IdDb
+  Act --> Iam
+  Mail["mail-worker"] --> IdDb
+  Mail --> Smtp["Mail provider"]
+  Desc["description-writer"] --> IdDb
+  Desc --> Ai["AI provider"]
 ```
 
-The IAM gateway is nginx. Before it passes on a request that creates an account, it asks the API whether sign-up is open, for AccessLobby and for the app named by `client_id`, over the internal `registration-gate` network, and refuses unless the API says yes (ADR 031 section 7, ADR 033). Public routes that must stay closed (admin, master realm, metrics, health, root discovery) are a repeated staging preflight in [LIVE-ENVIRONMENT-FACTS.md](../../LIVE-ENVIRONMENT-FACTS.md). This audit did not repeat that preflight.
+| Service in [`compose.dokploy.yaml`](../../compose.dokploy.yaml) | Does | Reaches |
+| --- | --- | --- |
+| `web` | Pages, sign-in callback, sealed session cookie, offline shell | API; sign-in for the code exchange |
+| `api` | Checks tokens, resolves the person, holds organizations, apps, access and operator rules | Identity database; Keycloak's public keys and private metrics |
+| `iam-gateway` | Passes only the first-party realm and its assets, limits attempts per client, asks the API whether sign-up is open, shows an outage page | Keycloak, API |
+| `iam` | Passwords, second steps, passkeys, OIDC sessions, sign-in emails | Its own database |
+| `iam-config` | Runs once per install: applies and reads back the realm settings | Keycloak |
+| `migrate` | Runs once per install: applies database migrations and makes the API's limited database account | Identity database |
+| `activation-worker` | Registers approved apps in Keycloak with a narrow account ([ADR 034](../adr/034-activation-from-the-operator-console.md)) | Identity database, Keycloak, DNS |
+| `mail-worker` | Sends queued invitation emails ([ADR 037](../adr/037-private-mail-worker.md)). Idle without the `MAIL_*` settings | Identity database, mail provider |
+| `description-writer` | Writes long app descriptions within a spending limit ([DIR-002](decisions/DIR-002.md)). Idle without a provider key | Identity database, AI provider |
+| `iam-db`, `identity-db` | Two separate PostgreSQL 17 databases with separate accounts | Nothing |
 
-Local Compose (`infra/compose.local.yaml`) runs only `iam-db`, `identity-db`, `iam`, and a one-shot `iam-config` reconciler. Start the API and web on the host with pnpm. Identity Postgres is published on `127.0.0.1:5433`. Keycloak is published on `127.0.0.1:8080`. Local IAM uses `start-dev --import-realm`. Production is specified to use `start` behind a trusted HTTPS proxy. An import creates a realm only when it is absent.
+Only `web`, `api` and `iam-gateway` join the public proxy network. The databases and Keycloak sit on internal networks, and no service publishes a port on the host. Each worker that needs the internet has its own outgoing network. All images are pinned by digest.
+
+The gateway refuses an account creation unless the API says that sign-up is open for AccessLobby and for the app named by `client_id` ([ADR 031](../adr/031-platform-roles-and-registration-control.md), [ADR 033](../adr/033-app-sign-up-open-or-closed.md)). Administration, the master realm, metrics and root paths are never passed on.
+
+### Environments
+
+| Environment | Shape | Files |
+| --- | --- | --- |
+| Your computer | Two databases and Keycloak in Compose; API and website run on the host | [`infra/compose.local.yaml`](../../infra/compose.local.yaml) |
+| Staging and today's production | One server each, all services above | [`compose.dokploy.yaml`](../../compose.dokploy.yaml) |
+| Next production, no visitors yet | Three servers: two run the application, two hold the databases, and each has a voter for automatic takeover | [`compose.production-app.yaml`](../../compose.production-app.yaml), [`-database`](../../compose.production-database.yaml), [`-voter`](../../compose.production-voter.yaml), [ADR 038](../adr/038-three-server-production.md) |
+| During an install | A small separate page that says AccessLobby will be back | [`infra/holding-page`](../../infra/holding-page), [runbook](../runbooks/holding-page.md) |
+
+[`infra/compose.production.yaml`](../../infra/compose.production.yaml) is an early baseline that no environment uses; tests still read it.
 
 ## Repository map
 
-| Path | Responsibility |
+| Path | Holds |
 | --- | --- |
-| `apps/api/` | Identity API, SQL migrations, API tests, Docker image. |
-| `apps/web/` | Next.js App Router UI, OIDC routes, PWA worker, web tests, Docker image. |
-| `examples/reference-consumer/` | In-memory sample peer. Does not import API source. |
-| `integrations/wordpress/` | Plugin `accesslobby-sso` `0.1.0-alpha.9`. Own Composer, PHPUnit, and docs. |
-| `infra/keycloak/` | Theme `accesslobby`, realm template, owned source build, runtime package lock. Generated realm output is gitignored at `infra/keycloak/generated/`. |
-| `infra/iam-gateway/` | Restricted public ingress image. |
-| `infra/private-iam/` | Private console, certificate materialization, privileged MFA helper. |
-| `infra/operations/` | Backup, monitor, inspection, staging promotion, and release checks. |
-| `infra/scripts/` | Render and fast checks invoked by CI. Not fully listed in this audit. |
-| `infra/compose.local.yaml` | Local IAM and identity databases. |
-| `infra/compose.production.yaml` | Prepared production Compose. Not a deployment record. |
-| `compose.dokploy.yaml`, `compose.consumer.dokploy.yaml`, `compose.enben-staging.dokploy.yaml` | Host Compose definitions. Not proof those hosts run this SHA. |
-| `docs/adr/` | ADR 001 through ADR 021. There is no ADR 022 in this checkout. |
-| `docs/runbooks/` | Operator procedures. |
-| `docs/qa/` | Dated evidence. A passing note there applies only to the revision it names. |
-| `docs/production-readiness/` | 72-hour mission maps. Consult the evidence branch for the mission clock. |
-| `docs/handoff/` | Three shared memory files and supporting guides. |
-| `.cursor/rules/identity.mdc` | Always-on identity rule. |
-| `.cursor/rules/frontend.mdc` | UI rules when web files are in context. |
+| `apps/api/` | Identity API, workers, database migrations, tests, image |
+| `apps/web/` | Website, OIDC routes, installable app, tests, image |
+| `packages/node-kit/` | Sign-in kit for Node.js and Next.js apps. Built with `npm pack`, not on npm ([DEV-005](decisions/DEV-005.md)) |
+| `integrations/wordpress/` | The WordPress plugin with its own Composer, tests and documents |
+| `examples/reference-consumer/` | A sample connected app. It imports nothing from the API |
+| `design/` | Colour and size tokens that generate the styles of the website, sign-in pages and emails |
+| `infra/keycloak/` | Image, realm template, realm reconciliation, themes. `runtime/` and `source-build/` guard an archived own build |
+| `infra/iam-gateway/`, `infra/holding-page/` | The restricted entrance to sign-in; the page shown during an install |
+| `infra/production/` | Database takeover, routing and health files for three servers |
+| `infra/private-iam/` | Private access to Keycloak's own console |
+| `infra/operations/` | Installing, backup, monitoring, inspection and release checks |
+| `infra/scripts/` | CI checks, browser and database journeys, realm rendering |
+| `docs/` | See the [knowledge index](../../PROJECT_KNOWLEDGE_INDEX.md) |
 
-`pnpm-workspace.yaml` includes `apps/*`, `packages/*`, and `examples/*`. `packages/` was absent.
+## The API
 
-## API shape
+One NestJS controller in [`main.ts`](../../apps/api/src/main.ts) maps routes to stores; a store is one file per subject that talks to PostgreSQL directly through `pg`. There is no ORM. Splitting the controller by subject is [planned](NEXT_STEPS.md#recommendations).
 
-`apps/api/src/main.ts` defines a single `ApiController` and wires stores at startup. There are no `*.module.ts` files. Introducing Nest modules would change this structure.
-
-Startup loads `config()`, creates the identity pool, discovers the issuer JWKS with a 5-second timeout (`apps/api/src/auth.ts`), and builds stores. `GET /health/live` returns `{status, version}` without the database. `version` is `GIT_SHA` or `local` (`apps/api/src/config.ts`). `GET /health/ready` runs `SELECT 1` and returns 503 when the pool fails. `GET /health/alerts` (`apps/api/src/alert-status.ts`, and the website's own route) gives the coarse alarm state read by the uptime workflow ([ADR 036](../adr/036-error-and-sign-in-alerts.md)).
-
-The required settings in `config()` are `OIDC_ISSUER` (HTTPS, or HTTP only for `localhost` / `127.0.0.1`, no trailing slash), `ALLOWED_CLIENT_IDS`, `OIDC_API_AUDIENCE`, `DATABASE_URL`. Optional settings include `PORT` (default 3001), `GIT_SHA`, `OPERATOR_MFA_REQUIRED` (`true` or `false` only).
+At startup it reads [`config.ts`](../../apps/api/src/config.ts), finds the issuer's keys and builds the stores. `GET /health/live` answers without the database and names the release. `GET /health/ready` asks the database. `GET /health/alerts` gives a coarse alarm state ([ADR 036](../adr/036-error-and-sign-in-alerts.md)). Required settings are `OIDC_ISSUER`, `ALLOWED_CLIENT_IDS`, `OIDC_API_AUDIENCE` and `DATABASE_URL`. The API uses a database account without rights to change tables ([SEC-004](DECISIONS_LOG.md#sec-004)).
 
 ### Token rules in `tokenVerifier` and `validateClaims`
 
@@ -69,32 +89,43 @@ The required settings in `config()` are `OIDC_ISSUER` (HTTPS, or HTTP only for `
 
 `PostgresIdentityStore.resolve` locks `(issuer, subject)`, returns the existing person, or inserts `persons` plus `iam_subject_links` in one transaction. First mapping re-checks request authentication before commit when the actor has an expiry. Suspended people are rejected by callers with 403. A non-zero `session_not_before` rejects bearers issued earlier.
 
-### Routes present on the controller
+### Routes
 
-VERIFIED by the decorators in `apps/api/src/main.ts`. Authority details are in [docs/integration-contract-v0.1.md](../integration-contract-v0.1.md). Do not add a route that accepts a caller-selected person ID for a self-scoped read.
+List all of them with `grep -nE "@(Get|Post|Put|Patch|Delete)\(" apps/api/src/main.ts`. The [integration contract](../integration-contract-v0.1.md) defines who may call what. Never add a route that accepts a person ID chosen by the caller for that caller's own data.
 
-| Area | Methods and paths |
-| --- | --- |
-| Health | `GET health/live`, `GET health/ready`, `GET health/alerts` |
-| Identity | `GET v1/me`, `GET v1/consumer-capabilities`, `POST v1/session/end`, `POST v1/backchannel-logout` |
-| Peer receipts | `POST v1/peer-sessions/status`, `POST v1/peer-sessions/end` |
-| Account | `GET v1/account/sessions`, `POST v1/account/sessions/:handle/end`, `POST v1/account/devices/end-others`, `GET v1/account/security-events`, `GET v1/account/export`, `GET`/`POST v1/account/deletion-request`, `POST v1/account/deletion-request/cancel`, `GET v1/account/recovery`, `POST v1/account/recovery/key`, `POST .../key/remove`, `POST .../cancel`, `GET v1/account/application-access`, `GET`/`POST v1/account/connections/:clientId/organization` |
-| Account recovery, signed out | `POST v1/public/account-recovery`, `POST v1/public/account-recovery/status` |
-| Contexts | `GET v1/contexts`, `GET v1/my-organizations` |
-| Organizations | `POST v1/organizations`, `GET v1/organizations/:organizationId`, `GET .../overview`, `GET .../members`, `GET .../invitations`, `POST .../invitations`, `DELETE .../invitations/:invitationId`, `PATCH .../members/:personId`, `DELETE .../members/:personId` |
-| Invitations | `GET v1/invitations/:invitationId`, `POST v1/invitations/:invitationId/respond` |
-| Applications | `POST v1/applications`, `GET v1/applications/mine`, `GET v1/applications/mine-page`, `GET v1/applications/:applicationId/progress`, `POST .../verify-origin`, `GET v1/applications/visible`, `POST v1/applications/:applicationId/favourite`, `GET v1/application-entry`, `GET/PATCH v1/applications/:applicationId`, `POST .../cancel`, `POST .../resubmit`, `POST/GET .../grants`, `GET .../grants/export`, `DELETE .../grants/:personId`, `GET/POST .../listing`, `POST .../long-description`; without sign-in: `GET v1/public/applications`, `GET v1/public/applications/:clientId` |
-| Admin | `GET v1/admin/access`, people, operators, person detail, relationships, status, sessions, organizations, members, invitations, events, audit, audit export, application detail, readiness, launch, suspension, review, activation jobs and retry |
+| Area | Paths | Main files |
+| --- | --- | --- |
+| Health | `health/live`, `health/ready`, `health/alerts` | `alert-status.ts` |
+| Who is this? | `v1/me`, `v1/consumer-capabilities` | `auth.ts`, `identity.ts` |
+| Sessions of connected apps | `v1/peer-sessions/*`, `v1/session/end`, `v1/backchannel-logout` | `peer-sessions.ts`, `logout.ts` |
+| May this person enter? | `v1/application-entry`, `v1/my-organizations`, `v1/my-organization-access/check` | `application-grants.ts`, `organization-access.ts` |
+| Own account | `v1/account/*`: sessions, devices, connections, responsibilities, export, deletion, recovery, history | `account-*.ts` |
+| Organizations | `v1/organizations/*`, `v1/contexts`, `v1/invitations/*` | `organizations.ts`, `organization-*.ts`, `email-invitations.ts` |
+| Company apps and access | `v1/organization-installations/*`, `v1/application-transfers/*`: groups, reasons, requests, reviews, jobs, guests, lending | `company-apps.ts`, `access-*.ts`, `job-rules.ts`, `delegations.ts` |
+| Apps and their owners | `v1/applications/*`, `v1/application-groups/*` | `applications.ts`, `application-*.ts` |
+| Public, without sign-in | `v1/public/*`, `v1/legal-links`, `v1/app-logos/*`, `v1/app-support/*` | `application-directory.ts`, `platform-registration.ts` |
+| Shared directory of apps and organizations ([DIR-004](decisions/DIR-004.md)) | `v1/directory/*`, `v1/public/directory/*`, and `listing` under an organization | `organization-directory.ts`, `application-directory.ts` |
+| Services and AI agents | `v1/machine-identities/*`, `v1/machine-entry`, `v1/machine-passes`, `v1/account/agents` | `machine-identities.ts`, `machine-sign-in.ts`, `machine-app-permissions.ts`, `machine-passes.ts`, `person-agents.ts` |
+| Outside companies (off) | `v1/sharing-permissions/*` and parts of the organization routes. They answer "not found" unless `OUTSIDE_APPS_ENABLED` is `true` | `sharing-*.ts`, `company-checks.ts`, `external-*.ts` |
+| Operators | `v1/admin/*` | `operators.ts`, `platform-*.ts`, `activation-*.ts`, `second-person.ts` |
 
-The stores next to `main.ts` include `identity.ts`, `organizations.ts`, `organization-workspace.ts`, `applications.ts`, `peer-sessions.ts`, `operators.ts`, `application-reviews.ts`, `person-controls.ts`, `application-lifecycle.ts`, `activation-jobs.ts`, `activation-worker.ts`, `application-suspension.ts`, `session-inspection.ts`, `account-sessions.ts`, `application-launch.ts`, `audit-tools.ts`, `application-grants.ts`, and the owner/operator read models. `platform-roles.ts` and `platform-registration.ts` hold console role management and the saved sign-up choice (ADR 030). CLI entry points include `manage-operator.ts`, `provision-app.ts`, `suspend-app.ts`, `invalidate-person-authentication-cli.ts` and `apply-registration.ts`.
+Private commands run inside the API image: `migrate.ts`, `manage-operator.ts` (the first owner), `provision-app.ts`, `suspend-app.ts`, `apply-registration.ts` and `invalidate-person-authentication-cli.ts`.
 
 Request budgets can return 429 `request_budget_exceeded` before protected work. The subject is the verified person/client or the socket. Forwarding headers cannot select the subject. A past CI failure expected 403 from `/v1/admin/access` and received 429 because the fixture shared a small budget. Only the fixture budget was raised. Production defaults were preserved. LEDGER in [CURRENT-WORK.md](../../CURRENT-WORK.md), 2 December 2026. Do not "fix" a 429 by raising production budgets.
 
-## Web shape
+## The website
 
-App Router pages live under `apps/web/app/`. Server-only adapters live under `apps/web/lib/`. Shared presentation components live under `apps/web/components/`.
+Pages are under `apps/web/app/`, server-only code under `apps/web/lib/`, shared parts under `apps/web/components/`. List the pages with `find apps/web/app -name page.tsx`.
 
-Verified pages include `/`, `/account`, `/identity`, `/recovery`, `/help`, `/privacy`, `/contexts`, `/security`, `/security/history`, `/sign-out`, `/apps`, `/apps/access`, `/apps/manage`, organization and invitation routes, and the `/admin` tree (people, sessions, relationships, organizations, applications, readiness, launch, suspension, activations, audit, operators).
+| Area | Pages |
+| --- | --- |
+| Public | `/`, `/products`, `/directory`, `/developers`, `/trust`, `/privacy`, `/help`, `/recovery` |
+| Own account | `/account`, `/identity`, `/security`, `/contexts`, `/switch`, `/two-step`, `/invitations` |
+| Apps | `/apps`, `/apps/connected`, `/apps/access`, `/apps/agents` (limits a person sets on an AI agent), `/apps/record` (what they agreed to share), and `/apps/manage` for app owners |
+| Organizations | `/organizations/[id]` with members, structure, apps, access requests, reviews and jobs |
+| Operators | `/admin` |
+
+The website calls the API with an access token that stays on its server. `apps/web/lib/admin.ts` asks the API again for every admin page and action: a layout, cookie or token role is never authority. Security headers and the content policy are in [`security-headers.ts`](../../apps/web/lib/security-headers.ts).
 
 ### Auth cookies in `apps/web/lib/oidc.ts`
 
@@ -113,7 +144,21 @@ The web calls the API with the server-held access token. Tests and `.env.example
 
 ## Data model
 
-Migrations are applied in the order in `apps/api/src/migration-files.ts`. Versions `007` and `008` are reserved for the external-preview line and must not be reused.
+```mermaid
+erDiagram
+  PERSON ||--o{ SIGN_IN_LINK : "issuer and subject"
+  PERSON ||--o{ MEMBERSHIP : has
+  ORGANIZATION ||--o{ MEMBERSHIP : has
+  ORGANIZATION ||--o{ UNIT : "branches, teams"
+  APPLICATION }o--|| OWNER : "a person or an organization"
+  APPLICATION ||--o{ ENTRY_GRANT : "who may enter"
+  ORGANIZATION ||--o{ INSTALLATION : uses
+  APPLICATION ||--o{ INSTALLATION : "is used through"
+  INSTALLATION ||--o{ ACCESS_REASON : "direct, group, job"
+  MEMBERSHIP ||--o{ ACCESS_REASON : receives
+```
+
+A simplified picture; the SQL decides. Migrations are applied in the order in [`migration-files.ts`](../../apps/api/src/migration-files.ts), which also checks their checksums. Numbers have gaps on purpose: `007` and `008` are reserved for ever, others were given to work that did not need them. A migration only adds, because the previous release must run on the new database; CI proves that with real old and new builds.
 
 | Version | What it introduces |
 | --- | --- |
@@ -122,7 +167,6 @@ Migrations are applied in the order in `apps/api/src/migration-files.ts`. Versio
 | `003_organizations` | `organizations`, `organization_memberships`, `organization_invitations`, `organization_events`. |
 | `004_applications` | `applications`, `application_grants`, `application_events`. |
 | `005_peer_session_receipts` | `peer_session_receipts`. |
-| `071_session_following_receipts` | Longer app sessions (SES-008): nullable `peer_session_receipts.absolute_expires_at`. Set only for v0.2 receipts, where `expires_at` is the moving idle limit and never passes it. |
 | `006_wordpress_platform` | `applications.platform` of `web` or `wordpress`. |
 | `009_platform_operators` | `platform_operator_roles`, `operator_audit_events`. Initial roles cover reading and review. |
 | `010_application_reviews` | `application_reviews`. |
@@ -143,6 +187,7 @@ Migrations are applied in the order in `apps/api/src/migration-files.ts`. Versio
 | `025_application_signup` | Per-app sign-up switch on `applications` (`signup_open`, own version, who changed it and how) and `application_members` (first admitted entry, backfilled from receipts and grants). ADR 033. `023` and `024` belong to PRs 197 and 202. |
 | `026_platform_support_contact` | Allows a `support` row in `platform_legal_links` (https page or `mailto:` address) for the operator-set support contact. Expand only. |
 | `027_account_deletion_requests` | Account deletion requests (DAT-001): one open request per person, closing fields checked; completed or declined by an identity operator. |
+| `028_activation_automation` | The operators' switch for the private activation worker and its last report ([ADR 034](../adr/034-activation-from-the-operator-console.md)). |
 | `029_membership_terms` | Membership terms (MEM-001): append-only `organization_membership_terms`; a trigger archives a left or removed membership when it is reopened. |
 | `030_organization_owned_applications` | Organization-owned apps (OWN-001): `applications.owner_organization_id`; the organization's owners and administrators manage the app. |
 | `031_application_transfers` | App transfers to an organization (OWN-002): one pending request per app, 7 days, the organization's owners or administrators accept. |
@@ -154,11 +199,14 @@ Migrations are applied in the order in `apps/api/src/migration-files.ts`. Versio
 | `037_organization_assignments` | Direct and group reasons ([ASSIGN-001](decisions/ASSIGN-001.md)): a bounded capability catalogue, local groups of membership periods, and independent reasons with their own expiry; triggers end them with the period, group stay or installation. |
 | `038_access_requests` | Access requests ([AREQ-001](decisions/AREQ-001.md)): a member asks for one capability with a reason and days; another owner or administrator approves (adding a direct reason) or declines once; open for 14 days. |
 | `039_access_reviews` | Access reviews ([AREV-001](decisions/AREV-001.md)): a snapshot of every open reason in an installation, kept or ended once by reviewers other than the person, with a due date and a keep-or-end rule for what was missed. |
+| `040_application_insights` | Private totals per app for its managers ([INS-001](decisions/INS-001.md)): counts, never who. |
 | `041_machine_identities` | A register of services and AI agents (MID-001): `machine_identities` with one owner, one responsible person and an end date, the apps each may use, and an append-only history. Holds no key or secret; lets nothing sign in. |
 | `042_sharing_permissions` | What outside companies ask for and what each person answered (CNS-001): append-only `sharing_requests` and `sharing_decisions` with the exact wording. Unused while `OUTSIDE_APPS_ENABLED` is off. |
 | `043_machine_sign_in` | The one public key of a service or AI agent and the state of its sign-in client (MID-002). Public keys only. |
 | `044_account_recovery` | Account recovery without email (REC-001): `account_recovery_keys` (hash only), `account_recovery_requests` and `account_recovery_approvals` (one row per operator, so nobody approves twice). Gaps in the numbers are reserved for other open work. |
 | `045_long_descriptions` | DIR-002: `application_long_descriptions`, the append-only `application_description_history`, and `application_description_jobs` for the private writer. |
+| `046_external_identities` | Private IDs per outside company ([PID-001](decisions/PID-001.md)). Unused while `OUTSIDE_APPS_ENABLED` is off. |
+| `047_external_sign_in_state` | State of the separate sign-in service for outside companies ([EXT-001](decisions/EXT-001.md)). Unused while it is off. |
 | `048_company_checks` | The yearly check of an outside company (CNS-002): legal name, proven website, privacy notice and contact, accepted terms and an operator's decision. Unused while `OUTSIDE_APPS_ENABLED` is off. |
 | `049_organization_sharing` | An organization's approval of an outside app before members share work details with it (CNS-004): work details in requests and answers, and every answer of an organization. Append-only. Unused while `OUTSIDE_APPS_ENABLED` is off. |
 | `050_sharing_deletions` | What a company says it deleted after people stopped sharing (CNS-003), append-only. Unused while `OUTSIDE_APPS_ENABLED` is off. |
@@ -167,6 +215,7 @@ Migrations are applied in the order in `apps/api/src/migration-files.ts`. Versio
 | `053_delegations` | Limited delegation ([DLG-001](decisions/DLG-001.md)): a member lends one capability they hold to a colleague for up to 30 days; it counts only while the giver holds it and is never passed on. |
 | `054_invitation_reports` | Invitation reports (INV-002): a nullable `inviter_name` on both invitation tables, and `organization_invitation_reports`. |
 | `055_organization_contacts` | Organization contacts (ORG-002): one billing, technical and security contact for each organization. |
+| `056_organization_directory` | `organization_directory_entries` ([DIR-004](decisions/DIR-004.md)): an organization's public description, its owner's choice to be listed, a random public page ID, and whether an operator took the listing down. |
 | `057_application_connection_signals` | `application_connection_signals`: when each app last used each part of the connection, and its last refusal code ([DEV-002](decisions/DEV-002.md)). One row per app and part, updated at most about once a minute; no person and no history. |
 | `058_application_keys` | App keys ([DEV-003](decisions/DEV-003.md)): the public keys an app's managers registered, whether one is required, and whether the sign-in service has them. No private key is ever stored. |
 | `059_application_support_contacts` | App support contact ([DEV-004](decisions/DEV-004.md)): one public email address or https page per app, set by its managers. |
@@ -176,15 +225,16 @@ Migrations are applied in the order in `apps/api/src/migration-files.ts`. Versio
 | `065_favourite_applications` | `person_favourite_applications` (DIR-003): the apps a person marked as favourites. Deleted when their account deletion is completed. |
 | `066_organization_units` | Branches, departments and teams of an organization, who is in them, and their history (UNIT-001). Ends unit stays when an organization membership ends. Grants nothing. |
 | `067_unit_app_rules` | Apps for a whole unit ([UNIT-002](decisions/UNIT-002.md)): a rule owns one group of an installation, and triggers keep that group in step with the unit's people. |
+| `068_staff_import` | A company's staff directory connection ([SCIM-001](decisions/SCIM-001.md)). Off unless `STAFF_IMPORT_ENABLED` is set. |
 | `070_organization_choices` | `person_application_organization_choices`: which one organization, or none, a person lets a connected app see (ORG-001). Append-only versions; the newest counts. Only narrows `GET v1/my-organizations`; grants nothing. |
+| `071_session_following_receipts` | Longer app sessions (SES-008): nullable `peer_session_receipts.absolute_expires_at`. Set only for v0.2 receipts, where `expires_at` is the moving idle limit and never passes it. |
 | `072_ai_controls` | AIC-001: `platform_ai_setting` (the operators' AI switch and monthly limit), `ai_requests` (each request to the AI provider and its cost, settled once and kept) and `ai_writer_report`. |
 | `073_organization_stop_deletions` | What a company says it deleted after an organization stopped sharing its members' work details or removed the app (CNS-005), append-only. Unused while `OUTSIDE_APPS_ENABLED` is off. |
+| `074_agent_permissions` | What a service or AI agent may do beyond its owner's apps: `machine_app_permissions`, another owner's yes with an end date ([MID-003](decisions/MID-003.md)); `person_agent_permissions`, what a person lets an AI agent do for them in one app ([MID-004](decisions/MID-004.md)); and `machine_passes`, five-minute passes for one app, as hashes. |
 
 Person status is `active` or `suspended`. Rows are not deleted to suspend someone. IAM and identity use different databases. Do not add a foreign key from one product database to another.
 
-The tracked SQL set is `001`–`006` and `009`–`025` ([PR 155](https://github.com/WB-DevWorld/AccessLobby/pull/155) added `018`, PR 158 `019`, PR 170 `020`, the ADR 031 branch `021`, the legal links PR `022`, PR 197 `023`, PR 202 `024`, PR 201 `025`). Dated staging evidence covers `001`–`006` and `009`–`017` only. This audit did not query a live `schema_migrations` table. Confirm checksums on the host before applying anything new.
-
-Operator, application and organization history is append-only from `018` onward. The API only inserts into these tables. A correction is a new event, never an edit. The runtime still connects as the schema owner, so an owner can disable the triggers; the least-privilege runtime role described in PR 155 is not deployed. The first `018` run briefly blocks writes to the three tables while it builds their indexes, because the runner applies every migration in one transaction.
+Operator, app and organization history is append-only from `018` on: a correction is a new event. The API's own database account cannot switch those triggers off ([SEC-004](DECISIONS_LOG.md#sec-004)). Confirm which migrations a server has from its `schema_migrations` table, never from this page.
 
 ## Request flow for sign-in
 
@@ -212,12 +262,19 @@ The reference consumer's activation job succeeded once at attempt 1. A later sig
 
 ## Delivery flow
 
-1. Push to `main` runs CI (`.github/workflows/ci.yml`).
-2. Publish workflows produce digest-pinned images and a release identity on branch `delivery/published-evidence`. See [docs/runbooks/release-checkpoint.md](../runbooks/release-checkpoint.md).
-3. [Staging delivery](../../.github/workflows/promote-staging.yml) verifies the publisher independently of installation. The protected path requires an enrolled runner, policy and installation switch. Check [the runbook](../runbooks/staging-delivery-workflow.md) and the installed revision separately.
-4. Manual `qualify_private` runs independently of installation. Conflicting flags stop the candidate. [The helper](../../infra/operations/promote_staging.py) checks a protected origin, installed baseline and Git history, reads a single service and rechecks the record. The [runbook](../runbooks/staging-delivery-workflow.md#interpret-a-private-qualification) explains `same_release` and `newer_publisher`. No dispatch follows from the presence of the job.
+```mermaid
+flowchart LR
+  PR["Pull request<br/>checks"] --> Q["Merge queue<br/>all checks on the merged result"]
+  Q --> M["main"]
+  M --> P["Publish<br/>fixed images, scan, release identity"]
+  P --> S["Staging<br/>backup, install, checks, report"]
+  S -->|"owner says yes"| Prod["Production<br/>by hand"]
+```
 
-`guard_git` allows an automatic install, after a qualified baseline, only when the diff from `qualifiedSource` stays inside `CURRENT-WORK.md`, `docs/`, `apps/web/test/`, selected files under `apps/web/public/`, and `.css` files under `apps/web/app/` and `apps/web/components/`. Any other path raises `changed_scope_needs_qualification`. The module docstring names Dokploy `0.31.1` as the adapter it was written for. [LIVE-ENVIRONMENT-FACTS.md](../../LIVE-ENVIRONMENT-FACTS.md) reported Dokploy `0.30.7` in September 2026. Which version is installed now is UNKNOWN.
+1. The [merge queue](DECISIONS_LOG.md#del-001) tests exactly the commit that becomes main. Main reuses that result ([DEL-003](decisions/DEL-003.md)).
+2. `publish.yml` builds the images, scans them, and writes a release identity with every digest.
+3. `promote-staging.yml` backs up both databases, installs, and reports what it proved ([how it works](../runbooks/staging-auto-promotion.md), [REL-002](DECISIONS_LOG.md#rel-002)). It interrupts sign-in for about a minute.
+4. Production is a manual step after the owner's yes ([GOV-001](DECISIONS_LOG.md#gov-001), [go-live runbook](../runbooks/go-live-accesslobby-com.md)).
 
 ## Component boundaries that are easy to break
 

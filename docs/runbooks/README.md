@@ -4,11 +4,11 @@ These are the working procedures for operating AccessLobby. Before using any of 
 
 ## What is live today
 
-Check the [implementation status](../handoff/IMPLEMENTATION_STATUS.md) for the dated position. When this index was written (11 December 2026):
+[STATUS.md](../handoff/STATUS.md) says what each environment runs. In short, on 24 December 2026:
 
-- **Staging** runs for controlled use only. Automatic installation on staging is switched off.
-- **Production** is not released. Recovery, consumer and operator acceptance are still open.
-- **WordPress, PWA mobile and peer adoption** are still being qualified. See the status file before repeating any accepted test.
+- **Staging** installs main's newest published release by itself after every merge.
+- **Production** is live and changes only by hand, after the owner says yes to that release.
+- **A second production on three servers** is installed with test data and has no visitors.
 
 ## Which runbook to use
 
@@ -24,13 +24,17 @@ Check the [implementation status](../handoff/IMPLEMENTATION_STATUS.md) for the d
 | Release, pause and resume | [Release checkpoint](release-checkpoint.md) |
 | Deliver a published build to staging | [Staging delivery workflow](staging-delivery-workflow.md), [automatic staging promotion](staging-auto-promotion.md). For a narrow API/web-only change, see [the operator rollout](operator-staging-rollout-2026-11-25.md) |
 | Go live on accesslobby.com (new staging, then production) | [Go-live runbook](go-live-accesslobby-com.md), with the manual `Promote audited production application` workflow |
+| Run production on three servers, or show a page during an install | [Three-server production](three-server-production.md), [holding page](holding-page.md) |
+| Update dependencies | [Dependency updates](dependency-updates.md) |
 | Prepare or rebuild a host | [Deployment](deployment.md), [Dokploy staging preparation](dokploy-staging.md) |
 | Back up, restore and roll back | [Recovery](recovery.md), [production backup and monitoring jobs](production-operations.md), [off-host object inspection](offhost-object-inspection.md), [provider key diagnostic](provider-current-key-diagnostic.md) |
-| See what uses a server's disk, and the rules for cleaning it | [Storage lifecycle](storage-lifecycle.md) |
-| Monitoring | [Native login monitoring](native-login-monitoring-qualification.md), [API request budgets](request-budgets.md) |
+| Keep a shared server from filling up, and recover after Docker stopped | [Storage and Docker on shared staging](storage-lifecycle.md) |
+| Monitoring | [Public uptime, alerts and sign-in journey](public-uptime.md), [Native login monitoring](native-login-monitoring-qualification.md), [API request budgets](request-budgets.md) |
 | Large companies | [Connect a company's staff directory](staff-import.md), [let a company's staff use their own sign-in](company-sign-in.md) |
 | Authentication engine (IAM) | [IAM security upgrade](iam-security-upgrade.md), [private IAM console](private-iam-console.md), [certificate materialization](private-iam-certificate-materialization.md), [privileged MFA](privileged-mfa.md), [targeted recovery email](targeted-recovery-email.md) |
 | Connect a client application | [Consumer onboarding](../consumer-onboarding.md), [register POII](register-poii.md), [move Matlao to the new staging](move-matlao-to-new-staging.md), [app onboarding acceptance](app-onboarding-staging-acceptance.md), [reference consumer](reference-consumer-staging.md), [Enben Notes test app](enben-notes-staging.md), [external consent preview](external-consent-preview.md) (inactive) |
+| Try sharing with an outside company | [Outside company trial](outside-company-trial.md) (switched off) |
+| Two-step sign-in and passkeys | [Optional sign-in methods](optional-sign-in-methods.md) |
 | WordPress sites | [Consolidated WordPress staging](wordpress-consolidation-staging.md), [estate inventory](wordpress-estate-inventory.md), [Cloudflare qualification](wordpress-cloudflare-qualification.md), [verified Join diagnosis](wordpress-verified-join-qualification.md) |
 | Installable app (PWA) | [Owner device check](pwa-owner-check.md), [installed acceptance](pwa-staging-acceptance.md), [evidence template](pwa-staging-evidence-template.md) |
 | Signed-in staging test plan | [Bulk staging acceptance matrix](bulk-staging-acceptance.md) |

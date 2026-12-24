@@ -49,4 +49,5 @@ Which person or operator can use this change, and what task can they finish? Rec
 - [ ] Read `AGENTS.md` and `STATUS.md`, searched `docs/handoff/decisions/` and `DECISIONS_LOG.md` for this area, and checked open PRs for overlapping work.
 - [ ] This description holds the evidence: exact commands and results, what was not verified, the remaining gate and the next step.
 - [ ] Updated `STATUS.md` in this PR if what runs where, work in progress, owner blockers or the next action changed (or: no change).
+- [ ] Updated the documents this change affects, as `docs/handoff/DOCUMENTATION_MAINTENANCE.md` says (or: none affected), and listed any new guide in `PROJECT_KNOWLEDGE_INDEX.md`.
 - [ ] Added each significant decision as its own file in `docs/handoff/decisions/` (none appended to `DECISIONS_LOG.md`) and updated `docs/handoff/README.md` if the map or procedures changed.

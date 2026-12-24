@@ -11,7 +11,8 @@ const personId = '21111111-0000-4000-8000-000000000001';
 const other = '41111111-0000-4000-8000-000000000001';
 const at = '2026-01-02T03:04:05.000Z';
 const organization = { id, name: 'Stored organization name', status: 'suspended', createdByPersonId: personId, createdAt: at,
-  activeMemberCount: 2, activeOwnerCount: 1, totalMembershipCount: 4, totalInvitationCount: 1, contacts: null };
+  activeMemberCount: 2, activeOwnerCount: 1, totalMembershipCount: 4, totalInvitationCount: 1, contacts: null,
+  directory: { publicId: null, description: null, listed: false, blocked: false, version: '0' } };
 const member = { personId, personStatus: 'suspended', role: 'administrator', membershipStatus: 'active', joinedAt: at, endedAt: null };
 const invitation = { id: other, personId, invitedByPersonId: personId, role: 'member', status: 'pending', expiresAt: at, createdAt: at, decidedAt: null, pendingExpired: true };
 const event = { id: '91', actorPersonId: personId, targetPersonId: null, action: 'organization.event', occurredAt: at };

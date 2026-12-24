@@ -2,32 +2,63 @@
 
 > **Matlao shop launch, 26 December 2026.** Other teams: what AccessLobby has done, what is left and what we need from you is in the [launch status](https://github.com/WB-DevWorld/AccessLobby/blob/claude/project-thread-2wrvl3/docs/handoff/LAUNCH-STATUS.md), refreshed about every 15 minutes.
 
-**Continue working on AccessLobby** — Start with [AGENTS.md](AGENTS.md) and the [current status and next action](docs/handoff/STATUS.md); the [project map](docs/handoff/README.md) explains the rest. Every agent reads and updates the same repository files.
+AccessLobby is one sign-in for people across independent applications. It gives each person a permanent ID, lets them manage their account, organizations and connected apps, and gives operators accountable controls. Each application keeps its own data and decides itself what a person may do there.
 
-AccessLobby is the independent identity product boundary for shared human sign-in. Keycloak provides IAM mechanics; AccessLobby owns a durable person ID and maps verified issuer/subject pairs to it. Applications validate OIDC and retain their own resource authorization.
+**Find any document in the [project knowledge index](PROJECT_KNOWLEDGE_INDEX.md).** To work on the project, start with [AGENTS.md](AGENTS.md) and the [current status](docs/handoff/STATUS.md).
 
-Any compatible application can consume the same [OIDC and identity contract](docs/integration-contract-v0.1.md). Follow [consumer onboarding](docs/consumer-onboarding.md) to register a client and verify it. POII and DonLoft are intended adopters when available; their repositories are not dependencies of AccessLobby.
+| I want to | Go to |
+| --- | --- |
+| Understand the product and its limits | [Project overview](docs/handoff/PROJECT_OVERVIEW.md) |
+| See how it is built | [Architecture](docs/handoff/ARCHITECTURE.md) |
+| Run it on my computer | [Local start](#local-start) below, then the [development guide](docs/handoff/DEVELOPMENT_GUIDE.md) |
+| Connect an application | [Peer quick start](docs/peers/README.md) and the [integration contract](docs/integration-contract-v0.1.md) |
+| Operate it | [Runbooks](docs/runbooks/README.md) |
+| Report a weakness | [Security policy](SECURITY.md) |
+| Learn from what we did | [Knowledge for other teams](docs/handoff/KNOWLEDGE_TRANSFER.md) |
 
-**Historical checkpoint (2026-09-29)** — controlled staging identity and organization workflows work at the account-routing baseline. First-party app onboarding is merged, CI-qualified and published, but its candidate is not observed deployed. Production and named-peer adoption are not claimed. See the [current-state audit](docs/ACCESSLOBBY-CURRENT-STATE-AUDIT.md), [MVP reconciliation](docs/ACCESSLOBBY-MVP-RECONCILIATION.md), [broader roadmap](docs/ACCESSLOBBY-BROADER-ROADMAP-STATUS.md), [execution ledger](CURRENT-WORK.md) and [runtime evidence](LIVE-ENVIRONMENT-FACTS.md).
+## How it works
+
+```mermaid
+flowchart LR
+  P["Person"] --> W["Website<br/>Next.js"]
+  P --> K["Sign-in service<br/>Keycloak"]
+  W --> A["Identity API<br/>NestJS"]
+  App["Connected apps"] -->|"who is this, may they enter?"| A
+  App -->|"sign-in (OIDC)"| K
+  A --> D[("Identity database")]
+  K --> E[("Sign-in database")]
+```
+
+Keycloak checks passwords and second steps. AccessLobby's API turns a checked sign-in into a permanent person ID and holds organizations, apps, access and operator roles. Applications never share a database with it, and an email address never identifies a person.
+
+| Folder | Holds |
+| --- | --- |
+| `apps/api`, `apps/web` | The API with its database migrations and workers; the website and installable app |
+| `packages/node-kit`, `integrations/wordpress` | What another team uses to connect a Node.js app or a WordPress site |
+| `examples/reference-consumer` | A small app that shows a correct connection |
+| `infra/` | Sign-in configuration and themes, gateway, production files, operation tools and checks |
+| `docs/` | [All documentation](PROJECT_KNOWLEDGE_INDEX.md) |
 
 ## Local start
 
-The operator-console candidate adds protected `/admin` directories and independent application review. Platform roles are explicit database grants bootstrapped through a private CLI. Review approval remains separate from the existing private IAM activation checks; this source does not establish a live console deployment. See [operator setup](docs/runbooks/operator-console.md), [ADR 015](docs/adr/015-operator-console.md) and [parallel delivery rounds](docs/OPERATOR-DELIVERY-ROUNDS.md).
+You need Node 24, pnpm 11.19, Docker Compose and Python 3.
 
-Requirements: Node 24, pnpm 11.19, Docker Compose, Python 3.
-
-1. Copy `.env.example` to `.env`, fill four distinct strong passwords and a random `SESSION_SECRET`. Do not commit `.env`.
+1. Copy `.env.example` to `.env`. Fill in different strong passwords and a random `SESSION_SECRET`; the file says how. Never commit `.env`.
 2. `set -a; source .env; set +a; python3 infra/scripts/render-realm.py`
 3. `docker compose --env-file .env -f infra/compose.local.yaml up -d`
 4. `pnpm install --frozen-lockfile`
 5. `pnpm --filter @accesslobby/api migrate`
-6. In separate terminals, `pnpm --filter @accesslobby/api dev` and `pnpm --filter @accesslobby/web dev`.
-7. Configure a working Keycloak SMTP server before testing email verification or recovery. Visit `http://localhost:3000` to create an account or sign in. For an existing realm, apply the reviewed updates in [consumer onboarding](docs/consumer-onboarding.md); startup import does not update it.
+6. In two terminals: `pnpm --filter @accesslobby/api dev` and `pnpm --filter @accesslobby/web dev`
+7. Open `http://localhost:3000`.
 
-The local import configures `accesslobby-web` with exact callback `http://localhost:3000/auth/callback` and PKCE S256. Local development uses Keycloak's `start-dev`; production uses `start` behind a trusted HTTPS proxy. An import creates a realm only when absent; changes to an existing realm require explicit reconciliation.
+The first start imports the sign-in configuration only if it does not exist yet; later changes need the steps in [consumer onboarding](docs/consumer-onboarding.md). Email verification and password reset need a mail server first.
 
-Run `pnpm typecheck`, `pnpm test`, `pnpm build`. See [Integration Contract](docs/integration-contract-v0.1.md) before writing a consumer.
+Check your change with `pnpm typecheck`, `pnpm test` and `pnpm build`. The tests need a disposable PostgreSQL database: see the [development guide](docs/handoff/DEVELOPMENT_GUIDE.md#build-typecheck-and-test).
 
-## Release status
+## Releases
 
-Production qualification requires a separately deployed compatible consumer and qualified monitoring, backup/restore and rollback evidence. POII/DonLoft adoption is a separate later milestone. The compose production file is a prepared deployment baseline, not evidence that hosting, DNS, secrets or a release exists. Promotion must use qualified image digests. See [deployment runbook](docs/runbooks/deployment.md).
+Every merge to main is tested, published as fixed images and installed on staging by itself. Production changes only by hand, after the owner says yes to that release. [STATUS.md](docs/handoff/STATUS.md) says which version runs where. A merge or a green test is not proof that something is installed or accepted.
+
+## Licence
+
+No licence file is present, so the code is public to read but no right to reuse it is granted. The WordPress plugin declares GPL-2.0-or-later in its own files.
