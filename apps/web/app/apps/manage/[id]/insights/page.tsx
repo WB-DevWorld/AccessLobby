@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { AppShell } from '@/components/app-shell';
+import { DirectoryVisibilitySection } from '@/components/directory-visibility';
 import { LocalTime } from '@/components/local-time';
 import { RetryButton } from '@/components/retry-button';
 import { AccountAccessState, AvailabilityPanel, DataRow, SurfaceCard } from '@/components/ui';
@@ -25,12 +26,12 @@ export default async function ApplicationInsightsPage({ params }: { params: Prom
   if (response?.status === 401) return <AccountAccessState result={{ state: 'signed-out' }} returnTo={returnTo} />;
   if (response?.status === 403) return <AccountAccessState result={{ state: 'restricted' }} returnTo={returnTo} />;
   const back = <Link className="button button-secondary button-compact" href={app}>Back to the app</Link>;
-  if (!data) return <AppShell active="apps" title="App insights" description="How many people use your app." actions={back}>
+  if (!data) return <AppShell active="apps" title="App insights" description="How many people use your app, and how often they find it." actions={back}>
     {response?.status === 409
       ? <AvailabilityPanel title="No insights yet" description="Totals start once this app is active." action={<Link className="text-link" href={app}>See its connection progress</Link>} />
       : <AvailabilityPanel title="Insights could not be checked" description="The totals are unavailable right now. Try again." action={<RetryButton />} />}
   </AppShell>;
-  const { totals, minimum, periodDays } = data, show = (value: number | null) => insightText(value, minimum);
+  const { totals, minimum, periodDays, directory } = data, show = (value: number | null) => insightText(value, minimum);
   return <AppShell active="apps" title="App insights" description={data.application.name} actions={back}>
     {totals.connected === 0 && totals.seen === 0 && <p role="status">Nobody has signed in to this app with AccessLobby yet. Totals appear after the first sign-ins.</p>}
     <section className="context-grid" aria-label="People using this app">
@@ -49,5 +50,7 @@ export default async function ApplicationInsightsPage({ params }: { params: Prom
       <p>They count people whose sign-in the app checked with AccessLobby. An automatic check while someone is still signed in also counts as use. What people do inside the app is not included.</p>
       <p>Nobody is named. A total below {minimum} is shown as “Fewer than {minimum}” to protect people’s privacy. Suspended accounts are left out.</p>
     </details>
+    {!directory.listed && <p className="hero-note">This app is not in the public directory now. <Link className="text-link" href={`${app}/listing`}>Choose whether to list it</Link></p>}
+    {(directory.listed || Object.values(directory.current).some(total => total !== 0)) && <DirectoryVisibilitySection data={directory} subject="app" />}
   </AppShell>;
 }

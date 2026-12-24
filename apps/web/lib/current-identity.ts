@@ -52,14 +52,14 @@ export async function getCurrentAccessToken(): Promise<string | null> {
   return result.state === 'active' ? result.accessToken : null;
 }
 
-export async function identityApi(path: string, init?: { method?: string; body?: object }): Promise<Response> {
+export async function identityApi(path: string, init?: { method?: string; body?: object; headers?: Record<string, string> }): Promise<Response> {
   const accessToken = await getCurrentAccessToken();
   if (!accessToken) throw new Error('signed_out');
   if (!path.startsWith('/v1/')) throw new Error('invalid_identity_path');
   try {
     return await fetch(`${process.env.API_INTERNAL_URL}${path}`, {
       method: init?.method ?? 'GET',
-      headers: { authorization: `Bearer ${accessToken}`, ...(init?.body ? { 'content-type': 'application/json' } : {}) },
+      headers: { ...init?.headers, authorization: `Bearer ${accessToken}`, ...(init?.body ? { 'content-type': 'application/json' } : {}) },
       ...(init?.body ? { body: JSON.stringify(init.body) } : {}),
       cache: 'no-store',
       redirect: 'error',

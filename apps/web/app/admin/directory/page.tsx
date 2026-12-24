@@ -25,7 +25,7 @@ export default async function DirectorySettingPage({ searchParams }: { searchPar
         <div><dt>Who can see it now</dt><dd><StatusBadge tone={setting.openToEveryone ? 'success' : 'neutral'}>{setting.openToEveryone ? 'Everyone' : 'Signed-in people only'}</StatusBadge></dd></div>
         <div><dt>Last changed</dt><dd>{setting.changedAt ? <><AdminDate value={setting.changedAt} /> · {setting.reference}</> : 'Never (open to everyone by default)'}</dd></div>
       </dl>
-      <p>This changes who can read the <Link className="text-link" href="/directory">directory</Link>. It never lists an app or organization: only its owner can do that. To take an organization’s listing down, open its record under <Link className="text-link" href="/admin/organizations">Organizations</Link>. While the directory is closed to visitors, people who are not signed in are asked to sign in and are not told what is listed.</p>
+      <p>This changes who can read the <Link className="text-link" href="/directory" prefetch={false}>directory</Link>. It never lists an app or organization: only its owner can do that. To take an organization’s listing down, open its record under <Link className="text-link" href="/admin/organizations">Organizations</Link>. While the directory is closed to visitors, people who are not signed in are asked to sign in and are not told what is listed.</p>
       {canManage ? <ActionForm key={setting.version} className="context-form" action="/admin/directory/action" method="post" pendingLabel="Saving directory setting…">
         <input type="hidden" name="expectedVersion" value={setting.version} />
         <label htmlFor="directory-reference">Change reference</label>

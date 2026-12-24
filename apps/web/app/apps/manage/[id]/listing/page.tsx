@@ -36,7 +36,7 @@ export default async function ApplicationListingPage({ params, searchParams }: {
     {notice && <p className={`context-alert${success ? ' context-success' : ''}`} role={success ? 'status' : 'alert'}>{notice}</p>}
     <div className="context-grid"><SurfaceCard title="Public directory">
       <p><StatusBadge tone={state.tone}>{state.label}</StatusBadge></p>
-      <p>{state.detail}{listing.shown && <> <Link className="text-link" href="/directory">See the public directory</Link></>}</p>
+      <p>{state.detail}{listing.shown && <> <Link className="text-link" href="/directory" prefetch={false}>See the public directory</Link></>}</p>
       {listing.changedAt && <p className="hero-note">Last changed <LocalTime value={listing.changedAt} />{listing.changedAutomatically ? ', automatically' : ''}.</p>}
     </SurfaceCard>
     <SurfaceCard title="Description and listing">

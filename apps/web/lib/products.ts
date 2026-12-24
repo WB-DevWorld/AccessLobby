@@ -78,8 +78,8 @@ export const productFamilies: readonly ProductFamily[] = [
     slug: 'intelligence', name: 'Intelligence', state: 'partial',
     summary: 'Reports on how people find and use apps.',
     audience: 'For app owners and organizations',
-    now: ['See how many people join and come back to an app you manage'],
-    later: ['Search and visibility reports', 'Market insights'],
+    now: ['See how many people join and come back to an app you manage', 'See how often your app or organization is found in the directory'],
+    later: ['Market insights'],
     action: { href: '/apps/manage', label: 'Open developer tools' },
   },
   {

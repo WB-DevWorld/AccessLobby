@@ -178,6 +178,7 @@ Migrations are applied in the order in `apps/api/src/migration-files.ts`. Versio
 | `065_favourite_applications` | `person_favourite_applications` (DIR-003): the apps a person marked as favourites. Deleted when their account deletion is completed. |
 | `066_organization_units` | Branches, departments and teams of an organization, who is in them, and their history (UNIT-001). Ends unit stays when an organization membership ends. Grants nothing. |
 | `067_unit_app_rules` | Apps for a whole unit ([UNIT-002](decisions/UNIT-002.md)): a rule owns one group of an installation, and triggers keep that group in step with the unit's people. |
+| `069_directory_counts` | `directory_daily_counts` ([INS-003](decisions/INS-003.md)): how often each listed app or organization was shown and opened in the directory, one total a day, kept for 84 days. No person, session, address or search words. |
 | `070_organization_choices` | `person_application_organization_choices`: which one organization, or none, a person lets a connected app see (ORG-001). Append-only versions; the newest counts. Only narrows `GET v1/my-organizations`; grants nothing. |
 | `072_ai_controls` | AIC-001: `platform_ai_setting` (the operators' AI switch and monthly limit), `ai_requests` (each request to the AI provider and its cost, settled once and kept) and `ai_writer_report`. |
 | `073_organization_stop_deletions` | What a company says it deleted after an organization stopped sharing its members' work details or removed the app (CNS-005), append-only. Unused while `OUTSIDE_APPS_ENABLED` is off. |
