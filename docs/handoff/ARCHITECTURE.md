@@ -49,7 +49,7 @@ The gateway refuses an account creation unless the API says that sign-up is open
 | --- | --- | --- |
 | Your computer | Two databases and Keycloak in Compose; API and website run on the host | [`infra/compose.local.yaml`](../../infra/compose.local.yaml) |
 | Staging and today's production | One server each, all services above | [`compose.dokploy.yaml`](../../compose.dokploy.yaml) |
-| Next production, no visitors yet | Three servers: two run the application, two hold the databases, and each has a voter for automatic takeover | [`compose.production-app.yaml`](../../compose.production-app.yaml), [`-database`](../../compose.production-database.yaml), [`-voter`](../../compose.production-voter.yaml), [ADR 038](../adr/038-three-server-production.md) |
+| Next production, no visitors yet | Three servers: two run the application, two hold the databases, and each has a voter for automatic takeover. Every database change can also go, encrypted, to storage in another region ([HOST-004](decisions/HOST-004.md)), switched off | [`compose.production-app.yaml`](../../compose.production-app.yaml), [`-database`](../../compose.production-database.yaml), [`-voter`](../../compose.production-voter.yaml), [ADR 038](../adr/038-three-server-production.md) |
 | During an install | A small separate page that says AccessLobby will be back | [`infra/holding-page`](../../infra/holding-page), [runbook](../runbooks/holding-page.md) |
 
 [`infra/compose.production.yaml`](../../infra/compose.production.yaml) is an early baseline that no environment uses; tests still read it.
