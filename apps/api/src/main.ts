@@ -89,6 +89,7 @@ import { MachineSignInStore, machineClientId, machineEntry, machineTokenVerifier
 import { MarketInsightsStore } from './market-insights.js';
 import { PersonAgentStore } from './person-agents.js';
 import { SharingRecordStore } from './sharing-record.js';
+import { standing } from './standing.js';
 import { LegalLinksStore } from './legal-links.js';
 import { AlertStatus, alertSettings } from './alert-status.js';
 
@@ -1317,6 +1318,13 @@ class ApiController {
       return req.query.clientId;
     };
     return this.withMachine(req, res, machine => machineEntry(pool, machine, clientId()), pass => machinePassEntry(pool, pass, clientId()));
+  }
+
+  /** STD-001: an app's own service asks whether people and memberships it knows still stand. Never a person route. */
+  @Post('v1/standing')
+  @HttpCode(200)
+  standing(@Req() req: any, @Res() res: any, @Body() body: any) {
+    return this.withMachine(req, res, machine => standing(pool, machine, body));
   }
 
   /** The caller is a machine's own token, or a pass where the route takes one. A person's token is refused. */
