@@ -79,6 +79,10 @@ export async function handleMachineIdentityAction(request: Request, expectedOrig
     path = `/v1/machine-identities/${id}/key`; body = { publicKey: parsed.key, expectedVersion: version }; done = 'key_set';
   } else if (intent === 'responsible' && only('intent', 'id', 'expectedVersion') && Number.isSafeInteger(version)) {
     path = `/v1/machine-identities/${id}/responsible-person`; body = { expectedVersion: version }; done = 'responsibility_taken';
+  } else if (intent === 'ask-app' && only('intent', 'id', 'clientId', 'access')) {
+    path = `/v1/machine-identities/${id}/app-requests`; body = { clientId: form.get('clientId')?.trim(), access: form.get('access') }; done = 'app_requested';
+  } else if (intent === 'end-app' && only('intent', 'id', 'permissionId') && machineId(form.get('permissionId'))) {
+    path = `/v1/machine-identities/${id}/app-requests/${form.get('permissionId')}/end`; body = { confirm: true }; done = 'app_ended';
   } else if (intent === 'stop' && only('intent', 'id')) {
     path = `/v1/machine-identities/${id}/stop`; body = { confirm: true }; done = 'stopped';
   } else return error('Invalid agent action', 400);

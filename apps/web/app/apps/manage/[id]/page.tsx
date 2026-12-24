@@ -181,6 +181,7 @@ export default async function ApplicationRequest({ params, searchParams }: {
         {progress.canManageEntry && <p><Link className="button button-secondary" href={`/apps/manage/${app.id}/grants`}>Manage entry grants</Link></p>}
         {progress.keysToReplace > 0 && <p className="context-alert" role="alert"><strong>Replace this app’s key.</strong> The person who added it no longer manages the app. <Link className="text-link" href={`/apps/manage/${app.id}/keys`}>Open keys</Link></p>}
         {progress.phase === 'active' && <p><Link className="text-link" href={`/apps/manage/${app.id}/insights`}>See how many people use this app</Link></p>}
+        {progress.phase === 'active' && <p><Link className="text-link" href={`/apps/manage/${app.id}/agents`}>Services and agents of others that use this app</Link></p>}
         {progress.phase === 'active' && <p><Link className="text-link" href={`/apps/manage/${app.id}/connection`}>Check this app’s connection</Link></p>}
         {progress.phase === 'active' && <p><Link className="text-link" href={`/apps/manage/${app.id}/keys`}>Manage this app’s keys</Link></p>}
         {progress.phase === 'active' && <p><Link className="text-link" href={`/apps/manage/${app.id}/support`}>Set a support contact</Link></p>}
