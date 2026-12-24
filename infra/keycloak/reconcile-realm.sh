@@ -43,7 +43,10 @@ setup_step_lifespan=1800
 # Existing passwords keep working; the rules apply when one is set. Keep equal to
 # realm.template.json and to the hint in the login theme's messages.
 # maxAuthAge(0): changing a password always asks for the current one first.
-password_policy='length(12) and maxLength(128) and notUsername and notEmail and maxAuthAge(0)'
+# The list is in the image (infra/keycloak/Dockerfile). Keycloak does not start when
+# the rules name a list its image lacks: before going back to a release older than
+# the list, set the rules without it.
+password_policy='length(12) and maxLength(128) and notUsername and notEmail and maxAuthAge(0) and passwordBlacklist(common-passwords.txt)'
 # Sign-in events are kept 90 days and administrator changes are recorded, without
 # their full request bodies, for investigations. Keep equal to realm.template.json.
 events_expiration=7776000
