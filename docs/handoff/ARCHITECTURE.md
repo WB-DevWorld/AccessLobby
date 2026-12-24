@@ -2,7 +2,7 @@
 
 [Knowledge index](../../PROJECT_KNOWLEDGE_INDEX.md) · [Shared memory](README.md) · [Current status](STATUS.md) · [Decisions](decisions/README.md)
 
-How AccessLobby is built: parts, data, routes, workers and flows. Compared with the source at `a83a82f` on 24 December 2026; statements about the source are **VERIFIED** there unless marked otherwise. It describes main, which is newer than production: [STATUS.md](STATUS.md) says what runs where. For actors and scope see the [project overview](PROJECT_OVERVIEW.md); for commands the [development guide](DEVELOPMENT_GUIDE.md).
+How AccessLobby is built: parts, data, routes, workers and flows. Compared with the source at `3b72323` on 24 December 2026; statements about the source are **VERIFIED** there unless marked otherwise. It describes main, which is newer than production: [STATUS.md](STATUS.md) says what runs where. For actors and scope see the [project overview](PROJECT_OVERVIEW.md); for commands the [development guide](DEVELOPMENT_GUIDE.md).
 
 ## The system
 
@@ -104,7 +104,7 @@ List all of them with `grep -nE "@(Get|Post|Put|Patch|Delete)\(" apps/api/src/ma
 | Company apps and access | `v1/organization-installations/*`, `v1/application-transfers/*`: groups, reasons, requests, reviews, jobs, guests, lending | `company-apps.ts`, `access-*.ts`, `job-rules.ts`, `delegations.ts` |
 | Apps and their owners | `v1/applications/*`, `v1/application-groups/*` | `applications.ts`, `application-*.ts` |
 | Public, without sign-in | `v1/public/*`, `v1/legal-links`, `v1/app-logos/*`, `v1/app-support/*` | `application-directory.ts`, `platform-registration.ts` |
-| Services and AI agents | `v1/machine-identities/*`, `v1/machine-entry` | `machine-identities.ts`, `machine-sign-in.ts` |
+| Services and AI agents | `v1/machine-identities/*`, `v1/machine-entry`, `v1/machine-passes`, `v1/account/agents` | `machine-identities.ts`, `machine-sign-in.ts`, `machine-app-permissions.ts`, `machine-passes.ts`, `person-agents.ts` |
 | Outside companies (off) | `v1/sharing-permissions/*` and parts of the organization routes. They answer "not found" unless `OUTSIDE_APPS_ENABLED` is `true` | `sharing-*.ts`, `company-checks.ts`, `external-*.ts` |
 | Operators | `v1/admin/*` | `operators.ts`, `platform-*.ts`, `activation-*.ts`, `second-person.ts` |
 
@@ -120,7 +120,7 @@ Pages are under `apps/web/app/`, server-only code under `apps/web/lib/`, shared 
 | --- | --- |
 | Public | `/`, `/products`, `/directory`, `/developers`, `/trust`, `/privacy`, `/help`, `/recovery` |
 | Own account | `/account`, `/identity`, `/security`, `/contexts`, `/switch`, `/two-step`, `/invitations` |
-| Apps | `/apps`, `/apps/connected`, `/apps/access`, and `/apps/manage` for app owners |
+| Apps | `/apps`, `/apps/connected`, `/apps/access`, `/apps/agents` (limits a person sets on an AI agent), `/apps/record` (what they agreed to share), and `/apps/manage` for app owners |
 | Organizations | `/organizations/[id]` with members, structure, apps, access requests, reviews and jobs |
 | Operators | `/admin` |
 
@@ -228,6 +228,7 @@ A simplified picture; the SQL decides. Migrations are applied in the order in [`
 | `071_session_following_receipts` | Longer app sessions (SES-008): nullable `peer_session_receipts.absolute_expires_at`. Set only for v0.2 receipts, where `expires_at` is the moving idle limit and never passes it. |
 | `072_ai_controls` | AIC-001: `platform_ai_setting` (the operators' AI switch and monthly limit), `ai_requests` (each request to the AI provider and its cost, settled once and kept) and `ai_writer_report`. |
 | `073_organization_stop_deletions` | What a company says it deleted after an organization stopped sharing its members' work details or removed the app (CNS-005), append-only. Unused while `OUTSIDE_APPS_ENABLED` is off. |
+| `074_agent_permissions` | What a service or AI agent may do beyond its owner's apps: `machine_app_permissions`, another owner's yes with an end date ([MID-003](decisions/MID-003.md)); `person_agent_permissions`, what a person lets an AI agent do for them in one app ([MID-004](decisions/MID-004.md)); and `machine_passes`, five-minute passes for one app, as hashes. |
 
 Person status is `active` or `suspended`. Rows are not deleted to suspend someone. IAM and identity use different databases. Do not add a foreign key from one product database to another.
 
