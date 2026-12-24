@@ -242,7 +242,7 @@ The realm issues 15-minute access tokens, so a receipt-backed session lasts abou
 - For requests the page makes by itself (a polling timer, an autosave), send `x-accesslobby-session-activity: background`. The check works the same but does not count as a visit, so an abandoned tab still ends.
 - Refuse a receipt whose `expiresAt` is more than 12 hours away, or whose `idleExpiresAt` is missing, later than `expiresAt` or more than 2 hours away. Allow a minute for clocks.
 
-The WordPress plugin uses v0.2. AccessLobby's own website, the reference consumer and the Node.js kit still use v0.1.
+The WordPress plugin uses v0.2. AccessLobby's own website, the reference consumer and the code kits still use v0.1.
 
 **Later.** [ADR 025](../adr/025-long-sessions-per-app-length-and-step-up.md) (proposed) would let each app choose a shorter length.
 

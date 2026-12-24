@@ -916,8 +916,8 @@ try {
       await page.goto(`${origin}/apps/manage/groups`);
       await page.screenshot({ path: resolve(artifacts, `app-groups-${width}.png`), fullPage: true });
     }
-    // While the page streams in, a hidden second copy can exist for a moment. Roles see only the visible one.
-    await page.getByRole('region', { name: 'Your groups', exact: true }).getByText('Change Shop test', { exact: true }).click();
+    // While the page streams in, its content is briefly in the document twice, once hidden; a region is found only when shown.
+    await page.getByRole('region', { name: 'Your groups' }).getByText('Change Shop test', { exact: true }).click();
     assert.equal(await page.getByRole('combobox', { name: 'Version of Shop test', exact: true }).inputValue(), 'test');
     await page.getByRole('button', { name: 'Add Shop phone app', exact: true }).waitFor();
   });

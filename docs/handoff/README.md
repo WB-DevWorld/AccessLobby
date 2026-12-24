@@ -2,6 +2,8 @@
 
 **Start at [AGENTS.md](../../AGENTS.md), then read [STATUS.md](STATUS.md).** This file is the project map and working agreement. Decisions are in [decisions/](decisions/README.md), one file each, and up to 22 December 2026 in the [decisions log](DECISIONS_LOG.md); evidence for each change is in its pull request. All of it lives in [WB-DevWorld/AccessLobby](https://github.com/WB-DevWorld/AccessLobby). The former [implementation status](IMPLEMENTATION_STATUS.md) and [execution ledger](../../CURRENT-WORK.md) are archives frozen on 22 December 2026 ([MEM-002](DECISIONS_LOG.md#mem-002)).
 
+To find any document, use the [knowledge index](../../PROJECT_KNOWLEDGE_INDEX.md); to keep them true, follow [documentation maintenance](DOCUMENTATION_MAINTENANCE.md).
+
 For what runs where today, what is in progress and the next action, read [STATUS.md](STATUS.md); this file does not repeat it. Other teams: AccessLobby's part in the 26 December 2026 launch is in the [launch status](https://github.com/WB-DevWorld/AccessLobby/blob/claude/project-thread-2wrvl3/docs/handoff/LAUNCH-STATUS.md). All agents use this one folder. A handoff confers no permission to operate infrastructure.
 
 ## MANDATORY INSTRUCTIONS FOR THE NEXT AI AGENT
@@ -72,6 +74,12 @@ Read these as needed **after** `AGENTS.md` and `STATUS.md`. Keep decisions in th
 | What was built since September 2026, task by task, and why | [Project history](PROJECT_HISTORY.md) |
 | What we would do differently, and what to keep | [Retrospective](PROJECT_RETROSPECTIVE.md) |
 | Practical lessons from each task | [Lessons learned](LESSONS_LEARNED.md) |
+| Why the product exists, early choices, engines compared, agreed principles | [Origins](PROJECT_ORIGINS.md) |
+| Running it: watching, incidents, backup, disaster recovery | [Operations guide](OPERATIONS_GUIDE.md) |
+| What each kind of test proves, and which to write | [Testing strategy](TESTING_STRATEGY.md) |
+| Position against OWASP, ISO, WCAG and other standards | [Standards assessment](STANDARDS_ASSESSMENT.md) |
+| What another team can reuse, adopt or avoid | [Knowledge for other teams](KNOWLEDGE_TRANSFER.md) |
+| Meaning of words | [Glossary](GLOSSARY.md) |
 | Multiple local worktrees, generated files and private archives | [Workspace guide](../../WORKSPACE-GUIDE.md) |
 
 Use **VERIFIED** for a direct observation with its exact scope, **LEDGER** for dated evidence recorded elsewhere, **ATTRIBUTED** for an operator or agent report and **UNKNOWN** for missing proof. Never promote a report to direct observation by copying it. Keep the date and reference with the claim.

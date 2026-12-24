@@ -22,7 +22,7 @@ The secret is created on the app's server and copied only to AccessLobby's IAM. 
 6. Check sign-in, one renewal and sign-out. Check that a token request without the secret is refused.
 7. Record the date, environment, client ID and result. Do not record the secret.
 
-This order was tested on local disposable 26.7.4 and 26.8.2 engines. Sign-in and renewal with the secret worked before and after step 4, including a session that started before it. After step 4, requests with no secret or a wrong one got 401.
+This order was tested on local disposable 26.7.4, 26.8.2 and 26.8.4 engines. Sign-in and renewal with the secret worked before and after step 4, including a session that started before it. After step 4, requests with no secret or a wrong one got 401.
 
 **Undo:** turn **Client authentication** off. Sign-ins keep working; then remove the secret from the app's settings.
 

@@ -50,6 +50,6 @@ If the account is ever suspected to be exposed, change its password and the secr
 
 ## What it doesn't cover
 
-- Disk, memory, database and backup health on the hosts. Disk and memory alerts need the monitoring stack's collector on that host, which the AccessLobby servers don't have yet. Database and backup checks need `infra/operations/monitor.py` ([production-operations.md](production-operations.md)).
+- Disk, memory, database and backup health on the hosts. Disk and memory alerts need the monitoring stack's collector on that host. The production server has had one since 24 December 2026 (Dokploy service `accesslobby-production-collector`). Database and backup checks need `infra/operations/monitor.py` ([production-operations.md](production-operations.md)).
 - Sign-up and email. Those are journey tests, run after each release.
 - Alerts within a few minutes. Those come from the monitoring stack above.

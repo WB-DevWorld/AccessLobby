@@ -205,6 +205,8 @@ jobs:
           npm ci --prefix infra/lint --ignore-scripts --no-audit --no-fund
           npm run --prefix infra/lint lint
       - run: pnpm test
+        # About 4 minutes. A test that never ends should fail here with its log, not hold the queue for 90.
+        timeout-minutes: 20
       - name: Create the least-privilege API role twice and prove its limits (SEC-002)
         env:
           RUNTIME_DATABASE_USER: accesslobby_api
@@ -222,6 +224,7 @@ jobs:
             }
             await pool.end();"
       - name: Verify database and port isolation on repeat, as the least-privilege API role
+        timeout-minutes: 20
         env:
           TEST_RUNTIME_ROLE: '1'
         run: |
