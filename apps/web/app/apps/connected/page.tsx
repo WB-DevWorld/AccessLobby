@@ -78,6 +78,6 @@ export default async function ConnectedApps({ searchParams }: { searchParams: Pr
         {view.after && <Link className="text-link" href={accountConnectionsViewPath({ q: view.q })}>First page</Link>}
       </div>}
     </>}
-    <div className="context-actions"><Link className="text-link" href="/apps/access">My app access</Link>{outsideAppsEnabled() && <Link className="text-link" href={sharingPath}>What you share</Link>}<Link className="text-link" href="/security">Recorded app sessions</Link><Link className="text-link" href="/security/history">Session history</Link></div>
+    <div className="context-actions"><Link className="text-link" href="/apps/access">My app access</Link><Link className="text-link" href="/apps/record">What you agreed to share</Link><Link className="text-link" href="/apps/agents">AI agents acting for you</Link>{outsideAppsEnabled() && <Link className="text-link" href={sharingPath}>What you share</Link>}<Link className="text-link" href="/security">Recorded app sessions</Link><Link className="text-link" href="/security/history">Session history</Link></div>
   </AppShell>;
 }

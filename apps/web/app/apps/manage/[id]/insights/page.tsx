@@ -45,6 +45,7 @@ export default async function ApplicationInsightsPage({ params }: { params: Prom
       </dl><p>“Came back” counts people who first signed in earlier and used the app again in this period.</p></SurfaceCard>
     </section>
     <p className="hero-note">Counted <LocalTime value={data.countedAt} />.</p>
+    <div className="context-actions"><Link className="text-link" href={`${app}/market`}>Compare with other apps together</Link></div>
     <details className="information-details"><summary>What these totals include</summary>
       <p>They count people whose sign-in the app checked with AccessLobby. An automatic check while someone is still signed in also counts as use. What people do inside the app is not included.</p>
       <p>Nobody is named. A total below {minimum} is shown as “Fewer than {minimum}” to protect people’s privacy. Suspended accounts are left out.</p>
