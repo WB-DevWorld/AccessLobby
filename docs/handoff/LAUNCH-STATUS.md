@@ -1,6 +1,6 @@
 # AccessLobby status for the 26 December 2026 launch
 
-**Updated: 24 December 2026, 01:46 (Accra time, which is UTC).** Refreshed about every 15 minutes until the launch is finished. The other teams' repositories were last read at 01:30.
+**Updated: 24 December 2026, 02:02 (Accra time, which is UTC).** Refreshed about every 15 minutes until the launch is finished. The other teams' repositories were last read at 02:02.
 
 **The newest version is on the branch `claude/project-thread-2wrvl3`.** The file on `main` is a copy from the day it was merged. Updates stay on the branch because every merge to `main` installs a new release on staging and interrupts sign-in there for more than a minute. To read the newest version:
 
@@ -22,7 +22,7 @@ The launch: a small opening of the Matlao shop to invited members, with 5 to 20 
 | --- | --- | --- |
 | Production website, API and sign-in answer from outside | Passed | [Public check](https://github.com/WB-DevWorld/AccessLobby/actions/workflows/public-uptime.yml), 24 December 00:29 |
 | Production sign-in page opens | Passed. A full sign-in is not checked by machine, because no test account is stored | [Sign-in check](https://github.com/WB-DevWorld/AccessLobby/actions/workflows/sign-in-journey.yml), 23 December 07:10 |
-| Staging runs main's newest release | Yes, `fdd479e` | `/health/ready`, 24 December 01:46 |
+| Staging runs main's newest release | Yes, `fdd479e` | `/health/ready`, 24 December 02:02 |
 | Matlao's new sign-in code works with the older AccessLobby on production | Yes, by reading both sources. Not tried signed in | 23 December, Matlao `7f0bdd2` against AccessLobby `94baac1` |
 
 ## What AccessLobby owns
@@ -90,8 +90,8 @@ Read from their branches and documents. AccessLobby has not checked their live s
 | Matlao (`ContentDomains`), `4c40f91`, [status](https://github.com/WB-DevWorld/ContentDomains/blob/status/launch-2026-12-26/LAUNCH-STATUS.md) | Staging runs `4c40f91`, main's newest version, with the three-step bag, delivery choices, manual Mobile Money and policy pages. It is ready for the first practice order. Clearer sign-in links (PR 269) and a faster shop list (PR 272) are in. The dry run of the production release (`517dcdc`) passed. matlao.com still runs `84a21e7`. It has no cut-off any more. The matlao.com release waits for the owner's approval | A signed-in checkout test on staging, then the production release |
 | Medusa (`CETECH_Medusa`), `6a3b246`, [status](https://github.com/WB-DevWorld/CETECH_Medusa/blob/claude/project-thread-vemhgr/docs/handover/LAUNCH-STATUS.md) | Manual Mobile Money and its fix merged, switched off (PRs 33 and 39). Its staging runs the launch version since about 21:23. By its own record, the shop launches on three new production servers, created this evening, and waits until they pass every test. Medusa runs on them since 23:27, with the old production data. Takeover tests, an off-site restore and the practice order are still to do | The shop's opening. Tests of the staff's half of Mobile Money, and of plans |
 | ERPNext (`CETECH-ERPNext`), `9199d47`, [status](https://github.com/WB-DevWorld/CETECH-ERPNext/blob/claude/launch-status/docs/status/LAUNCH_STATUS.md) | **Production is not updated.** Tonight's try stopped at 22:44 because the two Deploys didn't come, and the old versions run on. The next try is planned for Thursday 24 December, before 18:45. Its staging runs the new launch versions since 20:55, by Matlao's record. The six launch products show in Matlao's staging shop, and the first practice order waits for someone signed in. The stock count is back (39 products), and the costs are still needed. No launch stock or products on production yet | Products on production depend on it |
-| Bridge (`cetech_commerce_bridge`), `918c6cf` | The launch version is now 0.22.0. It is released | Reaches production with the ERPNext update |
-| PIM (`cetech_pim`), `d88baa9` | The launch version is now 0.29.1. It is released | Reaches production with the ERPNext update |
+| Bridge (`cetech_commerce_bridge`), `918c6cf` | The launch version is 0.22.0, released. 0.23.0 is in its checks, for staging first | Reaches production with the ERPNext update |
+| PIM (`cetech_pim`), `d88baa9` | The launch version is 0.29.1, released. 0.30.0 is merged, for staging first | Reaches production with the ERPNext update |
 
 ## Risks
 
@@ -111,6 +111,7 @@ Read from their branches and documents. AccessLobby has not checked their live s
 
 | Time | What |
 | --- | --- |
+| 24 Dec 02:02 | The ERPNext team is preparing a second update for staging: PIM 0.30.0 (merged) and Bridge 0.23.0 (in its checks). By its page, production still gets 0.29.1 and 0.22.0 first. Medusa opened a change for the CETECH shop's payments, which the Matlao launch does not need. We found nothing in these notes that changes sign-in |
 | 24 Dec 01:30 | No change. By their own pages, all teams now wait for the owner |
 | 24 Dec 00:58 | ERPNext's team reports that all tests of its launch version passed, and that Medusa's new servers passed their crash tests. Both still wait for the owner. No change for sign-in |
 | 24 Dec 00:26 | All teams now agree on the order: Matlao's release, our client secret step, ERPNext's update before 18:45, then the hosting maintenance. Medusa's team reports delivery prices and plans set up on its new servers; there are no products yet |
