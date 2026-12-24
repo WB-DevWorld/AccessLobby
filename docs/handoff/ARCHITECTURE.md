@@ -181,6 +181,7 @@ Migrations are applied in the order in `apps/api/src/migration-files.ts`. Versio
 | `070_organization_choices` | `person_application_organization_choices`: which one organization, or none, a person lets a connected app see (ORG-001). Append-only versions; the newest counts. Only narrows `GET v1/my-organizations`; grants nothing. |
 | `072_ai_controls` | AIC-001: `platform_ai_setting` (the operators' AI switch and monthly limit), `ai_requests` (each request to the AI provider and its cost, settled once and kept) and `ai_writer_report`. |
 | `073_organization_stop_deletions` | What a company says it deleted after an organization stopped sharing its members' work details or removed the app (CNS-005), append-only. Unused while `OUTSIDE_APPS_ENABLED` is off. |
+| `074_agent_permissions` | What a service or AI agent may do beyond its owner's apps: `machine_app_permissions`, another owner's yes with an end date ([MID-003](decisions/MID-003.md)); `person_agent_permissions`, what a person lets an AI agent do for them in one app ([MID-004](decisions/MID-004.md)); and `machine_passes`, five-minute passes for one app, as hashes. |
 
 Person status is `active` or `suspended`. Rows are not deleted to suspend someone. IAM and identity use different databases. Do not add a foreign key from one product database to another.
 
