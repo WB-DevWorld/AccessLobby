@@ -43,6 +43,12 @@ MAX_REGISTRY_MANIFEST = 4 * 1024 * 1024
 IAM_WAIT_SECONDS = 3600
 MAX_POLLS = 120
 POLL_SECONDS = 30
+# A commit replaced on main while its theme workflow ran never gets an IAM image.
+# Every fifth poll checks for that: its theme run ended this long ago, yet no
+# publisher run exists for the commit.
+THEME_CHECK_POLLS = 5
+IAM_START_GRACE_SECONDS = 300
+MAX_GITHUB_READS = 160
 PENDING_APPROVAL = "image_exception_owner_approval_pending"
 
 
@@ -247,7 +253,7 @@ class GitHub:
         scanner.require(isinstance(path, str) and path.startswith(API_PREFIX)
             and ".." not in path and ":" not in path and "#" not in path, "github_route_untrusted")
         self.requests += 1
-        scanner.require(self.requests <= 120, "github_read_budget_exceeded")
+        scanner.require(self.requests <= MAX_GITHUB_READS, "github_read_budget_exceeded")
         return urllib.request.Request("https://api.github.com" + path,
             headers={"Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2026-03-10",
                      "User-Agent": "accesslobby-published-image-audit", "Authorization": "Bearer " + self.token})
@@ -366,7 +372,19 @@ def iam_manifest(value, context, publisher, root):
     return value
 
 
-def read_iam(api, context, root, *, monotonic=time.monotonic, sleep=time.sleep):
+def iam_never_started(api, source, now):
+    listing = api.json(API_PREFIX + "workflows/keycloak-theme.yml/runs?event=push&branch=main"
+                       "&head_sha=" + source + "&per_page=20&page=1")
+    scanner.require(isinstance(listing, dict) and isinstance(listing.get("workflow_runs"), list)
+                    and len(listing["workflow_runs"]) <= 20, "theme_run_listing_invalid")
+    themes = [run for run in listing["workflow_runs"] if isinstance(run, dict) and run.get("head_sha") == source]
+    # No theme run yet, or one still running, can still lead to a publication.
+    return bool(themes) and all(run.get("status") == "completed"
+        and (now - scanner.timestamp(run.get("updated_at"))).total_seconds() >= IAM_START_GRACE_SECONDS
+        for run in themes)
+
+
+def read_iam(api, context, root, *, monotonic=time.monotonic, sleep=time.sleep, utcnow=scanner.utcnow):
     deadline = monotonic() + IAM_WAIT_SECONDS
     api.deadline = deadline
     for poll in range(MAX_POLLS):
@@ -421,6 +439,8 @@ def read_iam(api, context, root, *, monotonic=time.monotonic, sleep=time.sleep):
                         "upstreamThemeAttempt": theme["attempt"], "artifactId": artifact_id,
                         "artifactArchiveDigest": archive_hash, "manifestSha256": manifest_hash,
                         "rootSeparatePublisherReviewRequired": True, "liveIamSelected": False}
+        elif (poll + 1) % THEME_CHECK_POLLS == 0:
+            scanner.require(not iam_never_started(api, context["sourceSha"], utcnow()), "same_source_iam_publication_never_started")
         if poll + 1 == MAX_POLLS or monotonic() >= deadline:
             break
         sleep(min(POLL_SECONDS, max(0, deadline - monotonic())))
@@ -701,7 +721,8 @@ def main():
             if not target.exists():
                 write_report(root, "published-container-image-audit", "report.json", {
                     "contract": "accesslobby.published-container-image-audit.v1", "passed": False,
-                    "result": "BLOCKED" if reason == "same_source_iam_publication_blocked" else "FAIL",
+                    "result": "BLOCKED" if reason in {"same_source_iam_publication_blocked",
+                        "same_source_iam_publication_never_started"} else "FAIL",
                     "sourceCommit": context["sourceSha"], "publisherRunId": context["publisherRunId"],
                     "publisherAttempt": context["publisherAttempt"], "failures": [reason],
                     "promotionAuthorized": False, "liveIamSelected": False, "images": []})
