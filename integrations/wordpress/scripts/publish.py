@@ -2,10 +2,12 @@
 
   python3 scripts/publish.py --tested 7.1 --notes "What changed, in one or two sentences."
   python3 scripts/publish.py --check
+  python3 scripts/publish.py --site https://staging.accesslobby.com
 
 The website serves apps/web/public/downloads/wordpress/. WordPress sites read latest.json from the live
 website, so a version reaches them only after a production install. --check compares file contents, not
-ZIP bytes, because compression differs between Python builds.
+ZIP bytes, because compression differs between Python builds. --site reads an installed website and expects
+the exact files of this checkout.
 """
 from pathlib import Path
 import argparse
@@ -15,6 +17,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import urllib.request
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -51,11 +54,34 @@ def check() -> None:
     print('PUBLISHED_PACKAGE_PASS', version, notice['sha256'])
 
 
+def read(url: str) -> bytes:
+    # The proxy in front of the public hosts refuses Python's default client name.
+    request = urllib.request.Request(url, headers={'User-Agent': 'accesslobby-preflight/1.0', 'Cache-Control': 'no-cache'})
+    with urllib.request.urlopen(request, timeout=20) as response:
+        assert response.status == 200 and response.geturl() == url, f'{url} does not answer directly'
+        return response.read(5 * 1024 * 1024)
+
+
+def check_site(origin: str) -> None:
+    assert re.fullmatch(r'https://[a-z0-9.-]+|http://127\.0\.0\.1:\d+', origin), 'Give an HTTPS origin without a path'
+    for path in sorted(TARGET.iterdir()):
+        assert read(f'{origin}/downloads/wordpress/{path.name}') == path.read_bytes(), f'{origin} serves another {path.name}'
+    notice = json.loads((TARGET / 'latest.json').read_text(encoding='utf-8'))
+    guide = read(origin + '/developers/wordpress').decode('utf-8')
+    file = notice['package'].removeprefix(BASE)
+    assert f'href="/downloads/wordpress/{file}"' in guide and notice['sha256'] in guide, 'The guide does not offer this package'
+    print('INSTALLED_PACKAGE_PASS', origin, notice['version'], notice['sha256'])
+
+
 parser = argparse.ArgumentParser()
 parser.add_argument('--check', action='store_true')
+parser.add_argument('--site')
 parser.add_argument('--tested')
 parser.add_argument('--notes')
 args = parser.parse_args()
+if args.site:
+    check_site(args.site)
+    raise SystemExit
 if not args.check:
     if not args.tested or not args.notes:
         parser.error('--tested and --notes are required')

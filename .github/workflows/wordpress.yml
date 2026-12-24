@@ -86,7 +86,7 @@ jobs:
           path: integrations/wordpress/dist/
           retention-days: 14
   runtime:
-    name: WP ${{ matrix.wordpress }} PHP ${{ matrix.php }} Woo ${{ matrix.woo }} ${{ matrix.theme }} SSO
+    name: WP ${{ matrix.wordpress }} PHP ${{ matrix.php }} Woo ${{ matrix.woo }} ${{ matrix.theme }} SSO${{ matrix.companions && ' with cache and security plugins' || '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -124,6 +124,14 @@ jobs:
             hpos: 'false'
             woo: '11.1.1'
             theme: 'kadence'
+          # The object cache, firewall and versions reported for the estate, plus a free full-page cache.
+          - wordpress: '7.1.5'
+            php: '8.4'
+            with_woo: 'true'
+            hpos: 'false'
+            woo: '11.2.1'
+            theme: 'default'
+            companions: 'redis-cache,wordfence,wp-super-cache'
     services:
       mariadb:
         image: mariadb:11.8
@@ -143,6 +151,12 @@ jobs:
         options: >-
           --health-cmd "pg_isready -U accesslobby -d accesslobby"
           --health-interval 5s --health-timeout 5s --health-retries 20
+      redis:
+        image: redis:7.4
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 5s --health-retries 20
     env:
       ALWP_DISPOSABLE_FIXTURE: '1'
       ALWP_CANDIDATE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
@@ -155,6 +169,7 @@ jobs:
       ALWP_WITH_WOO: ${{ matrix.with_woo }}
       ALWP_HPOS: ${{ matrix.hpos }}
       ALWP_THEME: ${{ matrix.theme }}
+      ALWP_COMPANIONS: ${{ matrix.companions }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
@@ -167,7 +182,7 @@ jobs:
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0 (v2)
         with:
           php-version: ${{ matrix.php }}
-          extensions: sodium, openssl, mysqli, mbstring, dom, xml, xmlwriter, simplexml, curl, zip
+          extensions: sodium, openssl, mysqli, mbstring, dom, xml, xmlwriter, simplexml, curl, zip, redis
           tools: composer:v2
           coverage: none
       - run: npm install -g pnpm@11.19.0
@@ -193,6 +208,11 @@ jobs:
           if [ '${{ matrix.theme }}' = 'kadence' ]; then
             curl --fail --silent --show-error --location --retry 2 https://downloads.wordpress.org/theme/kadence.1.5.2.zip -o "$RUNNER_TEMP/alwp/kadence.zip"
           fi
+          if [ -n '${{ matrix.companions }}' ]; then
+            for plugin in redis-cache.3.0.0 wordfence.9.1.1 wp-super-cache.3.1.7; do
+              curl --fail --silent --show-error --location --retry 2 "https://downloads.wordpress.org/plugin/$plugin.zip" -o "$RUNNER_TEMP/alwp/${plugin%%.*}.zip"
+            done
+          fi
           curl --fail --silent --show-error --location --retry 2 https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar -o "$RUNNER_TEMP/alwp/wp-cli.phar"
           curl --fail --silent --show-error --location --retry 2 https://github.com/keycloak/keycloak/releases/download/26.8.4/keycloak-26.8.4.tar.gz -o "$RUNNER_TEMP/alwp/keycloak.tar.gz"
           tar -xzf "$RUNNER_TEMP/alwp/keycloak.tar.gz" -C "$RUNNER_TEMP/alwp"
@@ -203,7 +223,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: wordpress-real-sso-${{ matrix.wordpress }}-php-${{ matrix.php }}
+          name: wordpress-real-sso-${{ matrix.wordpress }}-php-${{ matrix.php }}${{ matrix.companions && '-companions' || '' }}
           path: |
             ${{ runner.temp }}/alwp/qualification-*/integration-*.json
             ${{ runner.temp }}/alwp/qualification-*/inventory-*.json

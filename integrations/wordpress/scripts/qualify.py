@@ -42,6 +42,10 @@ if not args.upgrade_from or not args.keycloak_home:
 if hashlib.sha256(args.upgrade_from.read_bytes()).hexdigest() != '64eea67c7c71a8504d1dde3df1b3241f4d32b1185ae693479eb286e4f1be9fc5':
     raise SystemExit('Upgrade requires the exact previously qualified alpha.6 ZIP; no service started.')
 runtime = args.runtime.resolve()
+# Real caching and security plugins to run beside the connector, as <runtime>/<slug>.zip.
+companions = [slug for slug in os.environ.get('ALWP_COMPANIONS', '').split(',') if slug]
+if not set(companions) <= {'redis-cache', 'wordfence', 'wp-super-cache'} or not all((runtime / (slug + '.zip')).is_file() for slug in companions):
+    raise SystemExit('ALWP_COMPANIONS names an unknown plugin or one without its ZIP; no service started.')
 plugin = Path(__file__).resolve().parents[1]
 repo = plugin.parents[1]
 if not (plugin / 'tests/browser.mjs').is_file():
@@ -66,6 +70,7 @@ metadata = {
     'wooEnabled': env.get('ALWP_WITH_WOO', 'true') == 'true',
     'hposRequested': env.get('ALWP_HPOS', 'false') == 'true',
     'keycloakDistribution': args.keycloak_home.name,
+    'companionArchiveSha256': {slug: hashlib.sha256((runtime / (slug + '.zip')).read_bytes()).hexdigest() for slug in companions},
     'themeRequested': env.get('ALWP_THEME', 'default'),
     'woocommerceArchiveSha256': hashlib.sha256((runtime / 'woocommerce.zip').read_bytes()).hexdigest() if (runtime / 'woocommerce.zip').is_file() else None,
     'themeArchiveSha256': hashlib.sha256((runtime / 'kadence.zip').read_bytes()).hexdigest() if env.get('ALWP_THEME') == 'kadence' else None,
@@ -294,6 +299,19 @@ for site in sites:
     wp('plugin', 'install', str(args.package.resolve()), '--activate', quiet=True)
     wp('plugin', 'deactivate', 'accesslobby-sso', quiet=True)
     wp('plugin', 'activate', 'accesslobby-sso', quiet=True)
+    # Before WooCommerce, whose one-time setup redirect silently ends the next plugin install.
+    for slug in companions:
+        if slug == 'redis-cache':
+            for name, value in [('WP_REDIS_HOST', '127.0.0.1'), ('WP_REDIS_PREFIX', dbname + work.name)]:
+                wp('config', 'set', name, value, quiet=True)
+        if slug == 'wp-super-cache':
+            wp('config', 'set', 'WP_CACHE', 'true', '--raw', quiet=True)
+        wp('plugin', 'install', str(runtime / (slug + '.zip')), '--activate', quiet=True)
+        if slug == 'redis-cache':
+            wp('redis', 'enable', quiet=True)
+            assert wp('eval', 'echo wp_using_ext_object_cache() ? "yes" : "no";', quiet=True).strip() == 'yes', 'Object cache is not active'
+        if slug == 'wp-super-cache':
+            wp('eval', 'wp_cache_enable();wp_cache_setting("wpsc_served_header",true);', quiet=True)
     if site['woo']:
         wp('plugin', 'install', str(runtime / 'woocommerce.zip'), '--activate', quiet=True)
         wp('eval', 'WC_Install::install();', quiet=True)
@@ -338,6 +356,16 @@ for site in sites:
     proxies.append(tls_module.start_proxy(site['tlsPort'], site['port'], cert, key, https_marker))
     wait_url(site['base'] + '/', http)
     print('FIXTURE WordPress ' + site['label'] + ' ready', flush=True)
+
+if 'wp-super-cache' in companions:
+    # The page cache must really answer visitors, or the run below would prove nothing about it.
+    for site in sites:
+        served = ''
+        for _ in range(3):
+            with urllib.request.urlopen(site['base'] + '/', timeout=10, context=ssl._create_unverified_context()) as response:
+                served = response.headers.get('X-WP-Super-Cache', '')
+        assert served.startswith('Served'), 'Page cache is not answering visitors'
+    print('FIXTURE page cache answers visitors', flush=True)
 
 fixture = {'sites': sites, 'issuer': issuer, 'api': api, 'password': password, 'php': php, 'wpCli': wp_cli,
            'artifactDir': str(work), 'certificate': str(cert), 'package': str(args.package.resolve()),
