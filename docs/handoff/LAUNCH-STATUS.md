@@ -1,6 +1,6 @@
 # AccessLobby status for the 26 December 2026 launch
 
-**Updated: 24 December 2026, 12:26 (Accra time, which is UTC).** Refreshed about every 15 minutes until the launch is finished. The other teams' repositories were last read at 12:10.
+**Updated: 24 December 2026, 12:28 (Accra time, which is UTC).** Refreshed about every 15 minutes until the launch is finished. The other teams' repositories were last read at 12:10.
 
 **The newest version is on the branch `claude/project-thread-2wrvl3`.** The file on `main` is a copy from the day it was merged. Updates stay on the branch because every merge to `main` installs a new release on staging and interrupts sign-in there for more than a minute. To read the newest version:
 
@@ -34,7 +34,7 @@ If the staging test is not finished by then, step 4 moves to after step 5. This 
 | --- | --- | --- |
 | Production website, API and sign-in answer from outside | Passed | [Public check](https://github.com/WB-DevWorld/AccessLobby/actions/workflows/public-uptime.yml), 24 December 06:38 |
 | Production sign-in page opens | Passed. A full sign-in is not checked by machine, because no test account is stored | [Sign-in check](https://github.com/WB-DevWorld/AccessLobby/actions/workflows/sign-in-journey.yml), 23 December 07:10 |
-| Staging runs main's newest release | Yes, `a83a82f` | `/health/ready`, 24 December 12:26 |
+| Staging runs main's newest release | Yes, `a83a82f` | `/health/ready`, 24 December 12:28 |
 | Matlao's new sign-in code works with the older AccessLobby on production | Yes, by reading both sources. Not tried signed in | 23 December, Matlao `7f0bdd2` against AccessLobby `94baac1` |
 
 ## What AccessLobby owns
@@ -75,7 +75,10 @@ Sign-in, sign-up, email verification, password reset, two-step sign-in, the pers
 | Matlao | Confirm that used renewal tokens are refused, before longer sign-ins | **Answered 23 December, see [below](#answer-to-matlao-used-renewal-tokens)** |
 | Medusa | Nothing. For your customer sign-in (CM-036, PR 57) | Read in the source on 24 December, not tried: it uses the lasting AccessLobby person ID and takes only confirmed emails, as it should. Medusa itself does not connect to AccessLobby. Known limit: a customer token already given out works for up to a day, but the shop's code checks the AccessLobby session before each use and stops when we refuse the person (read in its `57e8356`, not tried) |
 | Matlao | Confirm its staging registration | The sign-in address, return address and login page work signed out (checked 23 December 21:22). Four of eleven values still need someone signed in on staging |
-| Medusa, ERPNext and Matlao | Say when our update of the production Dokploy starts and finishes | **Moved** (decided 23 December 22:34). Nothing was changed. No one needs to wait for it. The proposal is Thursday 24 December from 18:45, only with the owner's yes, and never while another team's update is running. This page will say so before it starts |
+| Tool Tracker ([issue 344](https://github.com/WB-DevWorld/AccessLobby/issues/344)) | A staging registration today, then production, wanted for 26 December | **First answer given.** Its planned values fit our form. It waits for its request and DNS record, then our review and activation. Production needs the owner's yes |
+| POII ([issue 343](https://github.com/WB-DevWorld/AccessLobby/issues/343)) | Our side of its staging client secret, and the hosting maintenance time | **First answer given.** The secret step follows Matlao's. The maintenance is not confirmed. POII's launch does not wait for the secret |
+| DonLoft ([issue 346](https://github.com/WB-DevWorld/AccessLobby/issues/346)) | A later production release, and a notice when a membership or an account ends | Not for 26 December. Our answer is being prepared |
+| Medusa, ERPNext, Matlao, Tool Tracker and POII | Say when our update of the production Dokploy starts and finishes | **Moved** (decided 23 December 22:34). Nothing was changed. No one needs to wait for it. The proposal is Thursday 24 December from 18:45, only with the owner's yes, and never while another team's update is running. This page will say so before it starts |
 | ERPNext, PIM and Bridge | Nothing else | |
 | CETECH shop (Complicated-Storefront) | L1, a staging and a production registration | **Staging is active,** ready for your test. Production is approved, not switched on |
 | CETECH shop (Complicated-Storefront) | T8, what an organization and a role mean for trade prices | **Answered 24 December, see [below](#answer-to-complicated-storefront-t8-trade-prices-for-businesses).** Not needed for the opening |
@@ -155,6 +158,7 @@ Read from their branches and documents. AccessLobby has not checked their live s
 
 | Time | What |
 | --- | --- |
+| 24 Dec 12:28 | **Answered late, sorry:** requests from Tool Tracker, POII, DonLoft and the CETECH shop were waiting as issues in our repository, and we had only read the status pages. Three have a first answer now, DonLoft's is being prepared, and each has an owner on our side. We check our issues on every run from now on |
 | 24 Dec 12:26 | **Both staging checks are under way:** the owner's signed-in check on Matlao's staging, and the CETECH shop's sign-in test, which now has its two test accounts. Our staging stays as it is until both are done. The owner reports the shop's production request approved; it is still not switched on, and that needs a separate yes |
 | 24 Dec 12:11 | **CETECH shop sign-in is active on staging** (app `cetech-shop-staging`), checked from outside at about 12:11: it accepts the shop's exact address and refuses another. **To Complicated-Storefront: you can start your test,** with `organizations` off and no private key. It needs two test accounts, which the owner is asked to add to your environment. Production is filed and its DNS record is verified. It is not approved and not switched on |
 | 24 Dec 12:10 | **To Matlao: our merges and staging installs are on hold** while the owner does the signed-in check on your staging. The one change in our merge queue was taken out, so nothing of ours will interrupt it. Please write on your page when the check is finished |
