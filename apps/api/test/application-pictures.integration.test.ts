@@ -12,7 +12,6 @@ import { manageOperatorRole } from '../src/manage-operator.js';
 import { OperatorStore } from '../src/operators.js';
 import { OrganizationDirectoryStore } from '../src/organization-directory.js';
 import { OrganizationStore } from '../src/organizations.js';
-import { PlatformDirectoryStore } from '../src/platform-directory.js';
 import { openIsolatedDatabase } from './isolated-database.js';
 
 const live = { skip: !process.env.TEST_DATABASE_URL };
@@ -89,8 +88,8 @@ test('an owner adds pictures, the public sees them only with the app, and an ope
   const pictures = new ApplicationPictureStore(pool, operators);
   try {
     const owner = await person(pool), stranger = await person(pool), reader = await person(pool), operator = await person(pool);
-    await manageOperatorRole(pool, { command: 'grant', personId: operator.id, role: 'application_operator', reference: 'ops:pictures', expiresAt: new Date(Date.now() + 3_600_000).toISOString() });
-    await manageOperatorRole(pool, { command: 'grant', personId: reader.id, role: 'support_viewer', reference: 'ops:pictures-reader', expiresAt: new Date(Date.now() + 3_600_000).toISOString() });
+    await manageOperatorRole(pool, operator.id, 'grant', 'application_operator', 'pictures-fixture');
+    await manageOperatorRole(pool, reader.id, 'grant', 'support_reader', 'pictures-fixture');
     const app = await openApp(pool, owner.id, 'Lunch', false), other = await openApp(pool, stranger.id, 'Other', null);
     const add = (seed: number, description = `Picture number ${seed} of the app`, who = owner) =>
       directory.addPicture(who.id, app.id, { image: base64(png(640, 400, [], seed)), description }, who.actor);
@@ -123,9 +122,10 @@ test('an owner adds pictures, the public sees them only with the app, and an ope
     assert.equal((await pool.query('SELECT 1 FROM application_pictures')).rowCount, 4);
 
     // An operator with the right role takes them down, and the owner cannot put one back.
-    const decide = (blocked: unknown, who = operator, extra = {}) => pictures.decide(who.id, app.id, { blocked, reference: 'case:pictures-1', ...extra }, who.actor);
+    const decide = (blocked: unknown, who = operator, extra = {}) => pictures.decide(who.id, app.id, { blocked, reference: 'case:pictures-1', ...extra });
     await assert.rejects(decide(true, owner), refused(403, 'operator_access_denied'));
     await assert.rejects(decide(true, reader), refused(403, 'operator_access_denied'));
+    await assert.rejects(pictures.decide(operator.id, app.id, { blocked: true, reference: 'case:pictures-1' }, { ...operator.actor, acr: '1' } as AuthenticatedSubject), refused(403, 'operator_step_up_required'));
     await assert.rejects(decide('yes'), refused(400, 'invalid_application_picture_decision'));
     await assert.rejects(decide(true, operator, { extra: 1 }), refused(400, 'invalid_application_picture_decision'));
     assert.deepEqual([(await pictures.inspect(reader.id, app.id, reader.actor)).canChange, (await pictures.inspect(operator.id, app.id, operator.actor)).canChange], [false, true]);
@@ -145,10 +145,7 @@ test('an owner adds pictures, the public sees them only with the app, and an ope
 
     // A directory kept for signed-in people keeps its pictures for them too.
     const kept = removed.pictures.items[0]!.id;
-    const now = Math.floor(Date.now() / 1000), setting = new PlatformDirectoryStore(pool, operators);
-    const current = await setting.detail(operator.id, operator.actor);
     await pool.query("INSERT INTO platform_directory_setting(singleton,open_to_everyone,version,reference,changed_by) VALUES(true,false,1,'case:closed',$1)", [operator.id]);
-    assert.ok(current && now);
     await assert.rejects(pictures.published(kept), refused(403, 'directory_sign_in_required'));
     assert.equal((await pictures.published(kept, true)).type, 'image/png');
   } finally { await close(); }
@@ -167,7 +164,8 @@ test('a category is one of a fixed list, can be searched, and relates apps to ea
     assert.equal((await change({ description: 'Order lunch from kitchens near you.', expectedVersion: '1' })).listing.category, 'food');
 
     const meals = await openApp(pool, owner.id, 'Meals', 'food'), books = await openApp(pool, owner.id, 'Books', 'business', org.id);
-    const misc = await openApp(pool, owner.id, 'Misc', 'other'), odd = await openApp(pool, owner.id, 'Odd', 'other');
+    const misc = await openApp(pool, owner.id, 'Misc', 'other');
+    await openApp(pool, owner.id, 'Odd', 'other');
     await openApp(pool, owner.id, 'Plain', null);
     const found = async (query: object) => (await directory.search(query)).applications!.items.map(row => row.name);
     assert.deepEqual(await found({ kind: 'apps', category: 'food' }), ['Lunch', 'Meals']);
@@ -192,7 +190,6 @@ test('a category is one of a fixed list, can be searched, and relates apps to ea
     await apps.publishedApplication(books.clientId, false, visibility); await visibility.flush();
     assert.deepEqual((await pool.query("SELECT subject_id,browsed::int,opened::int FROM directory_daily_counts ORDER BY opened DESC")).rows,
       [{ subject_id: books.id, browsed: 0, opened: 1 }, { subject_id: app.id, browsed: 1, opened: 0 }]);
-    assert.ok(odd.id);
   } finally { await close(); }
 });
 
