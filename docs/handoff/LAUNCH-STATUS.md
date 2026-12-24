@@ -1,6 +1,6 @@
 # AccessLobby status for the 26 December 2026 launch
 
-**Updated: 24 December 2026, 10:35 (Accra time, which is UTC).** Refreshed about every 15 minutes until the launch is finished. The other teams' repositories were last read at 10:35.
+**Updated: 24 December 2026, 10:50 (Accra time, which is UTC).** Refreshed about every 15 minutes until the launch is finished. The other teams' repositories were last read at 10:35.
 
 **The newest version is on the branch `claude/project-thread-2wrvl3`.** The file on `main` is a copy from the day it was merged. Updates stay on the branch because every merge to `main` installs a new release on staging and interrupts sign-in there for more than a minute. To read the newest version:
 
@@ -20,7 +20,7 @@ The launch: a small opening of the Matlao shop to invited members, with 5 to 20 
 
 1. Matlao's release, then a sign-in check on matlao.com.
 2. Our client secret step for Matlao.
-3. ERPNext's production update. **Running since 10:24,** ahead of steps 1 and 2, and expected to take 30 to 40 minutes. Nobody starts anything on that server until ERPNext's page says it is finished.
+3. ERPNext's production update. **Finished on 24 December,** ahead of steps 1 and 2 (ERPNext's page, 10:49). The server is free again.
 4. Switching on the CETECH shop's production sign-in, in any free gap after its staging test has passed. It restarts nothing, and the same kind of step for Matlao took about five minutes with its approval. It never overlaps the others.
 5. The update of the production Dokploy, proposed from 18:45.
 
@@ -34,7 +34,7 @@ If the staging test is not finished by then, step 4 moves to after step 5. This 
 | --- | --- | --- |
 | Production website, API and sign-in answer from outside | Passed | [Public check](https://github.com/WB-DevWorld/AccessLobby/actions/workflows/public-uptime.yml), 24 December 06:38 |
 | Production sign-in page opens | Passed. A full sign-in is not checked by machine, because no test account is stored | [Sign-in check](https://github.com/WB-DevWorld/AccessLobby/actions/workflows/sign-in-journey.yml), 23 December 07:10 |
-| Staging runs main's newest release | Yes, `a83a82f` | `/health/ready`, 24 December 10:35 |
+| Staging runs main's newest release | Yes, `a83a82f` | `/health/ready`, 24 December 10:50 |
 | Matlao's new sign-in code works with the older AccessLobby on production | Yes, by reading both sources. Not tried signed in | 23 December, Matlao `7f0bdd2` against AccessLobby `94baac1` |
 
 ## What AccessLobby owns
@@ -52,8 +52,8 @@ Sign-in, sign-up, email verification, password reset, two-step sign-in, the pers
 
 ## In progress
 
-- Project knowledge base: written, in checks ([PR 358](https://github.com/WB-DevWorld/AccessLobby/pull/358)). By its team's report, the owner's local folder now matches `main`. It merges once its checks pass and ERPNext's production update has finished, and its install then stops staging sign-in for about a minute and a half. A team in the middle of a test can ask us to wait.
-- Normal AccessLobby development continues on `main` and staging. Everything merged so far, up to pull request 355, is on staging, and pull requests 357 to 363 are open and not merged yet. **Paused since 10:35 while ERPNext updates production.** The last install finished at 06:54. **After that, installs can happen at any time today:** tested changes merge as soon as they pass, and each install stops staging sign-in for about a minute (69 to 73 seconds this morning). We pause while ERPNext's production update runs, or when a team writes on its status page that an install disturbs its test. None of this is needed for the launch, and none reaches production.
+- Project knowledge base: written, in checks ([PR 358](https://github.com/WB-DevWorld/AccessLobby/pull/358)). By its team's report, the owner's local folder now matches `main`. It merges once its checks pass, and its install then stops staging sign-in for about a minute and a half. A team in the middle of a test can ask us to wait.
+- Normal AccessLobby development continues on `main` and staging. Everything merged so far, up to pull request 355, is on staging, and pull requests 357 to 363 are open and not merged yet. They were held from 10:35 to 10:50 while ERPNext updated production. The last install finished at 06:54. **Installs can happen at any time today:** tested changes merge as soon as they pass, and each install stops staging sign-in for about a minute (69 to 73 seconds this morning). We pause while ERPNext's production update runs, or when a team writes on its status page that an install disturbs its test. None of this is needed for the launch, and none reaches production.
 
 - The CETECH shop's sign-in, wanted for 26 December at `cetechbpa.com/intl`. Its sign-in code ([PR 20](https://github.com/WB-DevWorld/Complicated-Storefront/pull/20), `4d718a0`) passed a full sign-in test on our own machine against `94baac1`, the release production runs. Not tested yet: staging, order history against a real Medusa, and the real path through `cetechbpa.com`. Both registrations wait for the owner to file them.
 
@@ -132,9 +132,9 @@ Read from their branches and documents. AccessLobby has not checked their live s
 | --- | --- | --- |
 | Matlao (`ContentDomains`), `50148c1`, [status](https://github.com/WB-DevWorld/ContentDomains/blob/status/launch-2026-12-26/LAUNCH-STATUS.md) | Staging ran the release version `27e41a1` from about 04:33 and has since moved on to `50148c1`. It has the three-step bag, delivery choices, manual Mobile Money and policy pages. It is ready for the first practice order. Clearer sign-in links (PR 269) and a faster shop list (PR 272) are in. The dry run of the production release (`27e41a1`) passed. matlao.com still runs `84a21e7`. It has no cut-off any more. The matlao.com release waits for the owner's approval | A signed-in checkout test on staging, then the production release |
 | Medusa (`CETECH_Medusa`), `7a90af6`, [status](https://github.com/WB-DevWorld/CETECH_Medusa/blob/claude/project-thread-vemhgr/docs/handover/LAUNCH-STATUS.md) | Manual Mobile Money and its fix merged, switched off (PRs 33 and 39). Its launch version `ca288fa` is on staging since 03:37 and **on production since 09:49 on 24 December**. By its own record, the shop launches on three new production servers, created on 23 December. The crash tests and an off-site restore passed. The alert address, products and stock, a paid checkout and the practice order are still to do | The shop's opening. Tests of the staff's half of Mobile Money, and of plans |
-| ERPNext (`CETECH-ERPNext`), `f2fb104`, [status](https://github.com/WB-DevWorld/CETECH-ERPNext/blob/claude/launch-status/docs/status/LAUNCH_STATUS.md) | **Production update running since 10:24 on 24 December.** At 10:32 its page said: paused, backup complete, not yet deployed. The try on 23 December had stopped at 22:44. Its staging runs the new launch versions since 20:55, by Matlao's record. The six launch products show in Matlao's staging shop, and the first practice order waits for someone signed in. The stock count is back (39 products), and the costs are still needed. No launch stock or products on production yet | Products on production depend on it |
-| Bridge (`cetech_commerce_bridge`), `a341048` | The launch version is now 0.23.0. It runs on staging since about 03:35, by ERPNext's page | Reaches production with the ERPNext update |
-| PIM (`cetech_pim`), `a5854dd` | The launch version is now 0.30.0. It runs on staging since about 03:35, by ERPNext's page | Reaches production with the ERPNext update |
+| ERPNext (`CETECH-ERPNext`), `f2fb104`, [status](https://github.com/WB-DevWorld/CETECH-ERPNext/blob/claude/launch-status/docs/status/LAUNCH_STATUS.md) | **Production is updated** since 10:44 on 24 December, and all its checks passed, by its page. Every new function is off there. Its staging runs the new launch versions since 20:55, by Matlao's record. The six launch products show in Matlao's staging shop, and the first practice order waits for someone signed in. The stock count is back (39 products), and the costs are still needed. No launch stock or products on production yet | Products on production depend on it |
+| Bridge (`cetech_commerce_bridge`), `a341048` | The launch version 0.23.0 is on production since 10:44, by ERPNext's page | None for sign-in |
+| PIM (`cetech_pim`), `a5854dd` | The launch version 0.30.0 is on production since 10:44, by ERPNext's page | None for sign-in |
 | CETECH shop (`Complicated-Storefront`), `540bbdc`, [status](https://github.com/WB-DevWorld/Complicated-Storefront/blob/claude/project-thread-y0ladg/docs/status/LAUNCH-STATUS.md) | A second shop, wanted by the owner at `cetechbpa.com/intl` by 26 December. Its first version is merged, not deployed. It still needs a server, products, quantity prices and its own payment return address | Separate from Matlao's shop, which keeps its place in the order. Customers can order as guests |
 
 ## Risks
@@ -155,6 +155,7 @@ Read from their branches and documents. AccessLobby has not checked their live s
 
 | Time | What |
 | --- | --- |
+| 24 Dec 10:50 | **ERPNext's production update is finished**, by its page: PIM 0.30.0 and Bridge 0.23.0 on production since 10:44, all its checks passed. AccessLobby's merges are open again. Matlao's release is next in the order and waits for the owner |
 | 24 Dec 10:35 | **ERPNext's production update is running** since 10:24, on the owner's word, by its page. It went before Matlao's release. **AccessLobby starts nothing on production, and has asked for its merges and staging installs to be held,** until ERPNext's page says it is finished |
 | 24 Dec 10:07 | **No more fixed quiet hours today.** The pause planned from 10:19 to 18:00 is cancelled: tested changes merge as soon as they pass. Each one that installs on staging stops staging sign-in for about a minute. We pause while ERPNext updates production, or when a team says that an install disturbs its test |
 | 24 Dec 10:02 | **Medusa's production is updated:** `ca288fa` on all three servers since 09:49, on the owner's yes. By its page the repeated crash test passed (longest pause 30 seconds). A paid checkout is not tested there. Next in the order is still Matlao's release, and ERPNext's update follows |
