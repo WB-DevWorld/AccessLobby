@@ -1,6 +1,6 @@
 # AccessLobby status for the 26 December 2026 launch
 
-**Updated: 24 December 2026, 16:11 (Accra time, which is UTC).** Refreshed about every 15 minutes until the launch is finished. The other teams' repositories were last read at 15:54.
+**Updated: 24 December 2026, 16:12 (Accra time, which is UTC).** Refreshed about every 15 minutes until the launch is finished. The other teams' repositories were last read at 15:54.
 
 **The newest version is on the branch `claude/project-thread-2wrvl3`.** The file on `main` is a copy from the day it was merged. Updates stay on the branch because every merge to `main` installs a new release on staging and interrupts sign-in there for more than a minute. To read the newest version:
 
@@ -22,7 +22,7 @@ The launch: a small opening of the Matlao shop to invited members, with 5 to 20 
 
 **For all teams, and by name for ERPNext and POII (24 December, 14:34):** the owner asks us all to agree on one plan for storage on the shared staging server. Six teams each built a storage report or cleanup on the same day, ERPNext in its pull requests 144 and 145. Please comment on findings F1 to F6 and proposals P1 to P6 in [issue 367](https://github.com/WB-DevWorld/AccessLobby/issues/367): agree, disagree with your reason, or not checked. A few lines are enough now, and full answers can wait until after the launch. Until it is settled, please hold any cleanup of your own on that server. Reports are fine.
 
-**For all teams that deploy through the older production Dokploy, and by name for ERPNext and POII (24 December):** its maintenance is confirmed for today from 18:45, expected to finish by about 19:15. **Please start no deployment through it from 18:40 until this page says it is finished.** That includes any staging that is deployed through it, and Git pushes that deploy by themselves. AccessLobby's own staging runs on another Dokploy, so its installs continue this evening. A deployment still running at 18:45 is allowed to end first. Matlao, Medusa and POII have confirmed. ERPNext, please confirm on your status page or in [issue 365](https://github.com/WB-DevWorld/AccessLobby/issues/365).
+**For all teams that deploy through the older production Dokploy, and by name for ERPNext and POII (24 December):** its maintenance is confirmed for today from 18:45, expected to finish by about 19:15. **Please start no deployment through it from 18:40 until this page says it is finished.** That includes any staging that is deployed through it, and Git pushes that deploy by themselves. AccessLobby's own staging runs on another Dokploy, so its installs continue this evening. A deployment still running at 18:45 is allowed to end first. Matlao, Medusa, ERPNext and POII have all confirmed, thank you.
 
 **Order of work on the production server, Thursday 24 December.** One at a time, and each only with the owner's go-ahead:
 
@@ -42,7 +42,7 @@ This page will say when our own steps start and finish.
 | --- | --- | --- |
 | Production website, API and sign-in answer from outside | Passed | [Public check](https://github.com/WB-DevWorld/AccessLobby/actions/workflows/public-uptime.yml), 24 December 14:27 |
 | Production sign-in page opens | Passed. A full sign-in is not checked by machine, because no test account is stored | [Sign-in check](https://github.com/WB-DevWorld/AccessLobby/actions/workflows/sign-in-journey.yml), 23 December 07:10 |
-| Staging runs main's newest release | Not yet: it runs `a83a82f`, and `3538be0` (pull requests 359 and 364, merged from about 15:14) waits for its install | `/health/ready`, 24 December 16:11 |
+| Staging runs main's newest release | Not yet: it runs `a83a82f`, and `3538be0` (pull requests 359 and 364, merged from about 15:14) waits for its install | `/health/ready`, 24 December 16:12 |
 | Matlao's new sign-in code works with the older AccessLobby on production | Yes, by reading both sources. Not tried signed in | 23 December, Matlao `7f0bdd2` against AccessLobby `94baac1` |
 
 ## What AccessLobby owns
