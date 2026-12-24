@@ -62,6 +62,10 @@ operator_mfa="${OPERATOR_MFA_REQUIRED:-false}"
 #   short-name|Company name|issuer|client ID|client secret|email domains|approval
 # Example: acme|Acme Ltd|https://login.acme.example/tenant|1234|secret|acme.example,acme.test|OWNER-12
 company_providers="${COMPANY_SIGN_IN_PROVIDERS:-}"
+# Sign-in for outside companies' apps (EXT-003). Only "true" gives that service
+# its client in this realm; anything else switches an existing one off.
+outside_apps="${OUTSIDE_APPS_ENABLED:-false}"
+outside_origin="${OUTSIDE_SIGN_IN_ORIGIN:-}"
 
 validate_boolean() {
   case "$2" in
@@ -96,6 +100,11 @@ if [[ "$registration" == true && "$verify_email" != true && "$allow_unverified" 
 fi
 validate_boolean IAM_OPTIONAL_SIGN_IN_METHODS "$sign_in_methods"
 validate_boolean OPERATOR_MFA_REQUIRED "$operator_mfa"
+validate_boolean OUTSIDE_APPS_ENABLED "$outside_apps"
+if [[ "$outside_apps" == true && ! "$outside_origin" =~ ^(https://[a-z0-9]([a-z0-9.-]*[a-z0-9])?|http://127\.0\.0\.1:[0-9]{1,5})$ ]]; then
+  echo 'OUTSIDE_APPS_ENABLED=true requires OUTSIDE_SIGN_IN_ORIGIN: an https address with nothing after the name' >&2
+  exit 2
+fi
 validate_nonempty IAM_LOGIN_THEME "$login_theme"
 validate_nonempty IAM_DISPLAY_NAME "$display_name"
 validate_lifespan IAM_ACCESS_TOKEN_LIFESPAN "$access_token_lifespan"
@@ -1392,7 +1401,7 @@ sync_app_names() {
     if [[ "$line" =~ $id_pattern ]]; then id="${BASH_REMATCH[1]}"; fi
     if [[ "$line" =~ $name_pattern ]]; then name="${BASH_REMATCH[1]}"; fi
     if [[ "$line" == *'}'* ]]; then
-      if [[ -n "$id" && -n "$name" && "$name" != "$id" && "$id" != accesslobby-web && "$id" != accesslobby-api && "$id" != accesslobby-activation-worker ]]; then
+      if [[ -n "$id" && -n "$name" && "$name" != "$id" && "$id" != accesslobby-web && "$id" != accesslobby-api && "$id" != accesslobby-activation-worker && "$id" != accesslobby-external ]]; then
         # Message texts use an apostrophe as an escape; double it to keep it.
         body+="${body:+,}\"accesslobbyApp.$id\":\"${name//\'/\'\'}\""
         count=$((count + 1))
@@ -1563,4 +1572,39 @@ reconcile_activation_worker() {
 
 reconcile_activation_worker
 
-echo "Realm reconciled: theme=$login_theme registration=$registration verify_email=$verify_email reset_password=$reset_password access_token_lifespan=$access_token_lifespan refresh_token_rotation=true remembered_session=$remembered_session sign_in_flow=$wanted_binding optional_sign_in_methods=$sign_in_methods company_sign_in=${#company_ready[@]} terms_required=$terms_required confirmed_email_changes=true app_tokens=limited apps_changed=$limited_apps sign_in_methods=amr sign_in_changes=$sign_in_changes operator_mfa=$operator_mfa password_reset=sign_in_again password_policy=set events_days=$((events_expiration / 86400)) admin_events=true"
+# EXT-003: the one client of the sign-in service for outside companies' apps.
+# People sign in here as always; that service then gives each company its own
+# private ID. Outside apps themselves never get a client in this realm. It holds
+# no secret: it proves each sign-in with PKCE, and only its exact address works.
+# It learns the name and email address only, never roles, and gets no lasting token.
+outside_client=accesslobby-external
+reconcile_outside_sign_in() {
+  local client_id representation
+  if ! client_id=$(client_uuid "$outside_client"); then
+    echo 'Could not read the outside sign-in client' >&2
+    exit 1
+  fi
+  if [[ "$outside_apps" != true ]]; then
+    if [[ -n "$client_id" ]]; then
+      kcadm_run update "clients/$client_id" -r "$realm" -s enabled=false >/dev/null
+      echo 'Outside sign-in client: off'
+    else
+      echo 'Outside sign-in client: not set up'
+    fi
+    return 0
+  fi
+  representation="$kcadm_config_dir/outside-client.json"
+  printf '{"clientId":"%s","name":"AccessLobby for outside apps","enabled":true,"protocol":"openid-connect","publicClient":true,"standardFlowEnabled":true,"implicitFlowEnabled":false,"directAccessGrantsEnabled":false,"serviceAccountsEnabled":false,"consentRequired":false,"fullScopeAllowed":false,"defaultClientScopes":["basic","acr","profile","email"],"optionalClientScopes":[],"redirectUris":["%s/signed-in"],"webOrigins":[],"attributes":{"pkce.code.challenge.method":"S256","backchannel.logout.url":"%s/accesslobby-signed-out","backchannel.logout.session.required":"true","use.refresh.tokens":"false","access.token.lifespan":"60","oauth2.device.authorization.grant.enabled":"false","oidc.ciba.grant.enabled":"false"}}' \
+    "$outside_client" "$outside_origin" "$outside_origin" >"$representation"
+  if [[ -z "$client_id" ]]; then
+    kcadm_run create clients -r "$realm" -f "$representation" >/dev/null
+  else
+    kcadm_run update "clients/$client_id" -r "$realm" -f "$representation" >/dev/null
+  fi
+  rm -f -- "$representation"
+  echo "Outside sign-in client: on for $outside_origin"
+}
+
+reconcile_outside_sign_in
+
+echo "Realm reconciled: theme=$login_theme registration=$registration verify_email=$verify_email reset_password=$reset_password access_token_lifespan=$access_token_lifespan refresh_token_rotation=true remembered_session=$remembered_session sign_in_flow=$wanted_binding optional_sign_in_methods=$sign_in_methods company_sign_in=${#company_ready[@]} terms_required=$terms_required confirmed_email_changes=true app_tokens=limited apps_changed=$limited_apps sign_in_methods=amr sign_in_changes=$sign_in_changes operator_mfa=$operator_mfa password_reset=sign_in_again password_policy=set events_days=$((events_expiration / 86400)) admin_events=true outside_apps=$outside_apps"

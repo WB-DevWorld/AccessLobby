@@ -527,6 +527,9 @@ jobs:
           assert str(iam_config['IAM_RESET_PASSWORD_ENABLED']).lower() == 'false'
           assert str(iam_config['IAM_TERMS_ACCEPTANCE_REQUIRED']).lower() == 'false'
           assert iam_config['COMPANY_SIGN_IN_PROVIDERS'] == '', 'Company sign-in is off unless the owner approves a company'
+          # EXT-003: outside companies' apps stay off, and every part that has the switch has the same one.
+          switches = {name: str(service['environment']['OUTSIDE_APPS_ENABLED']).lower() for name, service in config['services'].items() if 'OUTSIDE_APPS_ENABLED' in (service.get('environment') or {})}
+          assert switches == {'iam-config': 'false', 'api': 'false', 'web': 'false'}, switches
           assert [name for name, service in config['services'].items() if 'COMPANY_SIGN_IN_PROVIDERS' in (service.get('environment') or {})] == ['iam-config'], 'Only this job holds company secrets'
           for compose_path in ('compose.dokploy.yaml', 'infra/compose.production.yaml'):
               for supplied, expected_mfa in ((None, 'false'), ('false', 'false'), ('true', 'true'), ('invalid', 'invalid')):
@@ -541,6 +544,30 @@ jobs:
                   iam_environment = json.loads(rendered.stdout)['services']['iam-config']['environment']
                   assert iam_environment['OPERATOR_MFA_REQUIRED'] == expected_mfa, 'The sign-in steps must follow the same operator MFA policy'
           print('Branded IAM reconciles privately with dedicated outbound routing; source Compose has no shared proxy network or host ports')
+          PY
+          ACCESSLOBBY_PROJECT=accesslobby-ci OUTSIDE_SIGN_IN_ORIGIN=https://apps.example.test \
+            docker compose -f infra/outside-sign-in/compose.yaml config --format json > /tmp/accesslobby-outside.json
+          python3 - <<'PY'
+          import json
+          with open('/tmp/accesslobby-outside.json') as source:
+              outside = json.load(source)
+          with open('/tmp/accesslobby-compose.json') as source:
+              main = json.load(source)
+          assert set(outside['services']) == {'outside-sign-in'}, 'A separate file with this one service (EXT-003)'
+          service, api = outside['services']['outside-sign-in'], main['services']['api']
+          assert service['image'] == api['image'] and service['command'] == ['node', 'dist/external-sign-in-service.js']
+          assert service['environment']['OUTSIDE_APPS_ENABLED'] == 'false', 'Off unless the owner switches it on'
+          assert service['environment']['DATABASE_URL_FILE'] == api['environment']['DATABASE_URL_FILE'] and 'postgres://' not in json.dumps(service)
+          assert not service.get('ports') and set(service['networks']) == {'backend', 'outside-egress'}
+          assert outside['networks']['backend'] == {'name': 'accesslobby-ci_backend', 'ipam': {}, 'external': True}, outside['networks']['backend']
+          ranges = [outside['networks']['outside-egress'], main['networks']['writer-egress']]
+          assert [item['ipam']['config'][0]['subnet'] for item in ranges] == ['10.213.47.16/28', '10.213.47.0/28']
+          assert outside['volumes']['api_database_url']['name'] == 'accesslobby-ci_api_database_url' and outside['volumes']['api_database_url']['external'] is True
+          mounts = {item['source']: bool(item.get('read_only')) for item in service['volumes']}
+          assert mounts == {'api_database_url': True, 'outside_sign_in_keys': False}
+          assert service['read_only'] is True and service['cap_drop'] == ['ALL'] and service['security_opt'] == ['no-new-privileges:true']
+          assert int(service['mem_limit']) == int(service['memswap_limit']) == 256 * 1024 ** 2 and float(service['cpus']) == 0.5
+          assert '/health' in ' '.join(service['healthcheck']['test'])
           PY
           export CONSUMER_IMAGE=ghcr.io/example/reference-consumer@sha256:0000000000000000000000000000000000000000000000000000000000000000
           export CONSUMER_ORIGIN=https://consumer.example.test
@@ -1144,6 +1171,43 @@ jobs:
           reconcile "$approved" | grep -F ' company_sign_in=1 '
           reconcile '' | grep -F ' company_sign_in=0 '
           node infra/scripts/iam-company-sign-in-smoke.mjs off
+      # EXT-003. Off, on with a wrong hand-made change put right, then off again.
+      - name: Verify the outside sign-in client is made exact, and switched off again
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          kcadm() { docker exec accesslobby-ci-iam /opt/keycloak/bin/kcadm.sh "$@"; }
+          kcadm config credentials --server http://127.0.0.1:8080 --realm master --user ci-admin --password ci-admin-password
+          reconcile() {
+            docker run --rm --network host \
+              -v "$PWD/infra/keycloak/reconcile-realm.sh:/opt/accesslobby/reconcile-realm.sh:ro" \
+              -e IAM_INTERNAL_URL=http://127.0.0.1:8080 -e IAM_REALM=accesslobby-first-party \
+              -e IAM_ADMIN_USERNAME=ci-admin -e IAM_ADMIN_PASSWORD=ci-admin-password \
+              -e PUBLIC_REGISTRATION_ENABLED=true -e IAM_ALLOW_UNVERIFIED_REGISTRATION=true \
+              -e IAM_RESET_PASSWORD_ENABLED=true -e "OUTSIDE_APPS_ENABLED=$1" -e "OUTSIDE_SIGN_IN_ORIGIN=$2" \
+              --entrypoint /bin/bash accesslobby-iam:ci /opt/accesslobby/reconcile-realm.sh
+          }
+          client() { kcadm get clients -r accesslobby-first-party -q clientId=accesslobby-external; }
+          reconcile false '' | grep -F 'Outside sign-in client: not set up'
+          reconcile true https://old.example.test | grep -F 'Outside sign-in client: on'
+          id=$(client | python3 -c 'import json,sys; print(json.load(sys.stdin)[0]["id"])')
+          kcadm update "clients/$id" -r accesslobby-first-party -s directAccessGrantsEnabled=true -s 'redirectUris=["https://old.example.test/*"]'
+          reconcile true https://apps.example.test | grep -F 'Outside sign-in client: on'
+          client > /tmp/outside-client.json
+          python3 - <<'PY'
+          import json
+          client, = json.load(open('/tmp/outside-client.json'))
+          assert client['enabled'] is True and client['publicClient'] is True and 'secret' not in client
+          assert client['redirectUris'] == ['https://apps.example.test/signed-in'] and client['webOrigins'] == [], client
+          for grant in ('implicitFlowEnabled', 'directAccessGrantsEnabled', 'serviceAccountsEnabled', 'fullScopeAllowed'):
+              assert client[grant] is False, grant
+          assert client['attributes']['pkce.code.challenge.method'] == 'S256'
+          assert {'basic', 'profile', 'email'} <= set(client['defaultClientScopes']) and not client['optionalClientScopes'], client
+          assert 'roles' not in client['defaultClientScopes']
+          assert client['attributes']['backchannel.logout.url'] == 'https://apps.example.test/accesslobby-signed-out'
+          PY
+          reconcile false '' | grep -F 'Outside sign-in client: off'
+          client | python3 -c 'import json,sys; assert json.load(sys.stdin)[0]["enabled"] is False'
       - name: Verify genuine registration, reset and protected recovery in an owned IAM
         if: ${{ !cancelled() }}
         env:

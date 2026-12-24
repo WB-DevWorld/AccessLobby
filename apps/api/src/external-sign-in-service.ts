@@ -1,9 +1,9 @@
 /**
  * EXT-002: the process that runs "Sign in with AccessLobby" for outside apps.
  *
- * It refuses to start unless OUTSIDE_APPS_ENABLED is exactly `true`. No
- * deployment file starts it or sets that, and the database still refuses an
- * active outside app, so opening takes several reviewed changes.
+ * It refuses to start unless OUTSIDE_APPS_ENABLED is exactly `true`, which no
+ * environment sets. Its container is a file of its own (EXT-003), so a release
+ * never starts it.
  *
  * Run one instance: the keys file and the request limits belong to one process.
  */
@@ -68,12 +68,15 @@ function caller(request: IncomingMessage): string | undefined {
   return String(request.headers['x-forwarded-for'] ?? '').split(',').at(-1)!.trim() || request.socket.remoteAddress;
 }
 
+const unlimited = new Set(['/jwks', '/.well-known/openid-configuration', '/accesslobby-signed-out']);
 /** Steps a browser takes, and calls an app's server makes, are counted apart.
- * The public keys and AccessLobby's own signed sign-out messages are never limited. */
-export function limitClass(path: string): AnonymousBudgetClass | null {
+ * The public keys and AccessLobby's own signed sign-out messages are never
+ * limited; anything else is, including addresses that lead nowhere. The library
+ * also answers /ME, /me/ and http://name/me, so the address is made plain first. */
+export function limitClass(target: string): AnonymousBudgetClass | null {
+  const path = URL.canParse(target, 'http://service') ? new URL(target, 'http://service').pathname.toLowerCase().replace(/\/$/, '') : '';
   if (path === '/token' || path.startsWith('/token/') || path === '/me') return 'capability';
-  if (path === '/signed-in' || /^\/(?:auth|interaction|session)(?:\/|$)/.test(path)) return 'auth-resolution';
-  return null;
+  return unlimited.has(path) ? null : 'auth-resolution';
 }
 
 export function limited(inner: RequestListener, pool: Pool, budgets = new RequestBudgets()): RequestListener {
@@ -84,7 +87,7 @@ export function limited(inner: RequestListener, pool: Pool, budgets = new Reques
       pool.query('SELECT 1').then(() => response.writeHead(200, headers).end('ok'), () => response.writeHead(503, headers).end('unavailable'));
       return;
     }
-    const name = limitClass(path), decision = name && budgets.decideAnonymous(name, caller(request));
+    const name = limitClass(request.url ?? '/'), decision = name && budgets.decideAnonymous(name, caller(request));
     if (decision && !decision.allowed) {
       response.writeHead(429, { ...pageHeaders, 'retry-after': String(decision.retryAfterSeconds) }).end(tooManyPage);
       return;

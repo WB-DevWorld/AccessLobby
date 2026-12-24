@@ -5,7 +5,7 @@ import { validId } from './organizations.js';
 
 /** PID-001: the private ID an outside app gets for a person (PRV-001 rule 1).
  *
- * Internal only. No HTTP route uses this store, and it never activates an app.
+ * Internal only: no HTTP route returns these IDs, and this store never activates an app.
  * An app's company follows from the organization that owns the app, so a sale
  * separates the IDs without anyone having to remember it.
  * Lock order: application, organization, external application, person. */
@@ -118,15 +118,18 @@ export class ExternalIdentityStore {
    * has a different owner than before. Safe to repeat. */
   async register(appId: string): Promise<void> {
     if (!validId(appId)) return fail(400, 'invalid_id');
-    await this.transaction(async db => {
-      const owner = await this.lockOwner(db, appId);
-      const app = (await db.query<ExternalApplicationRow>(
-        'SELECT application_id,organization_id,space_id FROM external_space_applications WHERE application_id=$1 FOR UPDATE', [appId])).rows[0];
-      if (app?.organization_id === owner) return;
-      const space = await this.spaceFor(db, owner);
-      if (app) await this.move(db, app, owner, space, 'application-owner-changed');
-      else await db.query('INSERT INTO external_space_applications(application_id,organization_id,space_id) VALUES($1,$2,$3)', [appId, owner, space]);
-    });
+    await this.transaction(db => this.registerIn(db, appId));
+  }
+
+  /** The same inside the caller's transaction, when an operator accepts the app (EXT-003). */
+  async registerIn(db: PoolClient, appId: string): Promise<void> {
+    const owner = await this.lockOwner(db, appId);
+    const app = (await db.query<ExternalApplicationRow>(
+      'SELECT application_id,organization_id,space_id FROM external_space_applications WHERE application_id=$1 FOR UPDATE', [appId])).rows[0];
+    if (app?.organization_id === owner) return;
+    const space = await this.spaceFor(db, owner);
+    if (app) await this.move(db, app, owner, space, 'application-owner-changed');
+    else await db.query('INSERT INTO external_space_applications(application_id,organization_id,space_id) VALUES($1,$2,$3)', [appId, owner, space]);
   }
 
   /** The app's private ID for this person, created on first use.

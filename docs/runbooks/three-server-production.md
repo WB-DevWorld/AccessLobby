@@ -17,7 +17,7 @@ The main databases can also be on server 2, with the live copy on server 3. The 
 
 1. The three servers are in one region, on one private network, and on different physical machines. In OVH that needs an **anti-affinity** server group chosen when each server is created. It cannot be added later. Check that the three `hostId` values differ.
 2. The provider's firewall (security group) allows SSH from the Dokploy server and the owner, and everything from the private network. Nothing else. Docker opens published ports past a firewall on the server itself, so the provider's one matters.
-3. The private network must not overlap `10.0.0.0/16` (Dokploy and Docker), `10.213.47.0/28` and `10.213.48.0/28` (AccessLobby's fixed ranges) or `172.16.0.0/12`.
+3. The private network must not overlap `10.0.0.0/16` (Dokploy and Docker), `10.213.47.0/28`, `10.213.47.16/28` and `10.213.48.0/28` (AccessLobby's fixed ranges) or `172.16.0.0/12`.
 4. Add a 2 GB swap file, Docker log rotation, automatic security updates and a monthly `docker image prune`. The disk is 50 GB.
 5. Add each server to the existing Dokploy panel under Remote Servers.
 

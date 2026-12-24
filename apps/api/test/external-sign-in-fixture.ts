@@ -76,11 +76,6 @@ async function build(real?: { issuer: string; page: SignInPage; webOrigin?: stri
   const db = await openIsolatedDatabase();
   const owner = randomUUID();
   await db.pool.query("INSERT INTO persons(id,status) VALUES($1,'active')", [owner]);
-  // The real database refuses an active outside app. Only this disposable copy lifts that, to test what would run.
-  const gate = (await db.pool.query<{ conname: string }>(`SELECT conname FROM pg_constraint WHERE conrelid='applications'::regclass
-    AND contype='c' AND pg_get_constraintdef(oid) LIKE '%first_party%' AND pg_get_constraintdef(oid) LIKE '%activated_at%'`)).rows;
-  assert.equal(gate.length, 1);
-  await db.pool.query(`ALTER TABLE applications DROP CONSTRAINT ${gate[0]!.conname}`);
   const organizations = new OrganizationStore(db.pool), apps = new ApplicationStore(db.pool, []), identities = new ExternalIdentityStore(db.pool);
   const app = async (organizationId: string, admission = 'authenticated_open', signOutAddress = true, requester = owner) => {
     const clientId = `outside-${randomUUID().slice(0, 8)}`, callback = `https://${clientId}.example.test/callback`;

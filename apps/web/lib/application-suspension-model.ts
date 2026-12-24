@@ -22,7 +22,7 @@ export function parseApplicationSuspensionDetail(value: unknown): ApplicationSus
     !['unreviewed', 'first_party', 'external'].includes(String(app.trustClass)) ||
     (app.suspendedAt !== null && (typeof app.suspendedAt !== 'string' || app.suspendedAt.length > 40 || !Number.isFinite(Date.parse(app.suspendedAt)))) ||
     (app.suspensionReference !== null && !validSuspensionReference(app.suspensionReference))) return null;
-  const expectedCanSuspend = app.status === 'active' && app.trustClass === 'first_party' &&
+  const expectedCanSuspend = app.status === 'active' && app.trustClass !== 'unreviewed' &&
     !['accesslobby-web', 'accesslobby-api'].includes(app.clientId);
   if (body.canSuspend && !expectedCanSuspend) return null;
   return { application: { id: app.id, clientId: app.clientId, name: app.name,
@@ -35,7 +35,7 @@ export const applicationSuspensionNotices: Record<string, string> = {
   suspended: 'Application suspended in AccessLobby. Admission is denied and existing peer-session receipts have ended.',
   unchanged: 'This exact suspension was already recorded. No additional change was made.',
   stale_application_suspension: 'This application changed after the page loaded. Review its current state before submitting again.',
-  application_not_suspendable: 'Only an active first-party application can be suspended here.',
+  application_not_suspendable: 'Only an active application can be suspended here.',
   suspension_confirmation_mismatch: 'The confirmation must exactly match this application’s client ID.',
   protected_application: 'Core AccessLobby services require their protected private operator process.',
   application_not_found: 'This application is unavailable.',

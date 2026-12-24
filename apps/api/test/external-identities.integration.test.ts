@@ -117,8 +117,8 @@ test('only outside apps and active people get a private ID, and nothing opens', 
     await f.pool.query("UPDATE applications SET trust_class='unreviewed' WHERE id=$1", [shop]);
     await assert.rejects(f.store.register(shop), fails(404, 'external_application_not_found'));
     await assert.rejects(f.store.subjectFor(f.ama, shop), fails(404, 'external_application_not_found'));
-    // The database still refuses an active outside app.
-    await assert.rejects(f.pool.query(`UPDATE applications SET trust_class='external',status='active',activated_at=now(),
+    // An outside app without a company can never be active, and neither can an unreviewed one.
+    for (const change of ["trust_class='external',owner_organization_id=NULL", "trust_class='unreviewed'"]) await assert.rejects(f.pool.query(`UPDATE applications SET ${change},status='active',activated_at=now(),
       origin_verified_at=now() WHERE id=$1`, [shop]), (error: { code?: string }) => error.code === '23514');
   } finally { await f.close(); }
 });
