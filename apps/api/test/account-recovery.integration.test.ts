@@ -6,6 +6,7 @@ import { AccountExportStore } from '../src/account-export.js';
 import { PostgresIdentityStore } from '../src/identity.js';
 import { manageOperatorRole } from '../src/manage-operator.js';
 import { OperatorError, OperatorStore } from '../src/operators.js';
+import { OperatorWaitingStore } from '../src/operator-waiting.js';
 import { PeerSessions } from '../src/peer-sessions.js';
 import { openIsolatedDatabase } from './isolated-database.js';
 
@@ -215,5 +216,49 @@ test('old requests expire, repeats are limited, and operators and suspended peop
     await assert.rejects(admin.decide(first, last.request.id, { action: 'notice_sent', reference: 'ticket:held' }), refusal(409, 'recovery_person_suspended'));
     await admin.decide(first, last.request.id, { action: 'decline', reference: 'ticket:held' });
     await assert.rejects(signedOut.request({ recoveryKey, newEmail }), refusal(409, 'recovery_not_available'));
+  } finally { await f.close(); }
+});
+
+test('the console shows a recovery request as waiting only while an operator can act on it', async () => {
+  const { f, web, person, first, second, reader, account, admin, age, open } = await fixture();
+  try {
+    const waiting = new OperatorWaitingStore(new OperatorStore(f.pool));
+    const recovery = async () => (await waiting.summary(reader)).queues.find(item => item.queue === 'recovery')!;
+    const none = { queue: 'recovery', count: 0, since: null, lapsesAt: null };
+    await assert.rejects(waiting.summary(person.id), refusal(403, 'operator_access_denied'));
+    assert.deepEqual((await waiting.summary(reader)).queues.map(item => [item.queue, item.count]),
+      [['recovery', 0], ['approvals', 0], ['deletions', 0], ['reports', 0], ['agents', 0]]);
+
+    const { id } = await open();
+    const asked = (await admin.list(first, {})).requests[0]!;
+    assert.deepEqual(await recovery(), { queue: 'recovery', count: 1, since: asked.requestedAt, lapsesAt: asked.expiresAt });
+
+    // During the wait nobody can do anything; afterwards it waits again, from the end of the wait.
+    await admin.decide(first, id, { action: 'notice_sent', reference: 'ticket:1' });
+    assert.deepEqual(await recovery(), none);
+    await age(id, recoveryPolicy.waitDays);
+    const ready = (await admin.list(first, {})).requests[0]!;
+    assert.deepEqual(await recovery(), { queue: 'recovery', count: 1, since: ready.waitEndsAt, lapsesAt: ready.expiresAt });
+    for (const operator of [first, second]) await admin.decide(operator, id, { action: 'approve', reference: 'ticket:1', newEmail });
+    assert.equal((await recovery()).count, 1);
+
+    // Stopped or lapsed requests no longer wait.
+    await account.cancel(person.id, web, { requestId: id });
+    assert.deepEqual(await recovery(), none);
+    const next = await open();
+    assert.equal((await recovery()).count, 1);
+    await age(next.id, recoveryPolicy.openDays);
+    assert.deepEqual(await recovery(), none);
+  } finally { await f.close(); }
+});
+
+test('the other operator queues are counted from what is still open', async () => {
+  const { f, person, reader } = await fixture();
+  try {
+    const waiting = new OperatorWaitingStore(new OperatorStore(f.pool));
+    await f.pool.query("INSERT INTO account_deletion_requests(id,person_id,status) VALUES($1,$2,'requested')", [randomUUID(), person.id]);
+    const deletions = (await waiting.summary(reader)).queues.find(item => item.queue === 'deletions')!;
+    assert.equal(deletions.count, 1);
+    assert.ok(deletions.since); assert.equal(deletions.lapsesAt, null);
   } finally { await f.close(); }
 });

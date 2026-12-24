@@ -1,0 +1,33 @@
+import type { AuthenticatedSubject } from './auth.js';
+import type { OperatorStore } from './operators.js';
+
+export const operatorWaitingContract = 'accesslobby.operator-waiting.v0.1' as const;
+export type OperatorQueue = 'recovery' | 'approvals' | 'deletions' | 'reports' | 'agents';
+interface QueueRow { queue: OperatorQueue; count: number; since: Date | null; lapses: Date | null }
+
+/** REC-001: what waits for an operator now, on the console's first page.
+ * Counts and dates only; each queue's own page shows whose requests they are.
+ * A recovery request counts only while an operator can act on it: before the
+ * notice, and again once the wait is over. `lapsesAt` is when the first one
+ * closes by itself. */
+export class OperatorWaitingStore {
+  constructor(private readonly operators: OperatorStore) {}
+
+  async summary(actor: string, auth?: AuthenticatedSubject) {
+    await this.operators.require(actor, 'read');
+    return this.operators.read(actor, async db => {
+      const rows = (await db.query<QueueRow>(`
+        SELECT 'recovery' AS queue,count(*)::int AS count,min(COALESCE(wait_ends_at,requested_at)) AS since,min(expires_at) AS lapses
+          FROM account_recovery_requests WHERE closed_at IS NULL AND expires_at>clock_timestamp()
+            AND (wait_ends_at IS NULL OR wait_ends_at<=clock_timestamp())
+        UNION ALL SELECT 'approvals',count(*)::int,min(requested_at),min(expires_at) FROM operator_action_requests a
+          WHERE status='waiting' AND expires_at>clock_timestamp() AND (kind<>'account_deletion' OR EXISTS(
+            SELECT 1 FROM account_deletion_requests d WHERE d.id::text=a.details->>'requestId' AND d.status='requested'))
+        UNION ALL SELECT 'deletions',count(*)::int,min(requested_at),NULL FROM account_deletion_requests WHERE status='requested'
+        UNION ALL SELECT 'reports',count(*)::int,min(created_at),NULL FROM organization_invitation_reports WHERE status='open'
+        UNION ALL SELECT 'agents',count(*)::int,min(created_at),NULL FROM machine_identities WHERE status='requested'`)).rows;
+      return { contract: operatorWaitingContract, queues: rows.map(row => ({ queue: row.queue, count: row.count,
+        since: row.since?.toISOString() ?? null, lapsesAt: row.lapses?.toISOString() ?? null })) };
+    }, auth);
+  }
+}

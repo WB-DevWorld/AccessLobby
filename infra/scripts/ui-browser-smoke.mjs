@@ -64,7 +64,7 @@ const invitationId = '77777777-7777-4777-8777-777777777777';
 const organizationFacts = { organizationType: 'business', typeStatus: 'self_described', businessCategory: 'Hardware retail', createdAt: '2026-11-01T09:00:00.000Z' };
 // REC-001 fixtures: synthetic values only.
 const recoveryKey = Array(8).fill('0000').join('-'), recoveryId = '77777777-7777-4777-8777-777777777777';
-let savedKey = false, recoveryOpen = false, recoveryReview = false;
+let savedKey = false, recoveryOpen = false, recoveryReview = false, operatorWaiting = null;
 const recoveryPolicy = { approvals: 2, waitDays: 7 };
 const recoveryView = (status = 'requested') => ({ id: recoveryId, status, requestedAt: '2026-12-01T00:00:00.000Z', expiresAt: '2030-01-01T00:00:00.000Z',
   waitEndsAt: null, closedAt: status === 'cancelled' ? '2026-12-02T00:00:00.000Z' : null });
@@ -222,6 +222,8 @@ const api = createServer(async (req, res) => {
       waitEndsAt: index ? '2026-12-08T00:00:00.000Z' : null, personId: otherId, personStatus: 'active', protectedOperator: false, signInIds: ['99999999-9999-4999-8999-999999999999'], keySavedAt: '2026-11-01T00:00:00.000Z',
       notifiedAt: index ? '2026-12-01T00:00:00.000Z' : null, approvals: index === 2 ? [{ by: personId, at: '2026-12-09T00:00:00.000Z', reference: 'ticket:sample-1' }] : [],
       approvedByYou: index === 2, closedBy: null, reference: null })) });
+  if (operatorWaiting && req.url === '/v1/admin/waiting') return json({ contract: 'accesslobby.operator-waiting.v0.1', queues: ['recovery', 'approvals', 'deletions', 'reports', 'agents']
+    .map(queue => ({ queue, count: operatorWaiting[queue] ?? 0, since: operatorWaiting[queue] ? '2026-12-01T00:00:00.000Z' : null, lapsesAt: queue === 'recovery' && operatorWaiting[queue] ? '2026-12-31T00:00:00.000Z' : null })) });
   if (operatorRecords && req.url === '/v1/admin/access') return json({ contract: 'accesslobby.admin.v0.1', roles: ['support_reader'], capabilities: { read: true, reviewApplications: false } });
   if (operatorRecords && req.url.startsWith('/v1/admin/')) { res.statusCode = operatorRecords; return json({ error: 'fixture_record' }); }
   if (unavailable || (sectionsUnavailable && req.url !== '/v1/me')) { res.statusCode = 503; return json({ error: 'unavailable' }); }
@@ -1032,6 +1034,31 @@ try {
       await page.setViewportSize({ width: 1366, height: 900 });
     } finally { recoveryReview = false; }
   });
+  const scanAccessibility = async () => {
+    await page.addScriptTag({ path: axeSource });
+    return await page.evaluate(async () => (await window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } })).violations.map(item => ({ id: item.id, impact: item.impact, nodes: item.nodes.map(node => ({ selector: node.target, summary: node.failureSummary })) })));
+  };
+  await check('the console opens with what waits for an operator, and never hides a failed check', async () => {
+    recoveryReview = true;
+    try {
+      operatorWaiting = { recovery: 2, reports: 1 };
+      await page.goto(`${origin}/admin`);
+      const card = page.locator('.surface-card').filter({ has: page.getByRole('heading', { name: 'Waiting for an operator' }) });
+      assert.deepEqual(await card.getByRole('link').allTextContents(), ['Recovery requests: 2', 'Reported invitations: 1']);
+      await card.getByText('The first closes by itself on').waitFor();
+      await page.screenshot({ path: resolve(artifacts, 'operator-waiting.png'), fullPage: true });
+      await page.setViewportSize({ width: 320, height: 800 });
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+      if (axeSource) assert.deepEqual(await scanAccessibility(), []);
+      await page.setViewportSize({ width: 1366, height: 900 });
+      operatorWaiting = {};
+      await page.reload();
+      await page.getByText('needs an operator now.').waitFor();
+      operatorWaiting = null;
+      await page.reload();
+      await page.getByRole('heading', { name: 'Waiting requests could not be checked' }).waitFor();
+    } finally { recoveryReview = false; operatorWaiting = null; await page.setViewportSize({ width: 1366, height: 900 }); }
+  });
   await check('first visits stay within the page weight budget', async () => {
     // Compressed bytes on a cold cache. Raise a budget only with a reason in the pull request.
     // Baseline 22 December 2026: 166 to 178 KB, of which 147 to 152 KB is script.
@@ -1350,10 +1377,6 @@ try {
       await page.screenshot({ path: resolve(artifacts, `wordpress-request-${width}.png`), fullPage: true });
     }
   });
-  const scanAccessibility = async () => {
-    await page.addScriptTag({ path: axeSource });
-    return await page.evaluate(async () => (await window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } })).violations.map(item => ({ id: item.id, impact: item.impact, nodes: item.nodes.map(node => ({ selector: node.target, summary: node.failureSummary })) })));
-  };
   if (axeSource) await check('automated WCAG checks on light/dark public and account routes', async () => {
     const results = [];
     for (const scheme of ['light', 'dark']) {

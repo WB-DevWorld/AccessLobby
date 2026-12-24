@@ -21,6 +21,11 @@
 .admin-detail code { font-size: .82rem; }
 .admin-review-reference { max-width: 36rem; }
 .admin-stage-list li { margin: .7rem 0; }
+/* What waits for an operator, on the console's first page. */
+.admin-waiting { list-style: none; margin: 0; padding: 0; display: grid; gap: .9rem; }
+.admin-waiting li { display: grid; justify-items: start; gap: .15rem; }
+.admin-waiting a { display: inline-flex; align-items: center; min-height: 24px; }
+.admin-waiting span { color: var(--text-soft); font-size: .92rem; }
 @media (max-width: 580px) {
   .admin-search-controls .button { flex: 1 1 auto; }
   .admin-sections .button { flex: 1 1 auto; }
