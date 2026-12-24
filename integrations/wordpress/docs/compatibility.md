@@ -36,7 +36,8 @@ This alpha supports reviewed first-party pilots. QUALIFIED below means the liste
 | Generic account shortcode / wp_login_form frontend | QUALIFIED (fixture) | Native WordPress form/account actions exercised without theme-source edits |
 | Login/Join shortcode, dynamic block/editor Journey/save/reload | QUALIFIED (bounded fixture) | Alpha.3 real editor/component persistence; arbitrary inserter/theme-builder UX remains untested |
 | WoodMart + WooCommerce / WoodMart + B2BKing | UNTESTED | Supported hook/conventional-form adapter exists; licensed modal/mobile/account-builder/role/commerce tests outstanding |
-| WPML / WP Rocket / Redis / Cloudflare / Wordfence | UNTESTED | Cache/security requirements documented; actual settings/route/topology tests required |
+| Redis Object Cache 3.0.0 + Wordfence 9.1.1 + WP Super Cache 3.1.7 | TESTED TOGETHER IN CI (fixture; default settings, except that Wordfence allows Application Passwords) | The whole two-site run with all three active; its own workflow job is the evidence. No firewall tuning, Wordfence two-step or host cache |
+| WPML / WP Rocket / other page caches / Cloudflare | UNTESTED | Cache/security requirements documented; actual settings/route/topology tests required |
 | Custom membership plugins/frontends | UNTESTED | Generic API exists; no individual paid-membership plugin certified |
 | PHP8.5 real WP/Woo browser runtime | UNTESTED | Protocol/static/package CI passes; runtime matrix is PHP8.3/8.4 |
 | Multisite/network activation | UNSUPPORTED | Explicitly refused; shared-user/network-cookie semantics require a separate contract |

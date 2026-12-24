@@ -2,7 +2,7 @@
   "contract": "accesslobby.wordpress-plugin.v1",
   "version": "0.2.0-beta.1",
   "package": "https://app.accesslobby.com/downloads/wordpress/accesslobby-sso-0.2.0-beta.1.zip",
-  "sha256": "f20d788e6802909e293e082b2697ba8cf0d3d25f67665ab10b98b4ace1459928",
+  "sha256": "d7a12c116d21e9695c5cea53e1d81109a6eaf72a5216f4f535eb3d8009cf7325",
   "requires": "6.9",
   "requires_php": "8.3",
   "tested": "7.1",

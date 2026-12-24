@@ -8,6 +8,8 @@
 - **Error pages** say what happened, offer Try again and, where it helps, a fresh sign-in (`prompt=login`), which also gets a person past an ended sign-in (the gap noted in SES-003). Refusals the API explains (no entry, sign-up closed, suspended, session ended, too many attempts) keep their own code. The code stays visible for support.
 - **Expired dashboard session.** AccessLobby refuses to be framed, so WordPress now shows its new-tab dialog instead of an empty frame.
 - **Privacy tools.** Exporter, eraser and suggested policy text. The eraser removes the connection, not the WordPress account, and refuses an administrator's own connection in AccessLobby-only mode.
+- **Page caches** are cleared when a setting changes and when the plugin is activated or deactivated (WP Super Cache, WP Rocket, W3 Total Cache, LiteSpeed Cache, SiteGround Speed Optimizer). Before, a page stored in WordPress + AccessLobby mode kept that mode for visitors after a switch to AccessLobby only. Host caches and CDNs still need clearing by hand.
+- **Wordfence 9.1** gives every role permission to manage its own passkeys. New accounts are no longer refused because of it. Permission to manage other people's passkeys still makes a role unsafe.
 - **Updates** (WPP-001) from `app.accesslobby.com` with a SHA-256 check. `Update URI` stops a WordPress.org plugin of the same name from replacing this one.
 
 ## 0.1.0-alpha.10 — prepared 2026-12-11 (not released or installed)

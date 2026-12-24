@@ -52,9 +52,14 @@ final class JitRoleTest extends TestCase {
 	}
 
 	public function testSafeRoleIsAcceptedEverywhere(): void {
-		$GLOBALS['alwp_role_caps'] = array( 'subscriber' => array( 'read' => true, 'level_0' => true, 'wfls_show_login_security' => true ) );
+		$GLOBALS['alwp_role_caps'] = array( 'subscriber' => array( 'read' => true, 'level_0' => true, 'wfls_show_login_security' => true, 'wf2fa_activate_2fa_self' => true, 'wfls_manage_passkey_self' => true ) );
 		Config::validate_settings( $this->config( true ) );
 		$this->assertFalse( Config::jit_role_unsafe( $this->config( true ) ) );
+	}
+
+	public function testManagingOtherPeoplesPasskeysStaysUnsafe(): void {
+		$GLOBALS['alwp_role_caps'] = array( 'subscriber' => array( 'read' => true, 'wfls_manage_passkey_others' => true ) );
+		$this->assertTrue( Config::jit_role_unsafe( $this->config( true ) ) );
 	}
 
 	public function testEndpointValidationStillFailsClosed(): void {

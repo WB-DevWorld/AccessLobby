@@ -84,6 +84,7 @@ $check( get_userdata( $new_id )->roles === array( $c['default_role'] ), 'explici
 $subscriber = get_role( 'subscriber' );
 $subscriber->add_cap( 'wfls_show_login_security' );
 $subscriber->add_cap( 'wf2fa_activate_2fa_self' );
+$subscriber->add_cap( 'wfls_manage_passkey_self' );
 Config::safe_role( 'subscriber' );
 $check( true, 'Wordfence self-service subscriber capabilities remain eligible' );
 $wf = $new; $wf['identity'] = wp_generate_uuid4(); $wf['subject'] = 'wf-' . $suffix; $wf['email'] = 'wf_' . $suffix . '@example.test';
@@ -96,6 +97,7 @@ $denied( fn() => Config::safe_role( 'subscriber' ), 'administration capability r
 $subscriber->remove_cap( 'manage_options' );
 $subscriber->remove_cap( 'wfls_show_login_security' );
 $subscriber->remove_cap( 'wf2fa_activate_2fa_self' );
+$subscriber->remove_cap( 'wfls_manage_passkey_self' );
 $unsafe = $jit; $unsafe['default_role'] = 'administrator';
 $unsafe_identity = $new; $unsafe_identity['identity'] = wp_generate_uuid4(); $unsafe_identity['subject'] = 'unsafe-' . $suffix;
 $denied( fn() => $store->resolve( $unsafe_identity, $unsafe ), 'privileged JIT rejected' );

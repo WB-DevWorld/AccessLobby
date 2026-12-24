@@ -38,6 +38,7 @@ export default function WordPressGuide() {
       <dl className="developer-errors">
         <div><dt>Sign-in page does not open</dt><dd>A “hide login” setting moved wp-login.php. Turn that setting off in your security plugin.</dd></div>
         <div><dt>“This sign-in took too long”</dt><dd>A cache is storing sign-in pages. Exclude wp-login.php from your cache plugin, host cache and CDN.</dd></div>
+        <div><dt>Pages still show the old sign-in after you change a setting</dt><dd>Clear your host cache and CDN. The plugin clears WP Super Cache, WP Rocket, W3 Total Cache, LiteSpeed Cache and SiteGround Speed Optimizer itself.</dd></div>
         <div><dt>Sign-out reaches the site late</dt><dd>A firewall blocks the sign-out notice address shown in step 1 of the plugin. Allow POST requests to it.</dd></div>
         <div><dt>You want to stop</dt><dd>Deactivate the plugin. Site passwords work again, and no account or order is removed.</dd></div>
       </dl>

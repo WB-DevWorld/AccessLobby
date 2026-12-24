@@ -1,0 +1,39 @@
+name: WordPress plugin download
+# After each staging install, reads the setup guide and the plugin files from the
+# installed website and compares them with the release it runs. It holds nothing up.
+on:
+  workflow_run:
+    workflows: [Promote audited staging application]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: wordpress-plugin-download
+  cancel-in-progress: false
+jobs:
+  staging:
+    if: github.repository == 'WB-DevWorld/AccessLobby' && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # A finished run may have left the install to a newer one, so staging itself says what it runs.
+      - name: Find the revision staging runs
+        id: staging
+        run: |
+          sha=$(curl -fsS --retry 5 --retry-all-errors --max-time 20 https://stagingapi.accesslobby.com/health/ready | jq -er .version)
+          [[ "$sha" =~ ^[a-f0-9]{40}$ ]] || { echo '::error::Not a full source SHA.'; exit 1; }
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Take the plugin files of that revision
+        env:
+          SHA: ${{ steps.staging.outputs.sha }}
+        run: |
+          git fetch --no-tags --depth=1 origin "$SHA"
+          rm -r apps/web/public/downloads/wordpress
+          git checkout "$SHA" -- apps/web/public/downloads/wordpress
+      - name: Compare the installed guide and download
+        run: python3 integrations/wordpress/scripts/publish.py --site https://staging.accesslobby.com
