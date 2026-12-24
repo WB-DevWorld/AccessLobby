@@ -89,6 +89,7 @@ final class Admin {
 			}
 			$this->store->audit( 'migration_sessions_invalidated', get_current_user_id() );
 		}
+		PageCache::clear();
 	}
 
 	public function test(): void {

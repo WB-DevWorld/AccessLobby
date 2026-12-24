@@ -18,12 +18,14 @@ final class Plugin {
 		if ( ! wp_next_scheduled( 'accesslobby_cleanup' ) ) {
 			wp_schedule_event( time() + 3600, 'hourly', 'accesslobby_cleanup' );
 		}
+		PageCache::clear();
 	}
 
 	public static function deactivate(): void {
 		global $wpdb;
 		( new Store( $wpdb ) )->audit( 'plugin_deactivated', get_current_user_id() );
 		wp_clear_scheduled_hook( 'accesslobby_cleanup' );
+		PageCache::clear();
 	}
 
 	public static function boot(): void {
