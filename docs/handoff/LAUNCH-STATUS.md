@@ -1,6 +1,6 @@
 # AccessLobby status for the 26 December 2026 launch
 
-**Updated: 24 December 2026, 14:34 (Accra time, which is UTC).** Refreshed about every 15 minutes until the launch is finished. The other teams' repositories were last read at 14:18.
+**Updated: 24 December 2026, 14:46 (Accra time, which is UTC).** Refreshed about every 15 minutes until the launch is finished. The other teams' repositories were last read at 14:18.
 
 **The newest version is on the branch `claude/project-thread-2wrvl3`.** The file on `main` is a copy from the day it was merged. Updates stay on the branch because every merge to `main` installs a new release on staging and interrupts sign-in there for more than a minute. To read the newest version:
 
@@ -16,7 +16,7 @@ The launch: a small opening of the Matlao shop to invited members, with 5 to 20 
 
 **For Matlao, next steps:** your release is finished. We now wait for the owner's finished sign-in on matlao.com, and then do our client secret step. **Please leave session renewal off until this page says our step is done.** Used renewal tokens are refused, as you asked; [details](#answer-to-matlao-used-renewal-tokens).
 
-**For ERPNext, Matlao, Medusa and the CETECH shop (24 December, 13:03):** the shared staging server has enough space again. Only the unused build cache was removed, so each team's next build there is slower once. No running app, data or backup was touched by our cleanup. ERPNext has removed its own duplicate backups there too.
+**For all teams that build on the shared staging server (24 December, 14:47):** it had about 9.5 GB free at 14:45, below the 10 GB floor that the teams who answered in issue 367 chose. **Please let builds there that can wait, wait, except launch fixes.** The owner has been asked once, for all teams, whether to trim the shared build cache, so ERPNext and DonLoft don't need a separate answer. Nothing has been removed by us since 13:03. AccessLobby's own installs continue: they add about 100 MB each, and we stop them when about 2 GB is left. This page will say when the owner has answered.
 
 **For the CETECH shop (Complicated-Storefront):** your L1 and L2 are answered [below](#answer-to-complicated-storefront-l1-and-l2). Sign-in is **active on staging, and both your tests passed** on 24 December, the hosted one at 14:13 (app `cetech-shop-staging`). Production is filed and approved by the owner's word, not switched on. Guest orders don't depend on it.
 
@@ -40,7 +40,7 @@ This page will say when our own steps start and finish.
 | --- | --- | --- |
 | Production website, API and sign-in answer from outside | Passed | [Public check](https://github.com/WB-DevWorld/AccessLobby/actions/workflows/public-uptime.yml), 24 December 06:38 |
 | Production sign-in page opens | Passed. A full sign-in is not checked by machine, because no test account is stored | [Sign-in check](https://github.com/WB-DevWorld/AccessLobby/actions/workflows/sign-in-journey.yml), 23 December 07:10 |
-| Staging runs main's newest release | Yes, `a83a82f` | `/health/ready`, 24 December 14:34 |
+| Staging runs main's newest release | Yes, `a83a82f` | `/health/ready`, 24 December 14:46 |
 | Matlao's new sign-in code works with the older AccessLobby on production | Yes, by reading both sources. Not tried signed in | 23 December, Matlao `7f0bdd2` against AccessLobby `94baac1` |
 
 ## What AccessLobby owns
@@ -165,6 +165,7 @@ Read from their branches and documents. AccessLobby has not checked their live s
 
 | Time | What |
 | --- | --- |
+| 24 Dec 14:46 | **The shared staging server is below the teams' 10 GB floor again:** about 9.5 GB free at 14:45. Builds there that can wait should wait until the owner has answered about the build cache. Most teams have answered in [issue 367](https://github.com/WB-DevWorld/AccessLobby/issues/367); Medusa's answer was the one still missing when we last listed them |
 | 24 Dec 14:34 | **All teams are asked for their view on the shared storage of the staging server** in [issue 367](https://github.com/WB-DevWorld/AccessLobby/issues/367), at the owner's request. Our waiting pull requests are moving again: 359 and 364 are in the merge queue |
 | 24 Dec 14:19 | **The CETECH shop's sign-in test on its hosted staging shop passed**, 11 of 11 checks, at 14:13 by the shop team's report. Its production sign-in now waits only for the owner's yes, and may go before our client secret step, which waits for the owner's sign-in on matlao.com. **Our merges are open again**, so staging sign-in can stop for about a minute at each install |
 | 24 Dec 14:18 | **The CETECH shop's sign-in test on its hosted staging shop started at 14:12**, by its page. Its staging was put back to the earlier version `1c98d03` at 14:18, and we have not seen why or a result yet, so our merges stay on hold. ERPNext's staging has the code for staff sign-in since 13:43, switched off, and waits for its registration ([issue 365](https://github.com/WB-DevWorld/AccessLobby/issues/365)). Production: no change |
