@@ -1,8 +1,15 @@
 # Separate Dokploy project. Do not replace the existing consumer pilot.
+
+# At most 30 MB of logs for each container. Docker has no limit by default (STO-001).
+x-logging: &logging
+  driver: json-file
+  options: {max-size: "10m", max-file: "3"}
+
 services:
   consumer:
     image: ${CONSUMER_IMAGE:?pin the qualified Enben-capable consumer image digest}
     restart: unless-stopped
+    logging: *logging
     mem_limit: 512m
     memswap_limit: 512m
     environment:

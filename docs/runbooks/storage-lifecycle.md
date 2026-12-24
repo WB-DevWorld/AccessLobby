@@ -15,6 +15,7 @@ Rules nine teams agreed on 24 December 2026 for the staging server they share, w
 
 - Below 10 GB free on the main disk (as `df -h` shows it), builds there that can wait do wait.
 - Dokploy's nightly cleanup (23:50 UTC) removes stopped containers, images and networks nobody uses, and all build cache. It must not run while an app is down. Before 23:50, compare what runs with what should run; if something is missing, switch the job off for that night.
+- Every AccessLobby container on a server keeps at most 30 MB of logs (three files of 10 MB), set by `x-logging` in the Compose files; a test checks it. A changed log setting applies only when the container is created again, so the first install with it also replaces both databases. Their data stays in the volumes.
 - The second disk is for each team's own backups and exports, in its own folder. Check for the file `.new-disk` before every write. No databases there, and a copy there is not an off-server backup.
 
 ## After Docker stopped

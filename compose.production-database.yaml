@@ -5,9 +5,16 @@
 # lost the other copy takes over by itself, and a server that returns becomes the copy.
 # Ports are published only on NODE_PRIVATE_IP, and only encrypted connections
 # are accepted. No domains. Steps: docs/runbooks/three-server-production.md.
+
+# At most 30 MB of logs for each container. Docker has no limit by default (STO-001).
+x-logging: &logging
+  driver: json-file
+  options: {max-size: "10m", max-file: "3"}
+
 x-database: &database
   image: ${DATABASE_IMAGE:?pin the published image digest}
   restart: unless-stopped
+  logging: *logging
   networks: [database]
   cpus: 1.0
   # Time to stop cleanly and hand over to the other copy.

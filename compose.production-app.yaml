@@ -8,6 +8,12 @@
 # Different on each server: NODE_PRIVATE_IP. Everything else, secrets included,
 # is the same on both: people move between the servers during one sign-in.
 # Host ports are published only on NODE_PRIVATE_IP, never on a public address.
+
+# At most 30 MB of logs for each container. Docker has no limit by default (STO-001).
+x-logging: &logging
+  driver: json-file
+  options: {max-size: "10m", max-file: "3"}
+
 services:
   # The only way from this server to the databases. It follows the main copy by
   # itself: every second it asks both copies which one that is. It passes
@@ -15,6 +21,7 @@ services:
   database-route:
     image: haproxy:3.2-alpine@sha256:b0277d2d1dd31051fc74fe5f81b3ed1c9df10046b43a5ec3cf7eb3ce1e7a7d62
     restart: unless-stopped
+    logging: *logging
     environment:
       SERVER_2_PRIVATE_IP: ${SERVER_2_PRIVATE_IP:?private address of server 2}
       SERVER_3_PRIVATE_IP: ${SERVER_3_PRIVATE_IP:?private address of server 3}
@@ -44,6 +51,7 @@ services:
   sign-in-route:
     image: ${IAM_GATEWAY_IMAGE:?pin qualified image digest}
     restart: unless-stopped
+    logging: *logging
     entrypoint: ["nginx", "-c", "/etc/accesslobby/sign-in-route.conf", "-g", "daemon off;"]
     volumes:
       - "./infra/production/sign-in-route.conf:/etc/accesslobby/sign-in-route.conf:ro"
@@ -64,6 +72,7 @@ services:
   iam:
     image: ${IAM_IMAGE:?pin qualified image digest}
     restart: unless-stopped
+    logging: *logging
     # Official Keycloak image built by infra/keycloak/Dockerfile with
     # `kc.sh build` (PostgreSQL, health, metrics), so it starts --optimized.
     # Do NOT start an older, non-optimized image with this command: see the
@@ -126,6 +135,7 @@ services:
   iam-config:
     image: ${IAM_IMAGE:?pin qualified image digest}
     restart: "no"
+    logging: *logging
     entrypoint: ["/bin/bash", "/opt/accesslobby/reconcile-realm.sh"]
     environment:
       IAM_INTERNAL_URL: http://iam:8080
@@ -169,6 +179,7 @@ services:
   iam-gateway:
     image: ${IAM_GATEWAY_IMAGE:?pin qualified image digest}
     restart: unless-stopped
+    logging: *logging
     mem_limit: 128m
     memswap_limit: 128m
     cpus: 0.5
@@ -191,6 +202,7 @@ services:
   migrate:
     image: ${API_IMAGE:?pin qualified image digest}
     restart: "no"
+    logging: *logging
     command: ["node", "dist/migrate.js"]
     mem_limit: 256m
     memswap_limit: 256m
@@ -219,6 +231,7 @@ services:
   api:
     image: ${API_IMAGE:?pin qualified image digest}
     restart: unless-stopped
+    logging: *logging
     environment:
       # The least-privilege role written by migrate (SEC-004), never the owner's
       # password. API_DATABASE_URL overrides it only for an emergency.
@@ -283,6 +296,7 @@ services:
   activation-worker:
     image: ${API_IMAGE:?pin qualified image digest}
     restart: unless-stopped
+    logging: *logging
     command: ["node", "dist/activation-service.js"]
     environment:
       # The same least-privilege database role as the API (SEC-004).
@@ -318,6 +332,7 @@ services:
   description-writer:
     image: ${API_IMAGE:?pin qualified image digest}
     restart: unless-stopped
+    logging: *logging
     command: ["node", "dist/description-service.js"]
     environment:
       # The same least-privilege database role as the API (SEC-004).
@@ -350,6 +365,7 @@ services:
   mail-worker:
     image: ${API_IMAGE:?pin qualified image digest}
     restart: unless-stopped
+    logging: *logging
     command: ["node", "dist/mail-worker.js"]
     environment:
       # The same least-privilege database role as the API (SEC-004).
@@ -382,6 +398,7 @@ services:
   web:
     image: ${WEB_IMAGE:?pin qualified image digest}
     restart: unless-stopped
+    logging: *logging
     environment:
       HOSTNAME: 0.0.0.0
       PORT: "3000"
@@ -423,6 +440,7 @@ services:
   node-health:
     image: ${API_IMAGE:?pin qualified image digest}
     restart: unless-stopped
+    logging: *logging
     command: ["node", "/opt/accesslobby/node-health.mjs"]
     volumes: ["./infra/production/node-health.mjs:/opt/accesslobby/node-health.mjs:ro"]
     ports: ["${NODE_PRIVATE_IP:?this server's private address}:8081:8081"]
