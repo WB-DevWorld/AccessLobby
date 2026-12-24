@@ -42,7 +42,7 @@ install -m 0644 docker-recovery.service docker-recovery.timer /etc/systemd/syste
 systemctl daemon-reload && systemctl enable --now docker-recovery.timer
 ```
 
-Check: `docker ps -q | wc -l` is unchanged, `docker buildx history ls` answers `refused` (first check that `command -v docker` prints `/usr/local/bin/docker`), and `systemctl status docker-recovery.service` shows success. Before a planned Docker stop, stop the timer only if apps should stay down.
+Check: `docker ps -q | wc -l` is unchanged, `/usr/local/bin/docker volume prune --help` answers `refused` (never test with the history command: if the guard is not in front, that crashes Docker), and `systemctl status docker-recovery.service` shows success. Before a planned Docker stop, stop the timer only if apps should stay down.
 
 Way back: `rm /usr/local/bin/docker`, and `systemctl disable --now docker-recovery.timer`.
 
