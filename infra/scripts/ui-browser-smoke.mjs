@@ -94,7 +94,7 @@ const directoryAnswer = url => {
   return { contract: 'accesslobby.application-directory.v0.1', query: q, nextCursor: null,
     applications: empty ? [] : publicApps.filter(app => app.name.toLowerCase().includes(q.toLowerCase())) };
 };
-const developerPaths = ['/developers', '/developers/connect', '/developers/kits', '/developers/api'];
+const developerPaths = ['/developers', '/developers/connect', '/developers/kits', '/developers/kits/php', '/developers/kits/python', '/developers/api'];
 let companyLinked = true;
 const api = createServer(async (req, res) => {
   const requestUrl = new URL(req.url, apiOrigin);

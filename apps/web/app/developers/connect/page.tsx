@@ -6,7 +6,7 @@ export const metadata = { title: 'Connect your app', description: 'The steps to 
 export default function ConnectYourApp() {
   return <DeveloperPage current="/developers/connect" title="Connect your app"
     lede="Do the token work on your server and keep tokens out of the browser. Any OpenID Connect library works.">
-    <p>Using Node.js or Next.js? The <Link href="/developers/kits">code kit</Link> does all of this for you.</p>
+    <p>There are code kits that do all of this for you: <Link href="/developers/kits">Node.js and Next.js</Link>, <Link href="/developers/kits/php">PHP and Laravel</Link>, and <Link href="/developers/kits/python">Python</Link>.</p>
     <nav className="developer-contents" aria-label="On this page"><ol>
       <li><a href="#send">Send the person to sign in</a></li><li><a href="#callback">Check what comes back</a></li>
       <li><a href="#person">Find out who they are</a></li><li><a href="#entry">Check they may enter</a></li>

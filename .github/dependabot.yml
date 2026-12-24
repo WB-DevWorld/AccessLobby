@@ -83,6 +83,25 @@ updates:
       # Three-server production: a new minor version needs a rehearsed upgrade.
       - { dependency-name: haproxy, update-types: ["version-update:semver-minor"] }
       - { dependency-name: "*etcd", update-types: ["version-update:semver-minor"] }
+  # The code kits for PHP and Python apps (DEV-008): only what their tests install.
+  - package-ecosystem: composer
+    directory: /packages/php-kit
+    schedule: { interval: weekly, day: thursday, time: "03:00", timezone: Etc/UTC }
+    cooldown: { default-days: 7 }
+    open-pull-requests-limit: 1
+    groups:
+      php-kit: { patterns: ["*"] }
+    ignore:
+      - { dependency-name: "*", update-types: ["version-update:semver-major"] }
+  - package-ecosystem: pip
+    directory: /packages/python-kit
+    schedule: { interval: weekly, day: thursday, time: "03:00", timezone: Etc/UTC }
+    cooldown: { default-days: 7 }
+    open-pull-requests-limit: 1
+    groups:
+      python-kit: { patterns: ["*"] }
+    ignore:
+      - { dependency-name: "*", update-types: ["version-update:semver-major"] }
   - package-ecosystem: composer
     directory: /integrations/wordpress
     schedule: { interval: weekly, day: thursday, time: "03:00", timezone: Etc/UTC }
