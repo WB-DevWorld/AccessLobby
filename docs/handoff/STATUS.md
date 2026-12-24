@@ -56,11 +56,11 @@ Workstreams that span several pull requests, one bullet each, with a blank line 
 
 - **Release proof and deploy timing** ([REL-002](DECISIONS_LOG.md#rel-002), [REL-003](decisions/REL-003.md)). Every staging install is reported and timed. The 33 installs from 23 December 01:34 UTC to 24 December 00:51 UTC took sign-in down for at most 71 to 84 seconds each (budget 90). Next: a full sign-in, which waits on the staging test account below.
 
-- **Keycloak image without NSS and SQLite** ([IAM-PATCH-002](DECISIONS_LOG.md#iam-patch-002)). Clears CVE-2026-149235, which blocked every merge. Next: new staging installs it; check one sign-in, then it joins the production list.
+- **Keycloak image without NSS and SQLite** ([IAM-PATCH-002](DECISIONS_LOG.md#iam-patch-002)). Clears CVE-2026-149235, which blocked every merge. On staging, where a password sign-in worked on 22 December (`ddae1b9`). Next: the production list.
 
-- **Next.js 16.5.3** ([DEP-001](DECISIONS_LOG.md#dep-001)). On main since `4006ac9`; needs a signed-in look on new staging, then the production list.
+- **Next.js 16.5.3** ([DEP-001](DECISIONS_LOG.md#dep-001)). On staging, where signed-in pages loaded on 22 December (`ddae1b9`). Next: the production list.
 
-- **Automatic dependency updates** ([DEP-002](DECISIONS_LOG.md#dep-002)). [Runbook](../runbooks/dependency-updates.md). The daily merge task runs from 23 December. Node 24.24.0 and nginx 1.31.11 are on staging since 22 December 11:40 UTC. Next: the first minor package, lint and WordPress updates (PR 268), then a real sign-in on staging.
+- **Automatic dependency updates** ([DEP-002](DECISIONS_LOG.md#dep-002)). [Runbook](../runbooks/dependency-updates.md). The daily merge task runs from 23 December. Node 24.24.0 and nginx 1.31.11 are on staging since 22 December 11:40 UTC. PR 268 is on staging since 22 December 19:54 UTC. The Java exception (CVE-2026-91403) expires on 10 January 2027: Keycloak 26.8.4-2 still has the same Java, so a fixed image or the owner's decision is needed before then. Next: a fresh sign-in on staging with these libraries.
 
 - **Split the API's 900-line controller.** After the organization-app pull requests.
 
