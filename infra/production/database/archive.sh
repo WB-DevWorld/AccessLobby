@@ -16,10 +16,11 @@ umask 077
 if [[ $(id -u) == 0 ]]; then exec gosu postgres bash "$0" "$@"; fi
 
 data=/var/lib/postgresql/data live=$data/main work=$data/go-back gap=$data/archive-gap
-name=${DATABASE_NAME:?} owner=${PATRONI_SUPERUSER_USERNAME:-${ARCHIVE_USER:-}}
+# Patroni keeps its own PATRONI_ settings from PostgreSQL, and so from the commands PostgreSQL runs.
+name=${DATABASE_NAME:?} owner=${ARCHIVE_USER:?} folder=${ARCHIVE_FOLDER:?}
 # As much waiting WAL as an absent copy may hold back (max_slot_wal_keep_size): 256 files are 4 GB.
 most_waiting=${ARCHIVE_MOST_WAITING:-256}
-say() { echo "archive ${PATRONI_SCOPE:-$name}: $1" >&2; }
+say() { echo "archive $folder: $1" >&2; }
 fail() { say "$1"; exit 1; }
 
 on() { [[ -n "${ARCHIVE_S3_PREFIX:-}" ]]; }
@@ -47,7 +48,7 @@ storage() {
   export PGHOST=/var/run/postgresql PGUSER="$owner" PGDATABASE=postgres
   local number; number=$(cluster)
   [[ "$number" =~ ^[0-9]+$ ]] || fail 'the database has no number yet'
-  export WALG_S3_PREFIX="s3://$ARCHIVE_S3_PREFIX/${PATRONI_SCOPE:?}/$number"
+  export WALG_S3_PREFIX="s3://$ARCHIVE_S3_PREFIX/$folder/$number"
 }
 
 ask() { psql -h /var/run/postgresql -U "$owner" -d "${2:-postgres}" -v ON_ERROR_STOP=1 -qAtc "$1"; }
@@ -65,7 +66,8 @@ push() {
   say "GAVE UP on $1: the storage has been away too long. Minutes from here to the next full copy are lost."
 }
 
-copies() { wal-g backup-list --detail --json 2>/dev/null || echo '[]'; }
+# An empty list when there are none yet, a failure when the storage does not answer.
+copies() { timeout "${ARCHIVE_ANSWER_SECONDS:-30}" wal-g backup-list --detail --json 2>/dev/null; }
 
 # A full copy each day from the main database. Every kept minute starts from one.
 keep() {
@@ -75,18 +77,20 @@ keep() {
     leading || continue
     (
       storage
-      if [[ ! -e "$gap" ]] && copies | python3 -c '
+      kept=$(copies) || fail 'the storage does not answer'
+      hole=''; [[ ! -e "$gap" ]] || hole=yes
+      if [[ -z "$hole" ]] && python3 -c '
 import datetime, json, sys
 now = datetime.datetime.now(datetime.timezone.utc)
 times = [datetime.datetime.fromisoformat(copy["finish_time"]) for copy in json.load(sys.stdin) or []]
-sys.exit(not any(now - time < datetime.timedelta(hours=24) for time in times))'; then exit 0; fi
+sys.exit(not any(now - time < datetime.timedelta(hours=24) for time in times))' <<<"$kept"; then exit 0; fi
       rm -f "$gap"
       if wal-g backup-push "$live" >"$data/archive-copy.log" 2>&1; then
         say 'made a full copy'
         # Eight daily copies: every minute of the last seven days, as long as the dumps are kept.
         wal-g delete retain FULL 8 --use-sentinel-time --confirm >>"$data/archive-copy.log" 2>&1 || say 'could not remove old copies'
       else
-        touch "$gap"
+        [[ -z "$hole" ]] || touch "$gap"
         say "the full copy failed: $(tail -n 1 "$data/archive-copy.log")"
       fi
     ) || say 'the daily check failed'
@@ -95,10 +99,12 @@ sys.exit(not any(now - time < datetime.timedelta(hours=24) for time in times))';
 
 status() {
   storage
-  copies | python3 -c '
+  local kept
+  if kept=$(copies); then python3 -c '
 import json, sys
 copies = sorted(json.load(sys.stdin) or [], key=lambda copy: copy["finish_time"])
-print("full copies:", len(copies), "| goes back to:", copies[0]["finish_time"] if copies else "nothing yet", "| newest full copy:", copies[-1]["finish_time"] if copies else "none")'
+print("full copies:", len(copies), "| goes back to:", copies[0]["finish_time"] if copies else "nothing yet", "| newest full copy:", copies[-1]["finish_time"] if copies else "none")' <<<"$kept"
+  else echo 'full copies: unknown, THE STORAGE DOES NOT ANSWER'; fi
   ask "SELECT 'last stored: ' || coalesce(last_archived_wal || ' at ' || last_archived_time, 'nothing yet') || ' | failed since the last start: ' || failed_count || coalesce(', last at ' || last_failed_time, '') FROM pg_stat_archiver"
   echo "waiting: $(find "$live/pg_wal/archive_status" -name '*.ready' | wc -l) files$([[ -e "$gap" ]] && echo ' | HOLE: a new full copy is due')"
   echo "databases: $(ask 'SELECT string_agg(datname, $$ $$ ORDER BY datname) FROM pg_database WHERE NOT datistemplate')"
@@ -112,7 +118,7 @@ rows() { # rows of every table of one database, as "table count"
 back() {
   storage
   leading || fail 'this is not the main copy: run it on the other server'
-  local target='' made label stored
+  local target='' made label stored kept
   if [[ "$1" == latest ]]; then
     made="${name}_at_latest"
   else
@@ -123,15 +129,19 @@ back() {
     made="${name}_at_$(tr -dc '0-9' <<<"${target%+00}")"
   fi
   [[ -z $(ask "SELECT 1 FROM pg_database WHERE datname = '$made'") ]] || fail "$made is there already: use or drop it first"
-  [[ ! -e "$work" ]] || fail "$work exists: another try is running, or was cut off. Remove that folder if none is running"
+  # One at a time. Whatever a try that was cut off left behind goes away here.
+  exec 9>"$work.lock"
+  flock -n 9 || fail 'another try is running'
+  rm -rf "$work"
 
-  label=$(copies | TARGET="$target" python3 -c '
+  kept=$(copies) || fail 'the storage does not answer'
+  label=$(TARGET="$target" python3 -c '
 import datetime, json, os, sys
 copies = sorted(json.load(sys.stdin) or [], key=lambda copy: copy["finish_time"])
 when = datetime.datetime.fromisoformat
 if os.environ["TARGET"]:
     copies = [copy for copy in copies if when(copy["finish_time"]) < when(os.environ["TARGET"])]
-print(copies[-1]["backup_name"] if copies else "")')
+print(copies[-1]["backup_name"] if copies else "")' <<<"$kept")
   [[ -n "$label" ]] || fail 'no full copy is older than that minute'
 
   if [[ -z "${ARCHIVE_CLUSTER:-}" ]]; then
@@ -147,6 +157,9 @@ print(copies[-1]["backup_name"] if copies else "")')
 
   mkdir "$work" "$work/socket"
   trap 'pg_ctl -D "$work/data" -m immediate stop >/dev/null 2>&1 || true; rm -rf "$work"' EXIT
+  # One small file first: with a wrong key the full copy would be tried again for a quarter of an hour.
+  timeout 120 wal-g wal-fetch "${label:5:24}" "$work/first" >"$work/fetch.log" 2>&1 || fail "could not read the storage. Is the encryption key the right one? $(tail -n 1 "$work/fetch.log")"
+  rm "$work/first"
   say "fetching $label"
   wal-g backup-fetch "$work/data" "$label" >"$work/fetch.log" 2>&1 || fail "could not fetch it: $(tail -n 2 "$work/fetch.log")"
   # Settings of its own: no network, small, and it never writes to the storage.

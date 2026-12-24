@@ -483,7 +483,7 @@ def rows_in(name, database):
 
 
 def test_archive(results):
-    """Go back to chosen minutes on both sides of a takeover, with the storage away for a while, and after losing everything."""
+    """Go back to chosen minutes on both sides of a takeover, use one, and undo that."""
     sql("db", "identity-db", "CREATE TABLE IF NOT EXISTS rehearsal (run text, n int, PRIMARY KEY (run, n))")
     for service in SERVICES:
         wait(lambda: "full copies: 0" not in archive("db", service, "status")[1], 120, f"the first full copy of {service}")
@@ -517,8 +517,11 @@ def test_archive(results):
 
     chosen = second_database("identity-db", after)
     expected = rows_in("app2", chosen)
-    with Writer("app1"):
-        busy = archive("app2", "identity-db", "use", chosen, check=False)[0]
+    user = threading.Thread(target=sql, args=("app2", "identity-db", "SELECT pg_sleep(8)"))
+    user.start()
+    time.sleep(3)
+    busy = archive("app2", "identity-db", "use", chosen, check=False)[0]
+    user.join()
     old = archive("app2", "identity-db", "use", chosen)[1].split(" is kept as ")[1].split(":")[0]
     wait(lambda: rows_in("db", "accesslobby") == expected, 30, "the live copy")
     switched = rows_in("app2", "accesslobby") == expected and not sql("app2", "identity-db", "SELECT to_regclass('made_later')")
@@ -527,9 +530,18 @@ def test_archive(results):
     archive("app2", "identity-db", "drop", newer)
     record(results, "it becomes the live database on both servers, not while the application uses it, and that can be undone", busy and switched and undone)
 
-    refused = [archive("app2", "identity-db", *arguments, check=False, **environment)[0] for arguments, environment in (
-        (("back", minute(time.time() + 3600)), {}), (("back", minute(before - 86400)), {}), (("back", "2026-12-24 21:05"), {}),
-        (("back", "latest"), {"ARCHIVE_ENCRYPTION_KEY": "0" * 64}), (("drop", "accesslobby"), {}))]
+
+def test_archive_in_trouble(results):
+    """Wrong orders, storage that is away for a while or for too long, and the loss of every server."""
+    refused = []
+    for reason, arguments, environment in (
+            ("not happened yet", ("back", minute(time.time() + 3600)), {}),
+            ("no full copy is older", ("back", minute(time.time() - 86400)), {}),
+            ("write the minute as", ("back", "2026-12-24 21:05"), {}),
+            ("Is the encryption key", ("back", "latest"), {"ARCHIVE_ENCRYPTION_KEY": "0" * 64}),
+            ("only databases made here", ("drop", "accesslobby"), {})):
+        code, said = archive("app2", "identity-db", *arguments, check=False, **environment)
+        refused.append(code and reason in said)
     wrong_server = archive("db", "identity-db", "back", "latest", check=False)[0]
     left = sql("app2", "identity-db", "SELECT count(*) FROM pg_database WHERE datname LIKE '%latest'")
     record(results, "a wrong minute, key, server or name is refused and leaves nothing behind", all(refused) and wrong_server and left == "0")
@@ -540,7 +552,8 @@ def test_archive(results):
         for _ in range(3):
             sql("app2", "identity-db", "SELECT pg_switch_wal()")
             time.sleep(4)
-        waiting = "waiting: 0" not in archive("app2", "identity-db", "status")[1]
+        said = archive("app2", "identity-db", "status")[1]
+        waiting = "waiting: 0" not in said and "THE STORAGE DOES NOT ANSWER" in said
         run("docker", "start", f"{PREFIX}-storage")
     wait(lambda: "waiting: 0" in archive("app2", "identity-db", "status")[1], 180, "the storage to catch up")
     facts = writer.report("app2")
@@ -573,6 +586,37 @@ def test_archive(results):
         archive("db", service, "use", second_database(service, "latest"))
     record(results, "every server is lost: new databases take over the last stored change of the old ones", rows_in("db", "accesslobby") == last
            and sql("db", "iam-db", "SELECT current_database()") == "keycloak", rows=len(last), seconds=round(time.monotonic() - started, 1))
+
+
+def test_go_back(results):
+    """A person's account is deleted by mistake, and both databases go back to the second before it."""
+    for service in SERVICES:
+        wait(lambda: "full copies: 0" not in archive("db", service, "status")[1], 120, f"the first full copy of {service}")
+    time.sleep(2)
+    good = int(time.time())
+    time.sleep(2)
+    sql("db", "iam-db", f"DELETE FROM credential WHERE user_id IN (SELECT id FROM user_entity WHERE username = '{USER}')")
+    sql("db", "identity-db", "CREATE TABLE made_later (n int)")
+    try:
+        sign_in()
+        broken = False
+    except (Exception, SystemExit):
+        broken = True
+    started = time.monotonic()
+    for service in SERVICES:
+        archive("db", service, "back", minute(good))
+    made = round(time.monotonic() - started, 1)
+    for name in ("app1", "app2"):
+        compose(name, "app", "stop", *APPLICATIONS)
+    for service in SERVICES:
+        archive("db", service, "use", second_database(service, good))
+    for name in ("app1", "app2"):
+        compose(name, "app", "up", "-d", "--force-recreate", timeout=900)
+        wait(lambda: healthy(name), 240, f"{name} after going back")
+    time.sleep(12)
+    record(results, "an account is damaged and both databases go back to the second before: the person signs in again", broken
+           and settled("db", "app2") and still_signed_in(sign_in()) and not sql("db", "identity-db", "SELECT to_regclass('made_later')"),
+           seconds_to_make=made, all_seconds=round(time.monotonic() - started))
 
 
 def test_sign_in_during_takeover(results):
@@ -702,6 +746,7 @@ def test(databases_only):
     results = []
     if databases_only:
         test_archive(results)
+        test_archive_in_trouble(results)
         test_databases(results, None)
     else:
         test_applications(results)
@@ -740,6 +785,7 @@ def test_applications(results):
     record(results, "each server's Traefik sees the visitor's address, not the balancer's", visitors_seen() == {"app1", "app2"})
     test_sign_in_during_takeover(results)
     test_backup(results)
+    test_go_back(results)
     test_databases(results, sign_in())
 
 

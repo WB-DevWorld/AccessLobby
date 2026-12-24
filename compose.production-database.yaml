@@ -41,6 +41,8 @@ services:
       <<: *settings
       DATABASE_NAME: keycloak
       PATRONI_SCOPE: iam-db
+      ARCHIVE_FOLDER: iam-db
+      ARCHIVE_USER: keycloak
       PATRONI_SUPERUSER_USERNAME: keycloak
       PATRONI_SUPERUSER_PASSWORD: ${IAM_DB_PASSWORD:?}
       PATRONI_POSTGRESQL_CONNECT_ADDRESS: ${NODE_NAME:?}:5432
@@ -68,6 +70,8 @@ services:
       <<: *settings
       DATABASE_NAME: accesslobby
       PATRONI_SCOPE: identity-db
+      ARCHIVE_FOLDER: identity-db
+      ARCHIVE_USER: accesslobby
       PATRONI_SUPERUSER_USERNAME: accesslobby
       PATRONI_SUPERUSER_PASSWORD: ${IDENTITY_DB_PASSWORD:?}
       PATRONI_POSTGRESQL_CONNECT_ADDRESS: ${NODE_NAME:?}:5433

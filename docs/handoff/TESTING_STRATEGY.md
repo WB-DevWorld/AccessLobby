@@ -14,7 +14,7 @@ What each kind of test proves, what it cannot prove, and which to write for a ch
 | Browser journeys | `infra/scripts/*-smoke.mjs`, `*-browser.mjs` | Production builds in a real browser: pages, keyboard focus, axe accessibility rules, page weight | Whether people understand it |
 | Sign-in journeys (`iam-smoke`) | `infra/scripts/iam-*.mjs` | Real Keycloak, email, two-step, app sessions, sign-out | Production's settings |
 | Release compatibility | `production-migration-rehearsal.mjs`, `production-web-rollback.mjs` | The previous release runs on the new database, and going back works | Real data volumes |
-| Failure rehearsal | `three_server_rehearsal.py` | Takeover, full stop, backup and restore on simulated servers | The provider's network and load balancer |
+| Failure rehearsal | `three_server_rehearsal.py` | Takeover, full stop, backup, restore and going back to a chosen minute on simulated servers | The provider's network and load balancer |
 | Images | `container_image_audit.py`, publishing | No known serious flaw at build time | Flaws found tomorrow: updates and rescans do that |
 | After an install | Release report, uptime, sign-in journey | The installed version answers | Signed-in pages, until a test account exists |
 | People | [Second app study](../runbooks/second-app-study.md), screen reader and phone passes | That it is understood | Not done yet: EA-002, EA-003 |

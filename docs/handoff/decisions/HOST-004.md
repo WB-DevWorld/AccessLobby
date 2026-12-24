@@ -1,0 +1,10 @@
+# HOST-004
+
+**24 December 2026 UTC · Accepted, built in source, switched off, rehearsed on simulated servers only · Agent, from the owner's checklist · Going back to a chosen minute on the three production servers · Adds to [HOST-003](HOST-003.md)**
+
+- **Problem.** The live copy repeats every mistake at once, and the backups are taken every 6 hours. A wrong deletion, or the loss of all three servers, could cost up to 6 hours of changes.
+- **Decision.** WAL-G, one pinned file in our database image, sends every change of both databases to storage in another region, encrypted with our own key before it leaves the server. Both copies send, so a takeover leaves no hole. The main database makes a full copy each day, and 8 are kept: any minute of the last 7 days. `archive.sh back` rebuilds a minute as a **second database beside the live one**. A person compares them, stops the application and swaps the names with `archive.sh use`. The former database stays, so the swap can be undone, and whatever was deleted or withdrawn since that minute can still be read from it.
+- **Dokploy's backups stay.** They are simple files that need no tool of ours, made in another way.
+- **When the storage is away,** saving goes on. After about 4 GB of waiting changes the archive gives up those minutes rather than fill the disk and stop sign-in, and a new full copy closes the hole.
+- **Alternatives.** pgBackRest: as capable, but it comes as system packages that cannot be pinned by one hash. Replacing the live data folder through Patroni: quicker for a very large database, but it means rebuilding both copies and the voters' record under pressure, without a second look. More frequent dumps: still lose everything between two.
+- **Risks and reversal.** One more program to update. The encryption key must be kept outside the servers: without it nothing can be read back. The storage key can delete what it wrote. Off while `ARCHIVE_S3_PREFIX` is empty; emptying it and deploying both database services switches it off again.
