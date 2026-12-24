@@ -1,6 +1,6 @@
 # AccessLobby status for the 26 December 2026 launch
 
-**Updated: 24 December 2026, 02:57 (Accra time, which is UTC).** Refreshed about every 15 minutes until the launch is finished. The other teams' repositories were last read at 02:34.
+**Updated: 24 December 2026, 03:07 (Accra time, which is UTC).** Refreshed about every 15 minutes until the launch is finished. The other teams' repositories were last read at 03:07.
 
 **The newest version is on the branch `claude/project-thread-2wrvl3`.** The file on `main` is a copy from the day it was merged. Updates stay on the branch because every merge to `main` installs a new release on staging and interrupts sign-in there for more than a minute. To read the newest version:
 
@@ -34,7 +34,7 @@ If the staging test is not finished by then, step 4 moves to after step 5. This 
 | --- | --- | --- |
 | Production website, API and sign-in answer from outside | Passed | [Public check](https://github.com/WB-DevWorld/AccessLobby/actions/workflows/public-uptime.yml), 24 December 00:29 |
 | Production sign-in page opens | Passed. A full sign-in is not checked by machine, because no test account is stored | [Sign-in check](https://github.com/WB-DevWorld/AccessLobby/actions/workflows/sign-in-journey.yml), 23 December 07:10 |
-| Staging runs main's newest release | Yes, `fdd479e`. More installs are coming until 10:19 | `/health/ready`, 24 December 02:57 |
+| Staging runs main's newest release | Yes, `fdd479e`. More installs are coming until 10:19 | `/health/ready`, 24 December 03:07 |
 | Matlao's new sign-in code works with the older AccessLobby on production | Yes, by reading both sources. Not tried signed in | 23 December, Matlao `7f0bdd2` against AccessLobby `94baac1` |
 
 ## What AccessLobby owns
@@ -52,7 +52,7 @@ Sign-in, sign-up, email verification, password reset, two-step sign-in, the pers
 
 ## In progress
 
-- Normal AccessLobby development continues on `main` and staging: everything merged so far, up to pull request 341, is on staging. Merges and staging installs stay open until 10:19 on Thursday 24 December, on the owner's word, so that the waiting pull requests get in. **Each one installs on staging and can stop sign-in there for a minute or two. Teams testing on staging before 10:19 should expect it, and try again after two minutes.** We expect about three installs. The first pull request (345) joined the merge queue at 02:57. We pause at once if a team is in the middle of a joint test and says so on its status page, or when ERPNext starts its production update. The link to this page is on `main` since 13:34. None is needed for the launch, and none reaches production.
+- Normal AccessLobby development continues on `main` and staging: everything merged so far, up to pull request 341, is on staging. Merges and staging installs stay open until 10:19 on Thursday 24 December, on the owner's word, so that the waiting pull requests get in. **Each one installs on staging and can stop sign-in there for a minute or two. Teams testing on staging before 10:19 should expect it, and try again after two minutes.** We expect about three installs. The first pull request (345) joined the merge queue at 02:57. It waits for GitHub's test machines, which all teams share. We pause at once if a team is in the middle of a joint test and says so on its status page, or when ERPNext starts its production update. The link to this page is on `main` since 13:34. None is needed for the launch, and none reaches production.
 
 - The CETECH shop's sign-in, wanted for 26 December at `cetechbpa.com/intl`. Its sign-in code ([PR 20](https://github.com/WB-DevWorld/Complicated-Storefront/pull/20), `4d718a0`) passed a full sign-in test on our own machine against `94baac1`, the release production runs. Not tested yet: staging, order history against a real Medusa, and the real path through `cetechbpa.com`. Both registrations wait for the owner to file them.
 
@@ -72,7 +72,7 @@ Sign-in, sign-up, email verification, password reset, two-step sign-in, the pers
 | Matlao | The client secret step on production | Rehearsed, not started. **Moved to Thursday 24 December**, after Matlao's release |
 | Matlao | No staging interruption during the joint test | Planned for Thursday 10:19 to 18:00. Earlier if you ask. Time not yet confirmed by the teams |
 | Matlao | Confirm that used renewal tokens are refused, before longer sign-ins | **Answered 23 December, see [below](#answer-to-matlao-used-renewal-tokens)** |
-| Medusa | Nothing | |
+| Medusa | Nothing. For your customer sign-in (CM-036, PR 57) | Read in the source on 24 December, not tried: it uses the lasting AccessLobby person ID and takes only confirmed emails, as it should. Medusa itself does not connect to AccessLobby. Known limit: a customer token already given out works for up to a day, so the shop must stop using it when our 30-second re-check refuses the person |
 | Matlao | Confirm its staging registration | The sign-in address, return address and login page work signed out (checked 23 December 21:22). Four of eleven values still need someone signed in on staging |
 | Medusa, ERPNext and Matlao | Say when our update of the production Dokploy starts and finishes | **Moved** (decided 23 December 22:34). Nothing was changed. No one needs to wait for it. The proposal is Thursday 24 December from 18:45, only with the owner's yes, and never while another team's update is running. This page will say so before it starts |
 | ERPNext, PIM and Bridge | Nothing else | |
@@ -118,12 +118,12 @@ Read from their branches and documents. AccessLobby has not checked their live s
 
 | Repository | State | Effect on the launch |
 | --- | --- | --- |
-| Matlao (`ContentDomains`), `0a5abe9`, [status](https://github.com/WB-DevWorld/ContentDomains/blob/status/launch-2026-12-26/LAUNCH-STATUS.md) | Staging ran `4c40f91` when last recorded here; newer changes are being merged one at a time. It has the three-step bag, delivery choices, manual Mobile Money and policy pages. It is ready for the first practice order. Clearer sign-in links (PR 269) and a faster shop list (PR 272) are in. The dry run of the production release (`517dcdc`) passed, but a newer commit will become the release. matlao.com still runs `84a21e7`. It has no cut-off any more. The matlao.com release waits for the owner's approval | A signed-in checkout test on staging, then the production release |
-| Medusa (`CETECH_Medusa`), `76cb4ba`, [status](https://github.com/WB-DevWorld/CETECH_Medusa/blob/claude/project-thread-vemhgr/docs/handover/LAUNCH-STATUS.md) | Manual Mobile Money and its fix merged, switched off (PRs 33 and 39). Its staging runs the launch version since about 21:23. By its own record, the shop launches on three new production servers, created this evening, and waits until they pass every test. Medusa runs on them since 23:27, with the old production data. Takeover tests, an off-site restore and the practice order are still to do | The shop's opening. Tests of the staff's half of Mobile Money, and of plans |
+| Matlao (`ContentDomains`), `fdbbec5`, [status](https://github.com/WB-DevWorld/ContentDomains/blob/status/launch-2026-12-26/LAUNCH-STATUS.md) | Staging ran `4c40f91` when last recorded here; newer changes are being merged one at a time. It has the three-step bag, delivery choices, manual Mobile Money and policy pages. It is ready for the first practice order. Clearer sign-in links (PR 269) and a faster shop list (PR 272) are in. The dry run of the production release (`517dcdc`) passed, but a newer commit will become the release. matlao.com still runs `84a21e7`. It has no cut-off any more. The matlao.com release waits for the owner's approval | A signed-in checkout test on staging, then the production release |
+| Medusa (`CETECH_Medusa`), `d710b04`, [status](https://github.com/WB-DevWorld/CETECH_Medusa/blob/claude/project-thread-vemhgr/docs/handover/LAUNCH-STATUS.md) | Manual Mobile Money and its fix merged, switched off (PRs 33 and 39). Its staging runs the launch version since about 21:23. By its own record, the shop launches on three new production servers, created this evening, and waits until they pass every test. Medusa runs on them since 23:27, with the old production data. Takeover tests, an off-site restore and the practice order are still to do | The shop's opening. Tests of the staff's half of Mobile Money, and of plans |
 | ERPNext (`CETECH-ERPNext`), `9199d47`, [status](https://github.com/WB-DevWorld/CETECH-ERPNext/blob/claude/launch-status/docs/status/LAUNCH_STATUS.md) | **Production is not updated.** Tonight's try stopped at 22:44 because the two Deploys didn't come, and the old versions run on. The next try is planned for Thursday 24 December, before 18:45. Its staging runs the new launch versions since 20:55, by Matlao's record. The six launch products show in Matlao's staging shop, and the first practice order waits for someone signed in. The stock count is back (39 products), and the costs are still needed. No launch stock or products on production yet | Products on production depend on it |
-| Bridge (`cetech_commerce_bridge`), `918c6cf` | The launch version is 0.22.0, released. 0.23.0 is in its checks, for staging first | Reaches production with the ERPNext update |
+| Bridge (`cetech_commerce_bridge`), `918c6cf` | The launch version is 0.22.0, released. 0.23.0 is merged, for staging first | Reaches production with the ERPNext update |
 | PIM (`cetech_pim`), `d88baa9` | The launch version is 0.29.1, released. 0.30.0 is merged, for staging first | Reaches production with the ERPNext update |
-| CETECH shop (`Complicated-Storefront`), `989a1a7`, [status](https://github.com/WB-DevWorld/Complicated-Storefront/blob/claude/project-thread-y0ladg/docs/status/LAUNCH-STATUS.md) | A second shop, wanted by the owner at `cetechbpa.com/intl` by 26 December. Its first version is merged, not deployed. It still needs a server, products, quantity prices and its own payment return address | Separate from Matlao's shop, which keeps its place in the order. Customers can order as guests |
+| CETECH shop (`Complicated-Storefront`), `57e8356`, [status](https://github.com/WB-DevWorld/Complicated-Storefront/blob/claude/project-thread-y0ladg/docs/status/LAUNCH-STATUS.md) | A second shop, wanted by the owner at `cetechbpa.com/intl` by 26 December. Its first version is merged, not deployed. It still needs a server, products, quantity prices and its own payment return address | Separate from Matlao's shop, which keeps its place in the order. Customers can order as guests |
 
 ## Risks
 
@@ -143,6 +143,7 @@ Read from their branches and documents. AccessLobby has not checked their live s
 
 | Time | What |
 | --- | --- |
+| 24 Dec 03:07 | Read Medusa's new customer sign-in for the CETECH shop (PR 57, `0ceef02`, off until a key is set) and the shop's side of it. It fits AccessLobby: it keeps our lasting person ID and only takes a confirmed email. **GitHub's shared test machines are full**, so no AccessLobby merge has gone in yet and Matlao's release is slowed too |
 | 24 Dec 02:50 | Nine AccessLobby pull requests are open for this morning's merges. None has merged yet, and staging is unchanged |
 | 24 Dec 02:34 | All teams are merging waiting pull requests on the owner's word. **Matlao will choose a newer release** than `517dcdc` after four more changes; its release still goes first in the order. Medusa merged the CETECH shop's return page and payment label (`76cb4ba`), and its staging is taking them. The CETECH shop merged its sign-in code, switched off. ERPNext: nothing changed on production |
 | 24 Dec 02:20 | **Staging:** on the owner's word, AccessLobby merges its waiting pull requests until 10:19 today, not 06:30. Each merge can stop staging sign-in for about a minute, also between 08:00 and 10:19 |
