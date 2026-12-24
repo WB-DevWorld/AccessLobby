@@ -25,6 +25,14 @@ x-settings: &settings
   PATRONI_REPLICATION_SSLROOTCERT: /etc/accesslobby/ca.crt
   PATRONI_SUPERUSER_SSLMODE: verify-full
   PATRONI_SUPERUSER_SSLROOTCERT: /etc/accesslobby/ca.crt
+  # Storage in another region for every change (HOST-004). Off while the first is empty; then the next five are needed too.
+  ARCHIVE_S3_PREFIX: ${ARCHIVE_S3_PREFIX:-}
+  ARCHIVE_S3_ENDPOINT: ${ARCHIVE_S3_ENDPOINT:-}
+  ARCHIVE_S3_REGION: ${ARCHIVE_S3_REGION:-}
+  ARCHIVE_S3_KEY_ID: ${ARCHIVE_S3_KEY_ID:-}
+  ARCHIVE_S3_SECRET: ${ARCHIVE_S3_SECRET:-}
+  ARCHIVE_ENCRYPTION_KEY: ${ARCHIVE_ENCRYPTION_KEY:-}
+  ARCHIVE_CHECK_SECONDS: ${ARCHIVE_CHECK_SECONDS:-600}
 
 services:
   iam-db:
