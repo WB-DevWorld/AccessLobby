@@ -3,8 +3,9 @@
 
 Each "server" is its own Docker engine with its own address on one private
 network, so the real Compose files run unchanged, port publishing included.
-HAProxy stands in for the load balancer and ends HTTPS with a throwaway
-certificate. Not rehearsed: OVH's load balancer, Traefik, Cloudflare and Dokploy.
+HAProxy stands in for the load balancer. It passes HTTPS on untouched, as the
+real one will, to Traefik on servers 1 and 2, which ends it with a throwaway
+certificate. Not rehearsed: OVH's load balancer, Cloudflare and Dokploy.
 
     three_server_rehearsal.py up     build the three servers (image variables below)
     three_server_rehearsal.py test   lose each server in turn and measure
@@ -18,6 +19,7 @@ images in the local Docker engine, about 12 GB of memory and root for the test
 addresses.
 """
 import contextlib
+import gzip
 import json
 import os
 import pathlib
@@ -40,9 +42,12 @@ NODES = {"app1": "10.77.0.11", "app2": "10.77.0.12", "db": "10.77.0.13"}
 SERVERS = {"app1": "server-1", "app2": "server-2", "db": "server-3"}
 SERVICES = {"iam-db": ("keycloak", "keycloak"), "identity-db": ("accesslobby", "accesslobby")}
 BALANCER = "10.77.0.20"
+# The version Dokploy 0.31.13 puts on each server.
+TRAEFIK = "traefik:v3.8.0"
 APP, ACCOUNTS, API = "app.accesslobby.test", "accounts.accesslobby.test", "api.accesslobby.test"
 ISSUER = f"https://{ACCOUNTS}/realms/accesslobby-first-party"
 IMAGES = ("DATABASE_IMAGE", "IAM_IMAGE", "API_IMAGE", "WEB_IMAGE", "IAM_GATEWAY_IMAGE")
+APPLICATIONS = ("node-health", "web", "api", "activation-worker", "description-writer", "mail-worker", "iam-gateway", "iam")
 USER, PASSWORD = "rehearsal", "rehearsal-only-long-password"
 
 
@@ -109,23 +114,35 @@ def certificates():
         "-CA", str(tls / "ca.crt"), "-CAkey", str(tls / "ca.key"), "-addext", "basicConstraints=critical,CA:FALSE",
         "-addext", "subjectAltName=" + ",".join(f"DNS:{host}" for host in (APP, ACCOUNTS, API)),
         "-keyout", str(tls / "balancer.key"), "-out", str(tls / "balancer.crt"))
-    (tls / "balancer.pem").write_text((tls / "balancer.crt").read_text() + (tls / "balancer.key").read_text())
-    return tls
 
 
 def haproxy():
-    lines = ["global", "  log stdout format raw local0", "defaults", "  mode http", "  timeout connect 3s",
-             "  timeout client 60s", "  timeout server 60s", "  option redispatch",
-             "frontend public", "  bind :443 ssl crt /etc/balancer/balancer.pem",
-             "  http-request set-header X-Forwarded-Proto https", "  http-request set-header X-Forwarded-For %[src]"]
+    """The load balancer of the runbook's section 4: TCP, the PROXY protocol, and a health check on another port."""
+    return "\n".join([
+        "global", "  log stdout format raw local0", "defaults", "  mode tcp", "  timeout connect 3s", "  timeout client 60s",
+        "  timeout server 60s", "  timeout check 4s", "  option redispatch",
+        "frontend public", "  bind :443", "  default_backend servers",
+        "backend servers", "  balance roundrobin", "  option httpchk GET /health",
+        *(f"  server {name} {NODES[name]}:443 send-proxy-v2 check port 8081 inter 5s fall 2 rise 2 on-marked-down shutdown-sessions"
+          for name in ("app1", "app2"))]) + "\n"
+
+
+def traefik(name):
+    """What Dokploy's Traefik does on a real server, with the runbook's change for the load balancer."""
+    folder = STATE / f"traefik-{name}"
+    folder.mkdir()
+    (folder / "traefik.yml").write_text(json.dumps({
+        "entryPoints": {"websecure": {"address": ":443", "http": {"tls": {}}, "proxyProtocol": {"trustedIPs": [SUBNET]}}},
+        "providers": {"file": {"filename": "/etc/traefik/dynamic.yml"}}, "accessLog": {"format": "json"}}))
     ports = {APP: 3000, ACCOUNTS: 8080, API: 3001}
-    lines += [f"  use_backend {host.split('.')[0]} if {{ hdr(host) -i {host} }}" for host in ports]
-    for host, port in ports.items():
-        # The same check the real load balancer uses: every 3 seconds, out after 2 failures.
-        lines += [f"backend {host.split('.')[0]}", "  balance roundrobin", "  option httpchk GET /health"]
-        lines += [f"  server {name} {NODES[name]}:{port} check port 8081 inter 3s fall 2 rise 2 on-marked-down shutdown-sessions"
-                  for name in ("app1", "app2")]
-    return "\n".join(lines) + "\n"
+    (folder / "dynamic.yml").write_text(json.dumps({
+        "http": {"routers": {host.split(".")[0]: {"rule": f"Host(`{host}`)", "service": host.split(".")[0]} for host in ports},
+                 "services": {host.split(".")[0]: {"loadBalancer": {"servers": [{"url": f"http://{NODES[name]}:{port}"}]}} for host, port in ports.items()}},
+        "tls": {"certificates": [{"certFile": "/etc/traefik/origin.crt", "keyFile": "/etc/traefik/origin.key"}]}}))
+    for kind in ("crt", "key"):
+        shutil.copy(STATE / f"tls/balancer.{kind}", folder / f"origin.{kind}")
+    copy_in(name, folder, "/srv/traefik")
+    node(name, "docker", "run", "-d", "--name", "traefik", "--restart", "always", "-p", "443:443", "-v", "/srv/traefik:/etc/traefik:ro", TRAEFIK)
 
 
 def start_nodes(images, databases_only):
@@ -137,7 +154,7 @@ def start_nodes(images, databases_only):
     def prepare(name):
         wait(lambda: node(name, "docker", "info", check=False).count("Server Version") == 1, 60, f"{name} engine")
         wanted = [images["DATABASE_IMAGE"], VOTER, *([] if name == "db" else [ROUTE]),
-                  *([] if databases_only or name == "db" else [image for key, image in images.items() if key != "DATABASE_IMAGE"])]
+                  *([] if databases_only or name == "db" else [TRAEFIK, *(image for key, image in images.items() if key != "DATABASE_IMAGE")])]
         # Loaded by tag: a digest does not survive docker save.
         tags = [image.split("@")[0] for image in wanted]
         subprocess.run(f"docker save {' '.join(tags)} | docker exec -i {PREFIX}-{name} docker load", shell=True,
@@ -171,12 +188,12 @@ def up(databases_only):
     if STATE.exists():
         raise SystemExit(f"{STATE} exists: run down first")
     STATE.mkdir(mode=0o700)
-    tls = certificates()
+    certificates()
     generated = ROOT / "infra/keycloak/generated/accesslobby-first-party-realm.json"
     subprocess.run([sys.executable, str(ROOT / "infra/scripts/render-realm.py")], check=True, capture_output=True,
                    env={**os.environ, "WEB_BASE_URL": f"https://{APP}", "API_PUBLIC_ORIGIN": f"https://{API}"})
     shutil.move(generated, STATE / "realm.json")
-    # What Dokploy's Traefik does on a real server.
+    # Where Traefik on the same server finds the three public services.
     (STATE / "rehearsal.yaml").write_text(json.dumps({"services": {
         name: {"ports": ["${NODE_PRIVATE_IP}:%d:%d" % (port, port)], "networks": ["edge"]}
         for name, port in (("web", 3000), ("api", 3001), ("iam-gateway", 8080))}, "networks": {"edge": {}}}))
@@ -190,7 +207,6 @@ def up(databases_only):
     (STATE / "haproxy.cfg").write_text(haproxy())
     run("docker", "create", "--name", f"{PREFIX}-balancer", "--user", "0", "--network", NETWORK, "--ip", BALANCER,
         "haproxy:3.2-alpine")
-    run("docker", "cp", str(tls), f"{PREFIX}-balancer:/etc/balancer")
     run("docker", "cp", str(STATE / "haproxy.cfg"), f"{PREFIX}-balancer:/usr/local/etc/haproxy/haproxy.cfg")
     run("docker", "start", f"{PREFIX}-balancer")
     started = time.monotonic()
@@ -207,6 +223,7 @@ def up(databases_only):
         return together(*(lambda name=name: compose(name, "app", "up", "-d", "--wait", "database-route") for name in ("app1", "app2")))
     # One application server at a time, as on the real servers.
     for name in ("app1", "app2"):
+        traefik(name)
         compose(name, "app", "up", "-d", timeout=900)
         wait(lambda: healthy(name), 120, f"{name} health")
         print(f"{name} serves after {time.monotonic() - started:.0f} s", flush=True)
@@ -236,14 +253,30 @@ def browser():
     return journey, journey.Browser(f"https://{APP}", ISSUER)
 
 
+def open_sign_in():
+    """A person with the sign-in form in front of them."""
+    _, person = browser()
+    _, html = person.follow(f"https://{APP}/auth/login?" + urlencode({"returnTo": "/identity"}))
+    return person, sign_in_form(html)
+
+
+def sign_in_form(html):
+    import sign_in_journey as journey
+    return next((form["action"] for form in journey.Forms(html).forms if form["id"] == "kc-form-login"), None)
+
+
+def send_password(person, action):
+    """A step that expired shows a new form with a message, and a person fills in that one."""
+    for _ in range(2):
+        url, html = person.follow(action, {"username": USER, "password": PASSWORD, "credentialId": ""})
+        if urlsplit(url).netloc == APP:
+            return person
+        action = sign_in_form(html)
+    raise SystemExit("sign-in did not finish")
+
+
 def sign_in():
-    journey, person = browser()
-    url, html = person.follow(f"https://{APP}/auth/login?" + urlencode({"returnTo": "/identity"}))
-    form = next(form for form in journey.Forms(html).forms if form["id"] == "kc-form-login")
-    url, html = person.follow(form["action"], {"username": USER, "password": PASSWORD, "credentialId": ""})
-    if urlsplit(url).netloc != APP:
-        raise SystemExit("sign-in did not finish")
-    return person
+    return send_password(*open_sign_in())
 
 
 def still_signed_in(person):
@@ -355,11 +388,84 @@ if timeout 5 psql -qAtc "INSERT INTO rehearsal VALUES ('$RUN',$n)" 2>/dev/null; 
         return {"saved": count, "lost": missing, "longest_pause_seconds": round(pause, 1)}
 
 
+def visitors_seen():
+    """The servers whose Traefik logged visitors, all of them with an address other than the balancer's."""
+    seen = {}
+    for name in ("app1", "app2"):
+        lines = [json.loads(line) for line in node(name, "docker", "logs", "traefik").splitlines() if '"ClientHost"' in line]
+        seen[name] = {line["ClientHost"] for line in lines}
+    return {name for name, hosts in seen.items() if hosts and BALANCER not in hosts}
+
+
 def cluster_size(name):
     metrics = compose(name, "app", "exec", "-T", "iam", "bash", "-c",
                       "exec 3<>/dev/tcp/127.0.0.1/9000; printf 'GET /metrics HTTP/1.0\\r\\n\\r\\n' >&3; cat <&3")
     return max((int(float(line.rsplit(" ", 1)[1])) for line in metrics.splitlines()
                 if line.startswith("vendor_cluster_size") or line.startswith("vendor_cache_manager_default_cluster_size")), default=0)
+
+
+# What Dokploy 0.31.13 runs for a scheduled backup and for a restore, word for word inside the container.
+BACKUP = 'set -o pipefail; pg_dump -Fc --no-acl --no-owner -h localhost -U "$DB_USER" --no-password "$DB_NAME" | gzip'
+RESTORE = 'pg_restore -U "$DB_USER" -d "$DB_NAME" -O --clean --if-exists'
+
+
+def in_database(name, service, script, data=None):
+    user, database = SERVICES[service]
+    result = subprocess.run(["docker", "exec", "-i", f"{PREFIX}-{name}", "docker", "exec", "-e", f"DB_NAME={database}", "-e", f"DB_USER={user}",
+                             "-i", f"database-{service}-1", "bash", "-c", script], input=data, capture_output=True, timeout=600)
+    if result.returncode:
+        raise SystemExit(f"{service} on {name}: {result.stderr.decode()[-1000:]}")
+    return result.stdout
+
+
+def test_backup(results):
+    """Back up on the live copy, damage both databases, and put them back."""
+    backups = {service: in_database("app2", service, BACKUP) for service in SERVICES}
+    people = {"iam-db": "SELECT count(*) FROM user_entity", "identity-db": "SELECT count(*) FROM persons"}
+    before = {service: sql("db", service, statement) for service, statement in people.items()}
+    record(results, "a backup is taken on the live copy, the way Dokploy does it", all(len(data) > 10_000 for data in backups.values()),
+           bytes={service: len(data) for service, data in backups.items()})
+
+    # Both application servers stop, as the runbook says. Only their route to the databases stays.
+    for name in ("app1", "app2"):
+        compose(name, "app", "stop", *APPLICATIONS)
+    sql("db", "iam-db", "DELETE FROM user_role_mapping; DELETE FROM credential; DROP TABLE user_attribute CASCADE")
+    sql("db", "identity-db", "DROP SCHEMA public CASCADE; CREATE SCHEMA public")
+    started = time.monotonic()
+    for service, data in backups.items():
+        in_database("db", service, RESTORE, gzip.decompress(data))
+    restored = time.monotonic() - started
+    # A backup holds no permissions. The release's own migration job gives them back.
+    for name in ("app1", "app2"):
+        compose(name, "app", "up", "-d", "--force-recreate", timeout=900)
+        wait(lambda: healthy(name), 240, f"{name} after the restore")
+    time.sleep(12)
+    after = {service: sql("db", service, statement) for service, statement in people.items()}
+    record(results, "both databases are damaged and come back from the backup: a person signs in again",
+           after == before and settled("db", "app2") and still_signed_in(sign_in()), people=after, restore_seconds=round(restored, 1),
+           all_seconds=round(time.monotonic() - started))
+
+
+def test_sign_in_during_takeover(results):
+    """Server 3 is lost while one person has the sign-in form open and another starts from nothing."""
+    waiting, action = open_sign_in()
+    run("docker", "kill", f"{PREFIX}-db")
+    started, took = time.monotonic(), {}
+
+    def until_done(name, attempt):
+        # As a person would: try, wait a moment, try again.
+        while time.monotonic() - started < 120:
+            with contextlib.suppress(Exception, SystemExit):
+                if still_signed_in(attempt()):
+                    took[name] = round(time.monotonic() - started, 1)
+                    return
+            time.sleep(1)
+    together(lambda: until_done("form_already_open", lambda: send_password(waiting, action)), lambda: until_done("new_sign_in", sign_in))
+    record(results, "server 3 is lost during a sign-in: the same form and a new one both work after the takeover", len(took) == 2,
+           seconds_after_the_loss=took)
+    run("docker", "start", f"{PREFIX}-db")
+    wait(lambda: settled("app2", "db"), 180, "server 3 as the live copy")
+    hand_over("app2", "db")
 
 
 def record(results, name, passed, **facts):
@@ -501,7 +607,10 @@ def test_applications(results):
     record(results, "an install on one server, taken out of use first, is not noticed",
            not any(entry["failed"] for entry in prober.report().values()), requests=prober.count, outage=prober.report())
 
-    test_databases(results, person)
+    record(results, "each server's Traefik sees the visitor's address, not the balancer's", visitors_seen() == {"app1", "app2"})
+    test_sign_in_during_takeover(results)
+    test_backup(results)
+    test_databases(results, sign_in())
 
 
 def down():
