@@ -32,7 +32,7 @@ Workstreams that span several pull requests, one bullet each, with a blank line 
 
 - **Account recovery without email** ([REC-001](decisions/REC-001.md)). On staging since 23 December (`76d652f`): a saved recovery key, a 7-day wait and two operators; the console's first page shows what waits for an operator. Next: a walk through on staging with test accounts, which needs a second identity operator there and the support address below.
 
-- **Results of identity and business checks** ([VER-001](decisions/VER-001.md), 076). AccessLobby can receive and show them; switched off, because no ZeroTrust Verify service was found to send any. Recovery without an email address or a saved key waits for the same service. Next: the owner says who builds ZeroTrust Verify (below).
+- **Results of identity and business checks** ([VER-001](decisions/VER-001.md), 076). AccessLobby can receive and show them; switched off, because no ZeroTrust Verify service was found to send any. Recovery without an email address or a saved key waits for the same service. On 24 December the owner chose to decide later who provides it, so both stay closed.
 
 - **Safer operator roles** ([ROL-001](decisions/ROL-001.md), [ROL-002](decisions/ROL-002.md), [TRU-001](decisions/TRU-001.md)). End dates, a preview before every role change, and a second operator's approval for high-risk actions (off while there is only one operator), and a public page at `/trust`, seen on staging 23 December. Next: an operator looks at `/admin/approvals` and a role preview on staging.
 
@@ -76,7 +76,7 @@ Workstreams that span several pull requests, one bullet each, with a blank line 
 
 - Two recovery rules the coordinator set for now ([REC-001](decisions/REC-001.md)): a 7-day wait with two operators, and refusing people who have no recovery key until ZeroTrust Verify is ready. Also a second identity operator, without whom no recovery can be completed.
 
-- Who builds and runs ZeroTrust Verify, and when ([VER-001](decisions/VER-001.md)). Without it, identity and business check results and recovery without an email address or a saved key cannot open.
+- Later, who provides ZeroTrust Verify ([VER-001](decisions/VER-001.md); the owner chose "Decide later" on 24 December). Without it, identity and business check results and recovery without an email address or a saved key cannot open.
 
 - Legal text for the terms box, the support address at `/admin/legal` (recovery also needs it), an authenticator for the owner's operator account, and a yes to search indexing on production.
 
