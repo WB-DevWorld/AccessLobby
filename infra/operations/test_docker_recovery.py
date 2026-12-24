@@ -74,12 +74,16 @@ class RecoveryTests(unittest.TestCase):
                 self.assertEqual(self.run_main([container('web', status='running')], 'one', state), (0, []))
                 self.assertEqual(json.loads(state.read_text())['running'], ['web'])
 
-    def test_failed_start_is_tried_once_more_and_no_further(self):
+    def crash_with_failing_start(self, failures, runs):
         item, tries = container('web', status='running'), []
 
         def docker(*args, **_):
-            tries.append(args[1])
-            raise RuntimeError('port is taken')
+            if args[0] == 'start':
+                tries.append(args[1])
+                if len(tries) <= failures:
+                    raise RuntimeError('port is taken')
+                item['State'].update(Status='running', Running=True)
+            return '[]'
         with tempfile.TemporaryDirectory() as folder:
             state = Path(folder) / 'state.json'
             self.run_main([item], 'one', state)
@@ -87,8 +91,17 @@ class RecoveryTests(unittest.TestCase):
             with mock.patch.object(recovery, 'docker', docker), \
                     mock.patch.object(recovery, 'inspect_all', lambda: [item]), \
                     mock.patch.object(recovery, 'engine_identity', lambda _: 'two'):
-                codes = [recovery.main(['--state', str(state)]) for _ in range(4)]
-        self.assertEqual((codes, tries), ([1, 0, 0, 0], ['web', 'web']))
+                codes = [recovery.main(['--state', str(state)]) for _ in range(runs)]
+            return codes, len(tries), json.loads(state.read_text())
+
+    def test_failed_start_is_tried_again_until_it_works(self):
+        codes, tries, saved = self.crash_with_failing_start(failures=1, runs=3)
+        self.assertEqual((codes, tries), ([1, 0, 0], 2))
+        self.assertEqual((saved['running'], saved['retry']), (['web'], []))
+
+    def test_failed_start_is_given_up_after_five_tries(self):
+        codes, tries, saved = self.crash_with_failing_start(failures=99, runs=8)
+        self.assertEqual((codes, tries, saved['retry']), ([1, 1, 1, 1, 1, 0, 0, 0], 5, []))
 
     def test_database_known_by_its_service_name(self):
         item = container('x', image='sha256:abc', labels={'com.docker.compose.service': 'identity-db'})

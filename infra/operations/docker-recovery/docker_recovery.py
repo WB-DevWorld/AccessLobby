@@ -6,7 +6,7 @@ the restart policy `unless-stopped`. Each run of this program, once a minute:
 
 - same Docker process as last time: save the list of running containers;
 - another Docker process: start what is on the saved list and is stopped now,
-  databases first, and then save the new list. What fails is tried once more a minute later.
+  databases first, and then save the new list. What fails is tried again every minute, five times in all.
 
 It only ever runs `docker ps`, `docker inspect` and `docker start`. It never stops,
 creates or removes anything, and it leaves alone: one-time jobs (no restart policy),
@@ -24,6 +24,7 @@ import sys
 import time
 
 DATABASES = ('postgres', 'postgis', 'pgvector', 'mariadb', 'mysql', 'mongo', 'redis', 'valkey')
+TRIES = 5
 RESTARTING = ('always', 'unless-stopped', 'on-failure')
 
 
@@ -160,14 +161,18 @@ def main(argv=None):
             return 0
         saved = load(args.state)
         containers = inspect_all()
-        failed = []
+        failed, tries = [], 0
         if saved and saved['engine'] != engine:
             print('Docker restarted.', flush=True)
+            tries = 1
             failed = recover(saved['running'], containers, args.dry_run)
         elif saved and saved.get('retry'):
-            print('Second and last try.', flush=True)
-            if recover(saved['retry'], containers, args.dry_run):
-                print('Some containers did not start. A person must look at them.', flush=True)
+            tries = saved.get('tries', TRIES) + 1
+            print(f'Try {tries} of {TRIES}.', flush=True)
+            failed = recover(saved['retry'], containers, args.dry_run)
+        if failed and tries >= TRIES:
+            names = [c['Name'].lstrip('/') for c in containers if c['Id'] in failed]
+            print(f"GAVE UP, a person must look at: {', '.join(sorted(names))}", flush=True)
         if args.dry_run:
             print(f'would save {len(running_ids(containers))} running container(s)', flush=True)
             return 0
@@ -177,7 +182,8 @@ def main(argv=None):
                 return 0  # Docker restarted while we looked: keep the old list, look again
         except (OSError, ValueError):
             return 0
-        save(args.state, {'engine': engine, 'running': running_ids(containers), 'retry': failed})
+        save(args.state, {'engine': engine, 'running': running_ids(containers),
+                          'retry': failed if tries < TRIES else [], 'tries': tries})
         return 1 if failed else 0
 
 
