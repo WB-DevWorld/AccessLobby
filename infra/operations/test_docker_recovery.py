@@ -101,6 +101,14 @@ class RecoveryTests(unittest.TestCase):
         self.assertEqual(verbs, {'ps', 'inspect', 'start'})
 
 
+class UnitFileTests(unittest.TestCase):
+    def test_service_and_timer_say_what_to_run_and_when(self):
+        service = (HERE / 'docker-recovery.service').read_text()
+        self.assertIn('ExecStart=/usr/bin/python3 /usr/local/lib/docker-recovery/docker_recovery.py\n', service)
+        self.assertNotIn('Condition', service)
+        self.assertIn('OnCalendar=minutely\n', (HERE / 'docker-recovery.timer').read_text())
+
+
 class GuardTests(unittest.TestCase):
     def run_guard(self, *args):
         with tempfile.TemporaryDirectory() as folder:
