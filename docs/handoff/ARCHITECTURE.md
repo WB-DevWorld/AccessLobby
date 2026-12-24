@@ -105,9 +105,11 @@ List all of them with `grep -nE "@(Get|Post|Put|Patch|Delete)\(" apps/api/src/ma
 | Apps and their owners | `v1/applications/*`, `v1/application-groups/*` | `applications.ts`, `application-*.ts` |
 | Public, without sign-in | `v1/public/*`, `v1/legal-links`, `v1/app-logos/*`, `v1/app-support/*` | `application-directory.ts`, `platform-registration.ts` |
 | Shared directory of apps and organizations ([DIR-004](decisions/DIR-004.md)) | `v1/directory/*`, `v1/public/directory/*`, and `listing` under an organization | `organization-directory.ts`, `application-directory.ts` |
-| Services and AI agents | `v1/machine-identities/*`, `v1/machine-entry`, `v1/machine-passes`, `v1/account/agents` | `machine-identities.ts`, `machine-sign-in.ts`, `machine-app-permissions.ts`, `machine-passes.ts`, `person-agents.ts` |
+| Services and AI agents | `v1/machine-identities/*`, `v1/machine-entry`, `v1/machine-passes`, `v1/standing`, `v1/account/agents` | `machine-identities.ts`, `machine-sign-in.ts`, `machine-app-permissions.ts`, `machine-passes.ts`, `standing.ts`, `person-agents.ts` |
 | Outside companies (off) | `v1/sharing-permissions/*` and parts of the organization routes. They answer "not found" unless `OUTSIDE_APPS_ENABLED` is `true` | `sharing-*.ts`, `company-checks.ts`, `external-*.ts` |
 | Operators | `v1/admin/*` | `operators.ts`, `platform-*.ts`, `activation-*.ts`, `second-person.ts` |
+
+The API counts how often directory listings are shown and opened ([INS-003](decisions/INS-003.md)). The website marks a real page view with `x-accesslobby-page-view: 1`; `directory-visibility.ts` keeps the counts in memory and saves them about once a minute and at shutdown, so a crash can lose the last minute.
 
 The API also runs a timer, `access-review-scheduler.ts`, 30 seconds after start and then every 5 minutes: it closes access reviews past their due date and starts the reviews of due schedules ([AREV-002](decisions/AREV-002.md)). Several API instances can run it together; each skips the rows another holds.
 
@@ -228,6 +230,7 @@ A simplified picture; the SQL decides. Migrations are applied in the order in [`
 | `066_organization_units` | Branches, departments and teams of an organization, who is in them, and their history (UNIT-001). Ends unit stays when an organization membership ends. Grants nothing. |
 | `067_unit_app_rules` | Apps for a whole unit ([UNIT-002](decisions/UNIT-002.md)): a rule owns one group of an installation, and triggers keep that group in step with the unit's people. |
 | `068_staff_import` | A company's staff directory connection ([SCIM-001](decisions/SCIM-001.md)). Off unless `STAFF_IMPORT_ENABLED` is set. |
+| `069_directory_counts` | `directory_daily_counts` ([INS-003](decisions/INS-003.md)): how often each listed app or organization was shown and opened in the directory, one total a day, kept for 84 days. No person, session, address or search words. |
 | `070_organization_choices` | `person_application_organization_choices`: which one organization, or none, a person lets a connected app see (ORG-001). Append-only versions; the newest counts. Only narrows `GET v1/my-organizations`; grants nothing. |
 | `071_session_following_receipts` | Longer app sessions (SES-008): nullable `peer_session_receipts.absolute_expires_at`. Set only for v0.2 receipts, where `expires_at` is the moving idle limit and never passes it. |
 | `072_ai_controls` | AIC-001: `platform_ai_setting` (the operators' AI switch and monthly limit), `ai_requests` (each request to the AI provider and its cost, settled once and kept) and `ai_writer_report`. |

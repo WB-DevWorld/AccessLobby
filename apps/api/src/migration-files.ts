@@ -65,6 +65,7 @@ export const migrationFiles = [
   '066_organization_units.sql',
   '067_unit_app_rules.sql',
   '068_staff_import.sql',
+  '069_directory_counts.sql',
   '070_organization_choices.sql',
   '071_session_following_receipts.sql',
   '072_ai_controls.sql',
