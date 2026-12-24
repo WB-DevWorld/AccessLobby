@@ -55,7 +55,7 @@ jobs:
         working-directory: integrations/wordpress
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0 (v2)
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.40.0 (v2)
         with:
           php-version: ${{ matrix.php }}
           extensions: sodium, openssl, mbstring, dom, xml, xmlwriter, simplexml
@@ -179,7 +179,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0 (v2)
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.40.0 (v2)
         with:
           php-version: ${{ matrix.php }}
           extensions: sodium, openssl, mysqli, mbstring, dom, xml, xmlwriter, simplexml, curl, zip, redis
@@ -253,7 +253,7 @@ jobs:
         with:
           version: 11.19.0
       - run: pnpm install --frozen-lockfile
-      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0 (v2)
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.40.0 (v2)
         with:
           php-version: '8.4'
           extensions: sodium, openssl, mbstring, mysqli, curl
