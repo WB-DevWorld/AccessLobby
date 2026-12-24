@@ -12,7 +12,8 @@ import type { PoolClient } from 'pg';
 export const appendOnlyTables = ['operator_audit_events', 'application_events', 'organization_events', 'organization_membership_terms',
   'application_description_history', 'authority_events', 'organization_unit_events', 'person_application_organization_choices', 'ai_requests',
   'machine_identities', 'machine_identity_applications', 'machine_identity_events',
-  'sharing_requests', 'sharing_decisions', 'company_checks', 'sharing_deletions', 'organization_sharing_decisions'] as const;
+  'sharing_requests', 'sharing_decisions', 'company_checks', 'sharing_deletions', 'organization_sharing_decisions',
+  'organization_stop_deletions'] as const;
 
 const roleName = /^[a-z][a-z0-9_]{2,62}$/;
 

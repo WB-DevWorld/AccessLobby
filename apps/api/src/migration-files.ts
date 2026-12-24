@@ -67,4 +67,5 @@ export const migrationFiles = [
   '070_organization_choices.sql',
   '071_session_following_receipts.sql',
   '072_ai_controls.sql',
+  '073_organization_stop_deletions.sql',
 ] as const;

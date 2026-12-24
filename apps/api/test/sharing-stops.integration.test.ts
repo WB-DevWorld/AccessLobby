@@ -50,7 +50,7 @@ async function fixture() {
     return store.decide(person.id, person.actor, applicationId, 'orders', { requestId: screen.requestId, wordingHash: screen.wordingHash, choice, name, email, organizationId: null });
   };
   const list = async () => (await stops.stops(owner.id, owner.actor, company.id)).stops;
-  const reference = (stop: Awaited<ReturnType<typeof list>>[number]) => ({ applicationId: stop.applicationId, purposeCode: stop.purposeCode, version: stop.version, subject: stop.subject });
+  const reference = (stop: Awaited<ReturnType<typeof list>>[number]) => ({ applicationId: stop.applicationId, purposeCode: stop.purposeCode, version: stop.version, organizationAnswer: stop.organizationAnswer, subject: stop.subject });
   return { pool, close, owner, person, other, reviewer, company, stranger, identities, store, stops, check, app, ask, answer, list, reference };
 }
 
@@ -137,9 +137,9 @@ test('approving a company joins its apps under one private ID, and the screen sa
 });
 
 test('a deletion statement names exact stops', () => {
-  const stop = { applicationId: randomUUID(), purposeCode: 'orders', version: 1, subject: `alx_${'a'.repeat(43)}` };
+  const stop = { applicationId: randomUUID(), purposeCode: 'orders', version: 1, organizationAnswer: 0, subject: `alx_${'a'.repeat(43)}` };
   assert.equal(parseStopReferences({ stops: [stop] }).length, 1);
-  for (const bad of [null, {}, { stops: [] }, { stops: [stop, stop] }, { stops: Array(101).fill(stop) }, { stops: [{ ...stop, personId: randomUUID() }] }, { stops: [{ ...stop, version: 0 }] }, { stops: [{ ...stop, subject: 'x' }] }, { stops: [stop], all: true }]) {
+  for (const bad of [null, {}, { stops: [] }, { stops: [stop, stop] }, { stops: Array(101).fill(stop) }, { stops: [{ ...stop, personId: randomUUID() }] }, { stops: [{ ...stop, version: 0 }] }, { stops: [{ ...stop, organizationAnswer: -1 }] }, { stops: [{ ...stop, subject: 'x' }] }, { stops: [stop], all: true }]) {
     assert.throws(() => parseStopReferences(bad), fails(400, 'invalid_sharing_stops'));
   }
 });
