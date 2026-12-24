@@ -175,6 +175,7 @@ async function main() {
       const r=await fetch(origin+path,{signal:AbortSignal.timeout(5000)});assert.equal(r.status,status);await r.arrayBuffer();
       assert.equal(r.headers.get('x-powered-by'),null);assert.equal(r.headers.get('x-content-type-options'),'nosniff');
       assert.equal(r.headers.get('x-frame-options'),'DENY');assert.equal(r.headers.get('referrer-policy'),'no-referrer');
+      assert.equal(r.headers.get('strict-transport-security'),'max-age=31536000');
       assert.match(r.headers.get('content-security-policy')??'',/default-src 'none'; frame-ancestors 'none'/);
     }
     report.checks.actualImageResponseHardeningHeaders=true;

@@ -22,6 +22,10 @@ The security rules the code follows, and where each is enforced. Compared with t
 - An access token lasts 15 minutes. A renewal token works once. "Keep me signed in" lasts 30 days, only for people who choose it.
 - The API limits requests per person and app ([request budgets](runbooks/request-budgets.md)); the gateway limits sign-in, sign-up and reset attempts per client.
 
+## Response headers
+
+Every answer from the website, the API and the sign-in gateway tells browsers to use HTTPS only (`Strict-Transport-Security`, one year), and names its content type; text also names its encoding. The website's pages get this header and a fresh content policy from [`proxy.ts`](../apps/web/proxy.ts), its files from [`next.config.ts`](../apps/web/next.config.ts). The gateway adds it only where Keycloak has not. A gateway location that has its own `add_header` line must repeat it, because NGINX then drops the inherited ones.
+
 ## Secrets
 
 They live in the deployment's settings and the owner's password manager, never in Git, logs or images. The migration job makes the API's database password and the activation worker's secret on a single server; on three servers both are set by the owner ([ADR 038](adr/038-three-server-production.md)). Replace a secret at once if it was shown anywhere.
