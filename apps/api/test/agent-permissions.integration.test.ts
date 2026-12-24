@@ -3,6 +3,7 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { test } from 'node:test';
 import { AccountConnectionsStore } from '../src/account-connections.js';
 import { AccountExportStore } from '../src/account-export.js';
+import { readAgentChange, requestAgentChange } from '../src/agent-changes.js';
 import { ApplicationError } from '../src/applications.js';
 import { PostgresIdentityStore } from '../src/identity.js';
 import { MachineAppRequestStore, parseMachineAppAnswer } from '../src/machine-app-permissions.js';
@@ -244,5 +245,88 @@ test('a person\'s permission gives no more than the agent and the person may do 
     // A stopped agent still opens for the person who has something to stop there.
     assert.deepEqual((await f.agents.agent(f.person.id, f.person.actor, id)).applications, []);
     await assert.rejects(f.agents.agent(f.shop.id, f.shop.actor, id), fails(404, 'agent_not_found'));
+  } finally { await f.close(); }
+});
+
+test('an agent that must ask changes one thing for one yes, and nothing without it', async () => {
+  const f = await fixture();
+  try {
+    const id = await f.register('Report agent', [{ id: f.ownApp, access: 'write' }]), reader = await f.register('Reading agent', [{ id: f.ownApp, access: 'read' }]);
+    await f.connect(f.person, 'own-app');
+    await assert.rejects(f.agents.allow(f.person.id, f.person.actor, reader, { clientId: 'own-app', access: 'ask', days: 7 }), fails(409, 'agent_access_too_high'));
+    const { permissionId, permissions } = await f.agents.allow(f.person.id, f.person.actor, id, { clientId: 'own-app', access: 'ask', days: 7 });
+    assert.equal(permissions[0]!.access, 'ask');
+    const summary = 'Change the delivery date of order 1042 to 3 January.';
+    const ask = (words: unknown = summary, permission = permissionId, by = id) => requestAgentChange(f.pool, f.machine(by), { clientId: 'own-app', permissionId: permission, summary: words });
+    const pass = (extra = {}) => issueMachinePass(f.pool, f.machine(id), { clientId: 'own-app', permissionId, ...extra });
+    const answer = (changeId: string, value: unknown, who = f.person) => f.agents.answerChange(who.id, who.actor, changeId, { answer: value });
+
+    // Without a yes it reads, and is told that it has to ask.
+    const plain = await pass();
+    assert.deepEqual([plain.application.access, plain.application.asksBeforeChange], ['read', true]);
+    assert.equal('change' in await machinePassEntry(f.pool, plain.pass, 'own-app'), false);
+
+    for (const bad of [null, 'short', 'x'.repeat(301), `Pay 10 \u202e01 cedis to the shop`, 'Two lines\nof text here', 7]) await assert.rejects(ask(bad), fails(400, 'invalid_agent_change'), JSON.stringify(bad));
+    await assert.rejects(ask(summary, permissionId, reader), denied, 'Another agent cannot ask with this number');
+    const { change } = await ask();
+    assert.deepEqual([change.state, change.summary], ['waiting', summary]);
+    assert.equal((await ask()).change.id, change.id, 'Repeating the question does not ask twice');
+    await assert.rejects(pass({ changeId: change.id }), denied, 'Not answered yet');
+    await assert.rejects(readAgentChange(f.pool, f.machine(reader), change.id), denied);
+    assert.deepEqual((await f.agents.overview(f.person.id, f.person.actor)).changes.map(item => [item.id, item.agent.name, item.summary]), [[change.id, 'Report agent', summary]]);
+
+    // Only the person answers, once.
+    await assert.rejects(answer(change.id, 'allowed', f.owner), fails(404, 'agent_change_not_found'));
+    await assert.rejects(answer(change.id, 'maybe'), fails(400, 'invalid_agent_change_answer'));
+    assert.equal((await answer(change.id, 'allowed')).changed, true);
+    assert.equal((await answer(change.id, 'allowed')).changed, false);
+    await assert.rejects(answer(change.id, 'refused'), fails(409, 'agent_change_answered'));
+    assert.equal((await readAgentChange(f.pool, f.machine(id), change.id)).change.state, 'allowed');
+    assert.equal((await f.agents.overview(f.person.id, f.person.actor)).changes.length, 0);
+
+    // One yes gives one pass, also when asked for twice at the same moment. The app gets the words the person saw.
+    const tries = await Promise.allSettled([pass({ changeId: change.id }), pass({ changeId: change.id })]);
+    const made = tries.flatMap(item => item.status === 'fulfilled' ? [item.value] : []);
+    assert.equal(made.length, 1);
+    const entry = await machinePassEntry(f.pool, made[0]!.pass, 'own-app') as { application: { access: string }; change?: unknown; person?: { id: string } };
+    assert.deepEqual([entry.application.access, entry.change, entry.person?.id], ['write', { id: change.id, summary }, f.person.id]);
+    assert.equal((await readAgentChange(f.pool, f.machine(id), change.id)).change.state, 'used');
+    assert.equal((await pass()).application.access, 'read', 'The next pass reads only');
+
+    // A no, a question left open too long and a yes left unused give nothing.
+    const refused = (await ask('Cancel order 1042 completely.')).change.id; await answer(refused, 'refused');
+    await assert.rejects(pass({ changeId: refused }), denied);
+    const late = randomUUID(), unused = randomUUID();
+    await f.pool.query("INSERT INTO agent_change_requests(id,permission_id,summary,requested_at,answer_by) VALUES($1,$2,'Left open too long.',now()-interval '25 hours',now()-interval '1 hour')", [late, permissionId]);
+    await assert.rejects(answer(late, 'allowed'), fails(409, 'agent_change_expired'));
+    await f.pool.query(`INSERT INTO agent_change_requests(id,permission_id,summary,requested_at,answer_by,answer,answered_at,use_by)
+      VALUES($1,$2,'Allowed but not used.',now()-interval '3 hours',now()+interval '1 hour','allowed',now()-interval '2 hours',now()-interval '1 hour')`, [unused, permissionId]);
+    await assert.rejects(pass({ changeId: unused }), denied);
+    await assert.rejects(issueMachinePass(f.pool, f.machine(id), { clientId: 'own-app', changeId: change.id }), fails(400, 'invalid_machine_pass'));
+
+    // It cannot bury the person in questions.
+    for (let index = 0; index < 5; index += 1) await ask(`Change number ${index} of the plan.`);
+    await assert.rejects(ask('One question too many.'), fails(429, 'agent_change_limit'));
+
+    // Stopping the permission ends open questions and passes at once.
+    const waiting = (await f.agents.overview(f.person.id, f.person.actor)).changes[0]!.id;
+    await f.agents.stop(f.person.id, f.person.actor, permissionId, { confirm: true });
+    await assert.rejects(machinePassEntry(f.pool, made[0]!.pass, 'own-app'), denied);
+    assert.equal((await f.agents.overview(f.person.id, f.person.actor)).changes.length, 0);
+    await assert.rejects(answer(waiting, 'allowed'), fails(409, 'agent_change_unavailable'));
+    assert.equal((await answer(waiting, 'refused')).changed, true, 'A no is always taken');
+
+    // An agent that may change by itself has nothing to ask.
+    const free = await f.agents.allow(f.person.id, f.person.actor, id, { clientId: 'own-app', access: 'write', days: 7 });
+    await assert.rejects(ask(summary, free.permissionId), fails(409, 'agent_change_not_needed'));
+    await assert.rejects(issueMachinePass(f.pool, f.machine(id), { clientId: 'own-app', permissionId: free.permissionId, changeId: change.id }), denied, 'A yes belongs to its own permission');
+
+    const mine = await new AccountExportStore(f.pool).export(f.person.id, f.person.actor);
+    assert.deepEqual([mine.agentPermissions[0]!.access, mine.agentChangeRequests.find(item => item.changeId === change.id)?.askedFor], ['ask', summary]);
+    assert.equal((await new SharingRecordStore(f.pool).record(f.person.id, f.person.actor)).apps[0]!.agentPermissions.at(-1)!.access, 'ask');
+    for (const sql of ['DELETE FROM agent_change_requests', 'TRUNCATE agent_change_requests CASCADE', "UPDATE agent_change_requests SET summary='Something else entirely.'",
+      "UPDATE agent_change_requests SET answer='allowed' WHERE answer='refused'", 'UPDATE agent_change_requests SET used_at=NULL', 'UPDATE person_agent_permissions SET asks_before_change=false WHERE ended_at IS NULL OR asks_before_change']) {
+      await assert.rejects(f.pool.query(sql), undefined, sql);
+    }
   } finally { await f.close(); }
 });

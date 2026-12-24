@@ -164,6 +164,7 @@ p { text-wrap: pretty; }
 .agent-apps { display: grid; gap: .65rem; min-width: 0; margin: 0; padding: .75rem; border: 1px solid var(--border-control); border-radius: .6rem; }
 .agent-apps legend { padding: 0 .3rem; font-size: .8rem; font-weight: 700; }
 .agent-apps > div { display: grid; gap: .3rem; }
+.agent-change-words { margin: 0 0 1rem; padding-inline-start: 1rem; border-inline-start: 3px solid var(--border-strong, currentColor); font-weight: 600; overflow-wrap: anywhere; }
 .agent-history { display: grid; gap: .5rem; margin: 0; padding: 0; list-style: none; overflow-wrap: anywhere; }
 .information-details pre { max-width: 100%; overflow-x: auto; padding: .65rem; border: 1px solid var(--border); border-radius: .5rem; font-size: .75rem; }
 .context-form > small { color: var(--text-soft); font-size: .75rem; }

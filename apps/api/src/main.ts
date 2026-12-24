@@ -84,6 +84,7 @@ import { AdminMachineIdentityStore } from './machine-identities.js';
 import { OutsideAppStore } from './outside-apps.js';
 import { outsideAppsEnabled, SharingPermissionStore } from './sharing-permissions.js';
 import { MachineAppRequestStore } from './machine-app-permissions.js';
+import { readAgentChange, requestAgentChange } from './agent-changes.js';
 import { isMachinePass, issueMachinePass, machinePassEntry } from './machine-passes.js';
 import { MachineSignInStore, machineClientId, machineEntry, machineTokenVerifier, type VerifiedMachine } from './machine-sign-in.js';
 import { MarketInsightsStore } from './market-insights.js';
@@ -1300,6 +1301,13 @@ class ApiController {
     return this.withPerson(req, res, (id, _requestId, actor) => personAgents.stop(id, actor, permissionId, body), true);
   }
 
+  /** MID-005: the person's yes or no to one change an AI agent asked for. */
+  @Post('v1/account/agent-changes/:changeId/answer')
+  @HttpCode(200)
+  personAgentChangeAnswer(@Req() req: any, @Res() res: any, @Param('changeId') changeId: string, @Body() body: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => personAgents.answerChange(id, actor, changeId, body), true);
+  }
+
   /** CNS-006: the person's own record of what they agreed to share with today's apps. */
   @Get('v1/account/sharing-record')
   personSharingRecord(@Req() req: any, @Res() res: any) {
@@ -1314,6 +1322,18 @@ class ApiController {
   @HttpCode(200)
   machinePass(@Req() req: any, @Res() res: any, @Body() body: any) {
     return this.withMachine(req, res, machine => issueMachinePass(pool, machine, body));
+  }
+
+  /** MID-005: an AI agent asks the person before one change, and looks for the answer. Never a person route. */
+  @Post('v1/machine-changes')
+  @HttpCode(200)
+  machineChangeRequest(@Req() req: any, @Res() res: any, @Body() body: any) {
+    return this.withMachine(req, res, machine => requestAgentChange(pool, machine, body));
+  }
+
+  @Get('v1/machine-changes/:changeId')
+  machineChangeRead(@Req() req: any, @Res() res: any, @Param('changeId') changeId: string) {
+    return this.withMachine(req, res, machine => readAgentChange(pool, machine, changeId));
   }
 
   /** MID-002: an app asks what the service or agent holding this token or pass may do in it. Never a person route. */

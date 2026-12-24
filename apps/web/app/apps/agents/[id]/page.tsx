@@ -5,9 +5,10 @@ import { AppShell } from '@/components/app-shell';
 import { LocalTime } from '@/components/local-time';
 import { RetryButton } from '@/components/retry-button';
 import { AccountAccessState, AvailabilityPanel, DataRow, StatusBadge, SurfaceCard } from '@/components/ui';
-import { agentPermissionStatus, parsePersonAgent, personAgentDays, personAgentNotices, personAgentsPage, type PersonAgent } from '@/lib/agent-permissions';
+import { AgentChangeCard } from '@/components/agent-change-card';
+import { agentAccessLabel, agentChangeLabel, agentPermissionStatus, parsePersonAgent, personAgentDays, personAgentNotices, personAgentsPage, type PersonAgent } from '@/lib/agent-permissions';
 import { getCurrentIdentity, identityApi } from '@/lib/current-identity';
-import { machineAccess, machineId } from '@/lib/machine-identities';
+import { machineId } from '@/lib/machine-identities';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'AI agent', robots: { index: false, follow: false } };
@@ -31,10 +32,12 @@ export default async function PersonAgentPage({ params, searchParams }: { params
     {status === 404 ? <AvailabilityPanel title="This agent is not available" description="It may have stopped, or the link is not complete. Ask whoever gave you the link." /> :
       <AvailabilityPanel title="This agent could not be checked" description="Nothing has changed. Try again." action={<RetryButton />} />}
   </AppShell>;
-  const { agent, applications, permissions } = data, open = permissions.filter(item => !item.endedAt), past = permissions.filter(item => item.endedAt);
+  const { agent, applications, permissions } = data, open = permissions.filter(item => !item.endedAt), past = permissions.filter(item => item.endedAt),
+    waiting = data.changes.filter(item => item.state === 'waiting'), answered = data.changes.filter(item => item.state !== 'waiting');
   const owner = agent.mine ? 'you' : agent.organizationName ?? 'a person, not an organization';
   return <AppShell active="apps" title={agent.name} description="AI agent" actions={back}>
     {notice && <p className="context-alert" role={notice.good ? 'status' : 'alert'}>{notice.text}</p>}
+    {waiting.length > 0 && <section className="context-grid" aria-label="Changes waiting for your answer">{waiting.map(item => <AgentChangeCard key={item.id} change={item} />)}</section>}
     <section className="context-grid" aria-label="This agent and your permission">
       <SurfaceCard title="About this agent"><p>{agent.purpose}</p><dl><DataRow label="Run by">{owner[0]!.toUpperCase() + owner.slice(1)}</DataRow>
         <DataRow label="Works until"><LocalTime value={agent.expiresAt} dateOnly /></DataRow></dl>
@@ -43,7 +46,7 @@ export default async function PersonAgentPage({ params, searchParams }: { params
       {open.map(item => { const status = agentPermissionStatus(item);
         return <SurfaceCard key={item.id} title={`In ${item.application.name}`}>
           <p><StatusBadge tone={status.tone}>{status.label}</StatusBadge></p>{status.text && <p>{status.text}</p>}
-          <dl><DataRow label="May">{machineAccess(item.access)}</DataRow><DataRow label={item.state === 'expired' ? 'Ended' : 'Until'}><LocalTime value={item.expiresAt} /></DataRow>
+          <dl><DataRow label="May">{agentAccessLabel[item.access]}</DataRow><DataRow label={item.state === 'expired' ? 'Ended' : 'Until'}><LocalTime value={item.expiresAt} /></DataRow>
             <DataRow label="Permission number" mono>{item.id}</DataRow></dl>
           <p>Give the agent this number. It works only for this agent, in this app.</p>
           {item.state !== 'expired' && <ActionForm className="context-form" action={`${personAgentsPage}/action`} method="post" pendingLabel="Stopping…">
@@ -57,9 +60,9 @@ export default async function PersonAgentPage({ params, searchParams }: { params
             <label htmlFor="agent-app">In which app</label>
             <select id="agent-app" name="clientId">{applications.map(app => <option key={app.clientId} value={app.clientId}>{app.name}{app.access === 'read' ? ' (read only)' : ''}</option>)}</select>
             <label htmlFor="agent-access">What it may do</label>
-            <select id="agent-access" name="access" defaultValue="read" aria-describedby="agent-access-help"><option value="read">Read only</option>
-              {applications.some(app => app.access === 'write') && <option value="write">Read and change</option>}</select>
-            <small id="agent-access-help">Never more than you may do in the app yourself.</small>
+            <select id="agent-access" name="access" defaultValue="read" aria-describedby="agent-access-help"><option value="read">{agentAccessLabel.read}</option>
+              {applications.some(app => app.access === 'write') && <><option value="ask">{agentAccessLabel.ask}</option><option value="write">{agentAccessLabel.write}</option></>}</select>
+            <small id="agent-access-help">Never more than you may do in the app yourself. If it has to ask, each change waits on this page for your yes or no.</small>
             <label htmlFor="agent-days">Ends after</label>
             <select id="agent-days" name="days" defaultValue="7">{personAgentDays.map(days => <option key={days} value={days}>{days === 1 ? '1 day' : `${days} days`}</option>)}</select>
             <button className="button button-primary" type="submit" data-confirm={`Let ${agent.name} act for you? You can stop it here at any time. An earlier permission for the same app ends.`}>Allow</button>
@@ -68,8 +71,11 @@ export default async function PersonAgentPage({ params, searchParams }: { params
     </section>
     <details className="information-details"><summary>What this does and does not do</summary>
       <p>The agent signs in as itself, never as you, and never sees your password. The app learns that it acts for you, and AccessLobby gives the app your limits each time it asks. The app then has to keep to them.</p>
+      <p>When it has to ask before each change, the app gets your yes for that one change only, with the words you saw. It has a day to get your answer, and an hour to use a yes. AccessLobby sends no email about it, so the agent has to tell you that it asked.</p>
       <p>Disconnecting the app also ends the permission.</p></details>
+    {answered.length > 0 && <SurfaceCard title="Changes it asked for"><ul className="agent-history">{answered.map(item => <li key={item.id}>
+      <strong>{item.summary}</strong> · {item.application.name} · {agentChangeLabel[item.state]} · asked <LocalTime value={item.requestedAt} /></li>)}</ul></SurfaceCard>}
     {past.length > 0 && <SurfaceCard title="Earlier permissions"><ul className="agent-history">{past.map(item => <li key={item.id}>
-      <strong>{item.application.name}</strong> · {machineAccess(item.access)} · ended <LocalTime value={item.endedAt!} /> · {agentPermissionStatus(item).text}</li>)}</ul></SurfaceCard>}
+      <strong>{item.application.name}</strong> · {agentAccessLabel[item.access]} · ended <LocalTime value={item.endedAt!} /> · {agentPermissionStatus(item).text}</li>)}</ul></SurfaceCard>}
   </AppShell>;
 }

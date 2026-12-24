@@ -3,7 +3,7 @@ import { AppShell } from '@/components/app-shell';
 import { LocalTime } from '@/components/local-time';
 import { RetryButton } from '@/components/retry-button';
 import { AccountAccessState, AvailabilityPanel, DataRow, StatusBadge, SurfaceCard } from '@/components/ui';
-import { personAgentsPage } from '@/lib/agent-permissions';
+import { agentAccessLabel, personAgentsPage } from '@/lib/agent-permissions';
 import { getCurrentIdentity, identityApi } from '@/lib/current-identity';
 import { machineAccess } from '@/lib/machine-identities';
 import { organizationChoicePage } from '@/lib/organization-choice';
@@ -25,7 +25,7 @@ function App({ app }: { app: SharedApp }) {
       <p>You have not chosen. {app.disconnectedAt ? '' : `${label} can ask for the list of your organizations.`}</p>}
     {!app.disconnectedAt && <p><Link className="text-link" href={organizationChoicePage(app.clientId)}>Choose which organization {label} sees</Link></p>}
     {app.agentPermissions.length > 0 && <><h3>AI agents</h3>
-      <ul className="agent-history">{app.agentPermissions.map(item => <li key={item.id}><strong>You let <Link className="text-link" href={`${personAgentsPage}/${item.agentId}`}>{item.agentName}</Link> act for you</strong> · {machineAccess(item.access)} · <LocalTime value={item.allowedAt} />
+      <ul className="agent-history">{app.agentPermissions.map(item => <li key={item.id}><strong>You let <Link className="text-link" href={`${personAgentsPage}/${item.agentId}`}>{item.agentName}</Link> act for you</strong> · {agentAccessLabel[item.access]} · <LocalTime value={item.allowedAt} />
         {item.endedAt ? <> · ended <LocalTime value={item.endedAt} /></> : <> · until <LocalTime value={item.expiresAt} /></>}</li>)}</ul></>}
   </SurfaceCard>;
 }
