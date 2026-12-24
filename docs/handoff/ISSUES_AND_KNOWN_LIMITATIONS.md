@@ -1,8 +1,50 @@
 # Issues and known limitations
 
-[Shared memory](README.md) · [Current status](STATUS.md) · [Decisions](DECISIONS_LOG.md)
+[Shared memory](README.md) · [Current status](STATUS.md) · [Decisions](DECISIONS_LOG.md) · [Recommendations](NEXT_STEPS.md#recommendations)
 
-[Current status](STATUS.md#next-action) owns priority. This guide explains what the observations prove and how to check the outstanding risks.
+[Current status](STATUS.md#next-action) owns priority. This guide explains what the observations prove and how to check the outstanding risks. The first section is current; the later ones are dated records from 11 December.
+
+## Known issues and technical debt, 23 December 2026
+
+Read from main at `5cacb18`, the open issues, the [experience audit](../ui/EXPERIENCE-AUDIT.md) and [STATUS.md](STATUS.md). Refreshed about every three days ([MEM-005](decisions/MEM-005.md)). Remove a row when it is fixed; its pull request keeps the evidence.
+
+### Not proven yet
+
+| Gap | Why it matters | What closes it |
+| --- | --- | --- |
+| Production runs the 14 December release | Everything merged since then reaches nobody outside staging | Staging checks, then the owner's yes for a production release |
+| Many new pages have had no signed-in look on staging | Tests cannot see confusing or broken journeys | Ordinary test accounts, then the checks in [issue 237](https://github.com/WB-DevWorld/AccessLobby/issues/237) |
+| No study with real people, screen reader or real phone (EA-002, EA-003) | We do not know whether people understand it | The [second app study](../runbooks/second-app-study.md) and one pass on each device |
+| Handoffs between AccessLobby and apps are not shown on one release (EA-011) | Each side can pass alone and fail together | One recorded journey with both sides |
+| Recovery and a completed deletion are not shown on production (EA-012) | People must be able to rely on both | [Issue 10](https://github.com/WB-DevWorld/AccessLobby/issues/10) |
+| No signed-in load test (EA-009) | The limits under real use are unknown | A test on staging, agreed with those who share the server |
+| Large-company sign-in, staff import and outside-company sharing were never used | Written against documents, not a real partner | One test directory, one trial company and a lawyer's check, each with the owner's yes |
+
+### Technical debt in the code
+
+| Debt | Effect | Suggested repair |
+| --- | --- | --- |
+| [`main.ts`](../../apps/api/src/main.ts) holds 221 routes in 1,842 lines | Conflicts, and hard to review | One controller per feature, with no other API change in the queue |
+| Shared lists: [`migration-files.ts`](../../apps/api/src/migration-files.ts), [`account-export.ts`](../../apps/api/src/account-export.ts), [`ui-browser-smoke.mjs`](../../infra/scripts/ui-browser-smoke.mjs), [ARCHITECTURE.md](ARCHITECTURE.md) | Parallel changes collide | One small file per feature, collected automatically |
+| Sign-in settings applied by a script that starts a process per command | Lengthens every install | Fewer calls first; then compare one long-running client |
+| Request limits are kept in memory, per server | With two servers a person may get up to twice the limit ([ADR 038](../adr/038-three-server-production.md)) | A shared counter, if measurements show a need |
+| Several ways to receive company access: direct, group, job, unit, guest, lent | Hard to explain why someone has access | Watch real use, then merge what overlaps |
+| Finished features behind switches | They need upkeep and give no value yet | For each one: a date to try it, or remove it |
+
+### Operation
+
+| Limitation | Effect | Way around |
+| --- | --- | --- |
+| Installing a release interrupts sign-in, usually 67–82 seconds, once 93 | Short outage at each release that changes something | A quiet hour and the [holding page](../runbooks/holding-page.md); three servers later |
+| Staging shares its server with other products | Another product can fill it | Check free space before installing; fixed ranges for new networks ([REL-004](decisions/REL-004.md)) |
+| GitHub's scheduled checks run far less often than asked | Late alerts | Prompt alerts come from the owner's monitoring ([ALR-002](decisions/ALR-002.md)) |
+| Twenty automated jobs at once | Queues during busy hours | Push once, cancel old runs |
+| English only; other languages and right-to-left are untested (EA-010) | Excludes some people | Decide the languages, then test |
+| Old staging still serves a few sites | Two staging environments to maintain | Move them, then retire it |
+
+### Documents that need a refresh
+
+[PROJECT_OVERVIEW.md](PROJECT_OVERVIEW.md) and [ARCHITECTURE.md](ARCHITECTURE.md) still describe parts of the early December state. The table of tasks in [NEXT_STEPS.md](NEXT_STEPS.md) dates from 11 December. Issues 2, 5, 6, 7, 12, 25, 27 and 29 are older than most of the work; compare each with the source and close it or say what is left.
 
 ## Private qualification review
 
