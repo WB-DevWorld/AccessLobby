@@ -56,11 +56,11 @@ Workstreams that span several pull requests, one bullet each, with a blank line 
 
 - **Release proof and deploy timing** ([REL-002](DECISIONS_LOG.md#rel-002)). Report, sign-in check and timing runs done (PRs 247 and 253; [REL-003](decisions/REL-003.md)). On 22 December three no-change runs showed no interruption. The 11 deployments that changed the release since PR 257 took sign-in down for at most 67 to 82 seconds, except one step forward after a rollback at 93 (budget 90, cause unknown). Next: a full sign-in, which waits on the staging test account below.
 
-- **Keycloak image without NSS and SQLite** ([IAM-PATCH-002](DECISIONS_LOG.md#iam-patch-002)). Clears CVE-2026-149235, which blocked every merge. Next: new staging installs it; check one sign-in, then it joins the production list.
+- **Keycloak image without NSS and SQLite** ([IAM-PATCH-002](DECISIONS_LOG.md#iam-patch-002)). Clears CVE-2026-149235, which blocked every merge. On staging, where a password sign-in worked on 22 December (`ddae1b9`). Next: the production list.
 
-- **Next.js 16.5.3** ([DEP-001](DECISIONS_LOG.md#dep-001)). On main since `4006ac9`; needs a signed-in look on new staging, then the production list.
+- **Next.js 16.5.3** ([DEP-001](DECISIONS_LOG.md#dep-001)). On staging, where signed-in pages loaded on 22 December (`ddae1b9`). Next: the production list.
 
-- **Automatic dependency updates** ([DEP-002](DECISIONS_LOG.md#dep-002)). [Runbook](../runbooks/dependency-updates.md). The daily merge task runs from 23 December. Node 24.24.0 and nginx 1.31.11 are on staging since 22 December 11:40 UTC. Next: the first minor package, lint and WordPress updates (PR 268), then a real sign-in on staging.
+- **Automatic dependency updates** ([DEP-002](DECISIONS_LOG.md#dep-002)). [Runbook](../runbooks/dependency-updates.md). The daily merge task runs from 23 December. Node 24.24.0 and nginx 1.31.11 are on staging since 22 December 11:40 UTC. PR 268 is on staging since 22 December 19:54 UTC. The Java exception (CVE-2026-91403) expires on 10 January 2027: Keycloak 26.8.4-2 still has the same Java, so a fixed image or the owner's decision is needed before then. Next: a fresh sign-in on staging with these libraries.
 
 - **Faster merges** ([DEL-003](decisions/DEL-003.md)). Main no longer repeats the queue's tests on the same commit, documentation-only pull requests run light checks, and the image scanner is reused. Next: compare a few cycles with the 30 to 67 minutes measured on 22 December, then decide on groups larger than three.
 

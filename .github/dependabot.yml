@@ -78,6 +78,9 @@ updates:
       postgresql: { patterns: ["*"] }
     ignore:
       - { dependency-name: "*", update-types: ["version-update:semver-major"] }
+      # Three-server production: a new minor version needs a rehearsed upgrade.
+      - { dependency-name: haproxy, update-types: ["version-update:semver-minor"] }
+      - { dependency-name: "*etcd", update-types: ["version-update:semver-minor"] }
   - package-ecosystem: composer
     directory: /integrations/wordpress
     schedule: { interval: weekly, day: thursday, time: "03:00", timezone: Etc/UTC }
