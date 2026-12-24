@@ -317,7 +317,8 @@ const api = createServer(async (req, res) => {
       .map(([kind, name], i) => ({ id: unitIds[i], parentId: i ? unitIds[i - 1] : null, kind, name, revision: '1', memberCount: i, viewerIsMember: i === 1, viewerIsLead: i === 1 })) });
   // UNIT-002: one app given to the whole department and one that could be.
   if (requestUrl.pathname === `/v1/organizations/${organizationId}/units/${unitIds[1]}/app-rules`) return json({ contract: 'accesslobby.unit-app-rules.v0.1',
-    organizationId, unitId: unitIds[1], rules: [{ id: offerId, installationId, applicationName: 'Sample shop', capabilities: ['finance', 'sales.read'], days: 90, createdAt: recordedAt }],
+    organizationId, unitId: unitIds[1], rules: [{ id: offerId, installationId, applicationName: 'Sample shop', capabilities: ['finance', 'sales.read'], days: 90, createdAt: recordedAt,
+      renews: false, endingSoon: 1, firstEnd: '2099-01-01T00:00:00.000Z' }],
     available: [{ installationId: appId, applicationName: 'Delivery planner' }] });
   if (requestUrl.pathname.startsWith(`/v1/organizations/${organizationId}/units/`)) {
     const list = requestUrl.searchParams.get('list');
@@ -419,7 +420,8 @@ const api = createServer(async (req, res) => {
     { assignmentId: offerId, termId: appId, personId: otherId, capability: 'sales.read', sourceKind: 'group', expiresAt: '2099-01-01T00:00:00.000Z',
       stillOpen: true, decision: 'keep', missed: false, decidedBy: personId, decidedAt: recordedAt }] });
   if (requestUrl.pathname === `/v1/organization-installations/${installationId}/job-rules`) return json({ contract: 'accesslobby.job-rules.v0.1',
-    installationId, rules: [{ id: appId, job: 'sales', groupId: offerId, capabilities: ['finance', 'sales.read'], days: 90, createdAt: recordedAt, members: 3 }] });
+    installationId, rules: [{ id: appId, job: 'sales', groupId: offerId, capabilities: ['finance', 'sales.read'], days: 90, createdAt: recordedAt, members: 3,
+      renews: false, endingSoon: 2, firstEnd: '2099-01-01T00:00:00.000Z' }] });
   if (requestUrl.pathname === `/v1/organizations/${organizationId}/member-jobs`) return json({ contract: 'accesslobby.job-rules.v0.1',
     organizationId, jobs: [{ personId: otherId, termId: appId, job: 'Sales', since: recordedAt }] });
   if (requestUrl.pathname === `/v1/organizations/${organizationId}/participants`) return json({ contract: 'accesslobby.external-participants.v0.1',
@@ -866,7 +868,7 @@ try {
     await page.getByRole('checkbox', { name: 'See projects', exact: true }).check();
     await page.getByRole('button', { name: 'Give to everyone here', exact: true }).click();
     await page.waitForURL('**/structure/*?notice=given');
-    assert.deepEqual(mutations[count + 3].body, { installationId: appId, capabilities: ['project.read'], days: 90 });
+    assert.deepEqual(mutations[count + 3].body, { installationId: appId, capabilities: ['project.read'], days: 90, renews: false });
     await page.getByRole('button', { name: 'Stop giving Sample shop', exact: true }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Cancel', exact: true }).click();
     assert.equal(mutations.length, count + 4, 'a cancelled stop sends nothing');

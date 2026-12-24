@@ -50,6 +50,7 @@ import { AccessReportStore } from './access-report.js';
 import { AccessReviewScheduler } from './access-review-scheduler.js';
 import { AccessReviewStore } from './access-reviews.js';
 import { JobRuleStore } from './job-rules.js';
+import { RuleRenewalScheduler, RuleRenewalStore } from './rule-renewals.js';
 import { ExternalParticipantStore } from './external-participants.js';
 import { DelegationStore } from './delegations.js';
 import { CompanyAppsPage } from './company-apps.js';
@@ -165,6 +166,8 @@ const accessReviews = new AccessReviewStore(pool);
 const accessReport = new AccessReportStore(pool);
 // AREV-002: reviews past their due date close, and scheduled reviews start, without anyone opening a page.
 new AccessReviewScheduler(pool).start();
+const ruleRenewals = new RuleRenewalStore(pool);
+new RuleRenewalScheduler(pool).start();
 const jobRules = new JobRuleStore(pool);
 const externalParticipants = new ExternalParticipantStore(pool);
 const delegations = new DelegationStore(pool);
@@ -1682,6 +1685,13 @@ class ApiController {
     return this.withPerson(req, res, (id, _requestId, actor) => jobRules.retireRule(id, installationId, ruleId, actor), true);
   }
 
+  // RENEW-001: renew by hand what a rule gives, before it ends.
+  @Post('v1/organization-installations/:installationId/job-rules/:ruleId/renew')
+  @HttpCode(200)
+  renewInstallationJobRule(@Req() req: any, @Res() res: any, @Param('installationId') installationId: string, @Param('ruleId') ruleId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => ruleRenewals.renewJobRule(id, installationId, ruleId, actor), true);
+  }
+
   // GUEST-001: guests and suppliers with a sponsor and an end date.
   @Get('v1/organizations/:organizationId/participants')
   organizationParticipants(@Req() req: any, @Res() res: any, @Param('organizationId') organizationId: string) {
@@ -1984,6 +1994,12 @@ class ApiController {
   @HttpCode(200)
   retireOrganizationUnitAppRule(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string, @Param('unitId') unitId: string, @Param('ruleId') ruleId: string) {
     return this.withPerson(req, res, (id, _requestId, actor) => unitAppRules.retireFromUnit(id, orgId, unitId, ruleId, actor), true);
+  }
+
+  @Post('v1/organizations/:organizationId/units/:unitId/app-rules/:ruleId/renew')
+  @HttpCode(200)
+  renewOrganizationUnitAppRule(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string, @Param('unitId') unitId: string, @Param('ruleId') ruleId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => ruleRenewals.renewUnitRule(id, orgId, unitId, ruleId, actor), true);
   }
 
   private id(value: string) {
