@@ -79,6 +79,10 @@ postgresql:
     # Inside the container, for health checks and the owner's maintenance.
     - local all all trust
     - local replication all trust
+    # The same by its own address: Dokploy's backup runs pg_dump there, without a password.
+    # A connection through the published port never comes from this address.
+    - host all all 127.0.0.1/32 trust
+    - host all all ::1/128 trust
     # Everything else: encrypted, with a password. Replication only for its own role.
     - hostssl replication replicator all scram-sha-256
     - hostssl all all all scram-sha-256

@@ -3,6 +3,7 @@
 | Task | Interface and action |
 |---|---|
 | Check your console access | `/admin` — current capabilities; `/admin/operators` — filter recorded operator grants |
+| See what waits for you | `/admin` → **Waiting for an operator**: recovery, approval, deletion, reported invitation and service requests. Check it daily: recovery requests and approvals close by themselves. App reviews are under **Applications** |
 | Find or investigate a person | `/admin/people` → person → **Inspect relationships** (`/admin/people/{id}/relationships`) |
 | Change an eligible person's status | `/admin/people/{id}` → change reference → **Suspend person** or **Re-enable person** |
 | Inspect an organization | `/admin/organizations/{id}` → **Members**, **Invitations**, **Organization history** |

@@ -4,7 +4,7 @@
 # Keycloak Dockerfile"). Builder and final use the same digest-pinned official image.
 # The retained owned source build lives in infra/keycloak/source-build/ and is
 # not built by default. Building this image deploys nothing.
-FROM quay.io/keycloak/keycloak:26.8.4-0@sha256:787cf57bff6f1b363a17e15bb87e08b9807159c67c22dc643cf794b740157504 AS builder
+FROM quay.io/keycloak/keycloak:26.8.4-2@sha256:d6fa62cdbf02f731d58ecc23d26dc90d3696a7bd839d6452189ad19b454bb165 AS builder
 # Build-time options, matching the runtime settings in the Compose files.
 # PAR is off: no AccessLobby client uses it, and from 26.8.3 a disabled
 # feature is no longer advertised in discovery. The gateway refuses it too.
@@ -20,7 +20,7 @@ RUN /opt/keycloak/bin/kc.sh build
 # uses NSS only when the host runs in FIPS mode, which AccessLobby does not, and
 # only NSS uses SQLite. The final image leaves out all seven packages (IAM-PATCH-002).
 # This stage updates the package list and refuses if anything but Java needs them.
-FROM registry.access.redhat.com/ubi9/ubi:9.9-1797914121@sha256:a4b526ded4838f37fb5a3dc14ff242e61444b765ca261caf7ce8a40061f476d5 AS packages
+FROM registry.access.redhat.com/ubi9/ubi:9.9-1798025677@sha256:2d21cd0f4df65ece0483d3c4469887d09070077ebef20efb9f3da67016718096 AS packages
 COPY --from=builder /var/lib/rpm/ /removal/rpm/
 RUN set -eu; \
     unused='nspr nss nss-softokn nss-softokn-freebl nss-sysinit nss-util sqlite-libs'; \
@@ -31,7 +31,7 @@ RUN set -eu; \
     rpm --dbpath /removal/rpm -e --justdb --nodeps --noscripts $unused; \
     rm -f /removal/rpm/rpmdb.sqlite-* /removal/rpm/.rpm.lock
 
-FROM quay.io/keycloak/keycloak:26.8.4-0@sha256:787cf57bff6f1b363a17e15bb87e08b9807159c67c22dc643cf794b740157504
+FROM quay.io/keycloak/keycloak:26.8.4-2@sha256:d6fa62cdbf02f731d58ecc23d26dc90d3696a7bd839d6452189ad19b454bb165
 COPY --from=builder --chown=1000:0 /opt/keycloak/ /opt/keycloak/
 USER root
 RUN --mount=type=bind,from=packages,source=/removal,target=/removal \
@@ -41,7 +41,7 @@ RUN --mount=type=bind,from=packages,source=/removal,target=/removal \
 COPY --from=packages /removal/rpm/ /var/lib/rpm/
 LABEL org.opencontainers.image.source="https://github.com/WB-DevWorld/AccessLobby" \
       org.opencontainers.image.description="Official Keycloak 26.8.4 optimized for PostgreSQL with the AccessLobby theme; qualification required" \
-      io.accesslobby.iam.base="quay.io/keycloak/keycloak:26.8.4-0@sha256:787cf57bff6f1b363a17e15bb87e08b9807159c67c22dc643cf794b740157504"
+      io.accesslobby.iam.base="quay.io/keycloak/keycloak:26.8.4-2@sha256:d6fa62cdbf02f731d58ecc23d26dc90d3696a7bd839d6452189ad19b454bb165"
 # KC_DB stays a runtime setting so development fixtures can still use
 # start-dev. Health and metrics match the persisted build options.
 # KC_RUN_IN_CONTAINER makes kc.sh size the heap from the container memory

@@ -144,6 +144,35 @@ class SetupTests(unittest.TestCase):
                     with self.assertRaises(setup.Problem):
                         setup.deploy(call, "c", "voter-1", wait=lambda _: None, say=self.said.append)
 
+    def test_each_server_gets_one_collector_and_the_password_is_never_said(self):
+        self.apply()
+        before, started = self.envs(), []
+
+        def dokploy(method, body=None, **query):
+            if method == "compose.deploy":
+                started.append(body["composeId"])
+            elif method == "deployment.allByCompose":
+                return [{"deploymentId": "d", "status": "done"}] if query["composeId"] in started else []
+            else:
+                return self.dokploy(method, body, **query)
+        settings = {**SETTINGS, "monitoring": {"ref": "main", "write_url": "https://ops.example.test/api/v1/write"}}
+        for password in ("", "short", "two words that are long enough"):
+            with self.assertRaises(setup.Problem):
+                setup.monitoring(dokploy, settings, password, self.said.append)
+        self.assertEqual(self.envs(), before)
+        password = "p" * 32
+        setup.monitoring(dokploy, settings, password, self.said.append)
+        started.clear()
+        setup.monitoring(dokploy, settings, password, self.said.append)
+        self.assertEqual(len(started), 3)
+        collectors = {name: env for name, env in self.envs().items() if name not in before}
+        self.assertEqual({name: env["AGENT_SERVER_NAME"] for name, env in collectors.items()},
+                         {f"collector-{n}": f"accesslobby-production-{n}" for n in "123"})
+        self.assertEqual({row["name"]: row["serverId"] for row in self.dokploy.rows.values() if row["name"] in collectors},
+                         {f"collector-{n}": f"s{n}" for n in "123"})
+        self.assertNotIn(password, "\n".join(self.said))
+        self.assertTrue(setup.report(self.dokploy, SETTINGS, self.said.append))
+
     def test_a_missing_certificate_leaves_nothing_half_made(self):
         (self.certificates / "voter/voter.key").unlink()
         with self.assertRaises(FileNotFoundError):

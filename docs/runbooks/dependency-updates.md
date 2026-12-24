@@ -6,7 +6,7 @@
 
 Merge a pull request without asking only when **all** of these hold:
 
-1. Dependabot opened it and wrote every commit on it.
+1. Dependabot opened it and wrote every commit on it. Read this from the GitHub API: `user.login` is `dependabot[bot]`, the head repository is ours and every commit is verified. A branch name or a commit author's name proves nothing, because anyone can choose them.
 2. Its branch is `dependabot/npm_and_yarn/patch-…` or `dependabot/github_actions/patch-…`. Those groups hold patch releases only.
 3. It changes only `package.json` files, `pnpm-lock.yaml` or files in `.github/workflows/`.
 4. Every check on its latest commit passed, including `verify` and `iam-smoke`.
@@ -27,4 +27,5 @@ The task merges with its own GitHub access, not a workflow token. GitHub starts 
 | Keycloak | Follow the [IAM upgrade runbook](iam-security-upgrade.md). Its database migrates on first start. Check whether the new image still needs the `packages` stage that removes NSS and SQLite ([IAM-PATCH-002](../handoff/DECISIONS_LOG.md#iam-patch-002)). |
 | Red Hat UBI (`/infra/keycloak`) | Build tool only; it never ships. Merge as a normal reviewed change. |
 | PostgreSQL | Copy the new reference to every file that `infra/operations/test_postgres_image.py` names. Add the old reference to `PREVIOUS_POSTGRES_IMAGES`, and the old version to `ARCHIVE_VERSIONS`. Read the release notes for reindex steps. Back up before installing. |
+| HAProxy, etcd and Patroni (three-server production) | Dependabot proposes patch releases only. Plan a minor version as its own change: etcd moves one server at a time. Any change to `compose.production-*.yaml` or `infra/production` needs `infra/scripts/three_server_rehearsal.py` to pass before it merges. |
 | Major versions | Dependabot does not propose them. Decide each one on its own. |

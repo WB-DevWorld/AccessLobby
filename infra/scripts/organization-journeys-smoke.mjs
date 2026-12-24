@@ -141,6 +141,39 @@ export async function runOrganizationJourneysSmoke({ browser, pool, issuer, apiO
       await submit(page, (await document('admin', team, 'Kitchen')).getByRole('button', { name: 'Close Kitchen', exact: true }), path, 'notice', 'closed');
       assert.equal((await api(`/v1/organizations/${organizationId}/units`, 'member')).units.length, 1);
     });
+    await check('organization journey gives an app to a whole branch, and joining, leaving or stopping changes exactly that', async () => {
+      const appId = randomUUID(), client = tag + '-company', appName = 'Organization company app';
+      const publisher = await api('/v1/organizations', 'owner', 201, 'POST', { name: tag + ' publisher' });
+      await pool.query(`INSERT INTO applications(id,client_id,name,owner_person_id,owner_organization_id,redirect_uri,logout_uri,visibility,admission,status,trust_class,activated_at,origin_challenge,origin_verified_at)
+        VALUES($1,$2,$3,$4,$5,'https://organization-company.example.test/callback','https://organization-company.example.test/',
+        'hidden','grant_required','active','first_party',now(),'synthetic-fixture-proof',now())`, [appId, client, appName, actors.owner.id, publisher.id]);
+      const { installation } = await api(`/v1/applications/${appId}/installations`, 'owner', 201, 'POST', { customerOrganizationId: organizationId });
+      await api(`/v1/organization-installations/${installation.id}/confirmation`, 'owner', 200, 'POST',
+        { decision: 'accept', expectedRevision: installation.revision, workspaceBindingRef: 'journey/one' });
+      const held = async () => (await api(`/v1/organization-installations/${installation.id}/assignments`)).assignments
+        .map(row => [row.personId, row.capability, row.sourceKind]);
+      const branch = (await api(`/v1/organizations/${organizationId}/units`)).units.find(unit => unit.name === 'Accra');
+      const path = `/organizations/${organizationId}/structure/${branch.id}`, given = [[actors.member.id, 'sales.read', 'group']];
+      const add = async () => {
+        const page = await document('admin', path, 'Accra');
+        await page.getByRole('checkbox', { name: actors.member.id }).check();
+        await submit(page, page.getByRole('button', { name: 'Add chosen people', exact: true }), path, 'notice', 'add');
+      };
+      await add();
+      const page = pages.admin;
+      await page.getByLabel('App', { exact: true }).selectOption({ label: appName });
+      await page.getByRole('checkbox', { name: 'See sales', exact: true }).check();
+      await submit(page, page.getByRole('button', { name: 'Give to everyone here', exact: true }), path, 'notice', 'given');
+      assert.deepEqual(await held(), given);
+      await submit(page, page.getByRole('button', { name: `Remove from Accra: ${actors.member.id}`, exact: true }), path, 'notice', 'remove');
+      assert.deepEqual(await held(), []);
+      await add(); assert.deepEqual(await held(), given);
+      const seen = await document('member', path, 'Accra');
+      assert.equal(await seen.getByRole('heading', { name: 'Apps for everyone here', exact: true }).count(), 0);
+      await api(`/v1/organizations/${organizationId}/units/${branch.id}/app-rules`, 'member', 404);
+      await submit(page, page.getByRole('button', { name: `Stop giving ${appName}`, exact: true }), path, 'notice', 'stopped');
+      assert.deepEqual(await held(), []);
+    });
     await check('organization journey native revoke and decline preserve terminal invitation states without membership', async () => {
       const revoked = await invite('admin', 'outside'); let page = await document('admin', `/organizations/${organizationId}`, tag);
       await submit(page, memberRow(page, actors.outside.id).getByRole('button', { name: 'Revoke invitation', exact: true }), `/organizations/${organizationId}`, 'notice', 'revoke');

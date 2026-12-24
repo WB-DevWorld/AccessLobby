@@ -20,6 +20,7 @@ import { membershipsContract, membershipsContractHeader, parseOrganizationCreate
 import { ApplicationError, ApplicationStore, ClientRegistryUnavailable } from './applications.js';
 import { peerSessionContract, peerSessionContracts, PeerSessions, PeerSessionError } from './peer-sessions.js';
 import { OperatorError, OperatorStore } from './operators.js';
+import { OperatorWaitingStore } from './operator-waiting.js';
 import { assertOperatorAssurance, operatorAssuranceCapability } from './operator-assurance.js';
 import { ApplicationReviewStore } from './application-reviews.js';
 import { PersonControlStore } from './person-controls.js';
@@ -162,6 +163,7 @@ const ownedApplicationPage = new OwnedApplicationPageStore(pool);
 const ownerApplicationProgress = new OwnerApplicationProgressStore(pool);
 const platformRoles = new PlatformRoleStore(pool);
 const operatorApprovals = new OperatorApprovalStore(pool, operators);
+const operatorWaiting = new OperatorWaitingStore(operators);
 const platformRegistration = new PlatformRegistrationStore(pool, operators);
 const applicationSignup = new ApplicationSignupStore(pool, operators);
 const applicationInsights = new ApplicationInsightsStore(pool);
@@ -679,6 +681,12 @@ class ApiController {
   @HttpCode(200)
   operatorPersonRoles(@Req() req: any, @Res() res: any, @Param('personId') personId: string, @Body() body: any) {
     return this.withOperatorPerson(req, res, (id, _requestId, actor) => platformRoles.change(id, personId, body, actor));
+  }
+
+  /** REC-001: how much waits in each operator queue, for the console's first page. */
+  @Get('v1/admin/waiting')
+  operatorWaitingSummary(@Req() req: any, @Res() res: any) {
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => operatorWaiting.summary(id, actor));
   }
 
   // ROL-002: approving is making the same change again; this only lists and turns down.

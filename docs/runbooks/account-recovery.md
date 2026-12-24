@@ -13,6 +13,8 @@ This is a route attackers will try. Follow every step in order. The console refu
 - Use one change reference for the whole case, for example `ticket:1234`. Never put an email address in it.
 - Never ask for a recovery key, password, code or sign-in link. If someone sends one, do not use it. Ask them to stop the request or make a new key.
 
+The console's first page shows when a request needs an operator: when it arrives, and again when its wait is over. Nobody is sent a message, so open the console every day.
+
 ## Never do this
 
 - **Do not help without a request in the console.** No key means no recovery, however convincing the story, the documents or the pressure. Until ZeroTrust Verify can check identity, answer: "We cannot safely tell you apart from someone pretending to be you, so we cannot give this account back. You can create a new account and ask each app to add it."
@@ -34,6 +36,7 @@ This is a route attackers will try. Follow every step in order. The console refu
 6. **Change the email address**, within 14 days after the wait. In the sign-in console, open the account by its ID again:
    - **Details**: set the new address, turn **Email verified** off, and save.
    - **Sessions**: sign out all sessions.
+   - **Identity provider links** (shown only where a [company sign-in](company-sign-in.md) is set up): ask the person which companies may open their account, and remove any link they do not recognise. Recovery removes the password, not these links.
    - **Credentials**: delete the **Password** only, so the old one stops working. Do not set another. Do not delete an authenticator app, security key, passkey or recovery codes, and do not send an action email from here.
 7. **Record it.** Choose **Email changed, complete**. In one transaction this ends every earlier sign-in, marks the key as used and closes the request. Do this right after step 6.
 8. **Tell the person** at the new address to open sign-in, choose "Forgot your password?" and enter the new address. They may get two messages: one to confirm the address and one to choose the password. The reset ends at the ordinary sign-in page ([RST-001](../handoff/decisions/RST-001.md)), which still asks for the second step they set up. Ask them to review their passkeys and two-step sign-in on **Security**, and to save a new recovery key.
