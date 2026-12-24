@@ -14,7 +14,7 @@
 | A developer | [Development guide](docs/handoff/DEVELOPMENT_GUIDE.md), [contributing](CONTRIBUTING.md), [architecture](docs/handoff/ARCHITECTURE.md), [integration contract](docs/integration-contract-v0.1.md) |
 | An AI agent | [AGENTS.md](AGENTS.md), [STATUS.md](docs/handoff/STATUS.md), [task guide](docs/handoff/AI_HANDOFF_INSTRUCTIONS.md) |
 | An operator | [Daily guide](docs/runbooks/accesslobby-operator-daily-guide.md), [runbooks by job](docs/runbooks/README.md) |
-| A team connecting an app | [Peer quick start](docs/peers/README.md), [onboarding](docs/consumer-onboarding.md), [error catalogue](docs/peers/errors.md), [Node.js kit](packages/node-kit/README.md), [WordPress plugin](integrations/wordpress/README.md) |
+| A team connecting an app | [Peer quick start](docs/peers/README.md), [onboarding](docs/consumer-onboarding.md), [error catalogue](docs/peers/errors.md), [Node.js kit](packages/node-kit/README.md), [PHP and Laravel kit](packages/php-kit/README.md), [Python kit](packages/python-kit/README.md), [WordPress plugin](integrations/wordpress/README.md) |
 | Deciding on the product | [Status](docs/handoff/STATUS.md), [recommendations](docs/handoff/NEXT_STEPS.md), [known issues](docs/handoff/ISSUES_AND_KNOWN_LIMITATIONS.md), [retrospective](docs/handoff/PROJECT_RETROSPECTIVE.md) |
 
 ## The project

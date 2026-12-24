@@ -103,6 +103,13 @@ python3 -m unittest discover -s infra/keycloak/runtime -p 'test_*.py' -q
 python3 infra/keycloak/runtime/verify_lock.py
 ```
 
+### PHP and Python code kits
+
+```sh
+(cd packages/php-kit && composer install && composer test && composer analyze)
+(cd packages/python-kit && pip install -r requirements-test.txt -e . && python -m unittest discover -s tests && mypy --strict src)
+```
+
 ### WordPress plugin
 
 Change to [integrations/wordpress](../../integrations/wordpress/README.md) first.
@@ -125,6 +132,7 @@ Run that inside `integrations/wordpress/`. The zip is a release artifact. Do not
 | `codeql.yml` | Pull request, main, weekly | Static security analysis |
 | `keycloak-theme.yml` | Pull request, main | Builds the sign-in image and checks its pages |
 | `wordpress.yml` | Changes to the plugin, API or sign-in files | Plugin tests on several PHP versions and real test sites |
+| `code-kits.yml` | Changes to the PHP or Python kit | Their tests on the oldest and newest supported versions |
 | `database-image.yml` | Changes to the three-server files | Takeover rehearsal, then publishes the database image |
 | `private-operator-tools.yml` | Changes to operator tools | Tests them |
 | `publish.yml`, `publish-iam.yml` | After a green main | Publish and scan images, write the release identity |

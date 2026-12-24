@@ -12,7 +12,7 @@ We have not promised a reply time or a reward.
 
 ## What is covered
 
-The website, the API, the sign-in service configuration, the WordPress plugin and the Node.js kit in this repository. Fixes go to the main branch and reach production with the next release; older releases are not patched separately.
+The website, the API, the sign-in service configuration, the WordPress plugin and the code kits in this repository. Fixes go to the main branch and reach production with the next release; older releases are not patched separately.
 
 A weakness in Keycloak, PostgreSQL, Next.js or another supplier's software is best reported to that supplier. Tell us as well if our use of it makes it worse.
 

@@ -27,7 +27,7 @@ The website shows seven product families with their real state ([PRD-002](decisi
 | --- | --- | --- |
 | Accounts | One account, second steps and passkeys, sessions, recovery key, download my data | Available |
 | Organizations | Invitations, roles, contacts, branches and teams | Partly |
-| Identity Infrastructure | Connect an app: review, keys, checks, guide, Node.js kit, WordPress plugin (beta) | Partly |
+| Identity Infrastructure | Connect an app: review, keys, checks, guide, code kits for Node.js, PHP and Python, WordPress plugin (beta) | Partly |
 | Trust and Governance | See and end access, deletion requests, a public trust page | Partly |
 | Discovery | App directory, favourites | Partly |
 | Intelligence | Private totals for app owners | Partly |
