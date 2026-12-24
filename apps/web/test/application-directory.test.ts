@@ -6,9 +6,10 @@ import { parseAvailableApplications } from '../lib/applications';
 
 const id = '11111111-1111-4111-8111-111111111111', origin = 'https://web.example';
 const description = 'Order lunch from places near you.';
-const app = { clientId: 'lunch', name: 'Lunch', description, signupOpen: true, logo: false, launchUrl: 'https://lunch.example.org/' };
+const app = { clientId: 'lunch', name: 'Lunch', description, category: 'food', signupOpen: true, logo: false, launchUrl: 'https://lunch.example.org/' };
 const listing = (change = {}, top = {}) => ({ contract: 'accesslobby.application-listing.v0.1', application: { id, name: 'Lunch', status: 'active' }, canChange: true,
-  listing: { description, listed: true, shown: true, openToEveryone: true, block: null, version: '3', changedAt: '2026-12-22T15:00:00.000Z', changedAutomatically: false, ...change },
+  pictures: { items: [], limit: 4, blocked: false },
+  listing: { description, category: 'food', listed: true, shown: true, openToEveryone: true, block: null, version: '3', changedAt: '2026-12-22T15:00:00.000Z', changedAutomatically: false, ...change },
   longDescription: { text: null, origin: null, sources: [], version: '0', changedAt: null, waiting: false, aiAvailable: true }, ...top });
 
 test('the owner sees whether the app is public and why', () => {
@@ -27,7 +28,7 @@ test('the owner sees whether the app is public and why', () => {
 });
 
 test('saving a listing reports only what the API confirmed', async () => {
-  const post = (body: Record<string, string>, api: (path: string, init: { method: string; body: object }) => Promise<Response>, signedIn = true, from = origin) =>
+  const post = (body: Record<string, string>, api: (path: string, init: { method: string; body?: object }) => Promise<Response>, signedIn = true, from = origin) =>
     handleListingChange(new Request(`${origin}/x`, { method: 'POST', headers: { origin: from, 'content-type': 'application/x-www-form-urlencoded' },
       body: new URLSearchParams(body) }), origin, id, { hasSession: async () => signedIn, api });
   const form = { description: `  ${description}\r\n`, listed: 'true', expectedVersion: '2' };
@@ -36,6 +37,10 @@ test('saving a listing reports only what the API confirmed', async () => {
   const saved = await post(form, async (path, init) => { sent = [path, init.body]; return Response.json({ ...listing(), changed: true }); });
   assert.deepEqual(sent, [`/v1/applications/${id}/listing`, { description, listed: true, expectedVersion: '2' }]);
   assert.equal(notice(saved), 'listed');
+  await post({ ...form, category: '' }, async (_path, init) => { sent = init.body; return Response.json({}); });
+  assert.deepEqual(sent, { description, listed: true, expectedVersion: '2', category: null });
+  assert.equal(notice(await post({ ...form, category: 'food' }, async () => Response.json({ ...listing(), changed: true }))), 'listed');
+  assert.equal(notice(await post({ ...form, category: 'jobs' }, async () => Response.json({ ...listing(), changed: true }))), 'unavailable');
   assert.equal(notice(await post({ ...form, listed: 'false' }, async () => Response.json({ ...listing({ listed: false, shown: false }), changed: true }))), 'saved');
   assert.equal(notice(await post(form, async () => Response.json({ ...listing({ listed: false, shown: false }), changed: true }))), 'unavailable');
   assert.equal(notice(await post(form, async () => { throw new Error('lost'); })), 'unavailable');
@@ -47,6 +52,7 @@ test('saving a listing reports only what the API confirmed', async () => {
   assert.equal((await post(form, never, true, 'https://evil.example')).status, 403);
   assert.equal((await post({ ...form, extra: '1' }, never)).status, 400);
   assert.equal((await post({ ...form, listed: 'yes' }, never)).status, 400);
+  assert.equal((await post({ ...form, category: 'nonsense' }, never)).status, 400);
   const signedOut = await post(form, never, false);
   assert.equal(new URL(signedOut.headers.get('location')!).searchParams.get('returnTo'), `/apps/manage/${id}/listing`);
 });
@@ -73,6 +79,12 @@ test('an app page shows a long text only with a known author, and only safe sour
   assert.deepEqual(parseDirectoryApplicationDetail(detail(null, { organization: owner }), 'lunch')?.organization, owner);
   assert.equal(parseDirectoryApplicationDetail(detail(null), 'lunch')?.organization, null);
   assert.equal(parseDirectoryApplicationDetail(detail(null, { organization: { id: '../x', name: 'Kitchen' } }), 'lunch'), null);
+  // Pictures and related apps are extras: damaged ones are left out, and the page stays.
+  const picture = { id, description: 'The list of kitchens nearby', width: 1200, height: 800 }, other = { ...app, clientId: 'dinner', name: 'Dinner', organization: null };
+  const extras = (change: object) => { const { pictures, related } = parseDirectoryApplicationDetail(detail(null, change), 'lunch')!; return [pictures, related]; };
+  assert.deepEqual(extras({ pictures: [picture], related: [other, { ...other, name: '' }] }), [[picture], [other]]);
+  assert.deepEqual(extras({ pictures: [{ ...picture, id: '../x' }], related: 'x' }), [[], []]);
+  assert.deepEqual(extras({}), [[], []]);
   assert.equal(parseDirectoryApplicationDetail(detail(null), 'other-app'), null, 'the answer must be for the app asked about');
 
   const answer = (response: () => Response) => getDirectoryApplication('lunch', async () => assert.fail('an open directory needs no session'), async () => response());

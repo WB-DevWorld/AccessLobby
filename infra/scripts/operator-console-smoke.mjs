@@ -370,6 +370,24 @@ try {
       await operatorPage.getByText(state, { exact: true }).first().waitFor();
       await operatorPage.screenshot({ path: resolve(artifacts, `organization-listing-${action}.png`), fullPage: true });
     }
+    // DIR-005: take an app's pictures down, then allow them again. The browser draws the picture.
+    const drawn = Buffer.from(await operatorPage.evaluate(() => {
+      const canvas = document.createElement('canvas'); canvas.width = 640; canvas.height = 400;
+      const pen = canvas.getContext('2d'); pen.fillStyle = '#287a5a'; pen.fillRect(0, 0, 640, 400); return canvas.toDataURL('image/png').split(',')[1];
+    }), 'base64');
+    await pool.query("INSERT INTO application_pictures(id,application_id,content_type,image,width,height,description,added_by) VALUES(gen_random_uuid(),$1,'image/png',$2,640,400,'A green page for the console check',$3)", [app.id, drawn, actors.owner.id]);
+    for (const [button, state, action] of [['Take down', 'An operator took these pictures down. The public does not see them.', 'blocked'], ['Allow pictures again', 'The public sees these while the app is listed.', 'allowed']]) {
+      await operatorPage.goto(`${origin}/admin/applications/${app.id}`); await operatorPage.getByRole('link', { name: 'App pictures', exact: true }).click();
+      await operatorPage.waitForURL('**/pictures');
+      await operatorPage.waitForFunction(() => [...document.querySelectorAll('.picture-list img')].some(image => image.complete && image.naturalWidth === 640));
+      await operatorPage.getByLabel('Change reference').fill(`console-pictures-${action}`);
+      await axe(operatorPage, 'app picture decision');
+      await operatorPage.getByRole('button', { name: button, exact: true }).click();
+      if (action === 'blocked') await confirm(operatorPage);
+      await operatorPage.waitForURL(`**notice=${action}**`);
+      await operatorPage.getByText(state, { exact: true }).waitFor();
+      await operatorPage.screenshot({ path: resolve(artifacts, `app-pictures-${action}.png`), fullPage: true });
+    }
     await page.goto(`${origin}/admin/directory`); await page.getByText('Only a platform owner, platform administrator or application operator can change this.').waitFor();
     // AIC-001: health, spending, one failed text queued again, then AI off.
     await pool.query("INSERT INTO application_description_jobs(application_id,status,attempts) VALUES($1,'failed',3)", [app.id]);

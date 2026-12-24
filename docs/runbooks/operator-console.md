@@ -152,6 +152,8 @@ A platform owner, platform administrator or application operator opens `/admin/d
 
 An organization's owner may list it in the directory without a review ([DIR-004](../handoff/decisions/DIR-004.md)), so a misleading one is taken down afterwards. A platform owner, platform administrator or application operator opens the organization's record under `/admin/organizations`, opens **Take the listing down** in the **Public directory** card, enters a change reference and selects **Take down** (second sign-in step required). It takes effect on the next page load. The owner sees that AccessLobby took it down and cannot list the organization again until an operator selects **Allow listing again**. Each decision is in `/admin/audit` as `operator.organization_listing.blocked` or `operator.organization_listing.allowed`.
 
+An app's owner adds pictures without a review ([DIR-005](../handoff/decisions/DIR-005.md)). To take them down, open the app's record, then **App pictures**, enter a change reference and select **Take down** (second sign-in step required). The rest of the app's page stays. Copies in people's browsers can last five minutes. **Allow pictures again** shows them again while the app is listed.
+
 ### AI: health, spending and the switch
 
 `/admin/ai` shows whether the description writer is working and, in plain words, what to do if it is not; what AI has spent this month; and each app's long description as waiting, being written, done or failed.
