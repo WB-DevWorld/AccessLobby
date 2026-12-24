@@ -1,7 +1,7 @@
 import { calculateJwkThumbprint, createRemoteJWKSet, importJWK, jwtVerify, type JWK, type JWTPayload } from 'jose';
-import type { Pool } from 'pg';
+import type { Pool, PoolClient } from 'pg';
 import type { AuthenticatedSubject } from './auth.js';
-import { MachineIdentityStore, machineIdentitiesContract, machineIdentityState, usableApplication, type MachineIdentityState } from './machine-identities.js';
+import { MachineIdentityStore, machineIdentitiesContract, machineIdentityState, permittedApplication, usableApplication, type MachineIdentityState } from './machine-identities.js';
 import { OperatorError } from './operators.js';
 
 export const machineEntryContract = 'accesslobby.machine-entry.v0.1' as const;
@@ -101,17 +101,61 @@ export function machineTokenVerifier(issuer: string, jwksUri: string): VerifyMac
  * itself; the answer is what that identity may do there now. It is read live, so
  * a stop, a passed end date or a replaced key counts at once, whatever
  * the token says. No person is resolved, created or returned.
+ *
+ * MID-003: a token is good for every app of the identity's own owner, so one
+ * of those could show it to another. It is therefore never accepted for an app
+ * of another owner, which takes a pass made for that app alone.
  */
 export async function machineEntry(pool: Pool, machine: VerifiedMachine, clientId: unknown) {
-  if (typeof clientId !== 'string' || !/^[a-z0-9_-]{1,80}$/.test(clientId)) return fail(400, 'invalid_machine_entry_query');
-  const row = (await pool.query<{ id: string; kind: 'service' | 'ai_agent'; name: string; owner_organization_id: string | null; expires_at: Date; access: 'read' | 'write' }>(
-    `SELECT m.id,m.kind,m.name,m.owner_organization_id,m.expires_at,x.access FROM machine_identities m
+  if (!validClientId(clientId)) return fail(400, 'invalid_machine_entry_query');
+  const access = await currentMachineAccess(pool, machine, clientId, null);
+  return access?.ownApplication ? entryAnswer(access, clientId) : fail(403, 'machine_access_denied');
+}
+
+export const validClientId = (value: unknown): value is string => typeof value === 'string' && /^[a-z0-9_-]{1,80}$/.test(value);
+
+interface MachineAccess {
+  id: string; kind: 'service' | 'ai_agent'; name: string; organizationId: string | null; expiresAt: Date; applicationId: string;
+  access: 'read' | 'write'; ownApplication: boolean; person: { id: string; expiresAt: Date } | null;
+}
+
+/**
+ * Everything an identity needs to act in one app, read from the live records in
+ * one statement: approved, its key in place since before the sign-in, and
+ * allowed in the app by its own owner or by the app's. With a person's
+ * permission (MID-004) also that it still stands, that the person is active,
+ * still uses the app and may still enter it; the lower access counts.
+ */
+export async function currentMachineAccess(db: Pool | PoolClient, machine: VerifiedMachine, clientId: string, personPermissionId: string | null): Promise<MachineAccess | null> {
+  const row = (await db.query<{ id: string; kind: 'service' | 'ai_agent'; name: string; owner_organization_id: string | null; expires_at: Date; application_id: string;
+    own_access: 'read' | 'write' | null; allowed_access: 'read' | 'write' | null; person_id: string | null; person_access: 'read' | 'write' | null; person_expires_at: Date | null }>(
+    `SELECT m.id,m.kind,m.name,m.owner_organization_id,m.expires_at,a.id AS application_id,
+        CASE WHEN ${usableApplication} THEN x.access END AS own_access,g.access AS allowed_access,
+        d.person_id,d.access AS person_access,d.expires_at AS person_expires_at
+      FROM machine_identities m
       JOIN machine_identity_sign_in s ON s.machine_identity_id=m.id AND s.status='ready' AND s.ready_at<to_timestamp($3::bigint+1)
-      JOIN machine_identity_applications x ON x.machine_identity_id=m.id
-      JOIN applications a ON a.id=x.application_id AND a.client_id=$2 AND ${usableApplication}
-      WHERE m.id=$1 AND ${machineIdentityState}='approved'`, [machine.identityId, clientId, machine.issuedAt])).rows[0];
-  // One answer for every reason: an app does not learn why, or what else the identity may use.
-  if (!row) return fail(403, 'machine_access_denied');
-  return { contract: machineEntryContract, identity: { id: row.id, kind: row.kind, name: row.name, organizationId: row.owner_organization_id,
-    expiresAt: row.expires_at.toISOString() }, application: { clientId, access: row.access } };
+      JOIN applications a ON a.client_id=$2 AND a.status='active'
+      LEFT JOIN machine_identity_applications x ON x.machine_identity_id=m.id AND x.application_id=a.id
+      LEFT JOIN machine_app_permissions g ON g.machine_identity_id=m.id AND g.application_id=a.id AND ${permittedApplication}
+      LEFT JOIN person_agent_permissions d ON d.id=$4 AND d.machine_identity_id=m.id AND d.application_id=a.id AND ${currentPersonPermission}
+      WHERE m.id=$1 AND ${machineIdentityState}='approved'`, [machine.identityId, clientId, machine.issuedAt, personPermissionId])).rows[0];
+  const access = row?.own_access ?? row?.allowed_access;
+  if (!row || !access || (personPermissionId !== null && !row.person_id)) return null;
+  return { id: row.id, kind: row.kind, name: row.name, organizationId: row.owner_organization_id, expiresAt: row.expires_at, applicationId: row.application_id,
+    access: row.person_access === 'read' ? 'read' : access, ownApplication: row.own_access !== null,
+    person: row.person_id ? { id: row.person_id, expiresAt: row.person_expires_at! } : null };
+}
+
+/** MID-004. SQL for a person's permission `d` that agent `m` may use in app `a` now. */
+export const currentPersonPermission = `d.ended_at IS NULL AND d.expires_at>clock_timestamp() AND m.kind='ai_agent' AND a.trust_class='first_party'
+  AND EXISTS(SELECT 1 FROM persons q WHERE q.id=d.person_id AND q.status='active')
+  AND EXISTS(SELECT 1 FROM person_application_connections c WHERE c.person_id=d.person_id AND c.client_id=a.client_id AND c.disconnected_at IS NULL)
+  AND (a.admission<>'grant_required' OR EXISTS(SELECT 1 FROM application_grants e WHERE e.person_id=d.person_id AND e.application_id=a.id
+    AND e.status='active' AND (e.expires_at IS NULL OR e.expires_at>clock_timestamp())))`;
+
+/** One answer for every reason to refuse: an app does not learn why, or what else the identity may use. */
+export function entryAnswer(access: MachineAccess, clientId: string) {
+  return { contract: machineEntryContract, identity: { id: access.id, kind: access.kind, name: access.name, organizationId: access.organizationId,
+    expiresAt: access.expiresAt.toISOString() }, application: { clientId, access: access.access },
+    ...(access.person ? { person: { id: access.person.id, expiresAt: access.person.expiresAt.toISOString() } } : {}) };
 }
