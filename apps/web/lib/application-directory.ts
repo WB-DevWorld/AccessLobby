@@ -15,12 +15,15 @@ export const validDescription = (value: unknown): value is string => typeof valu
   !/[\x00-\x1f\x7f-\x9f\u200e\u200f\u202a-\u202e\u2066-\u2069]/.test(value);
 /** The one-line form the API stores, so a confirmed save can be compared. */
 export const plainDescription = (value: string) => value.normalize('NFC').replace(/\s+/g, ' ').trim();
-const cursor = (value: unknown): value is string => typeof value === 'string' && /^[A-Za-z0-9_-]{1,1024}$/.test(value);
+/** An organization's public name and address in the directory (DIR-004). */
+export type DirectoryOwner = { id: string; name: string };
+/** Undefined for an answer that cannot be right; null when the app names no listed organization. */
+export const directoryOwner = (value: unknown): DirectoryOwner | null | undefined => value === null || value === undefined ? null
+  : record(value) && adminUuid(value.id) && appName(value.name) ? { id: value.id.toLowerCase(), name: value.name } : undefined;
 
 export type DirectoryApplication = { clientId: string; name: string; description: string; signupOpen: boolean; logo: boolean; launchUrl: string | null };
-export type ApplicationDirectory = { applications: DirectoryApplication[]; nextCursor: string | null };
 
-function parseDirectoryApplication(app: unknown): DirectoryApplication | null {
+export function parseDirectoryApplication(app: unknown): DirectoryApplication | null {
   return !record(app) || typeof app.clientId !== 'string' || !/^[a-z0-9_-]{1,80}$/.test(app.clientId) || !appName(app.name) ||
     !validDescription(app.description) || typeof app.signupOpen !== 'boolean' || typeof app.logo !== 'boolean' ? null
     : { clientId: app.clientId, name: app.name, description: app.description, signupOpen: app.signupOpen, logo: app.logo,
@@ -40,16 +43,17 @@ function descriptionSources(value: unknown): DescriptionSource[] | null {
   });
 }
 
-export type DirectoryApplicationDetail = DirectoryApplication & { longDescription: { text: string; writtenByAi: boolean; sources: DescriptionSource[] } | null };
+export type DirectoryApplicationDetail = DirectoryApplication & { organization: DirectoryOwner | null;
+   longDescription: { text: string; writtenByAi: boolean; sources: DescriptionSource[] } | null };
 export function parseDirectoryApplicationDetail(value: unknown, clientId: string): DirectoryApplicationDetail | null {
   if (!record(value) || value.contract !== applicationDirectoryContract || !record(value.application)) return null;
-  const app = parseDirectoryApplication(value.application), long = value.application.longDescription;
-  if (!app || app.clientId !== clientId) return null;
-  if (long === null) return { ...app, longDescription: null };
+  const app = parseDirectoryApplication(value.application), long = value.application.longDescription, organization = directoryOwner(value.application.organization);
+  if (!app || app.clientId !== clientId || organization === undefined) return null;
+  if (long === null) return { ...app, organization, longDescription: null };
   const sources = record(long) ? descriptionSources(long.sources) : null;
   // A text whose author is unknown is never shown as the owner's.
   return !record(long) || !longText(long.text) || typeof long.writtenByAi !== 'boolean' || !sources ? null
-    : { ...app, longDescription: { text: long.text, writtenByAi: long.writtenByAi, sources } };
+    : { ...app, organization, longDescription: { text: long.text, writtenByAi: long.writtenByAi, sources } };
 }
 
 /** 'missing' covers every app the public may not see, real or not. */
@@ -57,59 +61,24 @@ export async function getDirectoryApplication(clientId: string, signedIn: Signed
   Promise<DirectoryApplicationDetail | 'missing' | 'sign_in' | 'unavailable'> {
   if (!/^[a-z0-9_-]{1,80}$/.test(clientId)) return 'missing';
   try {
-    const response = await directoryResponse(`/${clientId}`, signedIn, fetcher);
+    const response = await directoryResponse({ open: '/v1/public/applications', own: '/v1/applications/directory' }, `/${clientId}`, signedIn, fetcher);
     if (response === 'sign_in') return response;
     if (response?.status === 404) return 'missing';
     return response?.ok ? parseDirectoryApplicationDetail(await response.json(), clientId) ?? 'unavailable' : 'unavailable';
   } catch { return 'unavailable'; }
 }
 
-export function parseApplicationDirectory(value: unknown, q: string): ApplicationDirectory | null {
-  if (!record(value) || value.contract !== applicationDirectoryContract || value.query !== q || !Array.isArray(value.applications) ||
-      value.applications.length > 25 || !(value.nextCursor === null || cursor(value.nextCursor))) return null;
-  const applications: DirectoryApplication[] = [];
-  for (const item of value.applications) {
-    const app = parseDirectoryApplication(item);
-    if (!app) return null;
-    applications.push(app);
-  }
-  return { applications, nextCursor: value.nextCursor as string | null };
-}
-
-export type DirectoryQuery = { q: string; after: string | null };
-/** Null for a link that this page never makes. */
-export function directoryQuery(value: { q?: string | string[]; after?: string | string[] }): DirectoryQuery | null {
-  const { q = '', after = '' } = value;
-  if (typeof q !== 'string' || q.length > 80 || /[\x00-\x1f\x7f]/.test(q) || typeof after !== 'string' || (after && !cursor(after))) return null;
-  return { q: q.trim(), after: after || null };
-}
-export function directoryHref({ q, after }: DirectoryQuery): string {
-  const query = new URLSearchParams({ ...(q ? { q } : {}), ...(after ? { after } : {}) });
-  return `/directory${query.size ? `?${query}` : ''}`;
-}
-
 /** Reads with the person's session, or gives null when nobody is signed in. */
 export type SignedInRead = (path: string) => Promise<Response | null>;
 /** The anonymous answer. Only when operators keep the directory for signed-in people does the person's own session ask again. */
-async function directoryResponse(path: string, signedIn: SignedInRead, fetcher: typeof fetch): Promise<Response | 'sign_in' | null> {
-  const response = await fetcher(`${process.env.API_INTERNAL_URL}/v1/public/applications${path}`,
+export async function directoryResponse(base: { open: string; own: string }, path: string, signedIn: SignedInRead, fetcher: typeof fetch): Promise<Response | 'sign_in' | null> {
+  const response = await fetcher(`${process.env.API_INTERNAL_URL}${base.open}${path}`,
     { cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(5_000) });
   if (response.status !== 403) return response;
   const refusal: unknown = await response.json();
   if (!record(refusal) || refusal.error !== 'directory_sign_in_required') return null;
-  const own = await signedIn(`/v1/applications/directory${path}`);
+  const own = await signedIn(`${base.own}${path}`);
   return !own || own.status === 401 ? 'sign_in' : own;
-}
-
-/** Null when the directory could not be checked, which is never shown as empty. */
-export async function getApplicationDirectory({ q, after }: DirectoryQuery, signedIn: SignedInRead, fetcher: typeof fetch = fetch):
-  Promise<ApplicationDirectory | 'sign_in' | null> {
-  const query = new URLSearchParams({ ...(q ? { q } : {}), ...(after ? { after } : {}) });
-  try {
-    const response = await directoryResponse(query.size ? `?${query}` : '', signedIn, fetcher);
-    if (response === 'sign_in') return response;
-    return response?.ok ? parseApplicationDirectory(await response.json(), q) : null;
-  } catch { return null; }
 }
 
 const blocks = ['protected', 'hidden', 'restricted', 'inactive'] as const;
@@ -150,12 +119,12 @@ export function parseApplicationListing(value: unknown): ApplicationListing | nu
 /** Who finds the app in the directory now, and why. */
 export function listingState({ listing }: ApplicationListing): { tone: 'success' | 'neutral' | 'warning'; label: string; detail: string } {
   if (listing.shown) return listing.openToEveryone
-    ? { tone: 'success', label: 'Public', detail: 'Anyone can find this app in the app directory without signing in.' }
-    : { tone: 'success', label: 'Listed', detail: 'Signed-in people can find this app in the app directory. AccessLobby has closed the directory to visitors who are not signed in.' };
+    ? { tone: 'success', label: 'Public', detail: 'Anyone can find this app in the public directory without signing in.' }
+    : { tone: 'success', label: 'Listed', detail: 'Signed-in people can find this app in the public directory. AccessLobby has closed the directory to visitors who are not signed in.' };
   const tone = listing.listed ? 'warning' as const : 'neutral' as const, label = 'Not listed';
   switch (listing.block) {
-    case 'hidden': return { tone, label, detail: 'This app is hidden from app lists, so it cannot be in the app directory.' };
-    case 'restricted': return { tone, label, detail: 'Each person needs an entry grant for this app, so it cannot be in the app directory.' };
+    case 'hidden': return { tone, label, detail: 'This app is hidden from app lists, so it cannot be in the public directory.' };
+    case 'restricted': return { tone, label, detail: 'Each person needs an entry grant for this app, so it cannot be in the public directory.' };
     case 'inactive': return { tone, label, detail: listing.listed ? 'You chose to list this app. It is not shown while the app is not active.'
       : 'You can list this app once it is active.' };
     case 'protected': return { tone, label, detail: 'AccessLobby’s own services are not listed.' };
@@ -166,10 +135,10 @@ export function listingState({ listing }: ApplicationListing): { tone: 'success'
 }
 
 export const applicationListingNotices: Record<string, string> = {
-  listed: 'Saved. The app is in the app directory now.',
-  saved: 'Saved. The app is not in the app directory.',
+  listed: 'Saved. The app is in the public directory now.',
+  saved: 'Saved. The app is not in the public directory.',
   unchanged: 'Nothing changed: these details were already saved.',
-  application_description_required: 'Write a short description first. The app directory shows it under the app’s name.',
+  application_description_required: 'Write a short description first. The public directory shows it under the app’s name.',
   invalid_application_description: 'Use 10 to 280 characters of plain text for the short description. Nothing was saved.',
   stale_application_listing: 'Someone changed these details after the page loaded. Review them and make your change again.',
   application_listing_hidden: 'A hidden app cannot be listed publicly. Nothing was saved.',

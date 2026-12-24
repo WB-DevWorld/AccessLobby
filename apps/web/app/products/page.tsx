@@ -21,7 +21,7 @@ export default async function Products() {
         </div>
         <div className="product-detail">
           {family.now.length > 0 && <div><h3>What you can do now</h3><ul className="check-list">{family.now.map(item => <li key={item}>{item}</li>)}</ul></div>}
-          <div><h3>Not available yet</h3><ul className="product-later">{family.later.map(item => <li key={item}>{item}</li>)}</ul></div>
+          {family.later.length > 0 && <div><h3>Not available yet</h3><ul className="product-later">{family.later.map(item => <li key={item}>{item}</li>)}</ul></div>}
         </div>
       </section>)}</div>
   </PublicShell>;

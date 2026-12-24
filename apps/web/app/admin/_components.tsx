@@ -24,7 +24,7 @@ const sections = [
   { key: 'activations', href: '/admin/activations', label: 'Activation progress' },
   { key: 'audit', href: '/admin/audit', label: 'Operator history' },
   { key: 'registration', href: '/admin/registration', label: 'Sign-up' },
-  { key: 'directory', href: '/admin/directory', label: 'App directory' },
+  { key: 'directory', href: '/admin/directory', label: 'Directory' },
   { key: 'ai', href: '/admin/ai', label: 'AI' },
   { key: 'legal', href: '/admin/legal', label: 'Legal links' },
   { key: 'reports', href: '/admin/invitation-reports', label: 'Reported invitations' },
