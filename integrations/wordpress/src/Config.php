@@ -136,9 +136,9 @@ final class Config {
 
 	public static function elevating_capability( string $capability ): bool {
 		// Wordfence Login Security adds these to every role so a person can open their own
-		// login-security screen and enroll their own second factor. They do not grant content,
+		// login-security screen and enroll their own second factor or passkey. They do not grant content,
 		// user, shop, or settings management. This is not a firewall or cache allowlist.
-		return ! in_array( $capability, array( 'read', 'level_0', 'wfls_show_login_security', 'wf2fa_activate_2fa_self' ), true );
+		return ! in_array( $capability, array( 'read', 'level_0', 'wfls_show_login_security', 'wf2fa_activate_2fa_self', 'wfls_manage_passkey_self' ), true );
 	}
 
 	public static function safe_role( string $name ): void {
