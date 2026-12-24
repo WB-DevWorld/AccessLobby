@@ -21,6 +21,7 @@ export default async function Trust() {
     <section aria-labelledby="keep"><h2 id="keep">What we keep</h2><ul className="check-list">
       <li>Your name, email address and sign-in methods, in the sign-in service.</li>
       <li>Your AccessLobby ID, organizations, connected apps and app access, in a separate database.</li>
+      <li>The apps you mark as favourites, and when you last signed in to each connected app. AccessLobby shows your favourites only to you.</li>
       <li>What an organization records about you as a member: your teams, your job, and whether you are a guest or supplier. We also keep the requests for access you make there, with your reasons, and any access you lend or are lent.</li>
       <li>Contact names and email addresses that an organization gives for itself.</li>
       <li>Email addresses that organizations invite, until {facts.invitationAddressDays} days after the invitation ends.</li>
