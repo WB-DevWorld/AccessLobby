@@ -1,6 +1,6 @@
 # AccessLobby status for the 26 December 2026 launch
 
-**Updated: 24 December 2026, 00:42 (Accra time, which is UTC).** Refreshed about every 15 minutes until the launch is finished. The other teams' repositories were last read at 00:26.
+**Updated: 24 December 2026, 00:58 (Accra time, which is UTC).** Refreshed about every 15 minutes until the launch is finished. The other teams' repositories were last read at 00:58.
 
 **The newest version is on the branch `claude/project-thread-2wrvl3`.** The file on `main` is a copy from the day it was merged. Updates stay on the branch because every merge to `main` installs a new release on staging and interrupts sign-in there for more than a minute. To read the newest version:
 
@@ -22,7 +22,7 @@ The launch: a small opening of the Matlao shop to invited members, with 5 to 20 
 | --- | --- | --- |
 | Production website, API and sign-in answer from outside | Passed | [Public check](https://github.com/WB-DevWorld/AccessLobby/actions/workflows/public-uptime.yml), 24 December 00:29 |
 | Production sign-in page opens | Passed. A full sign-in is not checked by machine, because no test account is stored | [Sign-in check](https://github.com/WB-DevWorld/AccessLobby/actions/workflows/sign-in-journey.yml), 23 December 07:10 |
-| Staging runs main's newest release | Yes, `5cacb18` | `/health/ready`, 24 December 00:42 |
+| Staging runs main's newest release | Yes, `fdd479e` | `/health/ready`, 24 December 00:58 |
 | Matlao's new sign-in code works with the older AccessLobby on production | Yes, by reading both sources. Not tried signed in | 23 December, Matlao `7f0bdd2` against AccessLobby `94baac1` |
 
 ## What AccessLobby owns
@@ -40,7 +40,7 @@ Sign-in, sign-up, email verification, password reset, two-step sign-in, the pers
 
 ## In progress
 
-- Normal AccessLobby development continues on `main` and staging: everything merged so far, up to pull request 339, is on staging. Merges and staging installs are open again since 22:51, until 06:30 on Thursday 24 December. They stop for Thursday's joint test, and while ERPNext updates production. Pull request 341 (project history, documents only) is merged and installs next. Only routine version updates are open. The link to this page is on `main` since 13:34. None is needed for the launch, and none reaches production.
+- Normal AccessLobby development continues on `main` and staging: everything merged so far, up to pull request 341, is on staging. Merges and staging installs are open again since 22:51, until 06:30 on Thursday 24 December. They stop for Thursday's joint test, and while ERPNext updates production. Only routine version updates are open. The link to this page is on `main` since 13:34. None is needed for the launch, and none reaches production.
 
 ## Left to do on AccessLobby's side
 
@@ -111,6 +111,7 @@ Read from their branches and documents. AccessLobby has not checked their live s
 
 | Time | What |
 | --- | --- |
+| 24 Dec 00:58 | ERPNext's team reports that all tests of its launch version passed, and that Medusa's new servers passed their crash tests. Both still wait for the owner. No change for sign-in |
 | 24 Dec 00:26 | All teams now agree on the order: Matlao's release, our client secret step, ERPNext's update before 18:45, then the hosting maintenance. Medusa's team reports delivery prices and plans set up on its new servers; there are no products yet |
 | 23 Dec 23:54 | Matlao confirms the order: its release, our client secret step, then the hosting maintenance. Its release now waits only for a signed-in check on staging and the owner's approval. Medusa's team reports that Medusa answers on its three new servers since 23:27, with the old production data copied at 23:44. Its takeover, restore and practice-order tests are still to do |
 | 23 Dec 23:22 | For Matlao, whose page asks whether its release can go before the hosting maintenance: **yes**. Medusa's team reports that production Medusa does not answer since 22:45 while its address moves to the new servers. The shop is closed, and sign-in is not affected. ERPNext has read our note on Thursday's order |
