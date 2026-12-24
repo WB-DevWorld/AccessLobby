@@ -32,6 +32,8 @@ Workstreams that span several pull requests, one bullet each, with a blank line 
 
 - **Account recovery without email** ([REC-001](decisions/REC-001.md)). On staging since 23 December (`76d652f`): a saved recovery key, a 7-day wait and two operators; the console's first page shows what waits for an operator. Next: a walk through on staging with test accounts, which needs a second identity operator there and the support address below.
 
+- **Results of identity and business checks** ([VER-001](decisions/VER-001.md), 076). AccessLobby can receive and show them; switched off, because no ZeroTrust Verify service was found to send any. Recovery without an email address or a saved key waits for the same service. Next: the owner says who builds ZeroTrust Verify (below).
+
 - **Safer operator roles** ([ROL-001](decisions/ROL-001.md), [ROL-002](decisions/ROL-002.md), [TRU-001](decisions/TRU-001.md)). End dates, a preview before every role change, and a second operator's approval for high-risk actions (off while there is only one operator), and a public page at `/trust`, seen on staging 23 December. Next: an operator looks at `/admin/approvals` and a role preview on staging.
 
 - **Foundations for the unbuilt products.** Private app totals ([INS-001](decisions/INS-001.md)) come first, then the one organization a person lets an app see ([ORG-001](decisions/ORG-001.md)), then a register of services and AI agents ([MID-001](decisions/MID-001.md), 041) and their sign-in with their own key ([MID-002](decisions/MID-002.md), 043), with pages for owners (`/apps/manage/agents`) and operators (`/admin/agents`). What a person shares with outside companies ([CNS-001](decisions/CNS-001.md), 042), the check of each outside company ([CNS-002](decisions/CNS-002.md), 048), the list of who stopped and what to delete ([CNS-003](decisions/CNS-003.md), 050) organization approval for work details ([CNS-004](decisions/CNS-004.md), 049) and the deletion list for an organization that stops ([CNS-005](decisions/CNS-005.md), 073) are built and switched off. Opening them needs the lawyer's check, the trial and the owner's approval.
@@ -73,6 +75,8 @@ Workstreams that span several pull requests, one bullet each, with a blank line 
 - Later, the order for the load balancer, gateway and floating IP of the three production servers ([HOST-002](decisions/HOST-002.md)).
 
 - Two recovery rules the coordinator set for now ([REC-001](decisions/REC-001.md)): a 7-day wait with two operators, and refusing people who have no recovery key until ZeroTrust Verify is ready. Also a second identity operator, without whom no recovery can be completed.
+
+- Who builds and runs ZeroTrust Verify, and when ([VER-001](decisions/VER-001.md)). Without it, identity and business check results and recovery without an email address or a saved key cannot open.
 
 - Legal text for the terms box, the support address at `/admin/legal` (recovery also needs it), an authenticator for the owner's operator account, and a yes to search indexing on production.
 

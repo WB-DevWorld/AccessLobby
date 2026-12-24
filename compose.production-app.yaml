@@ -234,6 +234,8 @@ services:
       # operator still turns it on for each organization. API_PUBLIC_ORIGIN is the address it calls.
       STAFF_IMPORT_ENABLED: ${STAFF_IMPORT_ENABLED:-false}
       API_PUBLIC_ORIGIN: ${API_PUBLIC_ORIGIN:-}
+      # The registered service that may send identity and business check results (VER-001). Empty: nobody may.
+      VERIFICATION_SERVICE_ID: ${VERIFICATION_SERVICE_ID:-}
       # Alarm state for the uptime check (ADR 036): failures per half hour.
       IAM_METRICS_URL: http://accesslobby-iam:9000/metrics
       ALERT_SERVER_ERRORS: ${ALERT_SERVER_ERRORS:-5}

@@ -80,9 +80,10 @@ import { ApplicationKeyStore } from './application-keys.js';
 import { ApplicationGroupStore } from './application-groups.js';
 import { ApplicationSupportStore } from './application-support.js';
 import { AdminMachineIdentityStore } from './machine-identities.js';
+import { VerificationResultStore, verificationServiceId } from './verification-results.js';
 import { OrganizationSharingStore } from './organization-sharing.js';
 import { outsideAppsEnabled, SharingPermissionStore } from './sharing-permissions.js';
-import { MachineSignInStore, machineClientId, machineEntry, machineTokenVerifier } from './machine-sign-in.js';
+import { MachineSignInStore, machineClientId, machineEntry, machineTokenVerifier, type VerifiedMachine } from './machine-sign-in.js';
 import { LegalLinksStore } from './legal-links.js';
 import { AlertStatus, alertSettings } from './alert-status.js';
 
@@ -175,6 +176,7 @@ const connectionSignals = new ConnectionSignals(pool);
 const machineIdentities = new MachineSignInStore(pool);
 const sharingPermissions = new SharingPermissionStore(pool, operators);
 const companyChecks = new OrganizationSharingStore(pool, operators);
+const verificationResults = new VerificationResultStore(pool, verificationServiceId());
 const verifyMachine = machineTokenVerifier(settings.issuer, jwksUri);
 const adminMachineIdentities = new AdminMachineIdentityStore(pool, operators);
 const legalLinks = new LegalLinksStore(pool, operators);
@@ -1209,7 +1211,27 @@ class ApiController {
 
   /** MID-002: an app asks what the service or agent holding this token may do in it. Never a person route. */
   @Get('v1/machine-entry')
-  async machineEntry(@Req() req: any, @Res() res: any) {
+  machineEntry(@Req() req: any, @Res() res: any) {
+    return this.withMachine(req, res, 'private-read', machine => {
+      if (Object.keys(req.query).join() !== 'clientId') throw new OperatorError(400, 'invalid_machine_entry_query');
+      return machineEntry(pool, machine, req.query.clientId);
+    });
+  }
+
+  /** VER-001: ZeroTrust Verify sends the outcome of a check. Not found while no service is named in VERIFICATION_SERVICE_ID. */
+  @Post('v1/verification-results')
+  @HttpCode(200)
+  verificationResult(@Req() req: any, @Res() res: any, @Body() body: any) {
+    return this.withMachine(req, res, 'app-registration-write', machine => verificationResults.record(machine, body));
+  }
+
+  @Get('v1/account/verification')
+  accountVerification(@Req() req: any, @Res() res: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => verificationResults.own(id, actor), true);
+  }
+
+  /** The caller is a registered service or agent with its own token, never a person. */
+  private async withMachine(req: any, res: any, budgetClass: PrivateBudgetClass, work: (machine: VerifiedMachine) => Promise<unknown>) {
     const requestId = randomUUID();
     res.setHeader('x-request-id', requestId);
     res.setHeader('cache-control', 'no-store');
@@ -1218,13 +1240,12 @@ class ApiController {
     try {
       const machine = await verifyMachine(token).catch(() => null);
       if (!machine) return sendRejection(res, failedCredential(requestBudgets, 'auth-resolution', req.socket?.remoteAddress, 401, 'unauthorized'), requestId);
-      const budget = requestBudgets.decidePrivate('private-read', { personId: machine.identityId, clientId: machineClientId(machine.identityId) });
+      const budget = requestBudgets.decidePrivate(budgetClass, { personId: machine.identityId, clientId: machineClientId(machine.identityId) });
       if (!budget.allowed) return sendRejection(res, budgetRejection(budget), requestId);
-      if (Object.keys(req.query).join() !== 'clientId') throw new OperatorError(400, 'invalid_machine_entry_query');
-      return res.json(await machineEntry(pool, machine, req.query.clientId));
+      return res.json(await work(machine));
     } catch (error) {
       if (error instanceof OperatorError) return res.status(error.status).json({ error: error.code, requestId });
-      console.error(JSON.stringify({ event: 'machine_entry.unavailable', requestId }));
+      console.error(JSON.stringify({ event: 'machine_request.unavailable', requestId }));
       return res.status(503).json({ error: 'identity_unavailable', requestId });
     }
   }

@@ -283,7 +283,7 @@ The operator never sees app content through AccessLobby. The person's own notice
 
 ## 6. Verification through ZeroTrust Verify
 
-The owner decided that ZeroTrust Verify verifies people and organisations and runs background checks for AccessLobby and for every app. This section proposes how a result becomes visible. **Nothing here is built, and the write contract is proposed.**
+The owner decided that ZeroTrust Verify verifies people and organisations and runs background checks for AccessLobby and for every app. This section proposes how a result becomes visible. The write contract is built and switched off since 24 December 2026 ([VER-001](../handoff/decisions/VER-001.md)), which also records where it differs. The rest is proposed.
 
 ### 6.1 Who does what
 
@@ -322,7 +322,9 @@ AccessLobby never stores evidence, documents, registration numbers or background
 - **Never accepted.** Documents, images, registration numbers, names of people checked, or background-check details.
 - **Reading.** Apps see `typeStatus` and, if decision 20 allows, the verifier name and time in memberships v0.2. Owners see the same in the AccessLobby portal.
 
-### 6.3 Person verification (proposed, not built)
+### 6.3 Person verification (a field for apps is proposed, not built)
+
+Since VER-001 AccessLobby can receive an identity result and show it to the person only.
 
 A separate person verification result is proposed. It would hold `unverified`, `pending`, `verified` or `rejected`, plus a level, the verifier, the time and an evidence reference.
 
