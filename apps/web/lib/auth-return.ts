@@ -11,6 +11,7 @@ const accountPages = new Map<string, string>([
   ['/contexts', 'your personal and organization choices'], ['/apps', 'your apps'], ['/directory', 'the directory'],
   ['/apps/access', 'your app access'], ['/apps/connected', 'your connected apps'], ['/apps/manage', 'developer tools'],
   ['/apps/manage/agents', 'your services and AI agents'],
+  ['/apps/agents', 'the AI agents acting for you'], ['/apps/record', 'what you agreed to share'],
   ['/apps/manage/groups', 'your app groups'],
   ['/apps/sharing', 'what you share'],
   ['/verify-email', 'email verification'], ['/two-step', 'two-step sign-in'], ['/switch', 'your apps'],
@@ -21,12 +22,14 @@ const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export function accountLoginReturn(value: unknown): string | null {
   if (typeof value !== 'string') return null;
   if (accountPages.has(value)) return value;
-  const agent = /^\/apps\/manage\/agents\/([0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12})$/.exec(value);
+  const agent = /^\/apps\/(?:manage\/)?agents\/([0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12})$/.exec(value);
   if (agent && agent[0] === value) return value.toLowerCase();
   const permission = /^\/apps\/sharing\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\/[a-z][a-z0-9_]{1,39}(?:\?continue=[A-Za-z0-9_-]{10,64})?$/.exec(value);
   if (permission) return permission[0] === value ? value : null;
   const company = /^\/organizations\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\/(?:outside-apps(?:\/stopped)?|work-apps)$/.exec(value);
   if (company) return company[0] === value ? value : null;
+  const listing = /^\/organizations\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\/listing$/i.exec(value);
+  if (listing) return listing[0] === value ? value.toLowerCase() : null;
   // The chosen people are not carried through sign-in, so return to the organization to choose again.
   const change = /^(\/organizations\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/members\/change$/i.exec(value);
   if (change) return change[1]!.toLowerCase();
@@ -36,8 +39,8 @@ export function accountLoginReturn(value: unknown): string | null {
   if (choice) return choice[0] === value ? value : null;
   const apps = /^\/organizations\/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})\/apps(?:\/(people|([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})(\/reviews|\/rules)?))?$/.exec(value);
   if (apps) return `/organizations/${apps[1]!.toLowerCase()}/apps${apps[2] ? '/' + apps[2].toLowerCase() : ''}`;
-  const detail = /^\/(organizations|apps\/manage)\/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})(\/(?:grants|insights|connection|keys|support|listing|staff-import))?$/.exec(value);
-  if (!detail || detail[0] !== value || (detail[3] && detail[3] !== '/listing' && detail[1] !== (detail[3] === '/staff-import' ? 'organizations' : 'apps/manage'))) return null;
+  const detail = /^\/(organizations|apps\/manage)\/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})(\/(?:grants|insights|market|agents|connection|keys|support|listing|staff-import))?$/.exec(value);
+  if (!detail || detail[0] !== value || (detail[3] && detail[1] !== (detail[3] === '/staff-import' ? 'organizations' : 'apps/manage'))) return null;
   return `/${detail[1]}/${detail[2]!.toLowerCase()}${detail[3] ?? ''}`;
 }
 
@@ -60,6 +63,9 @@ export function accountLoginDestination(value: unknown): string {
   if (path?.endsWith('/grants')) return 'the app’s entry grants';
   if (path?.startsWith('/apps/connected/')) return 'your choice of organization';
   if (path?.endsWith('/insights')) return 'the app’s insights';
+  if (path?.endsWith('/market')) return 'the market insights';
+  if (path?.startsWith('/apps/agents/')) return 'the AI agent';
+  if (/^\/apps\/manage\/[^/]+\/agents$/.test(path ?? '')) return 'the services and agents that use the app';
   if (path?.endsWith('/listing')) return 'the app’s description and listing';
   if (path?.endsWith('/support')) return 'the app’s support contact';
   if (path?.endsWith('/keys')) return 'the app’s keys';

@@ -4,6 +4,7 @@ import { accountSessionSearch } from './account-session-query.js';
 import { AccountSessionsStore } from './account-sessions.js';
 import { OperatorError } from './operators.js';
 import { validId } from './organizations.js';
+import { endAgentPermissionsForApp } from './person-agents.js';
 
 export const accountConnectionsContract = 'accesslobby.account-connections.v0.1' as const;
 const firstPartyClient = 'accesslobby-web';
@@ -134,6 +135,7 @@ export class AccountConnectionsStore extends AccountSessionsStore {
       const sessionsEnded = new Set(removed.rows.map(item => `${item.issuer} ${item.sid}`)).size;
       await db.query(`UPDATE person_application_connections SET disconnected_at=now(),version=version+1
         WHERE person_id=$1 AND client_id=$2`, [personId, clientId]);
+      await endAgentPermissionsForApp(db, personId, clientId);
       await db.query(`INSERT INTO account_security_events(person_id,action,client_id,handle,receipt_count)
         VALUES($1,'app_disconnected',$2,gen_random_uuid(),$3)`, [personId, clientId, removed.rowCount ?? 0]);
       await this.person(db, personId, actor, 'update');

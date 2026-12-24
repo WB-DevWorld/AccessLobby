@@ -20,7 +20,7 @@ function Register({ owner, owners }: { owner: MachineOwner; owners: MachineOwner
     </nav>}
     <p>{owner.name ? <>It will belong to <strong>{owner.name}</strong>. Every owner and administrator there can manage it, and you will be its responsible person.</>
       : 'It will belong to you, and only you can manage it.'}</p>
-    {!owner.applications.length ? <p role="status">{owner.name ? `${owner.name} has no apps` : 'You have no apps of your own'} yet. A service or agent can use only its owner’s apps, so <Link href="/apps/manage">connect an app</Link> first.</p> :
+    {!owner.applications.length && !owner.name ? <p role="status">You have no apps of your own yet. A personal service or agent can use only your own apps, so <Link href="/apps/manage">connect an app</Link> first. One that belongs to an organization can also ask to use other owners’ apps.</p> :
       <ActionForm className="context-form" action={`${page}/action`} method="post" pendingLabel="Registering…" key={owner.organizationId ?? 'person'}>
         <input type="hidden" name="intent" value="create" /><input type="hidden" name="organizationId" value={owner.organizationId ?? ''} />
         <label htmlFor="agent-kind">What it is</label>
@@ -29,11 +29,12 @@ function Register({ owner, owners }: { owner: MachineOwner; owners: MachineOwner
         <label htmlFor="agent-purpose">What it does and why</label>
         <input id="agent-purpose" name="purpose" required minLength={10} maxLength={500} autoComplete="off" aria-describedby="agent-purpose-help" />
         <small id="agent-purpose-help">The reviewer reads this. Example: Copies new orders to accounting every night.</small>
-        <fieldset className="agent-apps"><legend>Apps it may use</legend>
+        {owner.applications.length > 0 && <fieldset className="agent-apps"><legend>Apps it may use</legend>
           {owner.applications.map(app => <div key={app.id}><label htmlFor={`app-${app.id}`}>{app.name}</label>
             <select id={`app-${app.id}`} name={`app-${app.id}`} defaultValue={owner.applications.length === 1 ? 'read' : ''}>
               <option value="">No access</option><option value="read">Read only</option><option value="write">Read and change</option></select></div>)}
-        </fieldset>
+        </fieldset>}
+        {owner.name && <small>To use an app of another owner, register it first. After AccessLobby approves it, ask that owner on its page.</small>}
         <label htmlFor="agent-days">Ends after</label>
         <select id="agent-days" name="days" defaultValue="90" aria-describedby="agent-days-help">{machineDays.map(days => <option value={days} key={days}>{days} days</option>)}</select>
         <small id="agent-days-help">These details cannot be edited later. To change something, stop it and register a new one.</small>
