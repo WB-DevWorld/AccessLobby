@@ -120,7 +120,7 @@ const directoryAnswer = url => {
     applications: group(publicApps.map(app => ({ ...app, organization: appOwner(app) })), 'apps'), organizations: group(publicOrganizations, 'organizations') };
 };
 const listingPaths = [`/directory/organizations/${kitchenId}`, `/organizations/${organizationId}/listing`];
-const developerPaths = ['/developers', '/developers/connect', '/developers/kits', '/developers/api'];
+const developerPaths = ['/developers', '/developers/connect', '/developers/kits', '/developers/kits/php', '/developers/kits/python', '/developers/api'];
 let companyLinked = true;
 const api = createServer(async (req, res) => {
   const requestUrl = new URL(req.url, apiOrigin);

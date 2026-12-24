@@ -34,7 +34,7 @@ Keycloak checks passwords and second steps. AccessLobby's API turns a checked si
 | Folder | Holds |
 | --- | --- |
 | `apps/api`, `apps/web` | The API with its database migrations and workers; the website and installable app |
-| `packages/node-kit`, `integrations/wordpress` | What another team uses to connect a Node.js app or a WordPress site |
+| `packages/`, `integrations/wordpress` | What another team uses to connect a Node.js, PHP or Python app, or a WordPress site |
 | `examples/reference-consumer` | A small app that shows a correct connection |
 | `infra/` | Sign-in configuration and themes, gateway, production files, operation tools and checks |
 | `docs/` | [All documentation](PROJECT_KNOWLEDGE_INDEX.md) |
