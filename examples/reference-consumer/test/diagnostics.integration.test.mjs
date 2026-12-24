@@ -5,7 +5,7 @@ import { once } from 'node:events';
 import { setTimeout as delay } from 'node:timers/promises';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { listenOnClaimedPort } from './claimed-port.mjs';
+import { listenOnClaimedPort, untilLive } from './claimed-port.mjs';
 
 const listen = async server => {
   server.listen(0, '127.0.0.1');
@@ -39,7 +39,7 @@ test('health separates process and dependency failure; logs correlate without ca
   let consumerOrigin = '';
   let logs = '';
   const child = await listenOnClaimedPort(async consumerPort => {
-    consumerOrigin = `http://127.0.0.1:${consumerPort}`;
+    consumerOrigin = `http://127.0.0.1:${consumerPort}`; logs = '';
     const spawned = spawn(process.execPath, ['server.mjs'], {
       cwd: fileURLToPath(new URL('..', import.meta.url)),
       env: {
@@ -51,16 +51,8 @@ test('health separates process and dependency failure; logs correlate without ca
     });
     spawned.stdout.on('data', chunk => { logs += chunk; });
     spawned.stderr.on('data', chunk => { logs += chunk; });
-    for (let attempt = 0; attempt < 40; attempt++) {
-      try {
-        if ((await fetch(consumerOrigin + '/health/live')).ok) return spawned;
-      } catch {
-        if (spawned.exitCode !== null) throw new Error(`Reference consumer exited before readiness\n${logs}`);
-      }
-      await delay(50);
-    }
-    throw new Error(`Reference consumer did not start\n${logs}`);
-  });
+    return untilLive(spawned, consumerOrigin, () => logs);
+  }).catch(async error => { await new Promise(resolve => upstream.close(resolve)); throw error; });
   try {
     const live = await fetch(consumerOrigin + '/health/live', {
       headers: { 'x-request-id': 'probe_1', cookie: 'sensitive=do-not-log' },
