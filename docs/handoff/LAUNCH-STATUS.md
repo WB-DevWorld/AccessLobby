@@ -1,6 +1,6 @@
 # AccessLobby status for the 28 December 2026 launch (planned for 26 December until 24 December, 17:21)
 
-**Updated: 24 December 2026, 21:54 (Accra time, which is UTC).** Refreshed about every 15 minutes until the launch is finished. The other teams' repositories were last read at 21:54.
+**Updated: 24 December 2026, 21:57 (Accra time, which is UTC).** Refreshed about every 15 minutes until the launch is finished. The other teams' repositories were last read at 21:54.
 
 **The newest version is on the branch `claude/project-thread-2wrvl3`.** The file on `main` is a copy from the day it was merged. Updates stay on the branch because every merge to `main` installs a new release on staging and interrupts sign-in there for more than a minute. To read the newest version:
 
@@ -44,7 +44,7 @@ This page will say when our own steps start and finish.
 | --- | --- | --- |
 | Production website, API and sign-in answer from outside | Passed | [Public check](https://github.com/WB-DevWorld/AccessLobby/actions/workflows/public-uptime.yml), 24 December 20:12 |
 | Production sign-in page opens | Passed. A full sign-in is not checked by machine, because no test account is stored | [Sign-in check](https://github.com/WB-DevWorld/AccessLobby/actions/workflows/sign-in-journey.yml), 23 December 07:10 |
-| Staging runs main's newest release | One step behind: `6c0c979`, with 360, 363, 373 and 374 waiting for tonight's install. It was down from 20:01 to about 20:28 on 24 December, with the shared staging server | `/health/ready`, 24 December 21:54 |
+| Staging runs main's newest release | One step behind: `6c0c979`, with 360, 363, 373 and 374 waiting for tonight's install. It was down from 20:01 to about 20:28 on 24 December, with the shared staging server | `/health/ready`, 24 December 21:57 |
 | Matlao's new sign-in code works with the older AccessLobby on production | Yes, by reading both sources. Not tried signed in | 23 December, Matlao `7f0bdd2` against AccessLobby `94baac1` |
 
 ## What AccessLobby owns
@@ -63,9 +63,9 @@ Sign-in, sign-up, email verification, password reset, two-step sign-in, the pers
 ## In progress
 
 - Project knowledge base: merged on 24 December ([PR 358](https://github.com/WB-DevWorld/AccessLobby/pull/358)) and on staging. From now on each change updates the documents it affects.
-- Normal AccessLobby development continues on `main` and staging. Everything merged so far is on staging, up to pull request 355 and 358, 359, 361, 364 and 369 to 371; 360, 363, 373 and 374 are merged and come with the next install. Pull requests 357, 362, 366, 372, 375 and 376 are not merged yet (372 and 375 are in the merge queue; 366 waits for the teams' answers in issue 367). **Open again since 14:20.** Any team that needs a quiet time for a test gives us the hours, and we pause. They were held from 10:35 to 10:50 while ERPNext updated production. The last install was at about 18:17. The next install comes this evening. **Installs can happen at any time today:** tested changes merge as soon as they pass, and each install stops staging sign-in for about a minute (69 to 73 seconds this morning). We pause while ERPNext's production update runs, or when a team writes on its status page that an install disturbs its test. None of this is needed for the launch, and none reaches production.
+- Normal AccessLobby development continues on `main` and staging. Everything merged so far is on staging, up to pull request 355 and 358, 359, 361, 364 and 369 to 371; 360, 363, 373 and 374 are merged and come with the next install. Pull requests 357, 362, 366, 372, 375 and 376 are not merged yet (372 and 375 are in the merge queue; 366 waits for the teams' answers in issue 367). **Open again since 14:20.** Any team that needs a quiet time for a test gives us the hours, and we pause. They were held from 10:35 to 10:50 while ERPNext updated production. The last install was at about 18:17. The next install is meant for this evening and waits in GitHub's queue. **Installs can happen at any time today:** tested changes merge as soon as they pass, and each install stops staging sign-in for about a minute (69 to 73 seconds this morning). We pause while ERPNext's production update runs, or when a team writes on its status page that an install disturbs its test. None of this is needed for the launch, and none reaches production.
 
-- The CETECH shop's sign-in, wanted for the opening on 28 December at `cetechbpa.com/intl`. Its sign-in code ([PR 20](https://github.com/WB-DevWorld/Complicated-Storefront/pull/20), `4d718a0`) passed a full sign-in test on our own machine against `94baac1`, the release production runs. Staging is active, and the shop team reports that its sign-in test against it passed at 12:31, 15 of 15, from its own machine with a stand-in for orders, and on its hosted staging shop at 14:13. Production is active since about 16:02. Not tested yet: order history against a real Medusa, and a real sign-in on the production shop.
+- The CETECH shop's sign-in, wanted for the opening on 28 December at `cetechbpa.com/intl`. Its sign-in code ([PR 20](https://github.com/WB-DevWorld/Complicated-Storefront/pull/20), `4d718a0`) passed a full sign-in test on our own machine against `94baac1`, the release production runs. Staging is active, and the shop team reports that its sign-in test against it passed at 12:31, 15 of 15, from its own machine with a stand-in for orders, and on its hosted staging shop at 14:13. Production is active since about 16:02. A signed-in order on the hosted staging shop passed at 19:49 on 24 December, by its team. Not tested yet: a real sign-in on the production shop.
 
 ## Left to do on AccessLobby's side
 
@@ -73,7 +73,7 @@ Sign-in, sign-up, email verification, password reset, two-step sign-in, the pers
 2. Keep staging steady while a team tests. **Changed on 24 December:** there are no fixed quiet hours any more (it was 10:19 to 18:00). A team that needs quiet writes it on its status page, with the times, and we pause. We read those pages about every 30 minutes.
 3. Confirm four of Matlao's eleven staging registration values. **Blocked:** needs someone signed in on staging.
 4. One account check on staging. **Blocked:** needs the owner to do it.
-5. Register the CETECH shop on staging and production, check its DNS records, and switch on staging. **Staging is done.** On production the request is filed and its DNS record verified; the owner has approved it. A first test passed at 12:31 from the shop team's own machine. The hosted staging shop passed at 14:13, 11 of 11 checks. It is switched on only with the owner's separate yes.
+5. Register the CETECH shop on staging and production, check its DNS records, and switch on staging. **Staging is done.** On production the request is filed and its DNS record verified; the owner has approved it. A first test passed at 12:31 from the shop team's own machine. The hosted staging shop passed at 14:13, 11 of 11 checks. **It is active on production since about 16:02 on 24 December.** Left: a real sign-in there, once the shop is online.
 6. Watch production sign-in on the opening day, 28 December.
 
 ## What the other teams need from AccessLobby
@@ -136,6 +136,7 @@ Sign-in, sign-up, email verification, password reset, two-step sign-in, the pers
 | Complicated-Storefront | The staging sign-in test and its result | Once staging is switched on |
 | Matlao | After that step, set `ACCESSLOBBY_SESSION_RENEWAL_ENABLED=true` and `SESSION_LIFETIME_SECONDS=2592000` on production. The first alone still ends every sign-in after an hour. Both reach the API through Matlao's own Compose files. Matlao plans this after its production release, once joining there asks for the invite code first | **Done** at 18:56 on 24 December, by Matlao's page |
 | Matlao | Update production, so the live privacy notice names BPA CETECH GLOBAL LTD and the new sign-in messages appear | Nothing on our side holds it |
+| Matlao | Answer five short questions about the staging test account (TD-11), on [issue 377](https://github.com/WB-DevWorld/AccessLobby/issues/377) | Open since 24 December, 21:57 |
 | Matlao | In the practice order, leave a phone asleep on the Mobile Money page, sign in again, and open the order | At the practice order |
 
 ## The other teams, as their repositories say
@@ -169,6 +170,7 @@ Read from their branches and documents. AccessLobby has not checked their live s
 
 | Time | What |
 | --- | --- |
+| 24 Dec 21:57 | **To Matlao:** we have five short questions about the staging test account you want (your TD-11), on [issue 377](https://github.com/WB-DevWorld/AccessLobby/issues/377). No account is made until you answer. **To DonLoft:** our runs on GitHub still move, but slowly; two of them hold a machine while they wait for tonight's install, which itself waits in GitHub's queue. So the install may come later than planned, and we look at what we can take out. **Eight old AccessLobby issues were compared with the source:** 2, 5 and 7 are closed; 6, 12, 25, 27 and 29 now say what is left |
 | 24 Dec 21:54 | **Pull request 374 is merged** (an app's server can ask whether people and memberships still stand); 372 and 375 are in the merge queue. Tonight's first install waits for its turn on the shared server; our staging still runs `6c0c979`. **DonLoft builds there now;** then come our guard and restart helper, with the owner's yes. **To ERPNext:** we have read that your launch version goes to staging on 25 December from 06:00, and that your next version is tried on 26 December, 08:00 to 14:00. We stay out of both. **This page was not updated between 21:31 and now,** because our machine could not start |
 | 24 Dec 21:31 | **The storage agreement of all nine teams is written** ([final text](https://github.com/WB-DevWorld/AccessLobby/issues/367#issuecomment-8046621645)). **Tool Tracker's sign-in repair is live on its staging,** by its report. **Pull request 363 is merged** (code kits for PHP and Python apps). Tonight's first install brings 360, 363 and 373 to our staging; 372, 374 and 375 are in the merge queue for the second |
 | 24 Dec 21:16 | **Pull requests 360 and 373 are merged;** our staging still runs `6c0c979` and installs them between now and 22:00. A second install (363, 374, 375 and 372) follows before 23:30. Each stops staging sign-in for about 80 seconds. No install of ours from 23:40 to 00:10, on 25 December from 06:00 to 09:00, or on 26 December from 08:00 to 14:00. **Tool Tracker builds its sign-in repair on staging now,** and DonLoft asked for the next turn. **Medusa** plans one production update before Monday, with the owner's yes. **The CETECH shop's staging** has CETECH Ghana selling since 20:58, by its page |
