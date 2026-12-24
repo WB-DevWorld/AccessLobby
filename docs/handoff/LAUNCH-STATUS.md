@@ -1,6 +1,6 @@
 # AccessLobby status for the 26 December 2026 launch
 
-**Updated: 24 December 2026, 05:46 (Accra time, which is UTC).** Refreshed about every 15 minutes until the launch is finished. The other teams' repositories were last read at 05:30.
+**Updated: 24 December 2026, 06:02 (Accra time, which is UTC).** Refreshed about every 15 minutes until the launch is finished. The other teams' repositories were last read at 06:02.
 
 **The newest version is on the branch `claude/project-thread-2wrvl3`.** The file on `main` is a copy from the day it was merged. Updates stay on the branch because every merge to `main` installs a new release on staging and interrupts sign-in there for more than a minute. To read the newest version:
 
@@ -34,7 +34,7 @@ If the staging test is not finished by then, step 4 moves to after step 5. This 
 | --- | --- | --- |
 | Production website, API and sign-in answer from outside | Passed | [Public check](https://github.com/WB-DevWorld/AccessLobby/actions/workflows/public-uptime.yml), 24 December 00:29 |
 | Production sign-in page opens | Passed. A full sign-in is not checked by machine, because no test account is stored | [Sign-in check](https://github.com/WB-DevWorld/AccessLobby/actions/workflows/sign-in-journey.yml), 23 December 07:10 |
-| Staging runs main's newest release | Staging runs `c574630`. Main's newest, `45df45a`, installs next, and one more follows before 10:19 | `/health/ready`, 24 December 05:46 |
+| Staging runs main's newest release | Yes, `45df45a`. One more install follows before 10:19 | `/health/ready`, 24 December 06:02 |
 | Matlao's new sign-in code works with the older AccessLobby on production | Yes, by reading both sources. Not tried signed in | 23 December, Matlao `7f0bdd2` against AccessLobby `94baac1` |
 
 ## What AccessLobby owns
@@ -52,7 +52,7 @@ Sign-in, sign-up, email verification, password reset, two-step sign-in, the pers
 
 ## In progress
 
-- Normal AccessLobby development continues on `main` and staging: everything up to pull request 341 is on staging. Pull requests 345, 348, 349, 351, 352, 353 and 354 are merged and on staging. 347 is merged and installs next. 350 is still open. Merges and staging installs stay open until 10:19 on Thursday 24 December, on the owner's word, so that the waiting pull requests get in. **Each one installs on staging and can stop sign-in there for a minute or two. Teams testing on staging before 10:19 should expect it, and try again after two minutes.** There have been four, the last at 05:33. **Two are still to come: one that can start at any moment until about 06:20, and one later, before 10:19.** We pause at once if a team is in the middle of a joint test and says so on its status page, or when ERPNext starts its production update. The link to this page is on `main` since 13:34. None is needed for the launch, and none reaches production.
+- Normal AccessLobby development continues on `main` and staging: everything up to pull request 341 is on staging. Pull requests 345, 348, 349, 351, and 352 to 354 and 347 are merged and on staging. 350 is still open. Merges and staging installs stay open until 10:19 on Thursday 24 December, on the owner's word, so that the waiting pull requests get in. **Each one installs on staging and can stop sign-in there for a minute or two. Teams testing on staging before 10:19 should expect it, and try again after two minutes.** There have been five, the last around 06:00. **One is still to come, before 10:19.** We pause at once if a team is in the middle of a joint test and says so on its status page, or when ERPNext starts its production update. The link to this page is on `main` since 13:34. None is needed for the launch, and none reaches production.
 
 - The CETECH shop's sign-in, wanted for 26 December at `cetechbpa.com/intl`. Its sign-in code ([PR 20](https://github.com/WB-DevWorld/Complicated-Storefront/pull/20), `4d718a0`) passed a full sign-in test on our own machine against `94baac1`, the release production runs. Not tested yet: staging, order history against a real Medusa, and the real path through `cetechbpa.com`. Both registrations wait for the owner to file them.
 
@@ -118,7 +118,7 @@ Read from their branches and documents. AccessLobby has not checked their live s
 
 | Repository | State | Effect on the launch |
 | --- | --- | --- |
-| Matlao (`ContentDomains`), `8e69dac`, [status](https://github.com/WB-DevWorld/ContentDomains/blob/status/launch-2026-12-26/LAUNCH-STATUS.md) | Staging runs the release version `27e41a1` since about 04:33, with the three-step bag, delivery choices, manual Mobile Money and policy pages. It is ready for the first practice order. Clearer sign-in links (PR 269) and a faster shop list (PR 272) are in. The dry run of the production release (`27e41a1`) passed. matlao.com still runs `84a21e7`. It has no cut-off any more. The matlao.com release waits for the owner's approval | A signed-in checkout test on staging, then the production release |
+| Matlao (`ContentDomains`), `1a75fea`, [status](https://github.com/WB-DevWorld/ContentDomains/blob/status/launch-2026-12-26/LAUNCH-STATUS.md) | Staging ran the release version `27e41a1` from about 04:33 and has since moved on to `8e69dac`. It has the three-step bag, delivery choices, manual Mobile Money and policy pages. It is ready for the first practice order. Clearer sign-in links (PR 269) and a faster shop list (PR 272) are in. The dry run of the production release (`27e41a1`) passed. matlao.com still runs `84a21e7`. It has no cut-off any more. The matlao.com release waits for the owner's approval | A signed-in checkout test on staging, then the production release |
 | Medusa (`CETECH_Medusa`), `ca288fa`, [status](https://github.com/WB-DevWorld/CETECH_Medusa/blob/claude/project-thread-vemhgr/docs/handover/LAUNCH-STATUS.md) | Manual Mobile Money and its fix merged, switched off (PRs 33 and 39). Its staging runs `ca288fa` since 03:37, the version it means to launch. Production waits for the owner's yes to it. By its own record, the shop launches on three new production servers, created this evening, and waits until they pass every test. Medusa runs on them since 23:27, with the old production data. Takeover tests, an off-site restore and the practice order are still to do | The shop's opening. Tests of the staff's half of Mobile Money, and of plans |
 | ERPNext (`CETECH-ERPNext`), `3f642f8`, [status](https://github.com/WB-DevWorld/CETECH-ERPNext/blob/claude/launch-status/docs/status/LAUNCH_STATUS.md) | **Production is not updated.** Tonight's try stopped at 22:44 because the two Deploys didn't come, and the old versions run on. The next try is planned for Thursday 24 December, before 18:45. Its staging runs the new launch versions since 20:55, by Matlao's record. The six launch products show in Matlao's staging shop, and the first practice order waits for someone signed in. The stock count is back (39 products), and the costs are still needed. No launch stock or products on production yet | Products on production depend on it |
 | Bridge (`cetech_commerce_bridge`), `2e573f3` | The launch version is now 0.23.0. It runs on staging since about 03:35, by ERPNext's page | Reaches production with the ERPNext update |
@@ -143,6 +143,7 @@ Read from their branches and documents. AccessLobby has not checked their live s
 
 | Time | What |
 | --- | --- |
+| 24 Dec 06:02 | Staging runs `45df45a` (PR 347, dependency updates), main's newest. One install is left before 10:19, for PR 350. The other teams: no change on production, all three updates wait for the owner. Matlao's staging has moved on to `8e69dac`, newer than its release `27e41a1` |
 | 24 Dec 05:38 | Staging runs `c574630`, main's newest, since 05:33. Sign-in was away for about 70 seconds. Two installs are still to come: one around 06:10 to 06:20, and one later, before 10:19 |
 | 24 Dec 05:30 | PRs 352, 353 and 354 are merged. Staging runs `84457ef` (with 352 and 354), and `c574630` (353) installs next. Two pull requests are left, 347 and 350. The other teams: no change on production, all three updates wait for the owner |
 | 24 Dec 05:14 | Staging runs `4355ce2` (PR 349 too), main's newest. Five pull requests are still open |
