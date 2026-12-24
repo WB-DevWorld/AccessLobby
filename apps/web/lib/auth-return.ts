@@ -28,6 +28,8 @@ export function accountLoginReturn(value: unknown): string | null {
   if (permission) return permission[0] === value ? value : null;
   const company = /^\/organizations\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\/(?:outside-apps(?:\/stopped)?|work-apps)$/.exec(value);
   if (company) return company[0] === value ? value : null;
+  const listing = /^\/organizations\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\/listing$/i.exec(value);
+  if (listing) return listing[0] === value ? value.toLowerCase() : null;
   // The chosen people are not carried through sign-in, so return to the organization to choose again.
   const change = /^(\/organizations\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/members\/change$/i.exec(value);
   if (change) return change[1]!.toLowerCase();
@@ -38,7 +40,7 @@ export function accountLoginReturn(value: unknown): string | null {
   const apps = /^\/organizations\/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})\/apps(?:\/(people|([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})(\/reviews|\/rules)?))?$/.exec(value);
   if (apps) return `/organizations/${apps[1]!.toLowerCase()}/apps${apps[2] ? '/' + apps[2].toLowerCase() : ''}`;
   const detail = /^\/(organizations|apps\/manage)\/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})(\/(?:grants|insights|market|agents|connection|keys|support|listing|staff-import))?$/.exec(value);
-  if (!detail || detail[0] !== value || (detail[3] && detail[3] !== '/listing' && detail[1] !== (detail[3] === '/staff-import' ? 'organizations' : 'apps/manage'))) return null;
+  if (!detail || detail[0] !== value || (detail[3] && detail[1] !== (detail[3] === '/staff-import' ? 'organizations' : 'apps/manage'))) return null;
   return `/${detail[1]}/${detail[2]!.toLowerCase()}${detail[3] ?? ''}`;
 }
 
