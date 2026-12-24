@@ -28,6 +28,7 @@ import { ApplicationLifecycleStore } from './application-lifecycle.js';
 import { ActivationJobStore } from './activation-jobs.js';
 import { ApplicationSuspensionStore } from './application-suspension.js';
 import { SessionInspectionStore } from './session-inspection.js';
+import { DirectoryVisibility } from './directory-visibility.js';
 import { OrganizationDirectoryStore } from './organization-directory.js';
 import { OrganizationInspectionStore } from './organization-inspection.js';
 import { AccountSessionsStore } from './account-sessions.js';
@@ -137,6 +138,9 @@ const activationJobs = new ActivationJobStore(pool, operators);
 const applicationSuspension = new ApplicationSuspensionStore(pool, operators);
 const sessionInspection = new SessionInspectionStore(pool, operators);
 const organizationDirectory = new OrganizationDirectoryStore(pool, organizations);
+const directoryVisibility = new DirectoryVisibility(pool);
+/** INS-003: the website says when a person opened the page. Its other reads, and robots, are not counted. */
+const pageView = (req: any) => req.method === 'GET' && req.headers['x-accesslobby-page-view'] === '1' ? directoryVisibility : undefined;
 const organizationInspection = new OrganizationInspectionStore(pool, operators);
 const accountSessions = new AccountSessionsStore(pool);
 const accountConnections = new AccountConnectionsStore(pool);
@@ -196,6 +200,9 @@ alerts.start();
 
 @Controller()
 class ApiController {
+  /** The last minute's directory counts are written before the process ends. */
+  async onApplicationShutdown() { await directoryVisibility.flush(); }
+
   constructor(@Inject('VERIFY') private readonly verifyToken: VerifyToken,
     @Inject('STORE') private readonly identities: IdentityStore) {}
 
@@ -260,7 +267,7 @@ class ApiController {
   /** DIR-001. Public, unauthenticated: only apps whose owner chose to be listed. */
   @Get('v1/public/applications/:clientId')
   publicApplication(@Req() req: any, @Res() res: any, @Param('clientId') clientId: string) {
-    return this.withPublicDirectory(req, res, () => applicationDirectory.publishedApplication(clientId));
+    return this.withPublicDirectory(req, res, () => applicationDirectory.publishedApplication(clientId, false, pageView(req)));
   }
   @Get('v1/public/applications')
   publicApplications(@Req() req: any, @Res() res: any) {
@@ -270,11 +277,11 @@ class ApiController {
   /** DIR-004. Public, unauthenticated: one search across listed apps and organizations. */
   @Get('v1/public/directory')
   publicDirectory(@Req() req: any, @Res() res: any) {
-    return this.withPublicDirectory(req, res, () => organizationDirectory.search(req.query));
+    return this.withPublicDirectory(req, res, () => organizationDirectory.search(req.query, false, pageView(req)));
   }
   @Get('v1/public/directory/organizations/:publicId')
   publicDirectoryOrganization(@Req() req: any, @Res() res: any, @Param('publicId') publicId: string) {
-    return this.withPublicDirectory(req, res, () => organizationDirectory.published(publicId));
+    return this.withPublicDirectory(req, res, () => organizationDirectory.published(publicId, false, pageView(req)));
   }
 
   @Get('v1/me')
@@ -1393,18 +1400,18 @@ class ApiController {
 
   @Get('v1/applications/directory/:clientId')
   signedInDirectoryApplication(@Req() req: any, @Res() res: any, @Param('clientId') clientId: string) {
-    return this.withPerson(req, res, () => applicationDirectory.publishedApplication(clientId, true), true);
+    return this.withPerson(req, res, () => applicationDirectory.publishedApplication(clientId, true, pageView(req)), true);
   }
 
   /** DIR-004. The same combined directory for a signed-in person. */
   @Get('v1/directory')
   signedInCombinedDirectory(@Req() req: any, @Res() res: any) {
-    return this.withPerson(req, res, () => organizationDirectory.search(req.query, true), true);
+    return this.withPerson(req, res, () => organizationDirectory.search(req.query, true, pageView(req)), true);
   }
 
   @Get('v1/directory/organizations/:publicId')
   signedInDirectoryOrganization(@Req() req: any, @Res() res: any, @Param('publicId') publicId: string) {
-    return this.withPerson(req, res, () => organizationDirectory.published(publicId, true), true);
+    return this.withPerson(req, res, () => organizationDirectory.published(publicId, true, pageView(req)), true);
   }
 
   @Get('v1/applications/visible')
@@ -2004,4 +2011,5 @@ app.use('/v1/preview', (_req: any, res: any) => {
 // Staff directories send SCIM's own JSON type (SCIM-001).
 app.useBodyParser('json', { limit: '400kb', type: ['application/json', 'application/scim+json'] });
 app.enableShutdownHooks();
+directoryVisibility.start();
 await app.listen(settings.port, '0.0.0.0');

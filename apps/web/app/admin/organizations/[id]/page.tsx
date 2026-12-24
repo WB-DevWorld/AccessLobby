@@ -68,7 +68,7 @@ function DirectoryCard({ id, name, directory, canManage }: { id: string; name: s
   return <SurfaceCard title="Public directory">{!directory ? <p>The listing could not be read.</p> : <>
     <dl className="admin-detail"><DataRow label="Listing">{directory.blocked ? 'Taken down by an operator' : directory.listed ? 'Listed by an owner' : 'Not listed'}</DataRow>
       <DataRow label="Description">{directory.description ?? 'None'}</DataRow></dl>
-    {directory.listed && directory.publicId && <Link className="text-link" href={directoryOrganizationHref(directory.publicId)}>Open the public page</Link>}
+    {directory.listed && directory.publicId && <Link className="text-link" href={directoryOrganizationHref(directory.publicId)} prefetch={false}>Open the public page</Link>}
     {canManage && directory.version !== '0' && <details className="information-details"><summary>{directory.blocked ? 'Allow listing again' : 'Take the listing down'}</summary>
       <ActionForm key={directory.version} className="context-form" action={`/admin/organizations/${id}/directory/action`} method="post" pendingLabel="Saving decision…">
         <input type="hidden" name="expectedVersion" value={directory.version} />

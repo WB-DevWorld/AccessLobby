@@ -75,12 +75,12 @@ export const productFamilies: readonly ProductFamily[] = [
     action: { href: '/directory', label: 'Open the directory' },
   },
   {
-    slug: 'intelligence', name: 'Intelligence', state: 'partial',
+    slug: 'intelligence', name: 'Intelligence', state: 'available',
     summary: 'Reports on how people find and use apps.',
     audience: 'For app owners and organizations',
-    now: ['See how many people join and come back to an app you manage',
-      'Compare it with other apps together, once enough apps use AccessLobby to keep each one private'],
-    later: ['Search and visibility reports'],
+    now: ['See how many people join and come back to an app you manage', 'See how often your app or organization is found in the directory',
+      'Compare your app with other apps together, once enough apps use AccessLobby to keep each one private'],
+    later: [],
     action: { href: '/apps/manage', label: 'Open developer tools' },
   },
   {
