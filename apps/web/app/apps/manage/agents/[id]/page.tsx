@@ -7,7 +7,8 @@ import { RetryButton } from '@/components/retry-button';
 import { AccountAccessState, AvailabilityPanel, DataRow, StatusBadge, SurfaceCard } from '@/components/ui';
 import { getCurrentIdentity, identityApi } from '@/lib/current-identity';
 import { machineAccess, machineHistory, machineId, machineKind, machineNotices, machineStatus, parseMachineIdentityDetail, type MachineIdentityDetail } from '@/lib/machine-identities';
-import { issuer } from '@/lib/oidc';
+import { otherAppLabel } from '@/lib/agent-permissions';
+import { issuer, origin } from '@/lib/oidc';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Service or AI agent', robots: { index: false, follow: false } };
@@ -53,7 +54,24 @@ export default async function AgentPage({ params, searchParams }: { params: Prom
         <DataRow label="Registered"><LocalTime value={agent.createdAt} dateOnly /></DataRow>
         <DataRow label={agent.state === 'expired' ? 'Ended' : 'Ends'}><LocalTime value={agent.expiresAt} /></DataRow>
         {agent.applications.map(app => <DataRow label={app.name} key={app.id}>{machineAccess(app.access)}{app.available ? '' : ' · not available now'}</DataRow>)}
-      </dl></SurfaceCard>
+        {agent.kind === 'ai_agent' && open && <DataRow label="Link for people" mono>{`${origin()}/apps/agents/${agent.id}`}</DataRow>}
+      </dl>
+        {agent.kind === 'ai_agent' && open && <p>To act for someone, give them this link. They choose the app, what it may do and an end date, and give the agent a permission number.</p>}</SurfaceCard>
+      {agent.owner.type === 'organization' && (open || agent.otherApplications.length > 0) && <SurfaceCard title="Apps of other owners">
+        {agent.otherApplications.length > 0 && <ul className="agent-history">{agent.otherApplications.map(app => <li key={app.id}>
+          <strong>{app.name}</strong> · {machineAccess(app.access)} · {otherAppLabel[app.state]}{app.state === 'allowed' && app.expiresAt && <> until <LocalTime value={app.expiresAt} dateOnly /></>}
+          <br /><small>Client ID: <code>{app.clientId}</code></small>
+          {['requested', 'allowed', 'paused'].includes(app.state) && <ActionForm action={`${list}/action`} method="post" pendingLabel="Ending…"><input type="hidden" name="intent" value="end-app" />{target}<input type="hidden" name="permissionId" value={app.id} />
+            <button className="button button-secondary button-compact" type="submit" data-confirm={`${app.state === 'requested' ? 'Take back the request for' : 'Stop using'} ${app.name}?`}>{app.state === 'requested' ? 'Take back' : 'Stop using'} {app.name}</button></ActionForm>}</li>)}</ul>}
+        {agent.state === 'requested' ? <p>After AccessLobby approves it, you can ask other owners here to let it use their apps.</p> : open &&
+          <ActionForm className="context-form" action={`${list}/action`} method="post" pendingLabel="Asking…"><input type="hidden" name="intent" value="ask-app" />{target}
+            <label htmlFor="other-app">The app’s client ID</label>
+            <input id="other-app" name="clientId" required maxLength={80} pattern="[a-z0-9_\-]{1,80}" autoCapitalize="none" autoComplete="off" spellCheck={false} aria-describedby="other-app-help" />
+            <small id="other-app-help">Ask the app’s owner for it. They see {agent.owner.name}, and this name and purpose.</small>
+            <label htmlFor="other-app-access">What it needs to do</label>
+            <select id="other-app-access" name="access" defaultValue="read"><option value="read">Read only</option><option value="write">Read and change</option></select>
+            <button className="button button-secondary" type="submit">Ask the owner</button></ActionForm>}
+      </SurfaceCard>}
     </section>
     {open && <section className="context-grid" aria-label="Sign-in">
       <SurfaceCard title={agent.signIn ? 'Sign-in key' : 'Add its public key'}>
@@ -72,9 +90,10 @@ export default async function AgentPage({ params, searchParams }: { params: Prom
         <details className="information-details"><summary>How it signs in</summary>
           <p>It asks this address for a token, with <code>grant_type=client_credentials</code> and an assertion of at most one minute signed with its private key (<code>private_key_jwt</code>). A token lasts five minutes.</p>
           <p className="data-mono">{issuer()}/protocol/openid-connect/token</p>
-          <p>It sends the token to the app as <code>Authorization: Bearer</code>.</p></details>
+          <p>For each app it swaps the token for a pass: <code>POST /v1/machine-passes</code> at the AccessLobby API, with <code>{'{"clientId":"the-app"}'}</code>, and <code>permissionId</code> when it acts for a person. A pass works in that one app for five minutes. It sends the pass to the app as <code>Authorization: Bearer</code>.</p>
+          <p>Use the client ID from this page, never one that an app gives you. Never send the token itself to another owner’s app.</p></details>
         <details className="information-details"><summary>How an app checks it</summary>
-          <p>The app sends the same token to the AccessLobby API: <code>GET /v1/machine-entry?clientId=</code> followed by the app’s own client ID. The answer says whether it may read or also change things now. The token alone does not say that.</p></details>
+          <p>The app sends the pass to the AccessLobby API: <code>GET /v1/machine-entry?clientId=</code> followed by the app’s own client ID. The answer says whether it may read or also change things now, and names the person when it acts for one. The pass alone says neither. An app of the same owner may also accept the token.</p></details>
       </SurfaceCard>
     </section>}
     <SurfaceCard title="History"><ul className="agent-history">{history.map((item, index) => <li key={index}>

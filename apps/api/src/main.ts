@@ -82,7 +82,12 @@ import { ApplicationSupportStore } from './application-support.js';
 import { AdminMachineIdentityStore } from './machine-identities.js';
 import { OrganizationSharingStore } from './organization-sharing.js';
 import { outsideAppsEnabled, SharingPermissionStore } from './sharing-permissions.js';
-import { MachineSignInStore, machineClientId, machineEntry, machineTokenVerifier } from './machine-sign-in.js';
+import { MachineAppRequestStore } from './machine-app-permissions.js';
+import { isMachinePass, issueMachinePass, machinePassEntry } from './machine-passes.js';
+import { MachineSignInStore, machineClientId, machineEntry, machineTokenVerifier, type VerifiedMachine } from './machine-sign-in.js';
+import { MarketInsightsStore } from './market-insights.js';
+import { PersonAgentStore } from './person-agents.js';
+import { SharingRecordStore } from './sharing-record.js';
 import { LegalLinksStore } from './legal-links.js';
 import { AlertStatus, alertSettings } from './alert-status.js';
 
@@ -173,6 +178,8 @@ const applicationGroups = new ApplicationGroupStore(pool);
 const applicationConnection = new ApplicationConnectionStore(pool);
 const connectionSignals = new ConnectionSignals(pool);
 const machineIdentities = new MachineSignInStore(pool);
+const machineApps = new MachineAppRequestStore(pool), personAgents = new PersonAgentStore(pool);
+const sharingRecord = new SharingRecordStore(pool), marketInsights = new MarketInsightsStore(pool);
 const sharingPermissions = new SharingPermissionStore(pool, operators);
 const companyChecks = new OrganizationSharingStore(pool, operators);
 const verifyMachine = machineTokenVerifier(settings.issuer, jwksUri);
@@ -1003,6 +1010,30 @@ class ApiController {
     }, true);
   }
 
+  /** INS-002: rounded totals of other owners' apps together, next to this app's own. */
+  @Get('v1/applications/:applicationId/market')
+  myMarketInsights(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => {
+      if (Object.keys(req.query).length) throw new ApplicationError(400, 'invalid_insights_query');
+      return marketInsights.detail(id, appId, actor);
+    }, true);
+  }
+
+  /** MID-003: services and agents of others that asked to use this app, and its managers' answers. */
+  @Get('v1/applications/:applicationId/machine-access')
+  applicationMachineAccess(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => {
+      if (Object.keys(req.query).length) throw new OperatorError(400, 'invalid_machine_access_query');
+      return machineApps.forApplication(id, actor, appId);
+    }, true);
+  }
+
+  @Post('v1/applications/:applicationId/machine-access/:permissionId/answer')
+  @HttpCode(200)
+  applicationMachineAnswer(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string, @Param('permissionId') permissionId: string, @Body() body: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => machineApps.answer(id, actor, appId, permissionId, body), true);
+  }
+
   /** DEV-002: when this app last used each part of the connection, for its managers. */
   @Get('v1/applications/:applicationId/connection')
   myApplicationConnection(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string) {
@@ -1207,21 +1238,92 @@ class ApiController {
     return this.withPerson(req, res, (id, _requestId, actor) => machineIdentities.setKey(id, actor, identityId, body), true);
   }
 
-  /** MID-002: an app asks what the service or agent holding this token may do in it. Never a person route. */
+  @Post('v1/machine-identities/:identityId/app-requests')
+  @HttpCode(200)
+  machineAppRequest(@Req() req: any, @Res() res: any, @Param('identityId') identityId: string, @Body() body: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => machineApps.request(id, actor, identityId, body), true);
+  }
+
+  @Post('v1/machine-identities/:identityId/app-requests/:permissionId/end')
+  @HttpCode(200)
+  machineAppWithdraw(@Req() req: any, @Res() res: any, @Param('identityId') identityId: string, @Param('permissionId') permissionId: string, @Body() body: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => machineApps.withdraw(id, actor, identityId, permissionId, body), true);
+  }
+
+  /** MID-004: what a person lets AI agents do for them. */
+  @Get('v1/account/agents')
+  personAgentList(@Req() req: any, @Res() res: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => {
+      if (Object.keys(req.query).length) throw new OperatorError(400, 'invalid_agent_query');
+      return personAgents.overview(id, actor);
+    }, true);
+  }
+
+  @Get('v1/account/agents/:agentId')
+  personAgentDetail(@Req() req: any, @Res() res: any, @Param('agentId') agentId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => personAgents.agent(id, actor, agentId), true);
+  }
+
+  @Post('v1/account/agents/:agentId/permissions')
+  @HttpCode(200)
+  personAgentAllow(@Req() req: any, @Res() res: any, @Param('agentId') agentId: string, @Body() body: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => personAgents.allow(id, actor, agentId, body), true);
+  }
+
+  @Post('v1/account/agent-permissions/:permissionId/stop')
+  @HttpCode(200)
+  personAgentStop(@Req() req: any, @Res() res: any, @Param('permissionId') permissionId: string, @Body() body: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => personAgents.stop(id, actor, permissionId, body), true);
+  }
+
+  /** CNS-006: the person's own record of what they agreed to share with today's apps. */
+  @Get('v1/account/sharing-record')
+  personSharingRecord(@Req() req: any, @Res() res: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => {
+      if (Object.keys(req.query).length) throw new OperatorError(400, 'invalid_sharing_record_query');
+      return sharingRecord.record(id, actor);
+    }, true);
+  }
+
+  /** MID-003: a signed-in service or agent gets a pass for one app. Never a person route. */
+  @Post('v1/machine-passes')
+  @HttpCode(200)
+  machinePass(@Req() req: any, @Res() res: any, @Body() body: any) {
+    return this.withMachine(req, res, machine => issueMachinePass(pool, machine, body));
+  }
+
+  /** MID-002: an app asks what the service or agent holding this token or pass may do in it. Never a person route. */
   @Get('v1/machine-entry')
-  async machineEntry(@Req() req: any, @Res() res: any) {
+  machineEntry(@Req() req: any, @Res() res: any) {
+    const clientId = () => {
+      if (Object.keys(req.query).join() !== 'clientId') throw new OperatorError(400, 'invalid_machine_entry_query');
+      return req.query.clientId;
+    };
+    return this.withMachine(req, res, machine => machineEntry(pool, machine, clientId()), pass => machinePassEntry(pool, pass, clientId()));
+  }
+
+  /** The caller is a machine's own token, or a pass where the route takes one. A person's token is refused. */
+  private async withMachine(req: any, res: any, work: (machine: VerifiedMachine) => Promise<unknown>, passWork?: (pass: string) => Promise<unknown>) {
     const requestId = randomUUID();
     res.setHeader('x-request-id', requestId);
     res.setHeader('cache-control', 'no-store');
     const token = /^Bearer ([^\s]+)$/.exec(req.headers.authorization ?? '')?.[1];
     if (!token) return sendRejection(res, { status: 401, error: 'unauthorized' }, requestId);
+    const refused = (status: 401 | 403, error: string) => sendRejection(res, failedCredential(requestBudgets, 'auth-resolution', req.socket?.remoteAddress, status, error), requestId);
     try {
+      if (passWork && isMachinePass(token)) {
+        try { return res.json(await passWork(token)); }
+        catch (error) {
+          // An unknown pass names nobody, so it is charged to the caller's address.
+          if (error instanceof OperatorError && error.status === 403) return refused(403, error.code);
+          throw error;
+        }
+      }
       const machine = await verifyMachine(token).catch(() => null);
-      if (!machine) return sendRejection(res, failedCredential(requestBudgets, 'auth-resolution', req.socket?.remoteAddress, 401, 'unauthorized'), requestId);
+      if (!machine) return refused(401, 'unauthorized');
       const budget = requestBudgets.decidePrivate('private-read', { personId: machine.identityId, clientId: machineClientId(machine.identityId) });
       if (!budget.allowed) return sendRejection(res, budgetRejection(budget), requestId);
-      if (Object.keys(req.query).join() !== 'clientId') throw new OperatorError(400, 'invalid_machine_entry_query');
-      return res.json(await machineEntry(pool, machine, req.query.clientId));
+      return res.json(await work(machine));
     } catch (error) {
       if (error instanceof OperatorError) return res.status(error.status).json({ error: error.code, requestId });
       console.error(JSON.stringify({ event: 'machine_entry.unavailable', requestId }));
