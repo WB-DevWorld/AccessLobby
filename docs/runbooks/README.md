@@ -26,6 +26,7 @@ Check the [implementation status](../handoff/IMPLEMENTATION_STATUS.md) for the d
 | Go live on accesslobby.com (new staging, then production) | [Go-live runbook](go-live-accesslobby-com.md), with the manual `Promote audited production application` workflow |
 | Prepare or rebuild a host | [Deployment](deployment.md), [Dokploy staging preparation](dokploy-staging.md) |
 | Back up, restore and roll back | [Recovery](recovery.md), [production backup and monitoring jobs](production-operations.md), [off-host object inspection](offhost-object-inspection.md), [provider key diagnostic](provider-current-key-diagnostic.md) |
+| See what uses a server's disk, and the rules for cleaning it | [Storage lifecycle](storage-lifecycle.md) |
 | Monitoring | [Native login monitoring](native-login-monitoring-qualification.md), [API request budgets](request-budgets.md) |
 | Large companies | [Connect a company's staff directory](staff-import.md), [let a company's staff use their own sign-in](company-sign-in.md) |
 | Authentication engine (IAM) | [IAM security upgrade](iam-security-upgrade.md), [private IAM console](private-iam-console.md), [certificate materialization](private-iam-certificate-materialization.md), [privileged MFA](privileged-mfa.md), [targeted recovery email](targeted-recovery-email.md) |

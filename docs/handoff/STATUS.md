@@ -62,6 +62,8 @@ Workstreams that span several pull requests, one bullet each, with a blank line 
 
 - **Automatic dependency updates** ([DEP-002](DECISIONS_LOG.md#dep-002)). [Runbook](../runbooks/dependency-updates.md). The daily merge task runs from 23 December. Node 24.24.0 and nginx 1.31.11 are on staging since 22 December 11:40 UTC. PR 268 is on staging since 22 December 19:54 UTC. The Java exception (CVE-2026-91403) expires on 10 January 2027: Keycloak 26.8.4-2 still has the same Java, so a fixed image or the owner's decision is needed before then. Next: a fresh sign-in on staging with these libraries.
 
+- **Storage lifecycle** ([STO-001](decisions/STO-001.md), [runbook](../runbooks/storage-lifecycle.md)). A read-only disk report and a rehearsal of the cleanup rules are in source; no server runs them and nothing is removed. Next: the owner allows a week of nightly reports on staging after the 26 December launch.
+
 - **Split the API's 900-line controller.** After the organization-app pull requests.
 
 ## Waiting on the owner
