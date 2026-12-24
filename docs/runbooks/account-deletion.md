@@ -29,7 +29,7 @@ This deletes the AccessLobby account only. Each connected app keeps its own data
    3. Check the user's ID once more, then **Delete**. This removes the name, email address, password and two-step sign-in.
    4. Back on **Removals to verify**, enter a removal reference for that binding (for example `kc:2026-12-22-ticket-1234`) and choose **Confirm removed**.
    The request reads **Verified removed** only when every binding is confirmed and the person has no sign-in link outside them. If you were interrupted, read the list again before acting: a confirmed binding shows its date and reference, and confirming it again with the same reference changes nothing. Do not turn on the sign-in service's own self-service account deletion: it would remove the sign-in account without these checks.
-6. **Reply to the person** from the support address: their AccessLobby account is deleted, connected apps keep their own data, and how to ask each app. Do not say that any app deleted its data.
+6. **Reply to the person** from the support address: their AccessLobby account is deleted, connected apps keep their own data, and how to ask each app. Do not say that any app deleted its data. An app that asks `POST /v1/standing` ([STD-001](../handoff/decisions/STD-001.md)) learns that the account is closed once step 4 completes the request; what it deletes and when is its own rule.
 
 ## Removal states
 
