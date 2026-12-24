@@ -357,6 +357,19 @@ try {
       await operatorPage.screenshot({ path: resolve(artifacts, `app-directory-${action}.png`), fullPage: true });
       assert.equal((await fetch(`${apiOrigin}/v1/public/applications`)).status, action === 'closed' ? 403 : 200);
     }
+    // DIR-004: take an organization's public listing down, then let its owner choose again.
+    await pool.query("INSERT INTO organization_directory_entries(organization_id,description,listed,changed_by) VALUES($1,'Sample organization for the console check.',true,$2)", [organizationId, actors.owner.id]);
+    for (const [summary, button, state, action] of [['Take the listing down', 'Take down', 'Taken down by an operator', 'blocked'], ['Allow listing again', 'Allow listing again', 'Not listed', 'allowed']]) {
+      await operatorPage.goto(`${origin}/admin/organizations/${organizationId}`);
+      await operatorPage.locator('summary').filter({ hasText: summary }).click();
+      await operatorPage.getByLabel('Change reference').fill(`console-listing-${action}`);
+      await axe(operatorPage, 'organization listing decision');
+      await operatorPage.getByRole('button', { name: button, exact: true }).click();
+      if (action === 'blocked') await confirm(operatorPage);
+      await operatorPage.waitForURL(`**notice=${action}**`);
+      await operatorPage.getByText(state, { exact: true }).first().waitFor();
+      await operatorPage.screenshot({ path: resolve(artifacts, `organization-listing-${action}.png`), fullPage: true });
+    }
     await page.goto(`${origin}/admin/directory`); await page.getByText('Only a platform owner, platform administrator or application operator can change this.').waitFor();
     // AIC-001: health, spending, one failed text queued again, then AI off.
     await pool.query("INSERT INTO application_description_jobs(application_id,status,attempts) VALUES($1,'failed',3)", [app.id]);

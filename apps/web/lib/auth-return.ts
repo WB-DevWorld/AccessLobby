@@ -8,7 +8,7 @@ export function invitationLoginReturn(value: unknown): string | null {
 /** Account continuation is a finite set of read-only pages, never a command or URL. */
 const accountPages = new Map<string, string>([
   ['/account', 'your account'], ['/identity', 'your identity details'], ['/identity/responsibilities', 'your responsibilities'],
-  ['/contexts', 'your personal and organization choices'], ['/apps', 'your apps'], ['/directory', 'the app directory'],
+  ['/contexts', 'your personal and organization choices'], ['/apps', 'your apps'], ['/directory', 'the directory'],
   ['/apps/access', 'your app access'], ['/apps/connected', 'your connected apps'], ['/apps/manage', 'developer tools'],
   ['/apps/manage/agents', 'your services and AI agents'],
   ['/apps/agents', 'the AI agents acting for you'], ['/apps/record', 'what you agreed to share'],
@@ -28,6 +28,8 @@ export function accountLoginReturn(value: unknown): string | null {
   if (permission) return permission[0] === value ? value : null;
   const company = /^\/organizations\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\/(?:outside-apps(?:\/stopped)?|work-apps)$/.exec(value);
   if (company) return company[0] === value ? value : null;
+  const listing = /^\/organizations\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\/listing$/i.exec(value);
+  if (listing) return listing[0] === value ? value.toLowerCase() : null;
   // The chosen people are not carried through sign-in, so return to the organization to choose again.
   const change = /^(\/organizations\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/members\/change$/i.exec(value);
   if (change) return change[1]!.toLowerCase();
@@ -57,6 +59,7 @@ export function accountLoginDestination(value: unknown): string {
   if (path && /^\/organizations\/[^/]+\/apps\/[^/]+\/rules$/.test(path)) return 'the app’s job rules';
   if (path && /^\/organizations\/[^/]+\/apps\/./.test(path)) return 'the app’s access page';
   if (path?.endsWith('/apps') && path.startsWith('/organizations/')) return 'the organization’s apps';
+  if (path?.endsWith('/listing') && path.startsWith('/organizations/')) return 'the organization’s public listing';
   if (path?.startsWith('/organizations/')) return 'the organization page';
   if (path?.endsWith('/grants')) return 'the app’s entry grants';
   if (path?.startsWith('/apps/connected/')) return 'your choice of organization';
