@@ -7,7 +7,7 @@ import { machineStatus, parseMachineIdentities, parseMachineIdentity, parseMachi
 const origin = 'https://web.example.test', id = 'b81b1db0-98b3-4e61-9922-e1bedfefba11', app = 'c81b1db0-98b3-4e61-9922-e1bedfefba12', person = 'd81b1db0-98b3-4e61-9922-e1bedfefba13';
 const agent = { id, kind: 'ai_agent', name: 'Report writer', purpose: 'Writes the weekly report.', owner: { type: 'person', id: person }, responsiblePersonId: person, state: 'approved',
   version: 2, createdAt: '2026-12-22T10:00:00.000Z', expiresAt: '2027-03-22T10:00:00.000Z', decidedAt: null, stoppedAt: null,
-  applications: [{ id: app, name: 'Shop', access: 'read', available: true }], signIn: null };
+  applications: [{ id: app, name: 'Shop', access: 'read', available: true }], otherApplications: [], signIn: null };
 const signIn = (status: string, problem: string | null = null) => ({ clientId: `machine-${id}`, status, keyId: 'k'.repeat(43), problem });
 const post = (form: Record<string, string>, path = '/apps/manage/agents/action', from = origin) => new Request(origin + path, { method: 'POST',
   headers: { origin: from, 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(form) });
@@ -22,7 +22,7 @@ test('the API answer is checked before anything is shown', () => {
 });
 
 test('the status says it works only when it really can', () => {
-  const label = (over: object) => machineStatus({ ...agent, ...over } as MachineIdentity).label;
+  const label = (over: object) => machineStatus({ ...agent, ...over } as unknown as MachineIdentity).label;
   assert.equal(label({ signIn: signIn('ready') }), 'Working');
   assert.equal(label({}), 'Needs a key');
   assert.equal(label({ signIn: signIn('waiting') }), 'Setting up sign-in');
