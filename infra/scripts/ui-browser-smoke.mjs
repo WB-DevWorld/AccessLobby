@@ -610,6 +610,23 @@ try {
     apps[0].favourite = true; // Keep one of each for the size and WCAG checks below.
     mutations.length = 0;
   });
+  await check('doubled text on a phone cuts no label in the header or navigation', async () => {
+    await page.setViewportSize({ width: 390, height: 900 });
+    for (const path of ['/account', `/organizations/${organizationId}`]) {
+      await page.goto(origin + path);
+      await page.waitForFunction(() => !document.querySelector('.skeleton') && document.querySelectorAll('main').length === 1);
+      const cut = await page.evaluate(() => {
+        document.documentElement.style.fontSize = '200%';
+        return [...document.querySelectorAll('header *, nav *')].filter(el => el.textContent.trim() && el.clientWidth > 4
+          && getComputedStyle(el).overflowX !== 'visible' && getComputedStyle(el).overflowX !== 'auto' && el.scrollWidth > el.clientWidth + 2).map(el => el.textContent.trim());
+      });
+      assert.deepEqual(cut, [], path);
+      const label = await page.locator('.context-switch').boundingBox();
+      assert(label.width > 300 && label.height < 200, `${path}: the personal or organization label has room for whole words`);
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), path);
+      await page.screenshot({ path: resolve(artifacts, `large-text-${path === '/account' ? 'home' : 'organization'}.png`) });
+    }
+  });
   await check('every public and account page fits 320–1920 px with 24 px targets and readable text', async () => {
     const problems = [];
     const paths = ['/', '/products', '/directory', '/directory/lunch-finder', '/help', '/privacy', '/recovery', '/verify-email', '/sign-out', '/account', '/apps', '/apps/manage',
