@@ -115,6 +115,7 @@ Every task since 12 December, in the order it started. "Left" is what remained o
 | <a id="t49"></a>T49 Three servers | Keep sign-in up when one server is lost | PRs 327, 329, 331, 339; [ADR 038](../adr/038-three-server-production.md) | The rehearsal found that after a full stop neither app server could become healthy without the other. A last fix was pushed seconds before the merge and missed it, so it needed another pull request | Installed with test data; six failure tests lost no saved change. Not live |
 | <a id="t50"></a>T50 Separate the hosting tool | Keep the deployment tool apart from the servers it manages | Outside this repository | A new tool must never be reachable before its owner account exists | Set up; moving projects is a separate step |
 | <a id="t51"></a>T51 Share what we learned | This history, retrospective and lessons, here and for the storefront team | [MEM-005](decisions/MEM-005.md) | Three months of evidence, some of it private, had to become public documents without private details | Refreshed about every three days |
+| <a id="t52"></a>T52 One knowledge base | Another team should be able to take over from the documents alone | [MEM-006](decisions/MEM-006.md) | Many guides described early December or September; each was compared with the source | Knowledge index, maintenance rules, a test that finds unlisted guides |
 
 ## Decisions that shaped the product
 
