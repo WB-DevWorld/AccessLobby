@@ -5,8 +5,7 @@ import { validId } from './organizations.js';
 export interface ExternalClient { applicationId: string; clientId: string; redirectUri: string; logoutUri: string; backchannelLogoutUri: string | null }
 
 /** An outside app that may sign people in: active, external, and still owned by
- * an active organization. Migration 004 refuses an active external app, so no
- * app qualifies until a later, owner-approved migration changes that. */
+ * an active organization. Only an operator makes one active (EXT-003). */
 const usable = "a.status='active' AND a.trust_class='external' AND o.status='active'";
 
 export class ExternalAdmission {
