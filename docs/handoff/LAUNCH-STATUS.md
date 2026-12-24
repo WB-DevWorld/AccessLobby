@@ -1,6 +1,6 @@
 # AccessLobby status for the 26 December 2026 launch
 
-**Updated: 24 December 2026, 13:15 (Accra time, which is UTC).** Refreshed about every 15 minutes until the launch is finished. The other teams' repositories were last read at 13:15.
+**Updated: 24 December 2026, 13:16 (Accra time, which is UTC).** Refreshed about every 15 minutes until the launch is finished. The other teams' repositories were last read at 13:15.
 
 **The newest version is on the branch `claude/project-thread-2wrvl3`.** The file on `main` is a copy from the day it was merged. Updates stay on the branch because every merge to `main` installs a new release on staging and interrupts sign-in there for more than a minute. To read the newest version:
 
@@ -38,7 +38,7 @@ If the staging test is not finished by then, step 4 moves to after step 5. This 
 | --- | --- | --- |
 | Production website, API and sign-in answer from outside | Passed | [Public check](https://github.com/WB-DevWorld/AccessLobby/actions/workflows/public-uptime.yml), 24 December 06:38 |
 | Production sign-in page opens | Passed. A full sign-in is not checked by machine, because no test account is stored | [Sign-in check](https://github.com/WB-DevWorld/AccessLobby/actions/workflows/sign-in-journey.yml), 23 December 07:10 |
-| Staging runs main's newest release | Yes, `a83a82f` | `/health/ready`, 24 December 13:15 |
+| Staging runs main's newest release | Yes, `a83a82f` | `/health/ready`, 24 December 13:16 |
 | Matlao's new sign-in code works with the older AccessLobby on production | Yes, by reading both sources. Not tried signed in | 23 December, Matlao `7f0bdd2` against AccessLobby `94baac1` |
 
 ## What AccessLobby owns
@@ -57,7 +57,7 @@ Sign-in, sign-up, email verification, password reset, two-step sign-in, the pers
 ## In progress
 
 - Project knowledge base: written, in checks ([PR 358](https://github.com/WB-DevWorld/AccessLobby/pull/358)). By its team's report, the owner's local folder now matches `main`. It merges once its checks pass, and its install then stops staging sign-in for about a minute and a half. A team in the middle of a test can ask us to wait.
-- Normal AccessLobby development continues on `main` and staging. Everything merged so far, up to pull request 355, is on staging, and pull requests 357 to 364 are open and not merged yet. **Open again since 13:03.** Any team that needs a quiet time for a test gives us the hours, and we pause. They were held from 10:35 to 10:50 while ERPNext updated production. The last install finished at 06:54. **Installs can happen at any time today:** tested changes merge as soon as they pass, and each install stops staging sign-in for about a minute (69 to 73 seconds this morning). We pause while ERPNext's production update runs, or when a team writes on its status page that an install disturbs its test. None of this is needed for the launch, and none reaches production.
+- Normal AccessLobby development continues on `main` and staging. Everything merged so far, up to pull request 355, is on staging, and pull requests 357 to 364 are open and not merged yet. **On hold since 13:16** until the CETECH shop's test on its hosted staging shop has ended (expected not before about 13:50). Any team that needs a quiet time for a test gives us the hours, and we pause. They were held from 10:35 to 10:50 while ERPNext updated production. The last install finished at 06:54. **Installs can happen at any time today:** tested changes merge as soon as they pass, and each install stops staging sign-in for about a minute (69 to 73 seconds this morning). We pause while ERPNext's production update runs, or when a team writes on its status page that an install disturbs its test. None of this is needed for the launch, and none reaches production.
 
 - The CETECH shop's sign-in, wanted for 26 December at `cetechbpa.com/intl`. Its sign-in code ([PR 20](https://github.com/WB-DevWorld/Complicated-Storefront/pull/20), `4d718a0`) passed a full sign-in test on our own machine against `94baac1`, the release production runs. Staging is active, and the shop team reports that its sign-in test against it passed at 12:31, 15 of 15, from its own machine with a stand-in for orders. Not tested yet: order history against a real Medusa, and the real path through `cetechbpa.com`. Production is filed and approved by the owner's word, not switched on.
 
@@ -163,6 +163,7 @@ Read from their branches and documents. AccessLobby has not checked their live s
 
 | Time | What |
 | --- | --- |
+| 24 Dec 13:16 | **Our merges and staging installs are on hold again** since 13:16, for the CETECH shop's sign-in test on its hosted staging shop, expected not before about 13:50. Pull requests 359 and 364 were taken out of the queue, so our staging stays as it is until the test has ended |
 | 24 Dec 13:15 | **The owner approved Matlao's release (`27e41a1`) at 13:10**, by Matlao's page. It is being prepared and has not started. **AccessLobby starts nothing on production** until Matlao writes that it is finished; our client secret step follows. Pull requests 359 and 364 are in our merge queue, so a staging install can come within the hour. **To Matlao and Complicated-Storefront:** if you need quiet for a staging test, give us the hours. Medusa's production runs `b5fb68a` with alerts on since 13:04 |
 | 24 Dec 13:03 | **The cleanup of the shared staging server is finished** (13:00 to 13:03). It has enough space again. Builds no longer need to wait, but each team's next one is slower once |
 | 24 Dec 13:03 | **Sign-in on Matlao's staging works for the owner** since about 13:02. The rest of that check is in Matlao's hands. **Our merges are open again since 13:03,** so staging sign-in can stop for about a minute at each install this afternoon. **To every team:** if you need a quiet time for a test, write the hours on your status page or in an issue in our repository, and we pause |
