@@ -105,6 +105,21 @@ Decision [DIR-001](handoff/decisions/DIR-001.md). `POST /v1/applications` accept
 | `GET /v1/public/applications/:clientId` | Anyone, without a token | The same directory contract with one `application`, plus `longDescription`: null or `{text,writtenByAi,sources:[{url,title}]}`. 404 `application_not_found` for every app the public may not see. |
 | `POST /v1/applications/:id/long-description` | The app's current owner, through `accesslobby-web` | `{action:"accept",expectedVersion}` or `{action:"save",text:string\|null,expectedVersion}` (40 to 4,000 characters, paragraphs separated by an empty line). Returns the listing contract with `longDescription` and `changed`; 409 `stale_long_description` ([DIR-002](handoff/decisions/DIR-002.md)). |
 
+### One directory of apps and organizations
+
+Decision [DIR-004](handoff/decisions/DIR-004.md). An organization is public only while one of its owners lists it. Every route is first-party or anonymous; none changes what connected apps receive. The public page ID is not the organization ID and gives no access.
+
+| Route | Who | Contract and behavior |
+| --- | --- | --- |
+| `GET /v1/public/directory?q=&kind=&after=` | Anyone, without a token | `accesslobby.directory.v0.1` with `applications` and `organizations`, each `{items,nextCursor}`. Without `kind`, up to 10 of each; with `kind=apps` or `kind=organizations`, up to 25 of that one and null for the other. `after` needs a `kind`. Every word of `q` must be in the name, description or category. 403 `directory_sign_in_required` while operators keep the directory for signed-in people |
+| `GET /v1/public/directory/organizations/:publicId` | Anyone, without a token | The same contract with one `organization`, up to 50 listed `applications` and `moreApplications`. 404 `organization_not_found` for every organization the public may not see |
+| `GET /v1/directory`, `GET /v1/directory/organizations/:publicId` | A signed-in person, through `accesslobby-web` | The same answers, also while the directory is closed to visitors |
+| `GET /v1/organizations/:id/listing` | The organization's owners and administrators, through `accesslobby-web` | `accesslobby.organization-listing.v0.1`; description, choice, whether an operator took it down (`blocked`), `publicId` and `version` |
+| `POST /v1/organizations/:id/listing` | An owner, through `accesslobby-web` | Exactly `{description:string\|null,listed:boolean,expectedVersion}`; 409 `stale_organization_listing` on an old version, 409 `organization_listing_blocked` after an operator took it down; the same change sent twice is confirmed with `changed:false` |
+| `POST /v1/admin/organizations/:id/directory` | Platform owner, platform administrator or application operator, with a second sign-in step | Exactly `{blocked:boolean,reference,expectedVersion}`; takes the listing down or lets the owner choose again; never lists anything |
+
+`GET /v1/public/applications/:clientId` gains `organization`: null, or `{id,name}` of the owning organization while it is listed itself.
+
 An app is public only while its owner has chosen it and it is active, first-party, discoverable and open to every signed-in person, and its owner (person or organization) is active. An app that fails any of these gives the same answer as one that does not exist. A change of owner, visibility or entry policy turns the choice off, and it must be made again.
 
 ## Company access check extension (implementation candidate, 2026-12-22)

@@ -1,9 +1,12 @@
 import { adminContract, adminUuid } from './admin-model';
+import { parseOrganizationDirectoryState, type OrganizationDirectoryState } from './organization-listing';
 
 export type OrganizationSection = 'members' | 'invitations' | 'events';
 export type OrganizationInspection = { id: string; name: string; status: 'active' | 'suspended'; createdByPersonId: string;
   createdAt: string; activeMemberCount: number; activeOwnerCount: number; totalMembershipCount: number; totalInvitationCount: number;
-  contacts: { kind: string; name: string | null; email: string }[] | null };
+  contacts: { kind: string; name: string | null; email: string }[] | null;
+  /** Null when it could not be read. */
+  directory: OrganizationDirectoryState | null };
 export type OrganizationMember = { personId: string; personStatus: 'active' | 'suspended'; role: 'owner' | 'administrator' | 'member';
   membershipStatus: 'active' | 'left' | 'removed'; joinedAt: string; endedAt: string | null };
 export type OrganizationInvitation = { id: string; personId: string; invitedByPersonId: string; role: 'administrator' | 'member';
@@ -20,7 +23,9 @@ export const organizationEventLabels = {
   'staff_import.invited': 'Invited by staff import', 'staff_import.removed': 'Stopped by staff import',
   'membership.left': 'Member left', 'membership.removed': 'Member removed', 'organization.type_declared': 'Organization type set',
   'organization.type_cleared': 'Organization type cleared', 'organization.category_changed': 'Business category changed',
-  'organization.contact_changed': 'Contact changed', 'organization.event': 'Other recorded event',
+  'organization.contact_changed': 'Contact changed',
+  'organization.description_changed': 'Public description changed', 'organization.listed_publicly': 'Listed in the public directory',
+  'organization.unlisted': 'Removed from the public directory', 'organization.event': 'Other recorded event',
 } as const;
 export const organizationSectionLabels = { members: 'Members', invitations: 'Invitations', events: 'Organization history' } as const;
 
@@ -73,7 +78,7 @@ export function parseOrganizationInspection(value: unknown, organizationId: unkn
     totalMembershipCount: item.totalMembershipCount, totalInvitationCount: item.totalInvitationCount,
     contacts: Array.isArray(item.contacts) && item.contacts.every(contact => record(contact) && typeof contact.kind === 'string' &&
       typeof contact.email === 'string' && (contact.name === null || typeof contact.name === 'string'))
-      ? item.contacts.map(({ kind, name, email }) => ({ kind, name, email })) : null };
+      ? item.contacts.map(({ kind, name, email }) => ({ kind, name, email })) : null, directory: parseOrganizationDirectoryState(item.directory) };
 }
 
 function page<T>(value: unknown, organizationId: string, key: OrganizationSection, parse: (value: unknown) => T | null): OrganizationInspectionPage<T> | null {

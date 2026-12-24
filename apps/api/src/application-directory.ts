@@ -7,6 +7,7 @@ import { aiSetting } from './ai-spending.js';
 import { ApplicationError, applicationDescription, wellFormed } from './applications.js';
 import { longDescription, longDescriptionView, parseLongDescriptionChange, publicLongDescription, queueLongDescription,
   saveOwnerLongDescription, type LongDescriptionRow } from './long-descriptions.js';
+import { listedOwnerJoin } from './organization-directory-sql.js';
 import { validId } from './organizations.js';
 import { directoryOpenToEveryone } from './platform-directory.js';
 
@@ -76,12 +77,16 @@ export function parseDirectoryQuery(value: unknown): { q: string; after: { key: 
   return invalid();
 }
 
-interface PublicRow { client_id: string; name: string; description: string; signup_open: boolean; redirect_uri: string; launch_url: string | null; logo: boolean }
-function publicFields(row: PublicRow) {
+export interface PublicRow { client_id: string; name: string; description: string; signup_open: boolean; redirect_uri: string; launch_url: string | null; logo: boolean }
+export function publicFields(row: PublicRow) {
   let launchUrl: string | null = null;
   try { if (row.launch_url) launchUrl = applicationLaunchUrl(row.launch_url, row.redirect_uri); } catch { /* Obsolete metadata supplies no link. */ }
   return { clientId: row.client_id, name: row.name, description: row.description, signupOpen: row.signup_open, logo: row.logo, launchUrl };
 }
+
+/** The app's owner, only when it is an organization that is itself listed (DIR-004). */
+export const publicOwner = (row: { owner_public_id: string | null; owner_name: string | null }) =>
+  row.owner_public_id && row.owner_name ? { id: row.owner_public_id, name: row.owner_name } : null;
 
 export class ApplicationDirectoryStore {
   /** aiWriter: whether this deployment runs the private description writer (DIR-002). */
@@ -123,15 +128,17 @@ export class ApplicationDirectoryStore {
     if (!signedIn && !await directoryOpenToEveryone(this.pool)) return fail(403, 'directory_sign_in_required');
     if (typeof clientId !== 'string' || !/^[a-z0-9_-]{1,80}$/.test(clientId)) return fail(404, 'application_not_found');
     const row = (await this.pool.query<{ id: string; client_id: string; name: string; description: string; signup_open: boolean;
-      redirect_uri: string; launch_url: string | null; logo: boolean } & LongDescriptionRow>(`SELECT a.id,a.client_id,a.name,e.description,a.signup_open,
+      redirect_uri: string; launch_url: string | null; logo: boolean; owner_public_id: string | null; owner_name: string | null } & LongDescriptionRow>(`SELECT a.id,a.client_id,a.name,e.description,a.signup_open,
         a.redirect_uri,l.launch_url,EXISTS (SELECT 1 FROM application_logos g WHERE g.application_id=a.id AND g.png IS NOT NULL) AS logo,
-        d.body,d.origin,d.sources
+        d.body,d.origin,d.sources,listed_owner.owner_public_id,listed_owner.owner_name
       FROM application_directory_entries e JOIN applications a ON a.id=e.application_id
         LEFT JOIN application_launches l ON l.application_id=a.id
         LEFT JOIN application_long_descriptions d ON d.application_id=a.id
+        ${listedOwnerJoin}
       WHERE a.client_id=$2 AND ${publicApplicationCondition('$1')}`, [protectedApplicationClients, clientId])).rows[0];
     if (!row) return fail(404, 'application_not_found');
-    return { contract: applicationDirectoryContract, application: { ...publicFields(row), longDescription: publicLongDescription(row) } };
+    return { contract: applicationDirectoryContract, application: { ...publicFields(row), organization: publicOwner(row),
+      longDescription: publicLongDescription(row) } };
   }
 
   /** Calling client, application, then owner: the order other app writers use. */
