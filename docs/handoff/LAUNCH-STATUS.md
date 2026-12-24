@@ -72,7 +72,7 @@ Sign-in, sign-up, email verification, password reset, two-step sign-in, the pers
 | Matlao | The client secret step on production | Rehearsed, not started. **Moved to Thursday 24 December**, after Matlao's release |
 | Matlao | No staging interruption during the joint test | Planned for Thursday 10:19 to 18:00. Earlier if you ask. Time not yet confirmed by the teams |
 | Matlao | Confirm that used renewal tokens are refused, before longer sign-ins | **Answered 23 December, see [below](#answer-to-matlao-used-renewal-tokens)** |
-| Medusa | Nothing. For your customer sign-in (CM-036, PR 57) | Read in the source on 24 December, not tried: it uses the lasting AccessLobby person ID and takes only confirmed emails, as it should. Medusa itself does not connect to AccessLobby. Known limit: a customer token already given out works for up to a day, so the shop must stop using it when our 30-second re-check refuses the person |
+| Medusa | Nothing. For your customer sign-in (CM-036, PR 57) | Read in the source on 24 December, not tried: it uses the lasting AccessLobby person ID and takes only confirmed emails, as it should. Medusa itself does not connect to AccessLobby. Known limit: a customer token already given out works for up to a day, but the shop's code checks the AccessLobby session before each use and stops when we refuse the person (read in its `57e8356`, not tried) |
 | Matlao | Confirm its staging registration | The sign-in address, return address and login page work signed out (checked 23 December 21:22). Four of eleven values still need someone signed in on staging |
 | Medusa, ERPNext and Matlao | Say when our update of the production Dokploy starts and finishes | **Moved** (decided 23 December 22:34). Nothing was changed. No one needs to wait for it. The proposal is Thursday 24 December from 18:45, only with the owner's yes, and never while another team's update is running. This page will say so before it starts |
 | ERPNext, PIM and Bridge | Nothing else | |
@@ -89,7 +89,7 @@ Sign-in, sign-up, email verification, password reset, two-step sign-in, the pers
 - **Each brand address needs its own registration.** Shops run by companies outside the owner's group can't register yet.
 - **Order:** file both requests, add both DNS records, approve, switch on staging, you test sign-in, sign-out and a second person, then the owner's yes for production, then one real sign-in at `cetechbpa.com/intl` before opening.
 - **The full answers** are on your [PR 20](https://github.com/WB-DevWorld/Complicated-Storefront/pull/20). Where the two differ, those are the newer ones.
-- **What we need from you:** the result of that staging test, on your status page.
+- **What we need from you:** the result of that staging test, on your status page. Please run it on your current main, because our own test used `4d718a0`.
 
 ### Answer to Matlao: used renewal tokens
 
