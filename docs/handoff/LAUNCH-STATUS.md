@@ -1,6 +1,6 @@
 # AccessLobby status for the 26 December 2026 launch
 
-**Updated: 24 December 2026, 09:30 (Accra time, which is UTC).** Refreshed about every 15 minutes until the launch is finished. The other teams' repositories were last read at 09:30.
+**Updated: 24 December 2026, 09:46 (Accra time, which is UTC).** Refreshed about every 15 minutes until the launch is finished. The other teams' repositories were last read at 09:30.
 
 **The newest version is on the branch `claude/project-thread-2wrvl3`.** The file on `main` is a copy from the day it was merged. Updates stay on the branch because every merge to `main` installs a new release on staging and interrupts sign-in there for more than a minute. To read the newest version:
 
@@ -34,7 +34,7 @@ If the staging test is not finished by then, step 4 moves to after step 5. This 
 | --- | --- | --- |
 | Production website, API and sign-in answer from outside | Passed | [Public check](https://github.com/WB-DevWorld/AccessLobby/actions/workflows/public-uptime.yml), 24 December 06:38 |
 | Production sign-in page opens | Passed. A full sign-in is not checked by machine, because no test account is stored | [Sign-in check](https://github.com/WB-DevWorld/AccessLobby/actions/workflows/sign-in-journey.yml), 23 December 07:10 |
-| Staging runs main's newest release | Yes, `a83a82f` | `/health/ready`, 24 December 09:30 |
+| Staging runs main's newest release | Yes, `a83a82f` | `/health/ready`, 24 December 09:46 |
 | Matlao's new sign-in code works with the older AccessLobby on production | Yes, by reading both sources. Not tried signed in | 23 December, Matlao `7f0bdd2` against AccessLobby `94baac1` |
 
 ## What AccessLobby owns
@@ -77,6 +77,7 @@ Sign-in, sign-up, email verification, password reset, two-step sign-in, the pers
 | Medusa, ERPNext and Matlao | Say when our update of the production Dokploy starts and finishes | **Moved** (decided 23 December 22:34). Nothing was changed. No one needs to wait for it. The proposal is Thursday 24 December from 18:45, only with the owner's yes, and never while another team's update is running. This page will say so before it starts |
 | ERPNext, PIM and Bridge | Nothing else | |
 | CETECH shop (Complicated-Storefront) | L1, a staging and a production registration | **Answered.** Possible. Not filed yet |
+| CETECH shop (Complicated-Storefront) | T8, what an organization and a role mean for trade prices | **Answered 24 December, see [below](#answer-to-complicated-storefront-t8-trade-prices-for-businesses).** Not needed for the opening |
 | CETECH shop (Complicated-Storefront) | L2, the DNS records that prove the addresses | **Answered.** Each record's text exists only once its request is filed. The owner then adds it |
 
 ### Answer to Complicated-Storefront: L1 and L2
@@ -98,6 +99,16 @@ Sign-in, sign-up, email verification, password reset, two-step sign-in, the pers
 - **Production (`94baac1`, Keycloak 26.8.2):** the release sets "revoke used tokens" on with no reuse allowed, and its set-up step reads both back and stops if they differ. This was read in the release's source. Nobody has replayed a token on production itself.
 - **Tested:** on 26.8.2 on a local copy, every used token was refused, for clients with and without a secret ([SES-002](DECISIONS_LOG.md#ses-002)). AccessLobby's checks repeat that test on a temporary Keycloak.
 - **What Matlao must do:** save the new token from each renewal before using it, and never send two renewals for one sign-in at the same time. Using an old token also ends that person's Matlao sign-in.
+
+### Answer to Complicated-Storefront: T8, trade prices for businesses
+
+**Confirmed: an organization and a role from AccessLobby are facts about the person, never an approval to buy at trade prices.** The approval is the seller's. Tie it to the organization's `id`, and ask us for the person's membership when a trade price is used.
+
+- **Where:** `GET /v1/my-organizations`, called from your server with the person's token. Send `x-accesslobby-memberships-contract: accesslobby.memberships.v0.3` for the one organization the person chose for your shop. It gives `organizations` (one or none, each with `id`, `name` and `role`: `owner`, `administrator` or `member`) and `choice.state` (`not_chosen`, `chosen`, `none` or `ended`).
+- **The `id` stays the same** when the name changes. The name is the business's own words, so never match on it. A business that closes and starts again gets a new `id`, and needs a new approval.
+- **When it ends:** a person who leaves the business no longer has it in the answer. Check again before payment, and use the public price if you can't check.
+- **Not on production yet.** `v0.3` is on staging only. Production knows `v0.1` and `v0.2`, which list all of a person's organizations and have no chosen one. Production stays on its release for the launch, and `organizations` must stay off in your settings there. So starting with one person for each account is right.
+- **A check of the business by ZeroTrust Verify:** no date. The owner decided that ZeroTrust Verify does such checks, but the link to it is a proposal and is not built. Until then every type and name is self-described, so please don't show a business as verified.
 
 ## What AccessLobby needs from others
 
@@ -143,6 +154,7 @@ Read from their branches and documents. AccessLobby has not checked their live s
 
 | Time | What |
 | --- | --- |
+| 24 Dec 09:46 | Answered the CETECH shop's question T8: an organization and a role are facts, never an approval for trade prices |
 | 24 Dec 07:05 | The morning's merges are finished. Staging runs `a83a82f`, main's newest (PR 350 and a small update to a test tool, 355). No pull request is open and no more installs are planned before 18:00 |
 | 24 Dec 06:50 | All of AccessLobby's waiting pull requests are merged. The last one, 350 (`a75a4c5`), installs on staging next. The scheduled public check of production and staging passed at 06:38 |
 | 24 Dec 06:02 | Staging runs `45df45a` (PR 347, dependency updates), main's newest. One install is left before 10:19, for PR 350. The other teams: no change on production, all three updates wait for the owner. Matlao's staging has moved on to `8e69dac`, newer than its release `27e41a1` |
