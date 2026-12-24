@@ -101,6 +101,7 @@ The [most important lessons](#the-most-important-lessons-in-full) come first, in
 5. **Leave a queued pull request alone** (T49). A last fix was pushed seconds before the merge and was not in it; it needed [another pull request](https://github.com/WB-DevWorld/AccessLobby/pull/339). *Do:* check the merged commit for your last change before you announce it.
 6. **Push when you are ready, not to show progress** (T48, T43). Only 20 jobs run at once. Status-only pushes to an open pull request started test runs for everybody. *Do:* push once, cancel outdated runs, keep frequent status on a branch without checks. **Do it again.**
 7. **Two tasks will build the same thing unless one is named owner** (T30, T38, T40). Work on the quality gate and on the consent rules overlapped until the split was written down. *Do:* write the split down first, including who owns the next migration number.
+8. **Resolve a conflict inside its marks, never by taking one side’s whole file** (24 December). After a queue commit changed, `git checkout --ours` on four conflicted files quietly dropped the other change's clean edits in them, and only a test of a page from the other change caught it. *Do:* resolve only between the conflict marks, then compare the result with the base: only your own files and lines may differ.
 
 ## Tests and checks
 
