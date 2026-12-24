@@ -1,6 +1,6 @@
 # AccessLobby status for the 26 December 2026 launch
 
-**Updated: 24 December 2026, 02:17 (Accra time, which is UTC).** Refreshed about every 15 minutes until the launch is finished. The other teams' repositories were last read at 02:17.
+**Updated: 24 December 2026, 02:18 (Accra time, which is UTC).** Refreshed about every 15 minutes until the launch is finished. The other teams' repositories were last read at 02:17.
 
 **The newest version is on the branch `claude/project-thread-2wrvl3`.** The file on `main` is a copy from the day it was merged. Updates stay on the branch because every merge to `main` installs a new release on staging and interrupts sign-in there for more than a minute. To read the newest version:
 
@@ -34,7 +34,7 @@ If the staging test is not finished by then, step 4 moves to after step 5. This 
 | --- | --- | --- |
 | Production website, API and sign-in answer from outside | Passed | [Public check](https://github.com/WB-DevWorld/AccessLobby/actions/workflows/public-uptime.yml), 24 December 00:29 |
 | Production sign-in page opens | Passed. A full sign-in is not checked by machine, because no test account is stored | [Sign-in check](https://github.com/WB-DevWorld/AccessLobby/actions/workflows/sign-in-journey.yml), 23 December 07:10 |
-| Staging runs main's newest release | Yes, `fdd479e` | `/health/ready`, 24 December 02:17 |
+| Staging runs main's newest release | Yes, `fdd479e` | `/health/ready`, 24 December 02:18 |
 | Matlao's new sign-in code works with the older AccessLobby on production | Yes, by reading both sources. Not tried signed in | 23 December, Matlao `7f0bdd2` against AccessLobby `94baac1` |
 
 ## What AccessLobby owns
@@ -88,6 +88,7 @@ Sign-in, sign-up, email verification, password reset, two-step sign-in, the pers
 - **How long a sign-in lasts:** the shop's own lasts 15 minutes. A person who is still signed in to AccessLobby then comes straight back without a password.
 - **Each brand address needs its own registration.** Shops run by companies outside the owner's group can't register yet.
 - **Order:** file both requests, add both DNS records, approve, switch on staging, you test sign-in, sign-out and a second person, then the owner's yes for production, then one real sign-in at `cetechbpa.com/intl` before opening.
+- **The full answers** are on your [PR 20](https://github.com/WB-DevWorld/Complicated-Storefront/pull/20). Where the two differ, those are the newer ones.
 - **What we need from you:** the result of that staging test, on your status page.
 
 ### Answer to Matlao: used renewal tokens
