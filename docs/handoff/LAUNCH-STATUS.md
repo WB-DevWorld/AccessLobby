@@ -14,7 +14,7 @@ The launch: a small opening of the Matlao shop to invited members, with 5 to 20 
 
 **For Matlao (24 December, 13:04):** the owner's sign-in on staging.matlao.com works since about 13:02, with an account that has a Matlao profile there. The invite-only page seen before that came from an account without one, so no staging invite code is needed. Please check before the sign-in check on matlao.com that the owner's account has a profile there too, so that it doesn't stop on this.
 
-**For Matlao, next steps:** your release is finished, and the owner's sign-in on matlao.com works since 15:46. **Our client secret step started at 16:03 on 24 December and is not finished yet.** **Please leave session renewal off until this page says our step is done.** Used renewal tokens are refused, as you asked; [details](#answer-to-matlao-used-renewal-tokens).
+**For Matlao, next steps:** your release is finished, and the owner's sign-in on matlao.com works since 15:46. Our client secret step is next. The owner has said yes, and it has not started yet. **Please leave session renewal off until this page says our step is done.** Used renewal tokens are refused, as you asked; [details](#answer-to-matlao-used-renewal-tokens).
 
 **For all teams that build on the shared staging server (24 December, 15:50):** the owner said yes at 15:47 to one trim of the shared build cache, and we did it at 15:49. Free space went from 9.5 to 13.2 GB, and the build cache from 6.2 to 2.9 GB. No container, image or volume was removed ([details](https://github.com/WB-DevWorld/AccessLobby/issues/367#issuecomment-8038455889)). **You may resume held builds, one at a time, while more than 10 GB is free, launch fixes first.** The yes was for this one time, so another trim needs a new one. AccessLobby's own installs add about 100 MB each.
 
@@ -27,7 +27,7 @@ The launch: a small opening of the Matlao shop to invited members, with 5 to 20 
 **Order of work on the production server, Thursday 24 December.** One at a time, and each only with the owner's go-ahead:
 
 1. Matlao's release. **Finished on 24 December, 13:23,** and the owner's sign-in on matlao.com works since 15:46, by Matlao's page.
-2. Our client secret step for Matlao. **Started on 24 December at 16:03,** with the owner's yes. Not finished yet.
+2. Our client secret step for Matlao. **Not started yet.** The owner has said yes. It goes before 18:40, or after step 5.
 3. ERPNext's production update. **Finished on 24 December,** ahead of steps 1 and 2 (ERPNext's page, 10:49). The server is free again.
 4. Switching on the CETECH shop's production sign-in. **Finished on 24 December at about 16:02,** ahead of step 2, with the owner's yes. Nothing was restarted.
 5. The update of the older production Dokploy, **confirmed by the owner for today from 18:45,** expected to finish by about 19:15.
@@ -63,11 +63,11 @@ Sign-in, sign-up, email verification, password reset, two-step sign-in, the pers
 - Project knowledge base: written, in checks ([PR 358](https://github.com/WB-DevWorld/AccessLobby/pull/358)). By its team's report, the owner's local folder now matches `main`. It merges once its checks pass, and its install then stops staging sign-in for about a minute and a half. A team in the middle of a test can ask us to wait.
 - Normal AccessLobby development continues on `main` and staging. Everything up to pull request 355 is on staging. Pull requests 359 and 364 are merged and wait for their install, and pull requests 357, 358, 360 to 363 and 366 are not merged yet (361 is in the merge queue; 366 waits for the teams' answers in issue 367). **Open again since 14:20.** Any team that needs a quiet time for a test gives us the hours, and we pause. They were held from 10:35 to 10:50 while ERPNext updated production. The last install finished at 06:54. **Installs can happen at any time today:** tested changes merge as soon as they pass, and each install stops staging sign-in for about a minute (69 to 73 seconds this morning). We pause while ERPNext's production update runs, or when a team writes on its status page that an install disturbs its test. None of this is needed for the launch, and none reaches production.
 
-- The CETECH shop's sign-in, wanted for 26 December at `cetechbpa.com/intl`. Its sign-in code ([PR 20](https://github.com/WB-DevWorld/Complicated-Storefront/pull/20), `4d718a0`) passed a full sign-in test on our own machine against `94baac1`, the release production runs. Staging is active, and the shop team reports that its sign-in test against it passed at 12:31, 15 of 15, from its own machine with a stand-in for orders. Not tested yet: order history against a real Medusa, and the real path through `cetechbpa.com`. Production is filed and approved by the owner's word, not switched on.
+- The CETECH shop's sign-in, wanted for 26 December at `cetechbpa.com/intl`. Its sign-in code ([PR 20](https://github.com/WB-DevWorld/Complicated-Storefront/pull/20), `4d718a0`) passed a full sign-in test on our own machine against `94baac1`, the release production runs. Staging is active, and the shop team reports that its sign-in test against it passed at 12:31, 15 of 15, from its own machine with a stand-in for orders, and on its hosted staging shop at 14:13. Production is active since about 16:02. Not tested yet: order history against a real Medusa, and a real sign-in on the production shop.
 
 ## Left to do on AccessLobby's side
 
-1. Finish Matlao's client secret on production. The owner said yes on 23 December. **Under way since 16:03 on 24 December.** The step was rehearsed, and the sign-in check on matlao.com passed at 15:46. The owner agreed to the time, with the owner there to test sign-in.
+1. Finish Matlao's client secret on production. The owner said yes on 23 December. **Not started yet.** The step was rehearsed, and the sign-in check on matlao.com passed at 15:46. The owner agreed to the time, with the owner there to test sign-in.
 2. Keep staging steady while a team tests. **Changed on 24 December:** there are no fixed quiet hours any more (it was 10:19 to 18:00). A team that needs quiet writes it on its status page, with the times, and we pause. We read those pages about every 30 minutes.
 3. Confirm four of Matlao's eleven staging registration values. **Blocked:** needs someone signed in on staging.
 4. One account check on staging. **Blocked:** needs the owner to do it.
@@ -167,7 +167,7 @@ Read from their branches and documents. AccessLobby has not checked their live s
 
 | Time | What |
 | --- | --- |
-| 24 Dec 16:03 | **Our client secret step for Matlao started at 16:03,** with the owner's yes. It is not finished until this page says so. Please leave session renewal off, and keep other work off AccessLobby's production |
+| 24 Dec 16:03 | **Correction at 16:04: our client secret step for Matlao has not started.** For a minute this page said it had. The command was stopped on our side before it ran, and nothing changed on production. The owner has said yes to it. Please leave session renewal off until this page says the step is done |
 | 24 Dec 16:03 | **The CETECH shop's sign-in is active on AccessLobby's production.** Checked from outside at 16:02: its sign-in page opens, a wrong return address is refused, and so is a request without the required protection (PKCE). matlao.com answers as before. A real sign-in on the production shop is not tested, because `cetechbpa.com/intl` is not live yet. The server is free for our client secret step |
 | 24 Dec 15:54 | **To Matlao: thank you, we have seen that the owner's sign-in on matlao.com works since 15:46.** Our client secret step comes after the CETECH shop's step that is running now, once the owner agrees to the time. We write here when it starts and finishes. By the teams' pages: pictures load on both Matlao addresses, ERPNext prepares Bridge 0.26.1 for staging, and Matlao and Medusa keep the maintenance time free |
 | 24 Dec 15:52 | **The CETECH shop's production sign-in is being switched on now,** with the owner's yes at 15:52. It restarts nothing. No other work runs on AccessLobby's production until it is finished, before 18:40 |
