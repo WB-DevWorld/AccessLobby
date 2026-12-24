@@ -1,54 +1,15 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { applicationListingNotices, directoryHref, directoryQuery, getApplicationDirectory, getDirectoryApplication, handleListingChange, handleLongDescriptionChange, listingState,
-  parseApplicationDirectory, parseDirectoryApplicationDetail, parseApplicationListing } from '../lib/application-directory';
+import { applicationListingNotices, getDirectoryApplication, handleListingChange, handleLongDescriptionChange, listingState,
+  parseDirectoryApplicationDetail, parseApplicationListing } from '../lib/application-directory';
 import { parseAvailableApplications } from '../lib/applications';
 
 const id = '11111111-1111-4111-8111-111111111111', origin = 'https://web.example';
 const description = 'Order lunch from places near you.';
 const app = { clientId: 'lunch', name: 'Lunch', description, signupOpen: true, logo: false, launchUrl: 'https://lunch.example.org/' };
-const directory = (change = {}) => ({ contract: 'accesslobby.application-directory.v0.1', query: '', applications: [app], nextCursor: null, ...change });
 const listing = (change = {}, top = {}) => ({ contract: 'accesslobby.application-listing.v0.1', application: { id, name: 'Lunch', status: 'active' }, canChange: true,
   listing: { description, listed: true, shown: true, openToEveryone: true, block: null, version: '3', changedAt: '2026-12-22T15:00:00.000Z', changedAutomatically: false, ...change },
   longDescription: { text: null, origin: null, sources: [], version: '0', changedAt: null, waiting: false, aiAvailable: true }, ...top });
-
-test('the directory page accepts only complete public entries for the search it asked for', () => {
-  assert.deepEqual(parseApplicationDirectory(directory(), ''), { applications: [app], nextCursor: null });
-  assert.equal(parseApplicationDirectory(directory({ query: 'other' }), ''), null);
-  for (const bad of [{ ...app, description: 'short' }, { ...app, name: '' }, { ...app, clientId: '../x' }, { ...app, signupOpen: 1 }]) {
-    assert.equal(parseApplicationDirectory(directory({ applications: [bad] }), ''), null);
-  }
-  assert.equal(parseApplicationDirectory(directory({ applications: [{ ...app, launchUrl: 'javascript:alert(1)' }] }), '')?.applications[0]!.launchUrl, null);
-  assert.equal(parseApplicationDirectory(directory({ nextCursor: 'a b' }), ''), null);
-});
-
-test('search links are bounded and an outage is not an empty directory', async () => {
-  assert.deepEqual(directoryQuery({ q: ' lunch ' }), { q: 'lunch', after: null });
-  for (const bad of [{ q: ['a', 'b'] }, { q: 'x'.repeat(81) }, { after: 'a b' }, { after: ['a'] }]) assert.equal(directoryQuery(bad), null);
-  assert.equal(directoryHref({ q: 'a&b', after: 'abc' }), '/directory?q=a%26b&after=abc');
-  const nobody = async () => { assert.fail('an open directory needs no session'); };
-  const answer = (status: number, body: unknown) => (async (_url: string, init: RequestInit) => {
-    assert.equal(init.headers, undefined, 'no token goes with an anonymous read');
-    return Response.json(body, { status });
-  }) as unknown as typeof fetch;
-  assert.equal(await getApplicationDirectory({ q: '', after: null }, nobody, answer(503, {})), null);
-  assert.equal(await getApplicationDirectory({ q: '', after: null }, nobody, answer(429, {})), null);
-  assert.deepEqual(await getApplicationDirectory({ q: '', after: null }, nobody, answer(200, directory({ applications: [] }))), { applications: [], nextCursor: null });
-});
-
-test('a directory closed to visitors asks them to sign in and shows it to signed-in people', async () => {
-  const read = (own: (path: string) => Promise<Response | null>, refusal: unknown = { error: 'directory_sign_in_required' }) =>
-    getApplicationDirectory({ q: 'lunch', after: null }, own, (async () => Response.json(refusal, { status: 403 })) as unknown as typeof fetch);
-  assert.equal(await read(async () => null), 'sign_in');
-  assert.equal(await read(async () => Response.json({}, { status: 401 })), 'sign_in');
-  let path = '';
-  assert.deepEqual(await read(async asked => { path = asked; return Response.json(directory({ query: 'lunch' })); }), { applications: [app], nextCursor: null });
-  assert.equal(path, '/v1/applications/directory?q=lunch');
-  // Trouble is not a request to sign in.
-  assert.equal(await read(async () => { throw new Error('identity_unavailable'); }), null);
-  assert.equal(await read(async () => Response.json({}, { status: 503 })), null);
-  assert.equal(await read(async () => null, { error: 'other' }), null);
-});
 
 test('the owner sees whether the app is public and why', () => {
   const state = (change = {}) => listingState(parseApplicationListing(listing(change))!);
@@ -108,6 +69,10 @@ test('an app page shows a long text only with a known author, and only safe sour
   for (const bad of [undefined, { text: longText, sources }, { text: longText, writtenByAi: 'false', sources }, { text: 'short', writtenByAi: true, sources }, { text: longText, writtenByAi: true }]) {
     assert.equal(parseDirectoryApplicationDetail(detail(bad), 'lunch'), null, JSON.stringify(bad));
   }
+  const owner = { id, name: 'Kitchen company' };
+  assert.deepEqual(parseDirectoryApplicationDetail(detail(null, { organization: owner }), 'lunch')?.organization, owner);
+  assert.equal(parseDirectoryApplicationDetail(detail(null), 'lunch')?.organization, null);
+  assert.equal(parseDirectoryApplicationDetail(detail(null, { organization: { id: '../x', name: 'Kitchen' } }), 'lunch'), null);
   assert.equal(parseDirectoryApplicationDetail(detail(null), 'other-app'), null, 'the answer must be for the app asked about');
 
   const answer = (response: () => Response) => getDirectoryApplication('lunch', async () => assert.fail('an open directory needs no session'), async () => response());

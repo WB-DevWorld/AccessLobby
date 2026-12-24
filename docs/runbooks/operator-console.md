@@ -144,9 +144,13 @@ Roles are changed on one person's page, `/admin/people/:id/roles` ([ROL-001](../
 
 **Second operator ([ROL-002](../handoff/decisions/ROL-002.md)).** Giving the owner, administrator or identity operator role (or giving it for longer), removing an owner, and completing an account deletion need two operators. The first one's attempt waits under **Approvals** (`/admin/approvals`) for up to 7 days and changes nothing. The second opens it with **Review** and makes the same change, which completes it. The asker can withdraw it; another operator who could approve it can decline it. The rule is off while nobody else could approve. If the second operator cannot be reached, a change can still be made with the CLI, which does not ask for one.
 
-### Show or hide the app directory for visitors
+### Show or hide the directory for visitors
 
 A platform owner, platform administrator or application operator opens `/admin/directory`, enters a change reference and selects **Hide from visitors** or **Show to everyone** (second sign-in step required). It takes effect on the next page load. Signed-in people can always read the directory, and the switch never lists an app: only its owner can. Each change is in `/admin/audit` as `operator.directory.closed` or `operator.directory.opened`.
+
+### Take an organization's public listing down
+
+An organization's owner may list it in the directory without a review ([DIR-004](../handoff/decisions/DIR-004.md)), so a misleading one is taken down afterwards. A platform owner, platform administrator or application operator opens the organization's record under `/admin/organizations`, opens **Take the listing down** in the **Public directory** card, enters a change reference and selects **Take down** (second sign-in step required). It takes effect on the next page load. The owner sees that AccessLobby took it down and cannot list the organization again until an operator selects **Allow listing again**. Each decision is in `/admin/audit` as `operator.organization_listing.blocked` or `operator.organization_listing.allowed`.
 
 ### AI: health, spending and the switch
 

@@ -2,6 +2,7 @@ import type { Pool, PoolClient } from 'pg';
 import type { AuthenticatedSubject } from './auth.js';
 import { OperatorError, OperatorStore, operatorContract } from './operators.js';
 import { validId } from './organizations.js';
+import { readOrganizationDirectoryState } from './organization-directory.js';
 import { readOrganizationContacts } from './organization-contacts.js';
 import { organizationProfile, type OrganizationProfileRow } from './organization-profile.js';
 
@@ -11,6 +12,7 @@ const safeActions = new Set([
   'membership.role.owner', 'membership.role.administrator', 'membership.role.member', 'membership.left', 'membership.removed',
   'staff_import.key_created', 'staff_import.key_ended', 'staff_import.invited', 'staff_import.removed',
   'organization.type_declared', 'organization.type_cleared', 'organization.category_changed', 'organization.contact_changed',
+  'organization.description_changed', 'organization.listed_publicly', 'organization.unlisted',
 ]);
 
 function uuidCursor(value: unknown): string | null {
@@ -96,7 +98,8 @@ export class OrganizationInspectionStore {
         activeOwnerCount: row.active_owner_count, totalMembershipCount: row.total_membership_count, totalInvitationCount: row.total_invitation_count,
         ...organizationProfile(row), typeDeclaredByPersonId: row.type_declared_by,
         typeDeclaredAt: row.type_declared_at === null ? null : iso(row.type_declared_at),
-        contacts: await readOrganizationContacts(db, organizationId) } };
+        contacts: await readOrganizationContacts(db, organizationId),
+        directory: await readOrganizationDirectoryState(db, organizationId) } };
     }, auth);
   }
 

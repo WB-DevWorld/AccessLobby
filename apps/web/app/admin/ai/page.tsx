@@ -31,7 +31,7 @@ export default async function AiPage({ searchParams }: { searchParams: Promise<R
             <option value="">All states</option>{aiStates.map(state => <option key={state} value={state}>{aiStateLabels[state]} ({view.counts[state]})</option>)}</select>
             <button className="button button-primary" type="submit">Apply filter</button><Link className="button button-secondary" href="/admin/ai">Clear filter</Link></div>
         </form>
-        {!view.descriptions.length ? <p>{query.state || query.after ? 'No descriptions match this filter.' : 'Nothing yet. An app joins the queue when its owner lists it in the app directory.'}</p>
+        {!view.descriptions.length ? <p>{query.state || query.after ? 'No descriptions match this filter.' : 'Nothing yet. An app joins the queue when its owner lists it in the public directory.'}</p>
           : <AdminTable label="Long descriptions"><thead><tr><th scope="col">App</th><th scope="col">State</th><th scope="col">What happened</th><th scope="col">Cost so far</th><th scope="col">Next step</th></tr></thead>
             <tbody>{view.descriptions.map(row => <tr key={row.applicationId}>
               <td><Link href={`/admin/applications/${row.applicationId}`}>{row.name}</Link><br /><code>{row.clientId}</code></td>
