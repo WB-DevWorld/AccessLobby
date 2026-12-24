@@ -34,7 +34,7 @@ export function accountLoginReturn(value: unknown): string | null {
   if (unit && unit.slice(1).every(id => id === undefined || uuid.test(id))) return value.toLowerCase();
   const choice = /^\/apps\/connected\/[a-z0-9_-]{1,80}\/organization$/.exec(value);
   if (choice) return choice[0] === value ? value : null;
-  const apps = /^\/organizations\/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})\/apps(?:\/(people|([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})(\/reviews|\/rules)?))?$/.exec(value);
+  const apps = /^\/organizations\/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})\/apps(?:\/(people|report|([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})(\/reviews|\/rules)?))?$/.exec(value);
   if (apps) return `/organizations/${apps[1]!.toLowerCase()}/apps${apps[2] ? '/' + apps[2].toLowerCase() : ''}`;
   const detail = /^\/(organizations|apps\/manage)\/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})(\/(?:grants|insights|connection|keys|support|listing|staff-import))?$/.exec(value);
   if (!detail || detail[0] !== value || (detail[3] && detail[1] !== (detail[3] === '/staff-import' ? 'organizations' : 'apps/manage'))) return null;
@@ -51,6 +51,7 @@ export function accountLoginDestination(value: unknown): string {
   if (path?.startsWith('/apps/sharing/')) return 'the permission request';
   if (path?.endsWith('/staff-import')) return 'the organization’s staff import';
   if (path?.endsWith('/apps/people') && path.startsWith('/organizations/')) return 'jobs, guests and suppliers';
+  if (path?.endsWith('/apps/report') && path.startsWith('/organizations/')) return 'who has access across the organization';
   if (path && /^\/organizations\/[^/]+\/apps\/[^/]+\/reviews$/.test(path)) return 'the app’s access reviews';
   if (path && /^\/organizations\/[^/]+\/apps\/[^/]+\/rules$/.test(path)) return 'the app’s job rules';
   if (path && /^\/organizations\/[^/]+\/apps\/./.test(path)) return 'the app’s access page';

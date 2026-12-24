@@ -44,7 +44,7 @@ import { OrganizationInstallationStore } from './organization-installations.js';
 import { OrganizationAssignmentStore } from './organization-assignments.js';
 import { OrganizationAccessCheck } from './organization-access.js';
 import { AccessRequestStore } from './access-requests.js';
-import { AccessReportStore, accessReportCsv } from './access-report.js';
+import { AccessReportStore } from './access-report.js';
 import { AccessReviewScheduler } from './access-review-scheduler.js';
 import { AccessReviewStore } from './access-reviews.js';
 import { JobRuleStore } from './job-rules.js';
@@ -1479,19 +1479,6 @@ class ApiController {
   @Get('v1/organizations/:organizationId/access-report')
   organizationAccessReport(@Req() req: any, @Res() res: any, @Param('organizationId') organizationId: string) {
     return this.withPerson(req, res, (id, _requestId, actor) => accessReport.report(id, organizationId, actor), true);
-  }
-
-  @Get('v1/organizations/:organizationId/access-report/export')
-  organizationAccessReportExport(@Req() req: any, @Res() res: any, @Param('organizationId') organizationId: string) {
-    return this.withPerson(req, res, (id, _requestId, actor) => accessReport.report(id, organizationId, actor), true, value => {
-      const report = value as Awaited<ReturnType<AccessReportStore['report']>>;
-      res.setHeader('content-type', 'text/csv; charset=utf-8');
-      res.setHeader('content-disposition', 'attachment; filename="accesslobby-organization-access.csv"');
-      res.setHeader('x-content-type-options', 'nosniff');
-      res.setHeader('x-accesslobby-export-count', String(report.rows.length));
-      res.setHeader('x-accesslobby-export-truncated', String(report.truncated));
-      return res.status(200).send(accessReportCsv(report));
-    }, 'expensive-export');
   }
 
   // One read for an organization's Apps page: installations and the caller's own access and requests.

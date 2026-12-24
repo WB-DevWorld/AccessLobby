@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { test } from 'node:test';
 import { ApplicationError } from '../src/applications.js';
-import { AccessReportStore, accessReportCsv } from '../src/access-report.js';
+import { AccessReportStore } from '../src/access-report.js';
 import { DelegationStore } from '../src/delegations.js';
 import { ExternalParticipantStore } from '../src/external-participants.js';
 import { JobRuleStore } from '../src/job-rules.js';
@@ -39,11 +39,7 @@ test('the organization access report lists who holds what now and why, for owner
     assert.deepEqual(result.apps.map(a => [a.applicationName, a.people]), [['Studio', 1]]);
     assert.deepEqual(result.rows.map(r => [r.personId === f.james ? 'james' : r.personId === mia ? 'mia' : r.personId, r.capability, r.sourceKind, r.job,
       r.participant?.kind ?? null]).sort(), [['james', 'studio.publish', 'direct', 'Sales', 'supplier'], ['mia', 'studio.publish', 'delegated', null, null]]);
-
-    const csv = accessReportCsv(result);
-    assert.ok(csv.startsWith('application,person_id,role,job,'));
-    assert.ok(csv.includes('"\'=Acme Print, Ltd"'), 'A value a spreadsheet could run is quoted and made plain');
-    assert.equal(csv.trim().split('\r\n').length, 3);
+    assert.equal(result.rows.find(r => r.personId === f.james)!.participant!.supplierName, '=Acme Print, Ltd');
 
   } finally { await f.close(); }
 });

@@ -70,18 +70,3 @@ export class AccessReportStore extends OrganizationAssignmentStore {
     };
   }
 }
-
-const csvCell = (value: unknown) => {
-  const text = value === null || value === undefined ? '' : String(value);
-  // A cell that a spreadsheet could read as a formula starts with a quote mark.
-  const safe = /^[=+\-@\t\r]/.test(text) ? `'${text}` : text;
-  return /[",\n\r]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
-};
-
-export function accessReportCsv(report: Awaited<ReturnType<AccessReportStore['report']>>): string {
-  const head = ['application', 'person_id', 'role', 'job', 'guest_or_supplier', 'supplier_name', 'guest_or_supplier_until',
-    'capability', 'why', 'group', 'until'];
-  const lines = report.rows.map(row => [row.applicationName, row.personId, row.role, row.job, row.participant?.kind,
-    row.participant?.supplierName, row.participant?.endsAt, row.capability, row.sourceKind, row.groupName, row.expiresAt].map(csvCell).join(','));
-  return [head.join(','), ...lines].join('\r\n') + '\r\n';
-}
