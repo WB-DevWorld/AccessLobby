@@ -252,4 +252,4 @@ At the switch, the public addresses in `PROBE_URLS` and `ALARM_URLS` stay the sa
 
 `infra/scripts/three_server_rehearsal.py` builds three simulated servers on one computer from the real Compose files and loses each in turn. Run `up`, `test`, then `down`. `up databases` and `test databases` leave the applications out; the `Production database image` workflow runs those on every change to the databases.
 
-On 24 December 2026 all 22 checks passed. No saved change was lost in any of them. It does not cover OVH's load balancer, Cloudflare, Dokploy itself, load, or a server that stays away for hours.
+On 24 December 2026 all 23 checks passed with the change archive on, and so did all 19 of the databases-only version. No saved change was lost in any of them. It does not cover OVH's load balancer, Cloudflare, Dokploy itself, load, or a server that stays away for hours.
