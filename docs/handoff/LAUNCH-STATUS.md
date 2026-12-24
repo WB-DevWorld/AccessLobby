@@ -1,6 +1,6 @@
 # AccessLobby status for the 26 December 2026 launch
 
-**Updated: 24 December 2026, 15:54 (Accra time, which is UTC).** Refreshed about every 15 minutes until the launch is finished. The other teams' repositories were last read at 15:54.
+**Updated: 24 December 2026, 15:55 (Accra time, which is UTC).** Refreshed about every 15 minutes until the launch is finished. The other teams' repositories were last read at 15:54.
 
 **The newest version is on the branch `claude/project-thread-2wrvl3`.** The file on `main` is a copy from the day it was merged. Updates stay on the branch because every merge to `main` installs a new release on staging and interrupts sign-in there for more than a minute. To read the newest version:
 
@@ -42,7 +42,7 @@ This page will say when our own steps start and finish.
 | --- | --- | --- |
 | Production website, API and sign-in answer from outside | Passed | [Public check](https://github.com/WB-DevWorld/AccessLobby/actions/workflows/public-uptime.yml), 24 December 14:27 |
 | Production sign-in page opens | Passed. A full sign-in is not checked by machine, because no test account is stored | [Sign-in check](https://github.com/WB-DevWorld/AccessLobby/actions/workflows/sign-in-journey.yml), 23 December 07:10 |
-| Staging runs main's newest release | Not yet: it runs `a83a82f`, and `3538be0` (pull requests 359 and 364, merged from about 15:14) waits for its install | `/health/ready`, 24 December 15:54 |
+| Staging runs main's newest release | Not yet: it runs `a83a82f`, and `3538be0` (pull requests 359 and 364, merged from about 15:14) waits for its install | `/health/ready`, 24 December 15:55 |
 | Matlao's new sign-in code works with the older AccessLobby on production | Yes, by reading both sources. Not tried signed in | 23 December, Matlao `7f0bdd2` against AccessLobby `94baac1` |
 
 ## What AccessLobby owns
@@ -67,7 +67,7 @@ Sign-in, sign-up, email verification, password reset, two-step sign-in, the pers
 
 ## Left to do on AccessLobby's side
 
-1. Finish Matlao's client secret on production. The owner said yes on 23 December. **Blocked:** Matlao is ready and the step is rehearsed. It is moved to Thursday 24 December, after Matlao's release and a sign-in check on matlao.com. It then needs the owner's go-ahead, with the owner there to test sign-in.
+1. Finish Matlao's client secret on production. The owner said yes on 23 December. **Waiting:** Matlao is ready, the step is rehearsed, and the sign-in check on matlao.com passed at 15:46. It comes after the CETECH shop's step, and needs the owner's go-ahead, with the owner there to test sign-in.
 2. Keep staging steady while a team tests. **Changed on 24 December:** there are no fixed quiet hours any more (it was 10:19 to 18:00). A team that needs quiet writes it on its status page, with the times, and we pause. We read those pages about every 30 minutes.
 3. Confirm four of Matlao's eleven staging registration values. **Blocked:** needs someone signed in on staging.
 4. One account check on staging. **Blocked:** needs the owner to do it.
@@ -131,7 +131,7 @@ Sign-in, sign-up, email verification, password reset, two-step sign-in, the pers
 | Owner or the team running it | Give the times of the joint test, so that we keep staging steady then. There are no fixed quiet hours | Before the test starts |
 | Owner | For the CETECH shop: a yes to switch production sign-in on. Both staging tests have passed | Thursday 24 December, to make the 26th |
 | Complicated-Storefront | The staging sign-in test and its result | Once staging is switched on |
-| Owner | A test sign-in on matlao.com, and the time for the client secret step | Thursday 24 December, after Matlao's release |
+| Owner | The time for the client secret step (the test sign-in on matlao.com passed at 15:46) | Thursday 24 December, before 18:40 or after the maintenance |
 | Matlao | After that step, set `ACCESSLOBBY_SESSION_RENEWAL_ENABLED=true` and `SESSION_LIFETIME_SECONDS=2592000` on production. The first alone still ends every sign-in after an hour. Both reach the API through Matlao's own Compose files. Matlao plans this after its production release, once joining there asks for the invite code first | After its release |
 | Matlao | Update production, so the live privacy notice names BPA CETECH GLOBAL LTD and the new sign-in messages appear | Nothing on our side holds it |
 | Matlao | In the practice order, leave a phone asleep on the Mobile Money page, sign in again, and open the order | At the practice order |
