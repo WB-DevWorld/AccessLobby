@@ -3,11 +3,10 @@ import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { createHash, randomUUID, scryptSync } from 'node:crypto';
-import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import { exportJWK, generateKeyPair, SignJWT } from 'jose';
-import { listenOnClaimedPort } from './claimed-port.mjs';
+import { listenOnClaimedPort, untilLive } from './claimed-port.mjs';
 
 async function fixture() {
   const { publicKey, privateKey } = await generateKeyPair('RS256');
@@ -64,19 +63,14 @@ async function fixture() {
   let child;
   try {
     child = await listenOnClaimedPort(async port => {
-      origin = `http://127.0.0.1:${port}`;
+      origin = `http://127.0.0.1:${port}`; logs = '';
       const process = spawn(globalThis.process.execPath, ['server.mjs'], { cwd: fileURLToPath(new URL('..', import.meta.url)),
         env: { ...globalThis.process.env, PORT: String(port), CONSUMER_ORIGIN: origin, OIDC_ISSUER: issuer,
           OIDC_CLIENT_ID: client, ACCESSLOBBY_API_URL: upstreamOrigin, NOTES_ENABLED: 'false', APP_ENTRY_REQUIRED: 'false',
           PUBLIC_REGISTRATION_ENABLED: 'false', GRANTED_PERSON_IDS: '', LEGACY_TEST_USERNAME: 'owned-legacy',
           LEGACY_TEST_PASSWORD_SCRYPT: `owned-salt:${scryptSync('owned-password', 'owned-salt', 32).toString('base64url')}` }, stdio: ['ignore', 'pipe', 'pipe'] });
       process.stdout.on('data', chunk => { logs += chunk; }); process.stderr.on('data', chunk => { logs += chunk; });
-      for (let attempt = 0; attempt < 60; attempt++) {
-        try { if ((await fetch(`${origin}/health/live`)).status === 200) return process; } catch { /* bounded startup */ }
-        if (process.exitCode !== null) throw new Error('Owned reference fixture exited');
-        await delay(25);
-      }
-      process.kill(); throw new Error('Owned reference fixture did not start');
+      return untilLive(process, origin, () => logs);
     });
   } catch (error) { await new Promise(resolve => upstream.close(resolve)); throw error; }
   return {
