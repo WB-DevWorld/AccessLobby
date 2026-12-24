@@ -54,6 +54,7 @@ export const migrationFiles = [
   '053_delegations.sql',
   '054_invitation_reports.sql',
   '055_organization_contacts.sql',
+  '056_organization_directory.sql',
   '057_application_connection_signals.sql',
   '058_application_keys.sql',
   '059_application_support_contacts.sql',
