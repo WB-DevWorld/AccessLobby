@@ -10,6 +10,8 @@ export async function requestAppSignOut(db: PoolClient, personId: string, applic
 
 interface EndingRow { id_hash: string; person_id: string; client_id: string; sid: string | null }
 const firstRetryMs = 30_000, longestRetryMs = 60 * 60 * 1000;
+/** Notices sent to one app in one pass. The service makes a pass every few seconds. */
+export const noticesPerApp = 20;
 
 /** EXT-001: tells outside apps that a sign-in ended (PRV-001 rule 8).
  *
@@ -41,17 +43,22 @@ export class ExternalSessionEndings {
   /** One pass. The service repeats it every few seconds. An app that does not
    * answer is tried again, less and less often, until the session would have expired. */
   async run(now = Date.now()): Promise<{ told: number; failed: number }> {
-    const due = (await this.pool.query<EndingRow>(`SELECT s.id_hash,s.payload->>'accountId' AS person_id,a.key AS client_id,a.value->>'sid' AS sid
+    // Notices that wait for another try are left out, and one app fills at most a
+    // part of a pass. So an app that never answers cannot hold up the others.
+    const resting = [...this.waiting].filter(([, wait]) => wait.until > now).map(([key]) => key);
+    const due = (await this.pool.query<EndingRow>(`SELECT id_hash,person_id,client_id,sid FROM (
+      SELECT s.id_hash,s.payload->>'accountId' AS person_id,a.key AS client_id,a.value->>'sid' AS sid,s.expires_at,
+        row_number() OVER (PARTITION BY a.key ORDER BY s.expires_at,s.id_hash) AS place
       FROM external_sign_in_state s CROSS JOIN LATERAL jsonb_each(s.payload->'authorizations') a
       LEFT JOIN persons p ON p.id=(s.payload->>'accountId')::uuid LEFT JOIN applications app ON app.client_id=a.key
-      WHERE s.model='Session' AND s.expires_at>clock_timestamp() AND jsonb_typeof(s.payload->'authorizations')='object' AND (
+      WHERE s.model='Session' AND s.expires_at>clock_timestamp() AND jsonb_typeof(s.payload->'authorizations')='object'
+        AND s.id_hash||':'||a.key<>ALL($1::text[]) AND (
         p.status IS DISTINCT FROM 'active' OR p.session_not_before>(s.payload->>'loginTs')::bigint
-        OR EXISTS(SELECT 1 FROM external_session_endings e WHERE e.session_hash=s.id_hash OR (e.person_id=p.id AND e.application_id=app.id)))
-      ORDER BY s.expires_at LIMIT 200`)).rows;
+        OR EXISTS(SELECT 1 FROM external_session_endings e WHERE e.session_hash=s.id_hash OR (e.person_id=p.id AND e.application_id=app.id)))) due
+      WHERE place<=$2 ORDER BY place,expires_at LIMIT 200`, [resting, noticesPerApp])).rows;
     let told = 0, failed = 0;
     await Promise.all(due.map(async row => {
       const key = `${row.id_hash}:${row.client_id}`, wait = this.waiting.get(key);
-      if (wait && wait.until > now) return;
       try {
         // An app that is suspended or gave no address has nobody to tell.
         const client = await this.provider.Client.find(row.client_id) as unknown as

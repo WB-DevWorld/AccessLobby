@@ -15,13 +15,15 @@ interface ApplicationRow {
   trust_class: 'unreviewed' | 'first_party' | 'external'; administration_version: string;
   suspended_at: Date | null; suspension_reference: string | null; suspended_by: string | null;
 }
+/** AccessLobby's own apps, and an outside company's (EXT-003), which stops receiving anything at once. */
+const suspendable = (app: Pick<ApplicationRow, 'trust_class'>) => app.trust_class === 'first_party' || app.trust_class === 'external';
 const columns = 'id,client_id,name,status,trust_class,administration_version,suspended_at,suspension_reference,suspended_by';
 function envelope(app: ApplicationRow, maySuspend = true) {
   return { contract: applicationSuspensionContract, application: {
     id: app.id, clientId: app.client_id, name: app.name, status: app.status, trustClass: app.trust_class,
     version: app.administration_version, suspendedAt: app.suspended_at?.toISOString() ?? null,
     suspensionReference: app.suspension_reference,
-  }, canSuspend: maySuspend && app.status === 'active' && app.trust_class === 'first_party' && !protectedClients.has(app.client_id) };
+  }, canSuspend: maySuspend && app.status === 'active' && suspendable(app) && !protectedClients.has(app.client_id) };
 }
 
 /** End AccessLobby admission and negotiated receipt authority. Local application
@@ -65,7 +67,7 @@ export class ApplicationSuspensionStore {
       if (!app) return fail(404, 'application_not_found');
       if (protectedClients.has(app.client_id)) return fail(403, 'protected_application');
       if (body.confirmationClientId !== app.client_id) return fail(409, 'suspension_confirmation_mismatch');
-      const sameRetry = app.status === 'suspended' && app.trust_class === 'first_party' &&
+      const sameRetry = app.status === 'suspended' && suspendable(app) &&
         app.suspended_by === actor.toLowerCase() && app.suspension_reference === body.reference &&
         BigInt(app.administration_version) === BigInt(body.expectedVersion) + 1n;
       if (sameRetry) {
@@ -74,7 +76,7 @@ export class ApplicationSuspensionStore {
         return { ...envelope(app), changed: false };
       }
       if (app.administration_version !== body.expectedVersion) return fail(409, 'stale_application_suspension');
-      if (app.status !== 'active' || app.trust_class !== 'first_party') return fail(409, 'application_not_suspendable');
+      if (app.status !== 'active' || !suspendable(app)) return fail(409, 'application_not_suspendable');
       const updated = await db.query<ApplicationRow>(`UPDATE applications SET status='suspended',suspended_at=clock_timestamp(),
         suspension_reference=$2,suspended_by=$3 WHERE id=$1 RETURNING ${columns}`, [target, body.reference, actor]);
       // Receipt issuance takes a registered application SHARE lock first, so

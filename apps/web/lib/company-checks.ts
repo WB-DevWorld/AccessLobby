@@ -52,10 +52,16 @@ export function parseCompany(value: unknown, organizationId: string): Company | 
   return { organization: { id: organizationId, name: value.organization.name }, stops: { open: value.stops.open, overdue: value.stops.overdue }, state: value.state, latest, approved, terms: { version: value.terms.version, lines: value.terms.lines }, applications };
 }
 
-export type CompanyQueue = { truncated: boolean; overdue: { organization: Named; waiting: number; oldestDeleteBy: string }[]; checks: (CompanyCheck & { organization: Named })[];
+const appStates = ['offered', 'accepted', 'active'] as const;
+export const appMissing = { company_check: 'a completed company check', sign_in_request: 'an approved sign-in request', domain_proof: 'proof of its website' } as const;
+/** EXT-003: an organization's app on its way to being open to people outside. */
+export type OutsideApp = Named & { version: string; organization: Named; state: typeof appStates[number]; reviewed: boolean; missing: (keyof typeof appMissing)[] };
+export const appDecisions = ['accept', 'return', 'activate'] as const;
+export const appVersion = (value: unknown): value is string => typeof value === 'string' && /^(0|[1-9]\d{0,17})$/.test(value);
+export type CompanyQueue = { truncated: boolean; apps: OutsideApp[]; overdue: { organization: Named; waiting: number; oldestDeleteBy: string }[]; checks: (CompanyCheck & { organization: Named })[];
   requests: (Omit<AppRequest, 'status'> & { application: Named; organization: Named; neededReason: string | null; companyChecked: boolean })[] };
 export function parseCompanyQueue(value: unknown): CompanyQueue | null {
-  if (!record(value) || value.contract !== companyChecksContract || typeof value.truncated !== 'boolean' || !Array.isArray(value.checks) || !Array.isArray(value.requests) || !Array.isArray(value.overdue)) return null;
+  if (!record(value) || value.contract !== companyChecksContract || typeof value.truncated !== 'boolean' || !Array.isArray(value.checks) || !Array.isArray(value.requests) || !Array.isArray(value.overdue) || !Array.isArray(value.apps)) return null;
   const checks: CompanyQueue['checks'] = [], requests: CompanyQueue['requests'] = [];
   for (const item of value.checks) {
     const check = parseCheck(item);
@@ -72,7 +78,14 @@ export function parseCompanyQueue(value: unknown): CompanyQueue | null {
     if (!record(item) || !named(item.organization) || !count(item.waiting) || !when(item.oldestDeleteBy)) return null;
     overdue.push({ organization: { id: item.organization.id, name: item.organization.name }, waiting: item.waiting, oldestDeleteBy: item.oldestDeleteBy });
   }
-  return { truncated: value.truncated, overdue, checks, requests };
+  const apps: OutsideApp[] = [];
+  for (const item of value.apps) {
+    if (!record(item) || !named(item) || !named(item.organization) || !appVersion(item.version) || !oneOf(item.state, appStates) || typeof item.reviewed !== 'boolean' ||
+        !Array.isArray(item.missing) || !item.missing.every(part => typeof part === 'string' && Object.hasOwn(appMissing, part))) return null;
+    apps.push({ id: item.id as string, name: item.name as string, version: item.version, organization: { id: item.organization.id, name: item.organization.name }, state: item.state, reviewed: item.reviewed,
+      missing: item.missing as OutsideApp['missing'] });
+  }
+  return { truncated: value.truncated, overdue, checks, requests, apps };
 }
 
 export function companyStatus(state: CompanyState): { label: string; tone: 'success' | 'neutral' | 'warning'; detail: string } {
@@ -112,6 +125,17 @@ export const companyNotices: Record<string, Notice> = {
 export const companyReviewNotices: Record<string, Notice> = {
   approved: { text: 'Approved.', good: true }, rejected: { text: 'Not approved. The company can send a new version.', good: true },
   unchanged: { text: 'Already recorded. Nothing changed.', good: true },
+  accept: { text: 'Accepted as an outside app. It stays closed until it is opened.', good: true },
+  return: { text: 'Given back. The company can change the app now.', good: true },
+  activate: { text: 'Opened. People can sign in to this app once they allow it.', good: true },
+  application_review_required: { text: 'Not saved. Review the app first, or again if it changed.', good: false },
+  company_check_required: { text: 'Not saved. The company’s check is not complete.', good: false },
+  sign_in_request_required: { text: 'Not saved. The app’s sign-in request is not approved yet.', good: false },
+  origin_proof_required: { text: 'Not saved. The app’s website no longer proves that it belongs to the company.', good: false },
+  origin_proof_unavailable: { text: 'Not saved. The proof of the app’s website could not be read. Try again.', good: false },
+  application_owner_unavailable: { text: 'Not saved. The person who registered the app has no active account.', good: false },
+  outside_app_unavailable: { text: 'Not saved. The app is not at this step any more.', good: false },
+  stale_outside_app_decision: { text: 'Not saved. The app changed while you were reading. Look at it again, then choose.', good: false },
   independent_reviewer_required: { text: 'Not saved. Someone with no part in this company must decide.', good: false },
   website_unproven: { text: 'Not saved. None of the company’s apps proves this website yet.', good: false },
   company_terms_changed: { text: 'Not saved. The terms changed since the company sent this. It must send it again.', good: false },

@@ -28,8 +28,6 @@ async function fixture(work: 'optional' | 'needed') {
   const [seller, boss, member, reviewer] = [await signIn(), await signIn(), await signIn(), await signIn('application_reviewer')];
   const organizations = new OrganizationStore(pool), company = await organizations.create(seller.id, 'Outside Tools'), customer = await organizations.create(boss.id, 'Customer Clinic');
   await pool.query("INSERT INTO organization_memberships(organization_id,person_id,role,status) VALUES($1,$2,'member','active')", [customer.id, member.id]);
-  await pool.query(`DO $$ DECLARE c text; BEGIN FOR c IN SELECT conname FROM pg_constraint WHERE conrelid='applications'::regclass
-    AND pg_get_constraintdef(oid) LIKE '%first_party%activated_at%' LOOP EXECUTE format('ALTER TABLE applications DROP CONSTRAINT %I',c); END LOOP; END $$`);
   const { id: app } = await new ApplicationStore(pool, ['accesslobby-web']).request(seller.id, { clientId: 'work-tools', name: 'Work tools', redirectUri: 'https://tools.example.test/callback',
     logoutUri: 'https://tools.example.test/', visibility: 'discoverable', admission: 'authenticated_open', organizationId: company.id });
   await pool.query("UPDATE applications SET trust_class='external',origin_verified_at=now(),origin_verified_host='tools.example.test' WHERE id=$1", [app]);

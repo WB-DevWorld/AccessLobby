@@ -66,7 +66,9 @@ const workUrl = `/organizations/${organizationId}/work-apps`, workContract = 'ac
 const companyPage = started => ({ contract: companyContract, stops: { open: started ? 2 : 0, overdue: started ? 1 : 0 }, organization: { id: organizationId, name: 'Sample organization' }, state: started ? 'complete' : 'not_started', latest: started ? { ...companyCheck, status: 'approved', confirmBy: '2027-12-01T10:00:00.000Z' } : null,
   approved: started ? { ...companyCheck, status: 'approved', confirmBy: '2027-12-01T10:00:00.000Z' } : null, terms: { version: 'draft-1', lines: ['We use what AccessLobby gives us only for the purpose each person allowed.', 'We report a data breach to AccessLobby within 24 hours.'] },
   applications: started ? [{ id: sharingApp, name: 'Outside sample shop', provenHost: 'shop.example.test', requests: [{ ...appRequest, status: 'requested' }] }] : [] });
-let agentStopped = false, operatorAgents = false;
+const outsideApps = [['offered', []], ['accepted', []], ['accepted', ['company_check', 'domain_proof']], ['active', []]].map(([state, missing], n) => ({ id: `${sharingApp.slice(0, -1)}${n}`, name: `Sample app ${n + 1}`, version: '3',
+  organization: { id: organizationId, name: 'Sample organization' }, state, reviewed: true, missing }));
+let agentStopped = false, operatorAgents = false, operatorOpens = false;
 const currentAgent = () => agentStopped ? agent({ state: 'stopped', stoppedAt: '2026-12-02T00:00:00.000Z' }) : agent();
 const mutations = [], pageWeights = [], failures = [], consoleErrors = [];
 let identityDelay = 0, sectionDelay = 0, operatorRecords = 0, unavailable = false, sectionsUnavailable = false, empty = false, manyConnections = false, membership = true, organizationRole = 'owner';
@@ -242,12 +244,14 @@ const api = createServer(async (req, res) => {
     if (req.url === `/v1/organization-installations/${otherId}/confirmation`) return json({ contract: 'accesslobby.organization-installations.v0.1', installation: { state: mutations.at(-1).body.decision === 'accept' ? 'confirmed' : 'declined' } });
     if (req.url === `/v1/organizations/${organizationId}/sharing-decisions`) return json({ contract: workContract, choice: mutations.at(-1).body.choice, changed: true });
     if (req.url === `/v1/admin/company-checks/${otherId}/decision`) return json({ contract: companyContract, id: otherId, status: mutations.at(-1).body.decision, changed: true });
+    if (req.url.startsWith('/v1/admin/outside-apps/')) return json({ contract: companyContract, id: req.url.split('/')[4], decision: mutations.at(-1).body.decision, version: '4' });
     if (req.url === '/v1/machine-identities') return json({ contract: 'accesslobby.machine-identities.v0.1', identity: agent({ state: 'requested', signIn: null }) });
     return json({ id: organizationId });
   }
   await new Promise(resolve => setTimeout(resolve, req.url === '/v1/me' ? identityDelay : sectionDelay));
-  if (operatorAgents && req.url === '/v1/admin/access') return json({ contract: 'accesslobby.admin.v0.1', roles: ['application_reviewer'], capabilities: { read: true, reviewApplications: true } });
-  if (operatorAgents && req.url === '/v1/admin/company-checks') return json({ contract: companyContract, truncated: false, overdue: [{ organization: { id: organizationId, name: 'Sample organization' }, waiting: 1, oldestDeleteBy: stop.deleteBy }],
+  if (operatorAgents && req.url === '/v1/admin/access') return json({ contract: 'accesslobby.admin.v0.1', roles: ['application_reviewer', ...(operatorOpens ? ['application_operator'] : [])],
+    capabilities: { read: true, reviewApplications: true, activateApplications: operatorOpens, manageRegistration: operatorOpens } });
+  if (operatorAgents && req.url === '/v1/admin/company-checks') return json({ contract: companyContract, truncated: false, apps: outsideApps, overdue: [{ organization: { id: organizationId, name: 'Sample organization' }, waiting: 1, oldestDeleteBy: stop.deleteBy }],
     checks: [{ ...companyCheck, status: 'requested', confirmBy: null, organization: { id: organizationId, name: 'Sample organization' } }],
     requests: [{ ...appRequest, application: { id: sharingApp, name: 'Outside sample shop' }, organization: { id: organizationId, name: 'Sample organization' }, neededReason: 'We send the news by email.', companyChecked: false }] });
   if (operatorAgents && requestUrl.pathname === '/v1/admin/machine-identities') return json({ contract: 'accesslobby.admin-machine-identities.v0.1', status: 'requested', nextCursor: null,
@@ -982,13 +986,21 @@ try {
       empty = false; await page.setViewportSize({ width: 390, height: 844 }); await page.goto(origin + companyUrl);
       await page.getByRole('heading', { name: 'What Outside sample shop asks for' }).waitFor(); await page.getByText('Ask for something new, or change a request').click();
       await page.screenshot({ path: resolve(artifacts, 'company-phone.png'), fullPage: true }); await page.setViewportSize({ width: 1366, height: 900 });
-      operatorAgents = true; await page.goto(`${origin}/admin/outside-companies`);
+      operatorAgents = operatorOpens = true; await page.goto(`${origin}/admin/outside-companies`);
       await page.getByRole('link', { name: 'Outside companies', exact: true }).waitFor(); await page.getByText('Decide', { exact: true }).first().click();
       await page.getByLabel('Change reference').first().fill('ticket:123'); await page.screenshot({ path: resolve(artifacts, 'company-review.png'), fullPage: true });
       const before = mutations.length; await page.getByRole('button', { name: 'Approve', exact: true }).first().click(); assert.equal(mutations.length, before, 'Approving asks first');
       await page.getByRole('button', { name: 'Confirm change' }).click(); await page.waitForURL('**/admin/outside-companies?notice=approved');
       assert.deepEqual(mutations.at(-1), { ...mutations.at(-1), path: `/v1/admin/company-checks/${otherId}/decision`, body: { decision: 'approved', reference: 'ticket:123' } });
-    } finally { empty = false; operatorAgents = false; mutations.length = 0; await page.setViewportSize({ width: 1366, height: 900 }); }
+      const card = name => page.getByRole('listitem').filter({ has: page.getByText(name, { exact: true }) });
+      await card('Sample app 3').getByText('Still missing: a completed company check, proof of its website.').waitFor();
+      await card('Sample app 3').getByText('Open this app', { exact: true }).first().click(); assert.equal(await card('Sample app 3').getByRole('button', { name: 'Open this app' }).isDisabled(), true);
+      await card('Sample app 2').getByText('Open this app', { exact: true }).first().click(); await card('Sample app 2').getByLabel('Change reference').first().fill('ticket:124');
+      await page.screenshot({ path: resolve(artifacts, 'outside-apps-review.png'), fullPage: true });
+      await page.setViewportSize({ width: 390, height: 844 }); await page.screenshot({ path: resolve(artifacts, 'outside-apps-review-phone.png'), fullPage: true });
+      await card('Sample app 2').getByRole('button', { name: 'Open this app' }).click(); await page.getByRole('button', { name: 'Confirm change' }).click(); await page.waitForURL('**/admin/outside-companies?notice=activate');
+      assert.deepEqual(mutations.at(-1).body, { decision: 'activate', reference: 'ticket:124', expectedVersion: '3' });
+    } finally { empty = false; operatorAgents = operatorOpens = false; mutations.length = 0; await page.setViewportSize({ width: 1366, height: 900 }); }
   });
   await check('a company sees who stopped by private ID and states what it deleted', async () => {
     try {
