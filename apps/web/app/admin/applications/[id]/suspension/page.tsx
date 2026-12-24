@@ -40,7 +40,7 @@ export default async function ApplicationSuspension({ params, searchParams }: {
         </details>
         {!context.access.capabilities.activateApplications ? <p>Suspension requires an application operator grant.</p> :
           !detail.canSuspend ? <p className="context-alert">{app.status === 'suspended' ? 'This application is already suspended.' : ['accesslobby-web', 'accesslobby-api'].includes(app.clientId) ?
-            'Core AccessLobby services require the protected private operator process.' : 'Only an active first-party application can be suspended here.'}</p> :
+            'Core AccessLobby services require the protected private operator process.' : 'Only an active application can be suspended here.'}</p> :
             <ActionForm className="context-form" method="post" action={`/admin/applications/${app.id}/suspension/action`} pendingLabel="Suspending application…">
               <input type="hidden" name="intent" value="suspend" /><input type="hidden" name="expectedStatus" value="active" />
               <input type="hidden" name="expectedVersion" value={app.version} />

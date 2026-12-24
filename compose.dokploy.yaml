@@ -116,6 +116,10 @@ services:
       # Companies whose staff may sign in through the company's own system (SSO-001).
       # Empty is off. Setting it for a company is the owner's approval; it holds secrets.
       COMPANY_SIGN_IN_PROVIDERS: ${COMPANY_SIGN_IN_PROVIDERS:-}
+      # Apps from outside companies (EXT-003). Off unless exactly "true", which needs the owner's yes.
+      # The API, the website and this job always get the same value; the sign-in service has its own file.
+      OUTSIDE_APPS_ENABLED: ${OUTSIDE_APPS_ENABLED:-false}
+      OUTSIDE_SIGN_IN_ORIGIN: ${OUTSIDE_SIGN_IN_ORIGIN:-}
       # Same value as the API's: the website gets the sign-in steps the API asks for (MFA-001).
       OPERATOR_MFA_REQUIRED: ${OPERATOR_MFA_REQUIRED:-false}
       # ADR 034: the activation worker's own service account; no file switches it off.
@@ -199,6 +203,8 @@ services:
       # A company's own staff directory may connect (SCIM-001). Off unless exactly "true"; then an
       # operator still turns it on for each organization. API_PUBLIC_ORIGIN is the address it calls.
       STAFF_IMPORT_ENABLED: ${STAFF_IMPORT_ENABLED:-false}
+      # Apps from outside companies (EXT-003), as in iam-config.
+      OUTSIDE_APPS_ENABLED: ${OUTSIDE_APPS_ENABLED:-false}
       API_PUBLIC_ORIGIN: ${API_PUBLIC_ORIGIN:-}
       # Alarm state for the uptime check (ADR 036): failures per half hour.
       IAM_METRICS_URL: http://accesslobby-iam:9000/metrics
@@ -344,6 +350,9 @@ services:
       PUBLIC_REGISTRATION_ENABLED: ${PUBLIC_REGISTRATION_ENABLED:-false}
       # Only `allow` lets search engines index the public pages (production). Unset keeps them out.
       WEB_SEARCH_INDEXING: ${WEB_SEARCH_INDEXING:-}
+      # Apps from outside companies (EXT-003), as in iam-config.
+      OUTSIDE_APPS_ENABLED: ${OUTSIDE_APPS_ENABLED:-false}
+      OUTSIDE_SIGN_IN_ORIGIN: ${OUTSIDE_SIGN_IN_ORIGIN:-}
     mem_limit: 512m
     memswap_limit: 512m
     cpus: 1.0

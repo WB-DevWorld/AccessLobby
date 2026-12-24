@@ -1,7 +1,7 @@
 import { actionFailurePage } from './action-failure';
 import type { AdminAccess } from './admin-model';
 import { actionNotSavedRedirect } from './auth-return';
-import { companyChecksContract, companyNotices, companyPath, companyReviewNotices, companyReviewPath } from './company-checks';
+import { appDecisions, appVersion, companyChecksContract, companyNotices, companyPath, companyReviewNotices, companyReviewPath } from './company-checks';
 import { formBody } from './machine-identity-action';
 import { machineReference } from './machine-identities';
 import { needsOperatorVerification, operatorStepUpDenied, operatorStepUpRedirect, type OperatorDeniedState } from './operator-step-up-remedy';
@@ -51,7 +51,7 @@ export async function handleCompanyAction(request: Request, organizationId: stri
   return back(page, notice, expectedOrigin);
 }
 
-/** POST /admin/outside-companies/action: approve or refuse a company's details, or what an app asks for. */
+/** POST /admin/outside-companies/action: decide on a company's details, what an app asks for, or an app itself. */
 export async function handleCompanyReview(request: Request, expectedOrigin: string,
   dependencies: { getAccess: () => Promise<Access>; api: Api }): Promise<Response> {
   if (request.method !== 'POST') return error('Method not allowed', 405);
@@ -62,21 +62,25 @@ export async function handleCompanyReview(request: Request, expectedOrigin: stri
   if (needsOperatorVerification(access)) return operatorStepUpRedirect(companyReviewPath);
   if (access.state === 'forbidden') return error('Operator access required', 403);
   if (access.state !== 'ready') return error('Administration is unavailable', 503);
-  if (!access.access.capabilities.reviewApplications) return error('Operator permission required', 403);
   const form = await formBody(request), kind = form?.get('kind'), id = form?.get('id'), decision = form?.get('decision') ?? '';
-  if (!form || !sharingAppId(id) || (kind !== 'company' && kind !== 'request') || !['approved', 'rejected'].includes(decision) ||
-      [...form.keys()].some(key => !['kind', 'id', 'decision', 'reference'].includes(key))) return error('Invalid decision', 400);
+  const { reviewApplications, activateApplications } = access.access.capabilities;
+  if (kind === 'app' && decision === 'activate' ? !activateApplications : !reviewApplications) return error('Operator permission required', 403);
+  const app = kind === 'app', version = form?.get('version'), allowed: readonly string[] = app ? appDecisions : ['approved', 'rejected'];
+  if (!form || !sharingAppId(id) || (kind !== 'company' && kind !== 'request' && !app) || !allowed.includes(decision) || (app && !appVersion(version)) ||
+      [...form.keys()].some(key => !['kind', 'id', 'decision', 'reference', ...(app ? ['version'] : [])].includes(key))) return error('Invalid decision', 400);
   const reference = form.get('reference')?.trim();
   if (!machineReference(reference)) return back(companyReviewPath, 'invalid_reference', expectedOrigin);
   let notice = 'unavailable';
   try {
-    const response = await dependencies.api(`/v1/admin/${kind === 'company' ? 'company-checks' : 'sharing-requests'}/${id}/decision`, { method: 'POST', body: { decision, reference } });
+    const response = await dependencies.api(`/v1/admin/${app ? 'outside-apps' : kind === 'company' ? 'company-checks' : 'sharing-requests'}/${id}/decision`,
+      { method: 'POST', body: { decision, reference, ...(app ? { expectedVersion: version } : {}) } });
     if (response.status === 401) return actionNotSavedRedirect(companyReviewPath, expectedOrigin);
     const value: unknown = await response.json().catch(() => null);
     if (operatorStepUpDenied(response.status, value)) return operatorStepUpRedirect(companyReviewPath);
     const code = record(value) && typeof value.error === 'string' ? value.error : '';
     if (response.status === 403 && code !== 'independent_reviewer_required') return error('Operator permission required', 403);
-    if (response.ok && record(value) && contracts.includes(value.contract) && value.id === id && value.status === decision && typeof value.changed === 'boolean') notice = value.changed ? decision : 'unchanged';
+    if (app && response.ok && record(value) && value.contract === companyChecksContract && value.id === id && value.decision === decision) notice = decision;
+    else if (!app && response.ok && record(value) && contracts.includes(value.contract) && value.id === id && value.status === decision && typeof value.changed === 'boolean') notice = value.changed ? decision : 'unchanged';
     else if (!response.ok && Object.hasOwn(companyReviewNotices, code)) notice = code;
   } catch { /* A lost response does not establish whether it was saved. */ }
   return back(companyReviewPath, notice, expectedOrigin);

@@ -9,7 +9,7 @@ Every merge to main that CI and the publisher accept installs itself on staging 
 3. Sets `GIT_SHA` and all four image digests from the audited release identity, sets the switches in `SWITCHES` (`OPERATOR_MFA_REQUIRED=true`, [MFA-001](../handoff/DECISIONS_LOG.md#mfa-001)), points the service at the tag `accesslobby-staging-<sha>`, and deploys once.
 4. Waits for Dokploy to report that exact commit, then runs the public API, issuer, web and PWA checks.
 
-A newer merge that lands meanwhile ends the run as `superseded`; its own run installs it. A failed run emails whoever merged. Nothing rolls back by itself: fix forward, or restore from the backup taken in step 2.
+A newer merge that lands meanwhile ends the run as `superseded`; its own run installs it. If the newer merge lands before the replaced commit's sign-in image was built, that commit's `Publish immutable images` run fails with `same_source_iam_publication_never_started`. Nothing needs fixing: check that the newer commit's run passed. A failed run emails whoever merged. Nothing rolls back by itself: fix forward, or restore from the backup taken in step 2.
 
 **After a failed install.** The run log only says `dokploy_deployment_failed`; the reason is in Dokploy, on the service's Deployments tab, under View. Then look at the Containers tab before anything is deployed again:
 

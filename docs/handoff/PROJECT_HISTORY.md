@@ -13,7 +13,7 @@ What was built, why, what went wrong and what is still open, from the first comm
 | Issues | Titles and states of all 28 (17 open), and the text of the main open ones |
 | Task conversations | All 51 since 12 December opened. About 26 read in full or nearly so. The longest were read through an extract: the owner's messages, decisions, the opening of each reply, and passages about problems and corrections |
 | Repository documents | Decisions, architecture records, handoff guides, runbooks and test-round notes, read where a claim depends on them |
-| **Not available** | Conversations before 12 December. For 24 September to 11 December this history rests only on Git, issues and documents, so the reasons are thinner |
+| **Not available** | Most conversations before 12 December. For 24 September to 11 December this history rests on Git, issues and documents. The owner's early papers, summarised on 24 December, are in [origins and early choices](PROJECT_ORIGINS.md) |
 
 Three labels are used below. **Fact** is supported by a commit, pull request or recorded observation, and is the default. **Conclusion** is our reading of the facts. **Recommendation** is advice; those live in [NEXT_STEPS.md](NEXT_STEPS.md).
 
@@ -115,6 +115,7 @@ Every task since 12 December, in the order it started. "Left" is what remained o
 | <a id="t49"></a>T49 Three servers | Keep sign-in up when one server is lost | PRs 327, 329, 331, 339; [ADR 038](../adr/038-three-server-production.md) | The rehearsal found that after a full stop neither app server could become healthy without the other. A last fix was pushed seconds before the merge and missed it, so it needed another pull request | Installed with test data; six failure tests lost no saved change. Not live |
 | <a id="t50"></a>T50 Separate the hosting tool | Keep the deployment tool apart from the servers it manages | Outside this repository | A new tool must never be reachable before its owner account exists | Set up; moving projects is a separate step |
 | <a id="t51"></a>T51 Share what we learned | This history, retrospective and lessons, here and for the storefront team | [MEM-005](decisions/MEM-005.md) | Three months of evidence, some of it private, had to become public documents without private details | Refreshed about every three days |
+| <a id="t52"></a>T52 One knowledge base | Another team should be able to take over from the documents alone | [PR 358](https://github.com/WB-DevWorld/AccessLobby/pull/358); [MEM-006](decisions/MEM-006.md) | Many guides described early December or September, and five migrations were missing from the architecture guide. The reasons from before September existed only on the owner's computer | Knowledge index, maintenance rules, a test that finds unlisted guides, guides compared with the source |
 
 ## Decisions that shaped the product
 

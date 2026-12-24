@@ -8,7 +8,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { SignJWT, exportJWK, generateKeyPair, jwtVerify } from 'jose';
 import { BACKCHANNEL_EVENT } from '../logout.mjs';
-import { listenOnClaimedPort } from './claimed-port.mjs';
+import { listenOnClaimedPort, untilLive } from './claimed-port.mjs';
 
 const listen = async server => { server.listen(0, '127.0.0.1'); await once(server, 'listening'); return server.address().port; };
 const json = (response, body, status = 200) => { response.writeHead(status, { 'content-type': 'application/json' }); response.end(JSON.stringify(body)); };
@@ -160,7 +160,7 @@ export async function notesFixture(options = {}) {
   issuer = `${upstreamOrigin}/realms/accesslobby-first-party`;
   let childStderr = '', childLogs = '';
   const child = await listenOnClaimedPort(async port => {
-    origin = `http://127.0.0.1:${port}`;
+    origin = `http://127.0.0.1:${port}`; childStderr = ''; childLogs = '';
     const arguments_ = options.controlledClock
       ? ['--import', fileURLToPath(new URL('./controlled-clock-fixture.mjs', import.meta.url)), 'server.mjs']
       : ['server.mjs'];
@@ -173,15 +173,8 @@ export async function notesFixture(options = {}) {
       stdio: ['ignore', 'pipe', 'pipe', ...(options.controlledClock ? ['ipc'] : [])] });
     spawned.stderr.on('data', chunk => { childStderr = (childStderr + chunk).slice(-4000); });
     spawned.stdout.on('data', chunk => { childLogs += chunk; });
-    let ready = false;
-    for (let i = 0; i < 60; i++) {
-      try { ready = (await fetch(`${origin}/health/live`)).ok; if (ready) break; } catch { /* startup */ }
-      if (spawned.exitCode !== null) throw new Error(`Notes fixture app exited\n${childStderr}`);
-      await delay(50);
-    }
-    if (!ready) throw new Error(`Notes fixture app did not start\n${childStderr}`);
-    return spawned;
-  });
+    return untilLive(spawned, origin, () => childStderr);
+  }).catch(async error => { await new Promise(resolve => upstream.close(resolve)); throw error; });
   const close = async () => {
     if (child.exitCode === null && child.signalCode === null) { const exited = once(child, 'exit'); child.kill(); await exited; }
     await new Promise(resolve => upstream.close(resolve));

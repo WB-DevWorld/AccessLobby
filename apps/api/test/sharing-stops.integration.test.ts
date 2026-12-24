@@ -25,8 +25,6 @@ async function fixture() {
   const [owner, person, other, reviewer] = [await signIn(), await signIn(), await signIn(), await signIn('application_reviewer')];
   const company = await new OrganizationStore(pool).create(owner.id, 'Outside Shop');
   const stranger = await new OrganizationStore(pool).create(other.id, 'Another company');
-  await pool.query(`DO $$ DECLARE c text; BEGIN FOR c IN SELECT conname FROM pg_constraint WHERE conrelid='applications'::regclass
-    AND pg_get_constraintdef(oid) LIKE '%first_party%activated_at%' LOOP EXECUTE format('ALTER TABLE applications DROP CONSTRAINT %I',c); END LOOP; END $$`);
   const identities = new ExternalIdentityStore(pool), store = new SharingPermissionStore(pool, new OperatorStore(pool)), stops = new SharingStopStore(pool, new OperatorStore(pool));
   const check = async (legalName: string) => {
     await stops.submit(owner.id, owner.actor, company.id, { legalName, website: 'example.test', privacyNoticeUrl: 'https://example.test/privacy',

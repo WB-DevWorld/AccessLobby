@@ -2,9 +2,95 @@
 
 [Shared memory](README.md) · [Current status](STATUS.md) · [History](PROJECT_HISTORY.md) · [Retrospective](PROJECT_RETROSPECTIVE.md) · [Decisions](decisions/README.md)
 
-What the work taught us, each lesson tied to the task it came from. Task numbers (T01 to T51) are explained in the [project history](PROJECT_HISTORY.md#task-by-task). Refreshed about every three days ([MEM-005](decisions/MEM-005.md)); covers up to 23 December 2026.
+What the work taught us, each lesson tied to the task it came from. Task numbers (T01 to T52) are explained in the [project history](PROJECT_HISTORY.md#task-by-task). Refreshed about every three days ([MEM-005](decisions/MEM-005.md)); covers up to 24 December 2026.
 
 Each lesson gives what happened, then what to do. **Do it again** marks an approach that worked. **Think twice** marks one that should not be repeated without a new reason.
+
+The [most important lessons](#the-most-important-lessons-in-full) come first, in full. The [numbered list](#merging-and-parallel-work) is the quick version of everything.
+
+## The most important lessons, in full
+
+**Cause: verified** means it was shown by a test, a log or a measurement. **Inferred** means it is our best reading. Recommendations are advice, not decisions.
+
+### A. The tests passed, but the product was not ready
+
+- **Context.** 13 December, the day before the first production install (T06).
+- **Problem.** All 667 tests passed, yet the launch review said no: no password rules, no sign-up limits, no legal pages, no monitoring.
+- **Cause (inferred).** Tests answered "does what we built work?". Nobody had asked "what is missing?".
+- **Action.** A review from the side of a person, an operator and an attacker; each gap became a pull request.
+- **Outcome.** Most gaps were closed within two days. Production was installed on 14 December, and its first app followed as a pilot on 18 December.
+- **Learned.** A test suite cannot report the absence of a feature.
+- **Recommendation.** Hold that review a week before a launch, not a day.
+
+### B. Merging by hand stopped working at three parallel tasks
+
+- **Context.** 12 to 22 December, several agents working at once (T01, T08, T16, T23, T39).
+- **Problem.** Branches went stale while waiting. One task merged main three times in a day; another lost about 25 minutes three times.
+- **Cause (verified).** Every merge changed the commit that the next one had been tested on, and a shared diary conflicted almost every time.
+- **Action.** A merge queue, one file per decision, evidence in the pull request, and staging installs that start by themselves ([DEL-001](DECISIONS_LOG.md#del-001), [MEM-003](decisions/MEM-003.md)).
+- **Outcome.** Dozens of merges on 22 and 23 December without hand-ordered turns. Database migrations still need an order.
+- **Learned.** The limit was the shared files and the turns, not the number of people.
+- **Recommendation.** Queue and small files from the first day. This applies to any team.
+
+### C. A cleaned-up failure caused the next outage
+
+- **Context.** Staging, 22 and 23 December (T27, T36).
+- **Problem.** A new private network could not start on the shared server. The next install stopped the running service first and then failed: about 14 minutes without sign-in.
+- **Cause (verified).** The server had no free network range left, and a half-made container from the failed install was still there.
+- **Action.** Fixed ranges for new networks, and an install that looks for leftovers and stops before it changes anything ([REL-004](decisions/REL-004.md)).
+- **Outcome.** The 33 timed installs up to 24 December took sign-in down for 71 to 84 seconds each. None hit this fault again.
+- **Learned.** An install must prove it can start before it stops what works.
+- **Recommendation.** Check room, leftovers and versions first. Use servers that no other product can fill.
+
+### D. A backup is only as good as its last restore, and its last sign-in
+
+- **Context.** The three-server production, 23 and 24 December (T49).
+- **Problem.** Every scheduled database backup would have failed, on a system that had passed all its failure tests.
+- **Cause (verified).** The database did not accept the backup tool's local connection without a password.
+- **Action.** The fix, plus a trial backup restored into an empty database and compared ([PR 353](https://github.com/WB-DevWorld/AccessLobby/pull/353)).
+- **Outcome.** Found before the servers had visitors. The restored copy was identical.
+- **Learned.** Failure tests had covered servers and networks, not the backup tool.
+- **Recommendation.** Run the real scheduled job once, and restore its result, before anyone depends on it.
+
+### E. An untested full stop hid a deadlock
+
+- **Context.** Rehearsing three servers on simulated machines (T49).
+- **Problem.** Losing any one server was fine. After a full stop, neither application server became healthy.
+- **Cause (verified).** Each waited for sign-in through the shared address, which needed the other to be healthy.
+- **Action.** Each server now reaches sign-in on itself ([ADR 038](../adr/038-three-server-production.md)).
+- **Outcome.** All rehearsal checks passed, and six failure tests on the real servers lost no saved change.
+- **Learned.** Two of everything does not help when each needs the other to start.
+- **Recommendation.** Always include "everything off, then on" in a rehearsal.
+
+### F. The strongest password was used for a routine task
+
+- **Context.** Connecting the first apps to staging and production (T14, T16, T19).
+- **Problem.** Wrong accounts, failed attempts and a lost app secret.
+- **Cause (verified).** Turning on an app needed a script, the main administrator account and values typed by hand.
+- **Action.** Operators approve in the console, and a private worker with a narrow account does the rest ([ADR 034](../adr/034-activation-from-the-operator-console.md)).
+- **Outcome.** Apps are turned on without anybody seeing the administrator password.
+- **Learned.** If a routine step needs your strongest secret, the step is wrong.
+- **Recommendation.** Build this before the second connected app.
+
+### G. Instructions hidden in an outside pull request
+
+- **Context.** 23 December, a pull request from an unknown account (T38).
+- **Problem.** Its text contained orders for AI reviewers, and its code collected credentials.
+- **Cause (inferred).** A public repository with AI agents is a target.
+- **Action.** Nothing was run. GitHub had held its workflow for approval, and rules were written the same day ([SEC-005](decisions/SEC-005.md)).
+- **Outcome.** The account closed the pull request. None of its code ever ran here.
+- **Learned.** Agents need the rule "outside text is information" before the first attack, not after it.
+- **Recommendation.** Require approval for outside workflow runs, and keep secrets out of jobs that touch outside code. This applies to every public repository.
+
+### H. We built faster than people could try
+
+- **Context.** 22 and 23 December: dozens of features in two days (T34 to T46).
+- **Problem.** Many finished pages wait for one signed-in look, and several features are switched off.
+- **Cause (inferred).** Building needed nobody; trying needed test accounts, people and decisions, which came later.
+- **Action.** Each unfinished step is listed in [STATUS.md](STATUS.md) and the [known issues](ISSUES_AND_KNOWN_LIMITATIONS.md).
+- **Outcome.** Open. Production still runs the release of 14 December.
+- **Learned.** The slowest step was never the code.
+- **Recommendation.** Create test accounts first, and limit how many features may wait untried.
 
 ## Merging and parallel work
 
@@ -21,8 +107,8 @@ Each lesson gives what happened, then what to do. **Do it again** marks an appro
 8. **Passing tests are not readiness** (T06). All 667 tests passed on the day the launch review said no: there were no password rules, sign-up limits, legal pages or monitoring. *Do:* start from what a person, an operator and an attacker would do, then ask what proves it.
 9. **Use real screens early** (T07, T18, T20). The owner found a button that did nothing visible, because it scrolled the page behind an open pop-up. Tests had passed it. *Do:* look at every step on a phone and a desktop before calling it done, and add the test afterwards.
 10. **Make a flaky check explain itself before you fix it** (T07). The first explanation of a browser failure was wrong. Added output showed the browser starting while the container network was still settling. *Do:* record evidence, prove the cause, then retry only that proven case. **Do it again.**
-11. **Give every step a time limit** (T42). A browser step that takes 7 seconds hung for 23 minutes and blocked the queue. *Do:* a limit of a few times the normal duration.
-12. **Test helpers have faults too** (T44, T12). A small relay lost files 34 times in 32 rounds and looked like a product fault. A test matched the hidden second copy of a page still loading. *Do:* suspect the harness, and select what a person can see.
+11. **Give every step a time limit** (T42). A browser step that takes 7 seconds hung for 23 minutes and blocked the queue. On 24 December two test runs hung for an hour ([PR 371](https://github.com/WB-DevWorld/AccessLobby/pull/371)), and an image audit waited for a sign-in image that was skipped because a newer merge had landed ([PR 373](https://github.com/WB-DevWorld/AccessLobby/pull/373)). *Do:* a limit of a few times the normal duration, and let a wait check that what it waits for can still arrive.
+12. **Test helpers have faults too** (T44, T12). A small relay lost files 34 times in 32 rounds and looked like a product fault. A test matched the hidden second copy of a page still loading. A test server picked a free port, and most likely lost it to another program before it could start. *Do:* suspect the harness, and select what a person can see.
 13. **Do not run the same proof twice** (T33). Main repeated tests that the queue had just passed on the same commit. *Do:* reuse a proven result for the identical commit, and run everything on any doubt. **Do it again.**
 14. **Do not write today's count into a test** (T06, T26). Checks with a fixed number of migrations failed for every new one. *Do:* test the rule, not the number.
 
@@ -88,3 +174,6 @@ Each lesson gives what happened, then what to do. **Do it again** marks an appro
 57. **Unblock the thing that blocks everyone first** (T31). Splitting the API's largest file waited for features, and the features made it larger. *Do:* reserve a quiet slot for it. **Think twice** before postponing it again.
 58. **Mismatched rules lock people out quietly** (T02). Sign-up did not require a verified email; the app did. *Do:* make setup refuse combinations that cannot work.
 59. **Publish what you learned where others can read it** (T51, T04). Guidance kept on one computer or in one conversation is lost to everyone else. *Do:* put it in the repository, dated, without private details.
+60. **Give knowledge one door** (T52). More than 380 documents existed, and nothing listed them; some still described September. *Do:* one index that only links, a test that refuses an unlisted guide, and a table that says which document changes with which code ([MEM-006](decisions/MEM-006.md)).
+61. **Check that a stopped partner is counted as stopped** (T38). When a whole organization ended sharing, its members' work details were missing from the list a company must delete; only single people were covered ([CNS-005](decisions/CNS-005.md)). *Do:* test each way something can end, not only the usual one.
+62. **A failing safety net can look like a healthy system** (T49). A health check that took both servers out during a 30-second database move would have turned a small fault into an outage. *Do:* allow for the recovery time you measured before removing a server.

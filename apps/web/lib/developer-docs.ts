@@ -9,7 +9,9 @@ import contract from './peer-openapi.json';
 export const developerPages = [
   { href: '/developers', label: 'Overview' },
   { href: '/developers/connect', label: 'Connect your app' },
-  { href: '/developers/kits', label: 'Code kit' },
+  { href: '/developers/kits', label: 'Node.js kit' },
+  { href: '/developers/kits/php', label: 'PHP kit' },
+  { href: '/developers/kits/python', label: 'Python kit' },
   { href: '/developers/wordpress', label: 'WordPress' },
   { href: '/developers/api', label: 'API and errors' },
 ] as const;

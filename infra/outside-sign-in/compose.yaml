@@ -1,0 +1,70 @@
+# "Sign in with AccessLobby" for outside companies' apps (EXT-003).
+#
+# Its own Dokploy Compose service, NOT part of compose.dokploy.yaml: a release
+# never starts, restarts or stops it, and no environment installs it today. It
+# also refuses to start while OUTSIDE_APPS_ENABLED is not exactly "true", which
+# needs the owner's yes. Setup, check and removal: docs/runbooks/outside-sign-in.md
+#
+# It uses the release's API image and joins two things of the AccessLobby
+# project on the same server: the private network with the database, and the
+# volume that holds the least-privilege database connection. Configure its HTTPS
+# domain (port 3002) in Dokploy's Domains tab. It publishes no host port.
+#
+# Run exactly one: its keys and its request limits belong to one process.
+services:
+  outside-sign-in:
+    # The same digest as the API that this environment runs now.
+    image: ${API_IMAGE:?pin the API image digest this environment runs}
+    restart: unless-stopped
+    command: ["node", "dist/external-sign-in-service.js"]
+    environment:
+      OUTSIDE_APPS_ENABLED: ${OUTSIDE_APPS_ENABLED:-false}
+      # The same least-privilege database role as the API (SEC-004).
+      DATABASE_URL_FILE: /var/lib/accesslobby/database/api-url
+      # Its own public address, for example https://apps.example.com. Never change it once
+      # a company uses it: it is the name that signs every answer.
+      OUTSIDE_SIGN_IN_ORIGIN: ${OUTSIDE_SIGN_IN_ORIGIN:?its own https address}
+      OIDC_ISSUER: ${OIDC_ISSUER:?}
+      WEB_BASE_URL: ${WEB_BASE_URL:?}
+      # The service makes its own keys here. Nothing else mounts this volume.
+      OUTSIDE_SIGN_IN_KEYS_FILE: /var/lib/accesslobby/outside-sign-in/keys.json
+      PORT: "3002"
+    volumes:
+      - "api_database_url:/var/lib/accesslobby/database:ro"
+      - "outside_sign_in_keys:/var/lib/accesslobby/outside-sign-in"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 128
+    mem_limit: 256m
+    memswap_limit: 256m
+    cpus: 0.5
+    expose: ["3002"]
+    networks: [backend, outside-egress]
+    # Healthy while it answers and its database query works.
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3002/health',{signal:AbortSignal.timeout(8000)}).then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 15s
+      timeout: 10s
+      retries: 4
+      start_period: 30s
+
+networks:
+  # The AccessLobby project's private network, made by compose.dokploy.yaml.
+  backend:
+    external: true
+    name: ${ACCESSLOBBY_PROJECT:?the Compose project name of AccessLobby here}_backend
+  # Outbound only: AccessLobby's own sign-in address, and sign-out notices to companies.
+  # A fixed range, because the staging server has no automatic ones left.
+  outside-egress:
+    driver: bridge
+    internal: false
+    ipam:
+      config:
+        - subnet: ${OUTSIDE_EGRESS_SUBNET:-10.213.47.16/28}
+
+volumes:
+  api_database_url:
+    external: true
+    name: ${ACCESSLOBBY_PROJECT:?the Compose project name of AccessLobby here}_api_database_url
+  outside_sign_in_keys:

@@ -70,8 +70,9 @@ test('shared logout marker refuses redirected replies while retiring only the lo
     response.end(JSON.stringify({ contract: 'accesslobby.browser-session.v0.1', ended: true }));
   });
   otherOrigin.listen(0, '127.0.0.1'); await once(otherOrigin, 'listening');
-  const f = await notesFixture({ sessionEndRedirect: `http://127.0.0.1:${otherOrigin.address().port}/marker`, receiptVariant: 'valid' });
+  let f;
   try {
+    f = await notesFixture({ sessionEndRedirect: `http://127.0.0.1:${otherOrigin.address().port}/marker`, receiptVariant: 'valid' });
     const cookie = await f.login('alice');
     const logout = await fetch(`${f.origin}/logout-accesslobby`, { method: 'POST', redirect: 'manual', headers: { cookie, origin: f.origin } });
     assert.equal(logout.status, 303);
@@ -79,7 +80,7 @@ test('shared logout marker refuses redirected replies while retiring only the lo
     assert.equal(requests, 0, 'A different origin cannot supply a shared-session-ending acknowledgement');
     assert.equal((await get(f, '/notes', cookie)).status, 401);
     f.assertPrivate(await logout.text(), cookie);
-  } finally { await f.close(); await new Promise(resolve => otherOrigin.close(resolve)); }
+  } finally { await f?.close(); await new Promise(resolve => otherOrigin.close(resolve)); }
 });
 
 test('shared logout requires a completed 200 acknowledgement while retaining absent-only 404 compatibility', async () => {
