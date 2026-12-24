@@ -1,6 +1,6 @@
 # AccessLobby status for the 26 December 2026 launch
 
-**Updated: 24 December 2026, 17:00 (Accra time, which is UTC).** Refreshed about every 15 minutes until the launch is finished. The other teams' repositories were last read at 16:59.
+**Updated: 24 December 2026, 17:15 (Accra time, which is UTC).** Refreshed about every 15 minutes until the launch is finished. The other teams' repositories were last read at 16:59.
 
 **The newest version is on the branch `claude/project-thread-2wrvl3`.** The file on `main` is a copy from the day it was merged. Updates stay on the branch because every merge to `main` installs a new release on staging and interrupts sign-in there for more than a minute. To read the newest version:
 
@@ -42,7 +42,7 @@ This page will say when our own steps start and finish.
 | --- | --- | --- |
 | Production website, API and sign-in answer from outside | Passed | [Public check](https://github.com/WB-DevWorld/AccessLobby/actions/workflows/public-uptime.yml), 24 December 14:27 |
 | Production sign-in page opens | Passed. A full sign-in is not checked by machine, because no test account is stored | [Sign-in check](https://github.com/WB-DevWorld/AccessLobby/actions/workflows/sign-in-journey.yml), 23 December 07:10 |
-| Staging runs main's newest release | Yes, `3538be0` | `/health/ready`, 24 December 17:00 |
+| Staging runs main's newest release | Not yet: `d80d50a` (pull request 361) is merged, and its install waits until 17:45 for Tool Tracker's test. Staging runs `3538be0` | `/health/ready`, 24 December 17:15 |
 | Matlao's new sign-in code works with the older AccessLobby on production | Yes, by reading both sources. Not tried signed in | 23 December, Matlao `7f0bdd2` against AccessLobby `94baac1` |
 
 ## What AccessLobby owns
@@ -61,7 +61,7 @@ Sign-in, sign-up, email verification, password reset, two-step sign-in, the pers
 ## In progress
 
 - Project knowledge base: written, in checks ([PR 358](https://github.com/WB-DevWorld/AccessLobby/pull/358)). By its team's report, the owner's local folder now matches `main`. It merges once its checks pass, and its install then stops staging sign-in for about a minute and a half. A team in the middle of a test can ask us to wait.
-- Normal AccessLobby development continues on `main` and staging. Everything up to pull request 355, and 359 and 364, is on staging. Pull requests 357, 358, 360 to 363, 366 and 369 to 371 are not merged yet (361, 369 and 370 are in the merge queue; 366 waits for the teams' answers in issue 367). **Open again since 14:20.** Any team that needs a quiet time for a test gives us the hours, and we pause. They were held from 10:35 to 10:50 while ERPNext updated production. The last install was at 16:22. **No install from 19:15 to 20:00 today,** for the CETECH shop's signed-in order test. **Installs can happen at any time today:** tested changes merge as soon as they pass, and each install stops staging sign-in for about a minute (69 to 73 seconds this morning). We pause while ERPNext's production update runs, or when a team writes on its status page that an install disturbs its test. None of this is needed for the launch, and none reaches production.
+- Normal AccessLobby development continues on `main` and staging. Everything up to pull request 355, and 359 and 364, is on staging. 361 is merged and waits for its install. Pull requests 357, 358, 360, 362, 363, 366 and 369 to 372 are not merged yet (369 and 370 are in the merge queue; 366 waits for the teams' answers in issue 367). **Open again since 14:20.** Any team that needs a quiet time for a test gives us the hours, and we pause. They were held from 10:35 to 10:50 while ERPNext updated production. The last install was at 16:22. **No install from 19:15 to 20:00 today,** for the CETECH shop's signed-in order test. **Installs can happen at any time today:** tested changes merge as soon as they pass, and each install stops staging sign-in for about a minute (69 to 73 seconds this morning). We pause while ERPNext's production update runs, or when a team writes on its status page that an install disturbs its test. None of this is needed for the launch, and none reaches production.
 
 - The CETECH shop's sign-in, wanted for 26 December at `cetechbpa.com/intl`. Its sign-in code ([PR 20](https://github.com/WB-DevWorld/Complicated-Storefront/pull/20), `4d718a0`) passed a full sign-in test on our own machine against `94baac1`, the release production runs. Staging is active, and the shop team reports that its sign-in test against it passed at 12:31, 15 of 15, from its own machine with a stand-in for orders, and on its hosted staging shop at 14:13. Production is active since about 16:02. Not tested yet: order history against a real Medusa, and a real sign-in on the production shop.
 
@@ -166,6 +166,7 @@ Read from their branches and documents. AccessLobby has not checked their live s
 
 | Time | What |
 | --- | --- |
+| 24 Dec 17:15 | Pull request 361 is merged (one search for listed apps and organizations). **No install starts on our staging before 17:45,** because Tool Tracker repeats its renewal test there. The shared staging server had about 11.6 GB free at 17:00, above the 10 GB floor. All addresses answer |
 | 24 Dec 17:00 | **Sign-in limits, now read on production (at 16:22):** without "Keep me signed in", a sign-in ends after 30 minutes without use, or 10 hours in all. With it ticked, both limits are 30 days. An access token lasts 15 minutes. By Matlao's code (read, not run), a customer who comes back later signs in again and lands on the same Mobile Money order. This need not stop Matlao from turning on longer sign-ins |
 | 24 Dec 16:59 | **To Tool Tracker:** we have seen your three questions about renewal in issue 344, and the answer comes there. **To Matlao and Tool Tracker:** a sign-in without "Keep me signed in" can't be renewed after 30 minutes without use, see the note to Matlao above. By the teams' pages: Bridge 0.26.1 is on ERPNext's staging since 16:36, Medusa's promotion repair waits for the owner's yes for production, and Matlao has longer sign-ins ready and waits for the owner's yes. Our staging and production: no change |
 | 24 Dec 16:43 | **The new release `3538be0` passed on our staging:** installed at 16:22, and the automatic sign-in check passed after it. Sign-in stopped for 73 to 77 seconds. Its new pages were checked signed out only. 361, 369 and 370 are in the merge queue. **To the CETECH shop:** we keep staging still from 19:15 to 20:00 for your signed-in order test. Please confirm or move the time on PR 20 before 19:10 |
