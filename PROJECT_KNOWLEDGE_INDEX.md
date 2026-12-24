@@ -4,7 +4,7 @@
 
 - **Working on the project?** Read [AGENTS.md](AGENTS.md), then [STATUS.md](docs/handoff/STATUS.md), then come back here.
 - **Changing something?** [DOCUMENTATION_MAINTENANCE.md](docs/handoff/DOCUMENTATION_MAINTENANCE.md) says which document must change with it.
-- **From another team?** Start with [connect an app](docs/peers/README.md) or the [lessons](docs/handoff/LESSONS_LEARNED.md).
+- **From another team?** Start with [connect an app](docs/peers/README.md) or [knowledge for other teams](docs/handoff/KNOWLEDGE_TRANSFER.md).
 
 ## Start here, by role
 
@@ -24,9 +24,10 @@
 | What is it, for whom, what is in and out of scope? | [Project overview](docs/handoff/PROJECT_OVERVIEW.md) |
 | What may never change without the owner? | [Product boundaries](PROJECT-CONSTITUTION.md), [who owns which data](OWNERSHIP.md), [owner decisions and authority](SOURCE-OF-TRUTH.md) |
 | What runs where, what is in progress, what waits on whom? | [STATUS.md](docs/handoff/STATUS.md); the 26 December launch has a [live page](https://github.com/WB-DevWorld/AccessLobby/blob/claude/project-thread-2wrvl3/docs/handoff/LAUNCH-STATUS.md) refreshed about every 15 minutes ([copy of 23 December](docs/handoff/LAUNCH-STATUS.md)) |
-| What happened, and why? | [Project history](docs/handoff/PROJECT_HISTORY.md) |
+| Why does it exist, and why these early choices? | [Origins and early choices](docs/handoff/PROJECT_ORIGINS.md) |
+| What happened since September 2026? | [Project history](docs/handoff/PROJECT_HISTORY.md) |
 | What is planned? | [Next steps](docs/handoff/NEXT_STEPS.md), [open issues](https://github.com/WB-DevWorld/AccessLobby/issues) |
-| What is broken, risky or owed? | [Known issues, debt and limits](docs/handoff/ISSUES_AND_KNOWN_LIMITATIONS.md), [experience findings](docs/ui/EXPERIENCE-AUDIT.md) |
+| What is broken, risky or owed? | [Known issues, debt, limits and risks](docs/handoff/ISSUES_AND_KNOWN_LIMITATIONS.md), [experience findings](docs/ui/EXPERIENCE-AUDIT.md) |
 | What was released? | [Merged pull requests](https://github.com/WB-DevWorld/AccessLobby/pulls?q=is%3Apr+is%3Amerged) are the change log. A staging release is a tag `accesslobby-staging-<commit>`; live versions are in [STATUS.md](docs/handoff/STATUS.md) |
 
 ## Technical
@@ -37,6 +38,7 @@
 | What does a connected app send and receive? | [Integration contract](docs/integration-contract-v0.1.md), [OpenAPI file](docs/peers/openapi.json) |
 | Why was it built this way? | [Architecture decision records](docs/adr/), [decisions, one file each](docs/handoff/decisions/README.md), [decisions up to 22 December](docs/handoff/DECISIONS_LOG.md) |
 | How do accounts, roles and organizations work? | [Account actors and workflows](docs/account-types-and-workflows.md) |
+| What does this word mean? | [Glossary](docs/handoff/GLOSSARY.md) |
 | How should it look and behave? | [Design reference](docs/ui/DESIGN-REFERENCE.md), [completion review](docs/ui/COMPLETION-REVIEW.md), [installable app standard](docs/standards/PWA.md), [UI pack](docs/ui/00-UI-IMPLEMENTATION-README.md) |
 
 ## Development
@@ -44,6 +46,7 @@
 | Question | Document |
 | --- | --- |
 | How do I install, run, test and debug it? | [Development guide](docs/handoff/DEVELOPMENT_GUIDE.md) |
+| What do our tests prove, and which do I write? | [Testing strategy](docs/handoff/TESTING_STRATEGY.md) |
 | How do I propose a change? | [Contributing](CONTRIBUTING.md), [pull request template](.github/pull_request_template.md) |
 | How do dependencies get updated? | [Dependency updates](docs/runbooks/dependency-updates.md) |
 | How do I handle several checkouts on one computer? | [Workspace guide](WORKSPACE-GUIDE.md) |
@@ -55,6 +58,7 @@
 | How do I report a weakness? | [Security policy](SECURITY.md) |
 | Which security rules does the code follow? | [Security notes](docs/security.md) |
 | What do people agree to, and what do we keep? | [Legal drafts](docs/legal/README.md), [privacy and consent rules](docs/handoff/decisions/PRV-001.md) |
+| How is it run day to day, and what if it breaks? | [Operations guide](docs/handoff/OPERATIONS_GUIDE.md) |
 | How is it installed and released? | [Deployment](docs/runbooks/deployment.md), [automatic staging](docs/runbooks/staging-auto-promotion.md), [go-live and production](docs/runbooks/go-live-accesslobby-com.md), [three servers](docs/runbooks/three-server-production.md) |
 | How is it watched? | [Uptime, alerts and the sign-in journey](docs/runbooks/public-uptime.md) |
 | How is it backed up and restored? | [Recovery](docs/runbooks/recovery.md), [backup and monitoring jobs](docs/runbooks/production-operations.md) |
@@ -66,6 +70,8 @@
 | --- | --- |
 | What did we learn? | [Lessons learned](docs/handoff/LESSONS_LEARNED.md) |
 | What would we do differently? | [Retrospective](docs/handoff/PROJECT_RETROSPECTIVE.md) |
+| What can another team reuse, adopt or avoid? | [Knowledge for other teams](docs/handoff/KNOWLEDGE_TRANSFER.md) |
+| How do we compare with recognised standards? | [Standards assessment](docs/handoff/STANDARDS_ASSESSMENT.md) |
 | How do we keep all this true? | [Documentation maintenance](docs/handoff/DOCUMENTATION_MAINTENANCE.md) |
 | How do agents and sessions hand over? | [Project map and working agreement](docs/handoff/README.md) |
 

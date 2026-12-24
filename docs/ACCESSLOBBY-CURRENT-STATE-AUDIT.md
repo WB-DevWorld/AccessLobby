@@ -1,5 +1,7 @@
 # AccessLobby current-state audit — 2026-09-29 UTC
 
+> **Archive.** Written in September 2026 and kept as evidence. Do not use it as current. Today's state is in [STATUS.md](handoff/STATUS.md); every current guide is in the [knowledge index](../PROJECT_KNOWLEDGE_INDEX.md).
+
 ## Current conclusion
 
 **Working controlled staging platform; first production MVP incomplete.** Organizations and peer context projection have advanced beyond the original MVP. First-party application onboarding is **REPO-VERIFIED + CI-VERIFIED + published**, but **not staging-verified**. No production or named-peer adoption is claimed.

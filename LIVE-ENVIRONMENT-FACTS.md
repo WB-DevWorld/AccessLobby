@@ -1,5 +1,7 @@
 # Live environment facts — through 2026-09-29 UTC
 
+> **Archive.** Written in September 2026 and kept as evidence. Do not use it as current. Today's state is in [STATUS.md](docs/handoff/STATUS.md); every current guide is in the [knowledge index](PROJECT_KNOWLEDGE_INDEX.md).
+
 ## Current reconciled observation — 2026-09-29 23:12 UTC
 
 - A fresh credential-free public preflight passed 23/23, including five consumer-home samples, consumer live/ready, branded login/registration forms and restricted IAM routes. API live/ready reports `936aae12571346920923ed392731611eaa0ecf8a`; this is the [account-routing baseline](infra/releases/staging-2026-09-29-account-routing.json). Public form rendering does not prove signup completion.

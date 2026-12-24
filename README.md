@@ -14,7 +14,7 @@ AccessLobby is one sign-in for people across independent applications. It gives 
 | Connect an application | [Peer quick start](docs/peers/README.md) and the [integration contract](docs/integration-contract-v0.1.md) |
 | Operate it | [Runbooks](docs/runbooks/README.md) |
 | Report a weakness | [Security policy](SECURITY.md) |
-| Learn from what we did | [Lessons learned](docs/handoff/LESSONS_LEARNED.md) |
+| Learn from what we did | [Knowledge for other teams](docs/handoff/KNOWLEDGE_TRANSFER.md) |
 
 ## How it works
 

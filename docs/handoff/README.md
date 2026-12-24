@@ -74,6 +74,12 @@ Read these as needed **after** `AGENTS.md` and `STATUS.md`. Keep decisions in th
 | What was built since September 2026, task by task, and why | [Project history](PROJECT_HISTORY.md) |
 | What we would do differently, and what to keep | [Retrospective](PROJECT_RETROSPECTIVE.md) |
 | Practical lessons from each task | [Lessons learned](LESSONS_LEARNED.md) |
+| Why the product exists, early choices, engines compared, agreed principles | [Origins](PROJECT_ORIGINS.md) |
+| Running it: watching, incidents, backup, disaster recovery | [Operations guide](OPERATIONS_GUIDE.md) |
+| What each kind of test proves, and which to write | [Testing strategy](TESTING_STRATEGY.md) |
+| Position against OWASP, ISO, WCAG and other standards | [Standards assessment](STANDARDS_ASSESSMENT.md) |
+| What another team can reuse, adopt or avoid | [Knowledge for other teams](KNOWLEDGE_TRANSFER.md) |
+| Meaning of words | [Glossary](GLOSSARY.md) |
 | Multiple local worktrees, generated files and private archives | [Workspace guide](../../WORKSPACE-GUIDE.md) |
 
 Use **VERIFIED** for a direct observation with its exact scope, **LEDGER** for dated evidence recorded elsewhere, **ATTRIBUTED** for an operator or agent report and **UNKNOWN** for missing proof. Never promote a report to direct observation by copying it. Keep the date and reference with the claim.
