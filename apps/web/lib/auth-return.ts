@@ -36,7 +36,7 @@ export function accountLoginReturn(value: unknown): string | null {
   if (choice) return choice[0] === value ? value : null;
   const apps = /^\/organizations\/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})\/apps(?:\/(people|report|([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})(\/reviews|\/rules)?))?$/.exec(value);
   if (apps) return `/organizations/${apps[1]!.toLowerCase()}/apps${apps[2] ? '/' + apps[2].toLowerCase() : ''}`;
-  const detail = /^\/(organizations|apps\/manage)\/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})(\/(?:grants|insights|connection|keys|support|listing|staff-import))?$/.exec(value);
+  const detail = /^\/(organizations|apps\/manage)\/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})(\/(?:grants|insights|connection|keys|support|listing|companies|staff-import))?$/.exec(value);
   if (!detail || detail[0] !== value || (detail[3] && detail[1] !== (detail[3] === '/staff-import' ? 'organizations' : 'apps/manage'))) return null;
   return `/${detail[1]}/${detail[2]!.toLowerCase()}${detail[3] ?? ''}`;
 }
@@ -62,6 +62,7 @@ export function accountLoginDestination(value: unknown): string {
   if (path?.endsWith('/insights')) return 'the app’s insights';
   if (path?.endsWith('/listing')) return 'the app’s description and listing';
   if (path?.endsWith('/support')) return 'the app’s support contact';
+  if (path?.startsWith('/apps/manage/') && path.endsWith('/companies')) return 'the companies using your app';
   if (path?.endsWith('/keys')) return 'the app’s keys';
   if (path?.endsWith('/connection')) return 'the app’s connection page';
   if (path?.startsWith('/apps/manage/agents/')) return 'the service or AI agent';

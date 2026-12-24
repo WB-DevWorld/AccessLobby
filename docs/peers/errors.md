@@ -30,6 +30,8 @@ This page lists every status code and `error` value that a peer app can receive 
 | 403 | `application_signup_closed` | `/v1/application-entry` | Your app's sign-up is closed (by you or an AccessLobby administrator) and this person has never entered it. Existing members and current grant holders are still admitted (`applications.ts`, ADR 033). | Show "this app is not taking new members right now". Create no local account. Do not retry until sign-up is reopened. |
 | 403 | `application_unavailable` | `/v1/application-entry` | Your client has no active first-party registry row, for example a legacy allowlisted pilot (`applications.ts:250`). | Treat as no access. If unexpected, check your registration with the AccessLobby operator. |
 | 403 | `first_party_only` | Portal-only routes such as `/v1/contexts` and `/v1/organizations/*` | These routes serve only `accesslobby-web` (`main.ts:176`). | Do not call them. Peers use only the routes in [openapi.json](openapi.json). |
+| 404 | `installation_not_found` | `POST /v1/my-organization-access/check` | Not your app's confirmed installation for an active company, or it has ended. Nothing more is said. | Refuse the change. Check the installation ID you stored when the company confirmed. |
+| 409 | `term_changed` | `POST /v1/my-organization-access/check` | `expectedTermId` is not the person's current membership period in that company: they left and rejoined. | Treat them as a new member of that company: drop what you kept from the earlier period, then ask again without `expectedTermId`. |
 | 429 | `request_budget_exceeded` | All peer-facing `/v1` routes | A bounded request budget refused the call before any work. The limits are per server socket for authentication and capability attempts, and per verified person and client for private reads (`main.ts:96`, `:120`, `:149`, `:168`, `:185-186`). | Wait for `Retry-After`. Do not retry in a tight loop. For receipt status, this counts as an outage within the 90 s grace. |
 | 429 | `session_receipt_limit` | `/v1/me` with the receipt header | This browser session already has 64 live receipts for your client (`peer-sessions.ts:40-42`). | Usually a retry loop or many tabs. Do not request receipts repeatedly. Ask the person to close other tabs or sign out, then retry later. |
 | 503 | `identity_unavailable` | `/v1/me`, `/v1/application-entry`, `/v1/my-organizations` | The client registry or the database is unavailable, or another unexpected server failure occurred (`main.ts:172`, `:205-206`). | Fail **new** sign-in closed. For existing sessions, apply your outage policy: with a receipt, the less-than-90-seconds grace applies. |
@@ -96,6 +98,10 @@ This page lists every status code and `error` value that a peer app can receive 
 | 200 | `accesslobby.browser-session.v0.1`, `ended: true`. Repeating it for the same session also returns 200 (`main.ts:114-139`, `logout.ts:34-49`). |
 | 401 | `unauthorized`, `missing_session`, `session_ended` |
 | 403 | `identity_suspended` |
+| 403 | `application_entry_required` | `POST /v1/my-organization-access/check` | The person has not entered your app through `GET /v1/application-entry`. The check never admits anyone (`organization-access.ts`). | Run the entry check first, then ask again. |
+| 403 | `not_a_current_member` | `POST /v1/my-organization-access/check` | The person is not a current member of the company that confirmed this installation. | Refuse the change. Do not show the company's data to this person. |
+| 403 | `participation_ended` | `POST /v1/my-organization-access/check` | The person is the company's guest or supplier and their end date has passed. | Refuse the change. Say their access to this company has ended. |
+| 403 | `capability_not_assigned` | `POST /v1/my-organization-access/check` | The person holds no reason for this capability in this installation now: none given, ended, expired or lent and taken back. | Refuse the change. Say who decides: the company's owners and administrators. |
 | 429 | `request_budget_exceeded` |
 | 503 | `session_service_unavailable` |
 
@@ -126,6 +132,7 @@ The issuer calls **your** registered backchannel URL. AccessLobby's own `POST /v
 | --- | --- |
 | 200 `OK` | Token verified and new; matching sessions ended. |
 | 400 | Token missing, invalid or already seen (replay). |
+| 400 | `invalid_access_check` | `POST /v1/my-organization-access/check` | The body is not exactly `installationId`, `capability` and an optional `expectedTermId`, or a value is not valid (`organization-access.ts`). | A client fault. Fix the request; do not retry it unchanged. |
 | 415 | Content type is not `application/x-www-form-urlencoded`. |
 | 503 | Your session store is unavailable. |
 

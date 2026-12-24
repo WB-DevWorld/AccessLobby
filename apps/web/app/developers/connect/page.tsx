@@ -95,6 +95,19 @@ Payload  { "iss": "your-client-id", "sub": "your-client-id", "aud": "{issuer}",
     <section id="switch"><h2>9. Let people switch apps</h2>
       <p>Link to <code>/switch</code> on the AccessLobby website, for example as “Your apps” in your account menu. It shows the apps that person can open. Your app never learns which ones.</p></section>
 
+    <section id="company-access"><h2>If companies use your app</h2>
+      <p>An app that belongs to an organization can be given to another company’s staff. In <Link href="/apps/manage">developer tools</Link>, open your app and choose
+        “Give this app to a company’s staff”. The company confirms it with its workspace reference in your app, then its owners decide who may do what.</p>
+      <p>Before a change in that company’s workspace, ask whether the signed-in person may do it now:</p>
+      <Code label="Company access check">{`POST {api}/v1/my-organization-access/check
+Authorization: Bearer {access token}
+
+{ "installationId": "…", "capability": "studio.write" }
+
+{ "contract": "accesslobby.organization-access.v0.1",
+  "decision": "eligible", "validBefore": "…", … }`}</Code>
+      <p>The answer holds for one change, for at most 5 seconds. Anything other than an eligible answer, an outage included, means no. You never learn the company’s teams, other staff or other workspaces. The full list of answers is in the <Link href="/developers/api">API reference</Link>.</p></section>
+
     <section id="before-live"><h2>10. Before you go live</h2>
       <p>Try each of these on staging:</p>
       <ul className="check-list">
