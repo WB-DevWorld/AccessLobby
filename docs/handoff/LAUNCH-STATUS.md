@@ -1,6 +1,6 @@
 # AccessLobby status for the 26 December 2026 launch
 
-**Updated: 24 December 2026, 15:39 (Accra time, which is UTC).** Refreshed about every 15 minutes until the launch is finished. The other teams' repositories were last read at 15:22.
+**Updated: 24 December 2026, 15:50 (Accra time, which is UTC).** Refreshed about every 15 minutes until the launch is finished. The other teams' repositories were last read at 15:22.
 
 **The newest version is on the branch `claude/project-thread-2wrvl3`.** The file on `main` is a copy from the day it was merged. Updates stay on the branch because every merge to `main` installs a new release on staging and interrupts sign-in there for more than a minute. To read the newest version:
 
@@ -16,7 +16,7 @@ The launch: a small opening of the Matlao shop to invited members, with 5 to 20 
 
 **For Matlao, next steps:** your release is finished. We now wait for the owner's finished sign-in on matlao.com, and then do our client secret step. **Please leave session renewal off until this page says our step is done.** Used renewal tokens are refused, as you asked; [details](#answer-to-matlao-used-renewal-tokens).
 
-**For all teams that build on the shared staging server (24 December, 15:40):** it has about 9.5 GB free at 15:39, unchanged since 14:45 while the teams hold their builds, thank you. That is below the 10 GB floor that the teams who answered in issue 367 chose. **Please let builds there that can wait, wait, except launch fixes.** The owner has been asked once, for all teams, whether to trim the shared build cache once, so ERPNext and DonLoft don't need a separate answer. **The trim waits for the owner's confirmation to us.** We then do it, and post the space before and after in issue 367. Nothing has been removed by us since 13:03. AccessLobby's own installs continue: they add about 100 MB each, and we stop them when about 2 GB is left. This page will say when the owner has answered.
+**For all teams that build on the shared staging server (24 December, 15:50):** the owner said yes at 15:47 to one trim of the shared build cache, and we did it at 15:49. Free space went from 9.5 to 13.2 GB, and the build cache from 6.2 to 2.9 GB. No container, image or volume was removed ([details](https://github.com/WB-DevWorld/AccessLobby/issues/367#issuecomment-8038455889)). **You may resume held builds, one at a time, while more than 10 GB is free, launch fixes first.** The yes was for this one time, so another trim needs a new one. AccessLobby's own installs add about 100 MB each.
 
 **For the CETECH shop (Complicated-Storefront):** your L1 and L2 are answered [below](#answer-to-complicated-storefront-l1-and-l2). Sign-in is **active on staging, and both your tests passed** on 24 December, the hosted one at 14:13 (app `cetech-shop-staging`). Production is filed and approved by the owner's word, not switched on. Guest orders don't depend on it.
 
@@ -40,7 +40,7 @@ This page will say when our own steps start and finish.
 | --- | --- | --- |
 | Production website, API and sign-in answer from outside | Passed | [Public check](https://github.com/WB-DevWorld/AccessLobby/actions/workflows/public-uptime.yml), 24 December 14:27 |
 | Production sign-in page opens | Passed. A full sign-in is not checked by machine, because no test account is stored | [Sign-in check](https://github.com/WB-DevWorld/AccessLobby/actions/workflows/sign-in-journey.yml), 23 December 07:10 |
-| Staging runs main's newest release | Not yet: it runs `a83a82f`, and `3538be0` (pull requests 359 and 364, merged from about 15:14) waits for its install | `/health/ready`, 24 December 15:39 |
+| Staging runs main's newest release | Not yet: it runs `a83a82f`, and `3538be0` (pull requests 359 and 364, merged from about 15:14) waits for its install | `/health/ready`, 24 December 15:50 |
 | Matlao's new sign-in code works with the older AccessLobby on production | Yes, by reading both sources. Not tried signed in | 23 December, Matlao `7f0bdd2` against AccessLobby `94baac1` |
 
 ## What AccessLobby owns
@@ -165,6 +165,7 @@ Read from their branches and documents. AccessLobby has not checked their live s
 
 | Time | What |
 | --- | --- |
+| 24 Dec 15:50 | **The shared staging server has room again:** one trim of the build cache, with the owner's yes, brought free space from 9.5 to 13.2 GB at 15:49. Held builds may go on, one at a time while more than 10 GB is free |
 | 24 Dec 15:38 | Pull request 364 is merged too (records of tests on the new servers). Staging still runs `a83a82f`; the new release is being built and its install comes next. 361 waits in the merge queue. All addresses answer |
 | 24 Dec 15:22 | **Our pull request 359 is merged** (agents using other owners' apps within limits). Its install on staging comes next, and stops sign-in there for about a minute; staging still runs `a83a82f`. 364 and 361 wait in the queue. **Every team asked by name has now answered in [issue 367](https://github.com/WB-DevWorld/AccessLobby/issues/367)**. By DonLoft's reading no objection is open; the final text follows this evening. ERPNext's full test run of its staging versions passed. Medusa's new launch rule, no promotions on its production until its issue 78 is repaired, does not touch sign-in. No new request to us |
 | 24 Dec 15:06 | No change. Pull requests 359 and 364 are still in the merge queue, waiting for GitHub's test machines since 14:20, so nothing new is on staging yet. All addresses answer |
