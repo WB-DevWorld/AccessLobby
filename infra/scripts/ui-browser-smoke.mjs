@@ -284,6 +284,7 @@ const api = createServer(async (req, res) => {
     return json(organizationListingAnswer());
   }
   if (req.url === '/v1/account/recovery') return json(recoveryState());
+  if (req.url === '/v1/account/verification') return json({ contract: 'accesslobby.account-verification.v0.1', identity: { outcome: 'verified', decidedAt: '2026-12-20T10:00:00.000Z' } });
   if (req.url === '/v1/contexts') return json({ person: { id: personId }, contexts: [{ type: 'personal' }, ...(membership ? [{ type: 'organization', id: organizationId, name: 'Sample organization', role: 'owner', ...organizationFacts }] : []),
     ...(sameName ? [{ type: 'organization', id: otherId, name: 'sample  Organization', role: 'member', ...organizationFacts, organizationType: 'cooperative' }] : [])],
     invitations: sameName ? [{ id: invitationId, organizationId: personId, organizationName: 'Sample organization', role: 'member', expiresAt: '2026-12-08T00:00:00.000Z', inviterName: 'Ama Mensah', organization: organizationFacts }] : [] });
@@ -396,8 +397,21 @@ const api = createServer(async (req, res) => {
       endsAt: '2099-01-01T00:00:00.000Z' }] });
   const review = { id: offerId, title: 'Quarterly access review', onMissed: 'keep', dueAt: '2099-01-01T00:00:00.000Z', state: 'open', createdBy: personId,
     createdAt: recordedAt };
+  // AREV-002: a schedule, and an earlier review that started and closed by itself.
   if (requestUrl.pathname === `/v1/organization-installations/${installationId}/access-reviews`) return json({ contract: 'accesslobby.access-reviews.v0.1',
-    installationId, reviews: [review] });
+    installationId, reviews: [review, { ...review, id: appId, title: 'Quarterly access review', state: 'closed', scheduled: true, closedBy: null,
+      closedAt: recordedAt, closedAutomatically: true }],
+    schedule: { id: appId, title: 'Quarterly access review', everyDays: 90, dueInDays: 14, onMissed: 'keep', nextStartAt: '2099-01-01T00:00:00.000Z',
+      createdBy: personId, createdAt: recordedAt } });
+  // RPT-001: who has access across the organization.
+  if (requestUrl.pathname === `/v1/organizations/${organizationId}/access-report`) return json({ contract: 'accesslobby.organization-access-report.v0.1',
+    organizationId, organizationName: 'Sample organization', generatedAt: recordedAt, truncated: false,
+    apps: [{ installationId, applicationName: 'Sample studio', people: 2 }],
+    rows: [{ installationId, applicationName: 'Sample studio', personId, role: organizationRole === 'member' ? 'member' : organizationRole, job: null,
+      participant: null, capability: 'studio.read', sourceKind: 'direct', expiresAt: '2099-01-01T00:00:00.000Z' },
+    { installationId, applicationName: 'Sample studio', personId: otherId, role: 'member', job: 'Sales',
+      participant: { kind: 'supplier', supplierName: 'Sample supplier', endsAt: '2099-01-01T00:00:00.000Z' }, capability: 'sales.read', sourceKind: 'group',
+      groupName: 'Sales team', expiresAt: '2099-01-01T00:00:00.000Z' }] });
   if (requestUrl.pathname === `/v1/organization-installations/${installationId}/access-reviews/${offerId}`) return json({
     contract: 'accesslobby.access-reviews.v0.1', installationId, review: { ...review, itemCount: 2, decided: 1 },
     items: [{ assignmentId: appId, termId: appId, personId: otherId, capability: 'finance', sourceKind: 'direct', expiresAt: '2099-01-01T00:00:00.000Z',
@@ -439,6 +453,11 @@ const api = createServer(async (req, res) => {
       organizationChoices: [{ organizationName: null, none: true, chosenAt: '2026-12-12T10:00:00.000Z' }, { organizationName: 'Sample organization', none: false, chosenAt: '2026-12-01T10:00:00.000Z' }],
       agentPermissions: [{ id: permissionId, agentId, agentName: 'Weekly report writer', access: 'read', allowedAt: '2026-12-20T10:00:00.000Z', expiresAt: '2027-01-20T10:00:00.000Z', endedAt: null }] },
     { clientId: 'old-app', name: 'Old sample app', firstConnectedAt: '2026-10-01T10:00:00.000Z', lastSignedInAt: '2026-10-02T10:00:00.000Z', disconnectedAt: '2026-11-01T10:00:00.000Z', organizationChoices: [], agentPermissions: [] }] });
+  // INST-001: companies the app was offered to.
+  if (req.url === `/v1/applications/${appId}/installations`) return json({ contract: 'accesslobby.organization-installations.v0.1',
+    applicationId: appId, installations: [{ id: installationId, applicationId: appId, clientId: 'sample-app', applicationName: 'Sample app',
+      organizationId, organizationName: 'Sample organization', publisherOrganizationId: organizationId, publisherName: 'Sample publisher', state: 'confirmed',
+      revision: '2', offeredAt: recordedAt, expiresAt: '2099-01-01T00:00:00.000Z', workspaceBindingRef: 'workspace/sample', decidedAt: recordedAt, endedAt: null }] });
   if (req.url === `/v1/applications/${appId}/support`) return json({ contract: 'accesslobby.application-support.v0.1',
     application: { id: appId, clientId: ownedApp.clientId, name: ownedApp.name }, siteHost: 'app.shop.com', contact: 'mailto:help@shop.com', version: 1, updatedAt: recordedAt, hidden: false, canChange: true });
   if (req.url === '/v1/application-groups') {
@@ -716,7 +735,7 @@ try {
   await check('every public and account page fits 320–1920 px with 24 px targets and readable text', async () => {
     const problems = [];
     const paths = ['/', '/products', '/directory', '/directory/lunch-finder', '/help', '/privacy', '/recovery', '/verify-email', '/sign-out', '/account', '/apps', '/apps/manage',
-      `/apps/manage/${appId}/grants`, `/apps/manage/${appId}/insights`, `/apps/manage/${appId}/connection`, `/apps/manage/${appId}/keys`, `/apps/manage/${appId}/listing`, '/switch', '/apps/access', '/apps/connected', '/apps/connected/connected-sample-app/organization', '/contexts', `/organizations/${organizationId}`, `/organizations/${organizationId}/apps`, `/organizations/${organizationId}/apps/${installationId}`, `/organizations/${organizationId}/apps/${installationId}/reviews`, `/organizations/${organizationId}/apps/${installationId}/rules`, `/organizations/${organizationId}/apps/people`, structure, `${structure}/${unitIds[1]}`, `/organizations/${organizationId}?section=email-invitations`, `/organizations/${organizationId}/members/change?change=remove&person=${otherId}`, `/invitations/${invitationId}`, `/organizations/${organizationId}/staff-import`, `/admin/organizations/${organizationId}/staff-import`, '/identity', '/identity/responsibilities', '/security', '/security/history',
+      `/apps/manage/${appId}/grants`, `/apps/manage/${appId}/insights`, `/apps/manage/${appId}/connection`, `/apps/manage/${appId}/keys`, `/apps/manage/${appId}/listing`, '/switch', '/apps/access', '/apps/connected', '/apps/connected/connected-sample-app/organization', '/contexts', `/organizations/${organizationId}`, `/organizations/${organizationId}/apps`, `/organizations/${organizationId}/apps/${installationId}`, `/organizations/${organizationId}/apps/${installationId}/reviews`, `/organizations/${organizationId}/apps/${installationId}/rules`, `/organizations/${organizationId}/apps/people`, `/organizations/${organizationId}/apps/report`, `/apps/manage/${appId}/companies`, structure, `${structure}/${unitIds[1]}`, `/organizations/${organizationId}?section=email-invitations`, `/organizations/${organizationId}/members/change?change=remove&person=${otherId}`, `/invitations/${invitationId}`, `/organizations/${organizationId}/staff-import`, `/admin/organizations/${organizationId}/staff-import`, '/identity', '/identity/responsibilities', '/security', '/security/history',
       '/security/recovery-key', '/recovery/request'];
     for (const width of [320, 390, 768, 1024, 1920]) {
       await page.setViewportSize({ width, height: 900 });
@@ -766,6 +785,7 @@ try {
   });
   await check('my responsibilities: shows what depends on the person, and never hides a failed read as none', async () => {
     await page.goto(`${origin}/identity`);
+    await page.getByText('ZeroTrust Verify confirmed your identity on').waitFor();
     await page.getByRole('link', { name: 'My responsibilities →', exact: true }).click();
     await page.getByRole('heading', { name: 'My responsibilities', exact: true }).waitFor();
     await page.getByRole('main').getByText('You are the only owner.', { exact: false }).waitFor();
@@ -1569,7 +1589,7 @@ try {
     const results = [];
     for (const scheme of ['light', 'dark']) {
       await page.emulateMedia({ colorScheme: scheme });
-      for (const path of ['/', '/account', '/apps', '/apps/connected', '/apps/manage', `/apps/manage/${appId}/insights`, `/apps/manage/${appId}/connection`, `/apps/manage/${appId}/keys`, `/apps/manage/${appId}/listing`, '/switch', '/contexts', `/organizations/${organizationId}`, `/organizations/${organizationId}/apps`, `/organizations/${organizationId}/apps/${installationId}`, `/organizations/${organizationId}/apps/${installationId}/reviews`, `/organizations/${organizationId}/apps/${installationId}/rules`, `/organizations/${organizationId}/apps/people`, structure, `${structure}/${unitIds[1]}`, `/organizations/${organizationId}?section=email-invitations`, `/organizations/${organizationId}/members/change?change=remove&person=${otherId}`, `/invitations/${invitationId}`, `/organizations/${organizationId}/staff-import`, `/admin/organizations/${organizationId}/staff-import`, '/identity', '/identity/responsibilities', '/security', '/security/recovery-key', '/recovery', '/recovery/request', '/sign-out', '/help', '/products', '/directory', '/directory/lunch-finder', '/privacy']) {
+      for (const path of ['/', '/account', '/apps', '/apps/connected', '/apps/manage', `/apps/manage/${appId}/insights`, `/apps/manage/${appId}/connection`, `/apps/manage/${appId}/keys`, `/apps/manage/${appId}/listing`, '/switch', '/contexts', `/organizations/${organizationId}`, `/organizations/${organizationId}/apps`, `/organizations/${organizationId}/apps/${installationId}`, `/organizations/${organizationId}/apps/${installationId}/reviews`, `/organizations/${organizationId}/apps/${installationId}/rules`, `/organizations/${organizationId}/apps/people`, `/organizations/${organizationId}/apps/report`, `/apps/manage/${appId}/companies`, structure, `${structure}/${unitIds[1]}`, `/organizations/${organizationId}?section=email-invitations`, `/organizations/${organizationId}/members/change?change=remove&person=${otherId}`, `/invitations/${invitationId}`, `/organizations/${organizationId}/staff-import`, `/admin/organizations/${organizationId}/staff-import`, '/identity', '/identity/responsibilities', '/security', '/security/recovery-key', '/recovery', '/recovery/request', '/sign-out', '/help', '/products', '/directory', '/directory/lunch-finder', '/privacy']) {
         if (path === '/apps/manage') await openAppManagement(page);
         else {
           await page.goto(origin + path);

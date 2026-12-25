@@ -647,8 +647,8 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Check one company permission before a write",
-        "description": "For an app that a company has installed. Asks whether the signed-in person may use one capability in that installation now. The app and the person come from the token. An `eligible` answer is good for one write and for at most 5 seconds. Anything else means no.",
+        "summary": "Ask whether the signed-in person may use one capability for a company, now",
+        "description": "For an app a company has confirmed. The application comes from the token's verified `azp` and the person from the token; neither can be named. Anything but an eligible answer means no. The answer never lists groups, other members, other workspaces or profile data. It holds for one change until `validBefore` (at most 5 seconds).",
         "parameters": [
           {
             "name": "x-request-id",
@@ -666,14 +666,14 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/OrganizationAccessQuestion"
+                "$ref": "#/components/schemas/OrganizationAccessCheck"
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "The person may do this now.",
+            "description": "Eligible.",
             "headers": {
               "x-request-id": {
                 "$ref": "#/components/headers/RequestId"
@@ -691,7 +691,7 @@
             }
           },
           "400": {
-            "description": "The question is malformed. Codes: `invalid_access_check`.",
+            "description": "The body is not exactly `installationId`, `capability` and an optional `expectedTermId`. Codes: `invalid_access_check`.",
             "x-error-codes": [
               "invalid_access_check"
             ],
@@ -734,7 +734,7 @@
             }
           },
           "403": {
-            "description": "The person or the app may not do this. `application_entry_required` means the person has not entered your app through `/v1/application-entry` yet; this check never admits anyone. Codes: `identity_suspended`, `application_unavailable`, `application_entry_required`, `application_entry_denied`, `not_a_current_member`, `participation_ended`, `capability_not_assigned`.",
+            "description": "The app is not active and first party, the person has not entered it or has no current grant, is not a current member of the company, is a guest or supplier past their date, or holds no reason for this capability now. Codes: `identity_suspended`, `application_unavailable`, `application_entry_required`, `application_entry_denied`, `not_a_current_member`, `participation_ended`, `capability_not_assigned`.",
             "x-error-codes": [
               "identity_suspended",
               "application_unavailable",
@@ -761,7 +761,7 @@
             }
           },
           "404": {
-            "description": "Not a confirmed installation of your app. Codes: `installation_not_found`.",
+            "description": "Not this app's confirmed installation for an active company. Codes: `installation_not_found`.",
             "x-error-codes": [
               "installation_not_found"
             ],
@@ -782,7 +782,7 @@
             }
           },
           "409": {
-            "description": "The person left and joined again since the membership you named in `expectedTermId`. Codes: `term_changed`.",
+            "description": "`expectedTermId` is not the person's current membership period: they left and rejoined. Codes: `term_changed`.",
             "x-error-codes": [
               "term_changed"
             ],
@@ -827,7 +827,7 @@
             }
           },
           "503": {
-            "description": "AccessLobby cannot answer. Treat it as no. Codes: `identity_unavailable`.",
+            "description": "Client registry or identity database unavailable. Codes: `identity_unavailable`.",
             "x-error-codes": [
               "identity_unavailable"
             ],
@@ -2470,8 +2470,9 @@
           }
         }
       },
-      "OrganizationAccessQuestion": {
+      "OrganizationAccessCheck": {
         "type": "object",
+        "additionalProperties": false,
         "required": [
           "installationId",
           "capability"
@@ -2495,10 +2496,9 @@
           "expectedTermId": {
             "type": "string",
             "format": "uuid",
-            "description": "The `termId` of an earlier answer. Refused with 409 when the membership is a new one."
+            "description": "The membership period from an earlier answer; refused with `term_changed` if the person left and rejoined."
           }
-        },
-        "additionalProperties": false
+        }
       },
       "OrganizationAccess": {
         "type": "object",
@@ -2534,23 +2534,14 @@
           },
           "termId": {
             "type": "string",
-            "format": "uuid",
-            "description": "This period of membership. Someone who leaves and returns gets a new one."
+            "format": "uuid"
           },
           "revision": {
             "type": "string",
-            "description": "Rises when access in this installation changes."
+            "description": "The installation's authority revision when checked."
           },
           "capability": {
-            "type": "string",
-            "enum": [
-              "finance",
-              "sales.read",
-              "project.read",
-              "studio.read",
-              "studio.write",
-              "studio.publish"
-            ]
+            "type": "string"
           },
           "decision": {
             "const": "eligible"
@@ -2561,8 +2552,7 @@
           },
           "validBefore": {
             "type": "string",
-            "format": "date-time",
-            "description": "Start the write before this moment, or ask again."
+            "format": "date-time"
           },
           "requestId": {
             "type": "string"

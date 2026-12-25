@@ -46,6 +46,8 @@ import { OrganizationInstallationStore } from './organization-installations.js';
 import { OrganizationAssignmentStore } from './organization-assignments.js';
 import { OrganizationAccessCheck } from './organization-access.js';
 import { AccessRequestStore } from './access-requests.js';
+import { AccessReportStore } from './access-report.js';
+import { AccessReviewScheduler } from './access-review-scheduler.js';
 import { AccessReviewStore } from './access-reviews.js';
 import { JobRuleStore } from './job-rules.js';
 import { ExternalParticipantStore } from './external-participants.js';
@@ -82,6 +84,7 @@ import { ApplicationKeyStore } from './application-keys.js';
 import { ApplicationGroupStore } from './application-groups.js';
 import { ApplicationSupportStore } from './application-support.js';
 import { AdminMachineIdentityStore } from './machine-identities.js';
+import { VerificationResultStore, verificationServiceId } from './verification-results.js';
 import { OutsideAppStore } from './outside-apps.js';
 import { outsideAppsEnabled, SharingPermissionStore } from './sharing-permissions.js';
 import { MachineAppRequestStore } from './machine-app-permissions.js';
@@ -159,6 +162,9 @@ const organizationAssignments = new OrganizationAssignmentStore(pool);
 const organizationAccess = new OrganizationAccessCheck(pool);
 const accessRequests = new AccessRequestStore(pool);
 const accessReviews = new AccessReviewStore(pool);
+const accessReport = new AccessReportStore(pool);
+// AREV-002: reviews past their due date close, and scheduled reviews start, without anyone opening a page.
+new AccessReviewScheduler(pool).start();
 const jobRules = new JobRuleStore(pool);
 const externalParticipants = new ExternalParticipantStore(pool);
 const delegations = new DelegationStore(pool);
@@ -188,6 +194,7 @@ const machineIdentities = new MachineSignInStore(pool);
 const machineApps = new MachineAppRequestStore(pool), personAgents = new PersonAgentStore(pool);
 const sharingRecord = new SharingRecordStore(pool), marketInsights = new MarketInsightsStore(pool);
 const sharingPermissions = new SharingPermissionStore(pool, operators);
+const verificationResults = new VerificationResultStore(pool, verificationServiceId());
 const companyChecks = new OutsideAppStore(pool, operators);
 const verifyMachine = machineTokenVerifier(settings.issuer, jwksUri);
 const adminMachineIdentities = new AdminMachineIdentityStore(pool, operators);
@@ -1334,6 +1341,18 @@ class ApiController {
     return this.withMachine(req, res, machine => machineEntry(pool, machine, clientId()), pass => machinePassEntry(pool, pass, clientId()));
   }
 
+  /** VER-001: ZeroTrust Verify sends the outcome of a check. Not found while no service is named in VERIFICATION_SERVICE_ID. */
+  @Post('v1/verification-results')
+  @HttpCode(200)
+  verificationResult(@Req() req: any, @Res() res: any, @Body() body: any) {
+    return this.withMachine(req, res, machine => verificationResults.record(machine, body), undefined, 'app-registration-write');
+  }
+
+  @Get('v1/account/verification')
+  accountVerification(@Req() req: any, @Res() res: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => verificationResults.own(id, actor), true);
+  }
+
   /** STD-001: an app's own service asks whether people and memberships it knows still stand. Never a person route. */
   @Post('v1/standing')
   @HttpCode(200)
@@ -1342,7 +1361,8 @@ class ApiController {
   }
 
   /** The caller is a machine's own token, or a pass where the route takes one. A person's token is refused. */
-  private async withMachine(req: any, res: any, work: (machine: VerifiedMachine) => Promise<unknown>, passWork?: (pass: string) => Promise<unknown>) {
+  private async withMachine(req: any, res: any, work: (machine: VerifiedMachine) => Promise<unknown>, passWork?: (pass: string) => Promise<unknown>,
+    budgetClass: PrivateBudgetClass = 'private-read') {
     const requestId = randomUUID();
     res.setHeader('x-request-id', requestId);
     res.setHeader('cache-control', 'no-store');
@@ -1360,12 +1380,12 @@ class ApiController {
       }
       const machine = await verifyMachine(token).catch(() => null);
       if (!machine) return refused(401, 'unauthorized');
-      const budget = requestBudgets.decidePrivate('private-read', { personId: machine.identityId, clientId: machineClientId(machine.identityId) });
+      const budget = requestBudgets.decidePrivate(budgetClass, { personId: machine.identityId, clientId: machineClientId(machine.identityId) });
       if (!budget.allowed) return sendRejection(res, budgetRejection(budget), requestId);
       return res.json(await work(machine));
     } catch (error) {
       if (error instanceof OperatorError) return res.status(error.status).json({ error: error.code, requestId });
-      console.error(JSON.stringify({ event: 'machine_entry.unavailable', requestId }));
+      console.error(JSON.stringify({ event: 'machine_request.unavailable', requestId }));
       return res.status(503).json({ error: 'identity_unavailable', requestId });
     }
   }
@@ -1607,6 +1627,25 @@ class ApiController {
   decideInstallationAccessReviewItem(@Req() req: any, @Res() res: any, @Param('installationId') installationId: string, @Param('reviewId') reviewId: string,
     @Param('assignmentId') assignmentId: string, @Body() body: any) {
     return this.withPerson(req, res, (id, _requestId, actor) => accessReviews.decideItem(id, installationId, reviewId, assignmentId, body, actor), true);
+  }
+
+  // AREV-002: start a review every N days by itself, or stop doing so.
+  @Post('v1/organization-installations/:installationId/access-review-schedule')
+  @HttpCode(200)
+  setInstallationAccessReviewSchedule(@Req() req: any, @Res() res: any, @Param('installationId') installationId: string, @Body() body: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => accessReviews.setSchedule(id, installationId, body, actor), true);
+  }
+
+  @Post('v1/organization-installations/:installationId/access-review-schedule/end')
+  @HttpCode(200)
+  endInstallationAccessReviewSchedule(@Req() req: any, @Res() res: any, @Param('installationId') installationId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => accessReviews.endSchedule(id, installationId, actor), true);
+  }
+
+  // RPT-001: who has access across an organization, for its owners and administrators.
+  @Get('v1/organizations/:organizationId/access-report')
+  organizationAccessReport(@Req() req: any, @Res() res: any, @Param('organizationId') organizationId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => accessReport.report(id, organizationId, actor), true);
   }
 
   // One read for an organization's Apps page: installations and the caller's own access and requests.

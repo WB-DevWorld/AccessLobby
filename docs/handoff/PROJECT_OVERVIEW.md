@@ -33,7 +33,7 @@ The website shows seven product families with their real state ([PRD-002](decisi
 | Intelligence | Private totals for app owners and organizations, and how often their directory listing is seen | Available |
 | Machine Identity | Services and AI agents with an owner, an end date and their own key | Partly |
 
-**Built and switched off:** company staff import ([SCIM-001](decisions/SCIM-001.md)), company sign-in ([SSO-001](decisions/SSO-001.md)), everything for outside companies ([PRV-001](decisions/PRV-001.md)), and AI-written descriptions ([DIR-002](decisions/DIR-002.md)). Each needs a decision or an account from the owner.
+**Built and switched off:** company staff import ([SCIM-001](decisions/SCIM-001.md)), company sign-in ([SSO-001](decisions/SSO-001.md)), everything for outside companies ([PRV-001](decisions/PRV-001.md)), results of identity and business checks ([VER-001](decisions/VER-001.md)), and AI-written descriptions ([DIR-002](decisions/DIR-002.md)). Each needs a decision or an account from the owner.
 
 ## Scope
 

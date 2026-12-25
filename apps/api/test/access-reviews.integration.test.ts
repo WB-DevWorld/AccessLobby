@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ApplicationError } from '../src/applications.js';
+import { AccessReviewScheduler } from '../src/access-review-scheduler.js';
 import { AccessReviewStore } from '../src/access-reviews.js';
 import { companyAccessFixture } from './company-access-fixture.js';
 
@@ -74,5 +75,61 @@ test('after the due date, unreviewed reasons follow the rule chosen at the start
     assert.ok(missed.every(i => i.decision === 'end' && !i.stillOpen));
     assert.equal((await f.reasons(f.a.id, f.jamesTerm, 'studio.write')).length, 1, 'The reviewed reason stays');
     assert.equal((await f.reasons(f.a.id, f.jamesTerm, 'finance')).length, 0);
+  } finally { await f.close(); }
+});
+
+test('a schedule starts a review every N days by itself, and an overdue review closes by itself with its rule (AREV-002)', live, async () => {
+  const f = await fixture();
+  try {
+    const scheduler = new AccessReviewScheduler(f.pool);
+    const schedule = { title: 'Monthly review', everyDays: 30, dueInDays: 7, onMissed: 'end' };
+    for (const body of [{}, { ...schedule, everyDays: 29 }, { ...schedule, everyDays: 366 }, { ...schedule, dueInDays: 30 }, { ...schedule, onMissed: 'maybe' },
+      { ...schedule, extra: 1 }]) {
+      await assert.rejects(f.reviews.setSchedule(f.aOwner, f.a.id, body), refused(400, 'invalid_review_schedule'));
+    }
+    await assert.rejects(f.reviews.setSchedule(f.james, f.a.id, schedule), refused(404, 'installation_not_found'));
+    await assert.rejects(f.reviews.setSchedule(f.bOwner, f.a.id, schedule), refused(404, 'installation_not_found'));
+    await assert.rejects(f.reviews.endSchedule(f.aOwner, f.a.id), refused(404, 'review_schedule_not_found'));
+    const set = await f.reviews.setSchedule(f.aOwner, f.a.id, schedule);
+    assert.equal(set.schedule.everyDays, 30);
+
+    // The first pass starts the first review and moves the next start 30 days on.
+    assert.deepEqual(await scheduler.runOnce(), { closed: 0, started: 1 });
+    let list = await f.reviews.listReviews(f.aOwner, f.a.id);
+    assert.equal(list.reviews.length, 1); assert.equal(list.reviews[0]!.scheduled, true); assert.equal(list.reviews[0]!.state, 'open');
+    assert.ok(Date.parse(list.schedule!.nextStartAt) > Date.now() + 29 * 86_400_000);
+    assert.deepEqual(await scheduler.runOnce(), { closed: 0, started: 0 }, 'Nothing is due yet');
+    const first = list.reviews[0]!.id;
+    await f.reviews.decideItem(f.aOwner, f.a.id, first, f.write, { decision: 'keep' });
+
+    // The due date passes with two items unreviewed; the rule ends them, with no person named as closer.
+    await f.pool.query('ALTER TABLE access_reviews DISABLE TRIGGER access_reviews_guard');
+    await f.pool.query("UPDATE access_reviews SET created_at=now()-interval '8 days',due_at=now()-interval '1 day' WHERE id=$1", [first]);
+    await f.pool.query('ALTER TABLE access_reviews ENABLE TRIGGER access_reviews_guard');
+    assert.deepEqual(await scheduler.runOnce(), { closed: 1, started: 0 });
+    const detail = await f.reviews.reviewDetail(f.aOwner, f.a.id, first);
+    assert.equal(detail.review.state, 'closed'); assert.equal(detail.review.closedAutomatically, true);
+    assert.equal((await f.reasons(f.a.id, f.jamesTerm, 'studio.write')).length, 1, 'The reviewed reason stays');
+    assert.equal((await f.reasons(f.a.id, f.jamesTerm, 'finance')).length, 0, 'Unreviewed reasons ended by the rule');
+
+    // Its next time comes, long overdue: one review starts and the next start is again in the future.
+    await f.pool.query('ALTER TABLE access_review_schedules DISABLE TRIGGER access_review_schedules_guard');
+    await f.pool.query("UPDATE access_review_schedules SET next_start_at=now()-interval '75 days' WHERE installation_id=$1 AND ended_at IS NULL", [f.a.id]);
+    await f.pool.query('ALTER TABLE access_review_schedules ENABLE TRIGGER access_review_schedules_guard');
+    assert.deepEqual(await scheduler.runOnce(), { closed: 0, started: 1 });
+    list = await f.reviews.listReviews(f.aOwner, f.a.id);
+    assert.deepEqual(list.reviews.map(r => r.state), ['open', 'closed']);
+    assert.ok(Date.parse(list.schedule!.nextStartAt) > Date.now());
+    assert.equal((await f.reviews.reviewDetail(f.aOwner, f.a.id, list.reviews[0]!.id)).review.itemCount, 1, 'Only the reason still open: the rule ended the other two');
+
+    // Schedules only move forward, end once and are never deleted.
+    await assert.rejects(f.pool.query("UPDATE access_review_schedules SET next_start_at=now()-interval '400 days' WHERE installation_id=$1", [f.a.id]),
+      (e: { code?: string }) => e.code === '55000');
+    await assert.rejects(f.pool.query('DELETE FROM access_review_schedules WHERE installation_id=$1', [f.a.id]), (e: { code?: string }) => e.code === '55000');
+    assert.equal((await f.reviews.endSchedule(f.aOwner, f.a.id)).schedule, null);
+    assert.equal((await f.reviews.listReviews(f.aOwner, f.a.id)).schedule, null);
+    const kinds = (await f.pool.query<{ kind: string }>(`SELECT kind FROM authority_events WHERE scope_kind='installation' AND scope_id=$1
+      AND kind LIKE 'access_review_schedule.%' ORDER BY revision`, [f.a.id])).rows.map(r => r.kind);
+    assert.deepEqual(kinds, ['access_review_schedule.set', 'access_review_schedule.ended']);
   } finally { await f.close(); }
 });

@@ -4,7 +4,7 @@
 
 To find any document, use the [knowledge index](../../PROJECT_KNOWLEDGE_INDEX.md); to keep them true, follow [documentation maintenance](DOCUMENTATION_MAINTENANCE.md).
 
-For what runs where today, what is in progress and the next action, read [STATUS.md](STATUS.md); this file does not repeat it. Other teams: AccessLobby's part in the 26 December 2026 launch is in the [launch status](https://github.com/WB-DevWorld/AccessLobby/blob/claude/project-thread-2wrvl3/docs/handoff/LAUNCH-STATUS.md). All agents use this one folder. A handoff confers no permission to operate infrastructure.
+For what runs where today, what is in progress and the next action, read [STATUS.md](STATUS.md); this file does not repeat it. Other teams: AccessLobby's part in the 28 December 2026 shop opening is in the [launch status](https://github.com/WB-DevWorld/AccessLobby/blob/claude/project-thread-2wrvl3/docs/handoff/LAUNCH-STATUS.md). All agents use this one folder. A handoff confers no permission to operate infrastructure.
 
 ## MANDATORY INSTRUCTIONS FOR THE NEXT AI AGENT
 
