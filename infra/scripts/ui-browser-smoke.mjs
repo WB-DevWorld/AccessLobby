@@ -125,7 +125,7 @@ const directoryAnswer = url => {
     applications: group(publicApps.map(app => ({ ...app, organization: appOwner(app) })), 'apps'), organizations: group(publicOrganizations, 'organizations') };
 };
 const listingPaths = [`/directory/organizations/${kitchenId}`, `/organizations/${organizationId}/listing`];
-const developerPaths = ['/developers', '/developers/connect', '/developers/kits', '/developers/kits/php', '/developers/kits/python', '/developers/api'];
+const developerPaths = ['/developers', '/developers/connect', '/developers/kits', '/developers/kits/php', '/developers/kits/python', '/developers/services', '/developers/moving', '/developers/outages', '/developers/api'];
 let companyLinked = true;
 const api = createServer(async (req, res) => {
   const requestUrl = new URL(req.url, apiOrigin);
@@ -642,7 +642,7 @@ try {
   await check('developer documentation: a visitor gets from the guide to one error and to the API file', async () => {
     for (const width of [390, 1366]) {
       await page.setViewportSize({ width, height: 900 });
-      for (const [path, name] of [['', 'overview'], ['/connect', 'connect'], ['/wordpress', 'wordpress'], ['/api', 'api']]) {
+      for (const [path, name] of [['', 'overview'], ['/connect', 'connect'], ['/services', 'services'], ['/moving', 'moving'], ['/outages', 'outages'], ['/wordpress', 'wordpress'], ['/api', 'api']]) {
         await page.goto(`${origin}/developers${path}`);
         await page.screenshot({ path: resolve(artifacts, `developers-${name}-${width}.png`), fullPage: true });
       }

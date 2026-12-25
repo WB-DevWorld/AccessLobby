@@ -66,7 +66,7 @@ x-accesslobby-client-id: your-client-id`}</Code>
       <ul>
         <li><strong>Active:</strong> carry on.</li>
         <li><strong>Not active, or <code>invalid_peer_session</code>:</strong> end that session in your app.</li>
-        <li><strong>No answer, 429 or 5xx:</strong> carry on for less than 90 seconds since the last good check, then refuse until a check succeeds.</li>
+        <li><strong>No answer, 429 or 5xx:</strong> carry on for less than 90 seconds since the last good check, then refuse until a check succeeds. <Link href="/developers/outages">Outages</Link> says what else to prepare.</li>
       </ul>
       <p>End your session no later than the receipt’s <code>expiresAt</code>, which is about 15 minutes after sign-in. Then send the person through sign-in again. While they are still signed in to AccessLobby they are normally not asked for a password.</p>
       <p>Need longer sessions? Send <code>2</code> instead of <code>1</code> when <code>/v1/consumer-capabilities</code> lists <code>accesslobby.peer-session.v0.2</code>. That receipt lasts up to 12 hours, or 2 hours without a visit. It is only safe with the 30-second check above. Store <code>idleExpiresAt</code> from each answer, and treat your session as ended when it passes.</p></section>
@@ -80,7 +80,7 @@ x-accesslobby-client-id: your-client-id`}</Code>
       <p>You can also register a backchannel sign-out address, and the issuer will tell your server when a sign-in ends. Verify the signed token fully, act on it once, and ignore one that is invalid.</p></section>
 
     <section id="existing"><h2>7. Link existing accounts</h2>
-      <p>If people already have accounts with you, let them sign in the old way first and then choose “Connect AccessLobby”. Ask for a fresh sign-in with <code>prompt=login</code>. Never link two accounts because their email addresses match.</p></section>
+      <p>If people already have accounts with you, let them sign in the old way first and then choose “Connect AccessLobby”. Ask for a fresh sign-in with <code>prompt=login</code>. Never link two accounts because their email addresses match. <Link href="/developers/moving">Move your users in</Link> has the whole plan.</p></section>
 
     <section id="keys"><h2>8. Prove it is your app</h2>
       <p>If your app has a server, give it a key. Then a copied client ID is not enough to finish a sign-in. Add the public half in developer tools, under your app’s keys.</p>
