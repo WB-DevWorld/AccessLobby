@@ -97,8 +97,10 @@ export async function nativeResetSessionBinding(tab, response, issuer, clientId,
     action.pathname === base.pathname + '/login-actions/reset-credentials', 'Native reset form left its owned issuer action');
   const cookies = await tab.context().cookies();
   const applicable = await tab.context().cookies(tab.url());
-  const sessions = cookies.filter(value => value.name === 'AUTH_SESSION_ID');
-  const hashes = cookies.filter(value => value.name === 'KC_AUTH_SESSION_HASH');
+  // AccessLobby's image puts "__Secure-" in front of the engine's own names.
+  const named = name => value => value.name === name || value.name === '__Secure-' + name;
+  const sessions = cookies.filter(named('AUTH_SESSION_ID'));
+  const hashes = cookies.filter(named('KC_AUTH_SESSION_HASH'));
   // Native CookieProvider may quote a standard-base64 cookie value. Pinned
   // authChecker.js removes exactly one balanced pair; never decode escapes or
   // percent encodings, or accept a different-length/different-alphabet hash.
@@ -113,8 +115,8 @@ export async function nativeResetSessionBinding(tab, response, issuer, clientId,
       [sessions[0], hashes[0]].every(cookie => cookie.path === base.pathname + '/' && cookie.domain === base.hostname),
     formClientMatched: action.searchParams.getAll('client_id').length === 1 && action.searchParams.get('client_id') === clientId,
     formTabBounded: action.searchParams.getAll('tab_id').length === 1 && typeof tabId === 'string' && /^[A-Za-z0-9_-]{1,256}$/.test(tabId) };
-  record({ ...facts, authSessionCookieUrlApplicable: applicable.some(cookie => cookie.name === 'AUTH_SESSION_ID'),
-    authSessionHashCookieUrlApplicable: applicable.some(cookie => cookie.name === 'KC_AUTH_SESSION_HASH'),
+  record({ ...facts, authSessionCookieUrlApplicable: applicable.some(named('AUTH_SESSION_ID')),
+    authSessionHashCookieUrlApplicable: applicable.some(named('KC_AUTH_SESSION_HASH')),
     authSessionCookieSecure: sessions.length === 1 && sessions[0].secure === true,
     authSessionHashCookieSecure: hashes.length === 1 && hashes[0].secure === true,
     authSessionHashQuoted: typeof wireHash === 'string' && /^"[A-Za-z0-9+/]{64}"$/.test(wireHash) });
