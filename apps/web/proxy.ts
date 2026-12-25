@@ -110,6 +110,7 @@ export async function proxy(request: NextRequest) {
     const headers = new Headers(request.headers);
     headers.set('content-security-policy', policy);
     headers.set('x-nonce', nonce); // For the root layout's no-script style.
+    headers.set('x-public-path', pathname); // For the canonical address of a public page.
     return NextResponse.next({ request: { headers } });
   };
   const response = protectedPath(pathname) ? await sessionGate(request, next) : next();

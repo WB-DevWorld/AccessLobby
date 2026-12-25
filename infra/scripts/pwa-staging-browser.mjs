@@ -26,7 +26,7 @@ let browserCdp;
 let installed = false;
 let diagnosticPage;
 // Qualify the deployed release, including the accepted pre-refinement Build B.
-const homeHeading = /^(?:One AccessLobby identity|Your identity\. Your apps\. One sign-in\.)$/;
+const homeHeading = /^(?:One AccessLobby identity|Your identity\. Your apps\. One sign-in\.|One account for your apps\.)$/;
 let protectedPaths = ['/account', '/identity', '/contexts', '/apps', ...(recoveryMode === 'sign-in' ? ['/recovery'] : [])];
 const phase = name => { report.phase = name; console.log(`PHASE ${name}`); };
 const launch = async (transportFailure = false) => {
@@ -152,7 +152,7 @@ try {
   await check('public.first_load', async () => {
     await page.goto(origin);
     await page.getByRole('heading', { name: homeHeading, exact: true }).waitFor();
-    const refined = await page.getByRole('heading', { name: 'Your identity. Your apps. One sign-in.', exact: true }).count() === 1;
+    const refined = await page.getByRole('heading', { name: 'One account for your apps.', exact: true }).count() === 1;
     report.uiVariant = refined ? 'refined' : 'accepted-legacy';
     if (refined) protectedPaths.push('/apps/manage', '/sign-out');
     report.protectedRoutes = [...protectedPaths];
