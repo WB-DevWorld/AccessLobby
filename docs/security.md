@@ -17,7 +17,7 @@ The security rules the code follows, and where each is enforced. Compared with t
 
 ## Account safety
 
-- Passwords have 12 to 128 characters and may not equal the username or email address. Keycloak hashes them and slows down guessing.
+- Passwords have 12 to 128 characters and may not equal the username or email address. 10,000 widely used ones are refused ([list](../infra/keycloak/common-passwords.txt)). Keycloak hashes them and slows down guessing.
 - Changing a password asks for the current one first, however recent the sign-in ([SEC-006](handoff/decisions/SEC-006.md)).
 - Signing out ends the website's session on the server as well as in the browser.
 - The account pages and AccessLobby's own apps return people to exact addresses, never to a pattern.
