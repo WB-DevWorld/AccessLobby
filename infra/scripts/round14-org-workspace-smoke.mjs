@@ -34,7 +34,9 @@ export async function runRound14OrganizationWorkspaceSmoke({ pool, issuer, apiOr
   };
   const visit = async (name, path) => {
     const page = pages[name], response = await page.goto(origin + path, { waitUntil: 'domcontentloaded' });
-    assert.match(response.headers()['cache-control'] ?? '', /no-store/); privateAbsent(await page.content()); return page;
+    assert.match(response.headers()['cache-control'] ?? '', /no-store/); privateAbsent(await page.content());
+    // Second choices sit behind one press; these checks open them all.
+    await page.locator('details.fold').evaluateAll(folds => folds.forEach(fold => { fold.open = true; })); return page;
   };
   const membersCard = page => page.locator('section.surface-card').filter({ has: page.getByRole('heading', { name: 'Members', exact: true }) });
   const invitationIds = Array.from({ length: 35 }, (_, i) => generated('40000000', i));

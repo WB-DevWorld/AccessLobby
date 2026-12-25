@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { ActionForm } from '@/components/action-form';
 import { MemberIdField, MemberName } from '@/components/member-name';
 import { AppShell } from '@/components/app-shell';
+import { OrganizationTabs } from '@/components/organization-tabs';
 import { LocalTime } from '@/components/local-time';
 import { RetryButton } from '@/components/retry-button';
 import { AccountAccessState, AvailabilityPanel, StatusBadge, SurfaceCard } from '@/components/ui';
@@ -169,8 +170,8 @@ export default async function OrganizationAppsPage({ params, searchParams }: {
   return <AppShell active="contexts" title={`${data.organizationName} apps`}
     description={data.canManage ? 'Apps this organization uses: add them, and decide who can do what in each.' : 'Apps this organization uses, and what you can do in each.'}
     personStatus={identity.person.status} actions={<>{data.canManage && <Link className="button button-secondary button-compact" href={`${path}/apps/report`}>Who has access</Link>}
-      {data.canManage && <Link className="button button-secondary button-compact" href={`${path}/apps/people`}>Jobs, guests and suppliers</Link>}
-      <Link className="button button-secondary button-compact" href={path}>Organization</Link></>}>
+      {data.canManage && <Link className="button button-secondary button-compact" href={`${path}/apps/people`}>Jobs, guests and suppliers</Link>}</>}>
+    <OrganizationTabs id={id} active="apps" />
     {key && <p className={`context-alert${success ? ' context-success' : ''}`} role={success ? 'status' : 'alert'}>{companyAccessNotices[key]}</p>}
     {data.canManage && <Offers path={path} offers={data.installations.filter(item => item.state === 'offered')} />}
     <section className="context-grid">

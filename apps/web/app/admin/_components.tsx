@@ -2,6 +2,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { AppShell } from '@/components/app-shell';
 import { RetryButton } from '@/components/retry-button';
+import { LocalTime } from '@/components/local-time';
 import { AvailabilityPanel, BrandMark, SkipLink } from '@/components/ui';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { OperatorStepUp } from './_step-up';
@@ -91,7 +92,7 @@ export function AdminTable({ label, children }: { label: string; children: React
   return <div className="admin-table-wrap" role="region" aria-label={label} tabIndex={0}><table className="admin-table">{children}</table></div>;
 }
 export function AdminDate({ value }: { value: string }) {
-  return <time dateTime={value}>{new Date(value).toLocaleString('en-GB', { timeZone: 'UTC' })} UTC</time>;
+  return <LocalTime value={value} />;
 }
 /** Why one record is not shown. `name` reads after "This", for example "person". */
 export function AdminRecordUnavailable({ name, missing }: { name: string; missing: AdminRecordMissing }) {

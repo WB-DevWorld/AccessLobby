@@ -131,7 +131,7 @@ export async function handleOrganizationProfileAction(request: Request, expected
   if (!exact(form, ['organizationType', 'businessCategory', ...(expects ? ['expectedType', 'expectedCategory'] : [])])) return error('Invalid organization type form', 400);
   const expected = expects ? profileFields(form, 'expectedType', 'expectedCategory') : undefined;
   if (expected === null) return error('Invalid organization type form', 400);
-  const profile = profileFields(form), failure = (code: string) => redirect(`${path}?error=${encodeURIComponent(code)}`);
+  const profile = profileFields(form), failure = (code: string) => redirect(`${path}?section=settings&error=${encodeURIComponent(code)}`);
   if (!profile) return failure(isOrganizationType(form.get('organizationType')) || form.get('organizationType') === ''
     ? 'invalid_business_category' : 'invalid_organization_type');
   try {
@@ -147,6 +147,6 @@ export async function handleOrganizationProfileAction(request: Request, expected
     if (!saved || value === null || (value as Record<string, unknown>).organizationId !== id || saved.organizationType !== profile.organizationType ||
         saved.businessCategory !== profile.businessCategory) return failure('action_unconfirmed');
     // The next GET displays the stored profile and its current status.
-    return redirect(`${path}?notice=profile`);
+    return redirect(`${path}?section=settings&notice=profile`);
   } catch { return failure('action_unconfirmed'); }
 }

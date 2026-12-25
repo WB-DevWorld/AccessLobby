@@ -39,8 +39,8 @@ export function accountLoginReturn(value: unknown): string | null {
   if (choice) return choice[0] === value ? value : null;
   const apps = /^\/organizations\/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})\/apps(?:\/(people|report|([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})(\/reviews|\/rules)?))?$/.exec(value);
   if (apps) return `/organizations/${apps[1]!.toLowerCase()}/apps${apps[2] ? '/' + apps[2].toLowerCase() : ''}`;
-  const detail = /^\/(organizations|apps\/manage)\/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})(\/(?:grants|insights|market|agents|connection|keys|notices|support|listing|companies|staff-import))?$/.exec(value);
-  if (!detail || detail[0] !== value || (detail[3] && detail[1] !== (detail[3] === '/staff-import' ? 'organizations' : 'apps/manage'))) return null;
+  const detail = /^\/(organizations|apps\/manage)\/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})(\/(?:grants|insights|market|agents|connection|keys|notices|support|listing|companies|staff-import|leavers))?$/.exec(value);
+  if (!detail || detail[0] !== value || (detail[3] && detail[1] !== (detail[3] === '/staff-import' || detail[3] === '/leavers' ? 'organizations' : 'apps/manage'))) return null;
   return `/${detail[1]}/${detail[2]!.toLowerCase()}${detail[3] ?? ''}`;
 }
 
@@ -52,6 +52,7 @@ export function accountLoginDestination(value: unknown): string {
   if (path?.endsWith('/outside-apps')) return 'your company’s outside apps';
   // First: a purpose may be named like the last part of another page.
   if (path?.startsWith('/apps/sharing/')) return 'the permission request';
+  if (path?.endsWith('/leavers')) return 'the people who left the organization';
   if (path?.endsWith('/staff-import')) return 'the organization’s staff import';
   if (path?.endsWith('/apps/people') && path.startsWith('/organizations/')) return 'jobs, guests and suppliers';
   if (path?.endsWith('/apps/report') && path.startsWith('/organizations/')) return 'who has access across the organization';

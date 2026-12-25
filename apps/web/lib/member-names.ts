@@ -74,7 +74,9 @@ export async function handleMemberNameAction(request: Request, expectedOrigin: s
   const path = workspacePath(sourceId);
   if (!path || !workspaceUuid(sourceId)) return error('Organization unavailable', 404);
   const id = sourceId.toLowerCase();
-  const back = (query: string) => new Response(null, { status: 303, headers: { ...headers, location: new URL(`${path}?${query}`, expectedOrigin).href } });
+  // Who sees the list is set on the Settings tab; a person's own name is asked for on People.
+  const back = (query: string) => new Response(null, { status: 303, headers: { ...headers,
+    location: new URL(`${path}?${intent === 'visibility' ? 'section=settings&' : ''}${query}`, expectedOrigin).href } });
   let identity: CurrentIdentityResult;
   try { identity = await dependencies.getIdentity(); } catch { return error('Account unavailable', 503); }
   if (identity.state === 'signed-out') return actionNotSavedRedirect(path, expectedOrigin);

@@ -3,7 +3,7 @@ export type InvitationRole = 'administrator' | 'member';
 export type InvitationState = 'pending' | 'expired' | 'accepted' | 'declined' | 'revoked';
 export type MemberFilters = { role?: OrganizationRole; personIdPrefix?: string; name?: string; after?: string };
 export type InvitationFilters = { role?: InvitationRole; personIdPrefix?: string; status?: InvitationState; after?: string; invitationId?: string };
-export type WorkspaceQuery = { section: 'overview' | 'members' | 'invitations' | 'email-invitations';
+export type WorkspaceQuery = { section: 'overview' | 'members' | 'invitations' | 'email-invitations' | 'settings';
   members: MemberFilters; invitations: InvitationFilters; emailInvitations?: { after?: string; status?: InvitationState }; error?: string; notice?: string; transfer?: string };
 /** ADR 023 version-1 organisation type codes. Labels live in organization-profile.ts.
  * Kept here, dependency-free, because smoke scripts import this module directly. */
@@ -93,11 +93,11 @@ export const parseInvitationFilters = (v?: unknown) => filters(v, true);
 export function parseWorkspaceQuery(value: unknown): WorkspaceQuery | null {
   if (!plain(value)) return null;
   const section = value.section ?? 'overview';
-  if (!['overview', 'members', 'invitations', 'email-invitations'].includes(String(section)) || typeof section !== 'string' ||
+  if (!['overview', 'members', 'invitations', 'email-invitations', 'settings'].includes(String(section)) || typeof section !== 'string' ||
       Object.keys(value).some(key => !['section', 'role', 'personIdPrefix', 'name', 'after', 'status', 'invitationId', 'error', 'notice', 'transfer'].includes(key)) ||
       ['error', 'notice', 'transfer'].some(key => value[key] !== undefined && typeof value[key] !== 'string')) return null;
   const source = Object.fromEntries(Object.entries(value).filter(([key]) => !['section', 'error', 'notice', 'transfer'].includes(key)));
-  if (section === 'overview' && Object.keys(source).length) return null;
+  if ((section === 'overview' || section === 'settings') && Object.keys(source).length) return null;
   const members = section === 'members' ? filters(source, false) : {};
   const invitations = section === 'invitations' ? filters(source, true) : {};
   if (!members || !invitations) return null;

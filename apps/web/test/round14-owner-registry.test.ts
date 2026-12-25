@@ -73,7 +73,7 @@ test('owner progress retains a recorded approval without presenting changed auth
   const result = parseOwnerApplicationProgress(stale, application);
   assert.equal(result?.review?.recordedDecision, 'approved'); assert.equal(result?.approvalCurrent, false);
   assert.equal(JSON.stringify(result).includes('private-reviewer'), false);
-  assert.match(ownerProgressCopy.review_required.description, /current review/);
+  assert.match(ownerProgressCopy.review_required.description, /A person at AccessLobby/);
 });
 
 test('owner progress refuses cross-request snapshots, invented health checks and contradictory activation states', () => {
@@ -88,7 +88,7 @@ test('owner progress refuses cross-request snapshots, invented health checks and
   const active = { ...approved, registryStatus: 'active', phase: 'active', canManageEntry: true };
   const app: Pick<OwnerApplication, 'id' | 'configurationHash' | 'status' | 'trustClass' | 'admission'> = { ...application, status: 'active', trustClass: 'first_party' };
   assert.equal(parseOwnerApplicationProgress(active, app)?.phase, 'active');
-  assert.match(ownerProgressCopy.active.description, /Test its sign-in/);
+  assert.match(ownerProgressCopy.active.description, /Try it once yourself/);
 });
 
 test('owner progress rejects array-shaped review and activation states without coercing them to enum strings', () => {

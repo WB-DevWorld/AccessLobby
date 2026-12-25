@@ -60,7 +60,7 @@ test('the name form makes one exact call and never puts the name in a link', asy
   const where = async (response: Promise<Response>) => (await response).headers.get('location');
   assert.equal(await where(run({ intent: 'save', name: ' Ama ' }, { name: 'Ama' })), `${page}?notice=member_name`);
   assert.equal(await where(run({ intent: 'remove', name: 'Ama' }, { name: null })), `${page}?notice=member_name_removed`);
-  assert.equal(await where(run({ intent: 'visibility', visibleTo: 'managers' }, { visibleTo: 'managers' })), `${page}?notice=member_list`);
+  assert.equal(await where(run({ intent: 'visibility', visibleTo: 'managers' }, { visibleTo: 'managers' })), `${page}?section=settings&notice=member_list`);
   assert.deepEqual(calls, [[`/v1/organizations/${org}/my-name`, { method: 'PUT', body: { name: 'Ama' } }], [`/v1/organizations/${org}/my-name`, { method: 'PUT', body: { name: null } }],
     [`/v1/organizations/${org}/member-list`, { method: 'PUT', body: { visibleTo: 'managers' } }]]);
   assert.equal(await where(run({ intent: 'save', name: 'Ama' }, { name: 'Kofi' })), `${page}?error=action_unconfirmed`);

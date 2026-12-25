@@ -1,8 +1,8 @@
 import { PublicNavigationLink as Link } from '@/components/browsing-preferences';
 import { cache, Suspense } from 'react';
+import { StructuredData } from '@/components/structured-data';
 import { LegalLink, PublicShell } from '@/components/public-shell';
 import { getLegalLinks } from '@/lib/legal-links';
-import { directoryReads } from '@/lib/directory-session';
 import { getDirectory } from '@/lib/directory';
 import { HomeNotice } from '@/components/home-notice';
 import { getCurrentIdentity } from '@/lib/current-identity';
@@ -20,8 +20,8 @@ async function EntryActions({ compact = false }: { compact?: boolean }) {
 
 /** Real apps, by name: only those whose owners chose the public directory. Nothing when there are none to name. */
 async function WorksWith() {
-  const { fetcher } = await directoryReads();
-  const directory = await getDirectory({ q: '', kind: 'apps', category: null, after: null }, async () => null, fetcher);
+  // Read as nobody and without the page-view mark: opening the home page is not a visit to the directory.
+  const directory = await getDirectory({ q: '', kind: 'apps', category: null, after: null }, async () => null);
   const apps = directory && directory !== 'sign_in' ? directory.applications?.items ?? [] : [];
   if (!apps.length) return null;
   return <p className="works-with"><span>Works with</span> {apps.slice(0, 4).map(app => <strong key={app.name}>{app.name}</strong>)} <Link className="text-link" href="/directory">See the directory →</Link></p>;
@@ -32,6 +32,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
   const registrationOpen = await isRegistrationOpen();
   const legal = await getLegalLinks();
   return <PublicShell legal={legal} action={<Suspense fallback={<a className="button button-primary button-compact" href="/auth/login">Sign in</a>}><EntryActions compact /></Suspense>}>
+    <StructuredData />
     <HomeNotice error={query.error} notice={query.notice} returnTo={query.returnTo} />
     <section className="public-hero">
       <div className="hero-copy">

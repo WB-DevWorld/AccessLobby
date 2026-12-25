@@ -4,6 +4,7 @@ import { actionFailurePage, sessionUnavailablePage } from './lib/action-failure'
 import { accountLoginReturn, operatorLoginReturn } from './lib/auth-return';
 import { askedCookie, askedSeconds, flowCookie, origin, secureCookie, sessionCookie, unseal } from './lib/oidc';
 import { normalizeWebSession, protectedWebSession } from './lib/session-receipt';
+import { publicIndexablePaths } from './lib/search-indexing';
 import { contentSecurityPolicy, createNonce, proxyHandlesPath, strictTransportSecurity } from './lib/security-headers';
 
 const noStore = 'private, no-store, max-age=0';
@@ -12,6 +13,20 @@ const protectedPrefixes = ['/account', '/admin', '/organizations', '/apps', '/se
 /** The same set of routes as the earlier protected matcher (`/account/:path*` etc.). */
 export function protectedPath(pathname: string): boolean {
   return protectedPrefixes.some(prefix => pathname === prefix || pathname.startsWith(prefix + '/'));
+}
+
+/**
+ * PERF-001: a public page that is the same for everybody. Only Cloudflare reads
+ * the header, and only where a cache rule makes these addresses eligible; browsers
+ * keep asking. Never with a cookie or a question in the address, because such an
+ * answer could belong to one person. The page's one-time script code (the CSP
+ * nonce) is then shared for these minutes, which is why the page must repeat
+ * nothing from the request. /directory counts its visitors, so it is left out.
+ */
+export const sharedPageSeconds = 300;
+export function sharedPublicPage(request: NextRequest): boolean {
+  return request.method === 'GET' && !request.url.includes('?') && !request.headers.get('cookie') && !request.headers.has('authorization') &&
+    !request.headers.has('rsc') && request.nextUrl.pathname !== '/directory' && (publicIndexablePaths as readonly string[]).includes(request.nextUrl.pathname);
 }
 
 /** Queryless account pages, plus the one query the finite list accepts: an unfinished outside sign-in. */
@@ -117,6 +132,7 @@ export async function proxy(request: NextRequest) {
   response.headers.set('content-security-policy', policy);
   const hsts = https ? strictTransportSecurity(process.env.WEB_BASE_URL) : null;
   if (hsts) response.headers.set('strict-transport-security', hsts);
+  if (sharedPublicPage(request)) response.headers.set('cloudflare-cdn-cache-control', `max-age=${sharedPageSeconds}`);
   return response;
 }
 

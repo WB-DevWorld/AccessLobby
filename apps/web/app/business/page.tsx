@@ -1,3 +1,4 @@
+import { StructuredData } from '@/components/structured-data';
 import { Suspense } from 'react';
 import { PublicNavigationLink as Link } from '@/components/browsing-preferences';
 import { ProductFamilyList } from '@/components/product-families';
@@ -16,6 +17,7 @@ async function Start() {
 export default async function Business() {
   const legal = await getLegalLinks();
   return <PublicShell legal={legal}>
+    <StructuredData />
     <header className="products-heading"><p className="eyebrow">For businesses</p><h1>One login for your team. One place to end it.</h1>
       <p className="reading-lede">Give each person the apps they need. When someone leaves, remove them once instead of app by app.</p>
       <div className="hero-actions"><Suspense fallback={null}><Start /></Suspense></div>

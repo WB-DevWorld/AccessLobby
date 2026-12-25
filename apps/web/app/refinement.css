@@ -28,6 +28,27 @@ p { text-wrap: pretty; }
 .eyebrow-dot { display: inline-block; width: .42rem; height: .42rem; background: var(--primary); border-radius: 50%; margin-right: .45rem; }
 .hero-actions { margin-top: 1.5rem; }
 .hero-actions .button { padding-inline: 1.5rem; min-height: 48px; }
+.page-tabs { display: flex; gap: .25rem; margin-bottom: 1.25rem; border-bottom: 1px solid var(--border); overflow-x: auto; }
+.page-tabs a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 .9rem; color: var(--text-soft); font-weight: 650; font-size: .92rem; text-decoration: none; border-bottom: 3px solid transparent; white-space: nowrap; }
+.page-tabs a:hover { color: var(--text); }
+.page-tabs a[aria-current] { color: var(--primary); border-bottom-color: var(--primary); }
+.step-list { list-style: none; margin: 1rem 0; padding: 0; }
+.step-list li { display: flex; gap: .85rem; padding: .7rem 0; border-bottom: 1px solid var(--border); }
+.step-list li:last-child { border-bottom: 0; }
+.step-list p { margin: .2rem 0 0; color: var(--text-soft); font-size: .9rem; }
+.step-list small { color: var(--text-soft); }
+.step-mark { flex: 0 0 2rem; height: 2rem; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--border-strong); font-weight: 750; font-size: .85rem; }
+.step-list [data-state="done"] .step-mark { background: var(--success-soft); color: var(--success); border-color: transparent; }
+.step-list [data-state="next"] .step-mark { background: var(--primary); color: var(--button-text); border-color: transparent; }
+.recovery-choices { max-width: 46rem; margin: 1.5rem 0; display: grid; gap: .75rem; }
+.recovery-choice { background: var(--surface); border: 1px solid var(--border); border-radius: 1rem; scroll-margin-top: 1.5rem; }
+.recovery-choice > summary { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 3.5rem; padding: .5rem 1.25rem; cursor: pointer; list-style: none; }
+.recovery-choice > summary::-webkit-details-marker { display: none; }
+.recovery-choice > summary::after { content: "+"; font-size: 1.4rem; color: var(--primary); }
+.recovery-choice[open] > summary::after { content: "−"; }
+.recovery-choice h2 { margin: 0; font-size: 1.05rem; }
+.recovery-choice > div { padding: 0 1.25rem 1.25rem; color: var(--text-soft); }
+.fold .inline-form input { min-height: 44px; border: 1px solid var(--border-control); border-radius: .6rem; background: var(--surface); color: var(--text); padding: .5rem .7rem; }
 .works-with { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .6rem; margin: 1.25rem 0 0; color: var(--text-soft); font-size: .9rem; }
 .works-with strong { padding: .3rem .7rem; border: 1px solid var(--border); border-radius: 99px; background: var(--surface); color: var(--text); overflow-wrap: anywhere; }
 .hero-note { color: var(--text-faint); line-height: 1.7; }
@@ -488,3 +509,7 @@ p { text-wrap: pretty; }
 .member-name { display: inline-flex; align-items: center; gap: .65rem; min-width: 0; overflow-wrap: anywhere; }
 .member-name small, .member-inline small { color: var(--text-soft); font-size: .75rem; font-weight: 400; white-space: nowrap; }
 .member-initials { width: 2.25rem; height: 2.25rem; flex-shrink: 0; display: grid; place-items: center; border-radius: 50%; background: var(--primary-soft); color: var(--primary); font-size: .8rem; font-weight: 700; }
+/* A link inside a sentence is at least 24 pixels tall to the thumb, without moving the lines. */
+main :is(p, li, dd) > a:not(.button) { padding-block: .3rem; }
+/* One rule for cards that follow each other on a page. */
+.app-main > .surface-card + .surface-card { margin-top: 1.25rem; }
