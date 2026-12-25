@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { clearCookie, clientId, discover, flowCookie, origin, sessionCookie, unseal } from '@/lib/oidc';
 import { contextCookie } from '@/lib/contexts';
 import { recordSharedSessionEnd } from '@/lib/shared-logout';
-import { normalizeWebSession } from '@/lib/session-receipt';
+import { endWebSession, normalizeWebSession } from '@/lib/session-receipt';
 export async function POST(request: NextRequest) {
   if (request.headers.get('origin') !== origin()) return new NextResponse('Origin rejected', { status: 403 });
   const form = await request.formData();
@@ -34,6 +34,8 @@ export async function POST(request: NextRequest) {
       destination.searchParams.set('post_logout_redirect_uri', origin());
     } catch { destination = new URL('/?error=shared_logout_unavailable', origin()); }
   }
+  // Either choice ends this website's session on the server, not only in this browser.
+  await endWebSession(request.cookies.get(sessionCookie())?.value);
   const response = NextResponse.redirect(destination, 303);
   clearCookie(response, sessionCookie());
   clearCookie(response, flowCookie());

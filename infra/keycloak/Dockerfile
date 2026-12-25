@@ -14,6 +14,9 @@ ENV KC_DB=postgres \
     KC_EVENT_METRICS_USER_ENABLED=true \
     KC_FEATURES_DISABLED=par
 COPY --chown=1000:0 infra/keycloak/themes/accesslobby /opt/keycloak/themes/accesslobby
+# Widely used passwords that the realm's password rules refuse. Keycloak does not
+# start when the rules name a list the image lacks, so never remove or rename it.
+COPY --chown=1000:0 infra/keycloak/common-passwords.txt /opt/keycloak/data/password-blacklists/common-passwords.txt
 RUN /opt/keycloak/bin/kc.sh build
 
 # NSS and SQLite come with the base image because the Java package names NSS. Java
