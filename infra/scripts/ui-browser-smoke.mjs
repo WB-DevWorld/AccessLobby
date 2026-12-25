@@ -884,8 +884,8 @@ try {
     await page.getByRole('link', { name: 'My responsibilities →', exact: true }).click();
     await page.getByRole('heading', { name: 'My responsibilities', exact: true }).waitFor();
     await page.getByRole('main').getByText('You are the only owner.', { exact: false }).waitFor();
-    assert.equal(await page.getByRole('link', { name: 'Open Sample organization', exact: true }).getAttribute('href'), `/organizations/${organizationId}`);
-    assert.equal(await page.getByRole('link', { name: 'Manage Owned sample app', exact: true }).getAttribute('href'), `/apps/manage/${appId}`);
+    assert.equal(await page.getByRole('link', { name: 'Open organization → Sample organization', exact: true }).getAttribute('href'), `/organizations/${organizationId}`);
+    assert.equal(await page.getByRole('link', { name: 'Manage app → Owned sample app', exact: true }).getAttribute('href'), `/apps/manage/${appId}`);
     try {
       empty = true; await page.reload(); await page.getByRole('heading', { name: 'Nothing here depends on you', exact: true }).waitFor(); empty = false;
       sectionsUnavailable = true; await page.reload();
@@ -1446,6 +1446,8 @@ try {
     await page.getByLabel('Your name for this organization', { exact: true }).fill('Ama Mensah');
     await page.getByRole('button', { name: 'Show my name', exact: true }).click(); await page.waitForURL('**/organizations/*?notice=member_name');
     assert.deepEqual(mutations.pop().body, { name: 'Ama Mensah' }); assert.equal(await page.getByRole('button', { name: 'Show my name', exact: true }).count(), 0);
+    await page.setViewportSize({ width: 390, height: 900 });
+    assert(((await page.getByRole('button', { name: 'Save job', exact: true }).first().boundingBox()).height) < 60, 'a button on a member row is squeezed');
     for (const width of [390, 1366]) { await page.setViewportSize({ width, height: 900 }); await page.screenshot({ path: resolve(artifacts, `member-names-${width}.png`), fullPage: true }); }
     const remove = page.getByRole('link', { name: `Remove member Kofi Boateng, ID ${otherId.slice(0, 8)}`, exact: true }); await remove.click();
     await page.getByText('They lose “See sales” in Stock app.', { exact: true }).waitFor();
@@ -1524,8 +1526,8 @@ try {
     await page.getByRole('button', { name: 'End key', exact: true }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Confirm change', exact: true }).click();
     await page.waitForURL('**/staff-import?notice=key_ended'); assert.equal(mutations.at(-1).method, 'DELETE');
-    await page.getByRole('button', { name: /^Invite expired\.person.* again$/ }).click(); await page.waitForURL('**/staff-import?notice=invited');
-    assert.equal(await page.getByRole('button', { name: /^Invite stopped/ }).count(), 0);
+    await page.getByRole('button', { name: /^Invite again: expired\.person/ }).click(); await page.waitForURL('**/staff-import?notice=invited');
+    assert.equal(await page.getByRole('button', { name: /^Invite again: stopped/ }).count(), 0);
     const plain = await context.request.post(`${path}/action`, { headers: { origin }, form: { intent: 'create-key' } });
     assert.match(await plain.text(), new RegExp(staffKey)); assert.match(plain.headers()['cache-control'], /no-store/);
     empty = true; await page.goto(path); await page.getByText('Nobody yet. Connect your directory first.', { exact: true }).waitFor(); empty = false;

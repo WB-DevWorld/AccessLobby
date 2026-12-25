@@ -449,7 +449,7 @@ p { text-wrap: pretty; }
 /* Company access (INST-001, ASSIGN-001, AREQ-001): per-person capability lines with an inline end button. */
 .plain-list { list-style: none; margin: .5rem 0 0; padding: 0; display: grid; gap: .5rem; }
 .plain-list > li { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .5rem; line-height: 1.5; }
-.inline-form { display: inline-flex; margin-left: auto; }
+.inline-form { display: inline-flex; flex-wrap: wrap; align-items: end; gap: 8px; margin-left: auto; }
 
 /* App connection (DEV-002) */
 .connection-checks { list-style: none; margin: 0 0 1rem; padding: 0; }

@@ -42,7 +42,7 @@ function Apps({ action, unitId, name, kind, inside, apps }: { action: string; un
         {rule.endingSoon > 0 && rule.firstEnd && <><br /><strong>{rule.endingSoon} {rule.endingSoon === 1 ? 'person’s' : 'people’s'} access ends within two weeks</strong>, the first on <LocalTime value={rule.firstEnd} />.</>}</div>
       {!rule.renews && rule.endingSoon > 0 && <ActionForm action={action} method="post" pendingLabel="Renewing…">
         <input type="hidden" name="intent" value="renew-app" /><input type="hidden" name="unitId" value={unitId} /><input type="hidden" name="ruleId" value={rule.id} />
-        <button className="button button-primary" type="submit" aria-label={`Renew ${rule.applicationName} for ${rule.days} days`}>Renew for {rule.days} days</button>
+        <button className="button button-primary" type="submit" aria-label={`Renew for ${rule.days} days: ${rule.applicationName}`}>Renew for {rule.days} days</button>
       </ActionForm>}
       <ActionForm action={action} method="post" pendingLabel="Stopping…">
         <input type="hidden" name="intent" value="stop-app" /><input type="hidden" name="unitId" value={unitId} /><input type="hidden" name="ruleId" value={rule.id} />

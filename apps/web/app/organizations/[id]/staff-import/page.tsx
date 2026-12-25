@@ -38,7 +38,7 @@ function Person({ org, action, name, item }: { org: string; action: string; name
     <p>Updated <LocalTime value={item.updatedAt} />{item.memberPersonId && <> · <MemberName organizationId={org} id={item.memberPersonId} /></>}</p>
     {canInviteAgain(item.state) && <ActionForm action={action} method="post" pendingLabel="Inviting…">
       <input type="hidden" name="intent" value="invite" /><input type="hidden" name="staffId" value={item.id} />
-      <button className="button button-secondary" type="submit" aria-label={`Invite ${item.email} again`}
+      <button className="button button-secondary" type="submit" aria-label={`Invite again: ${item.email}`}
         data-confirm={item.state === 'declined' ? `${item.email} said no to joining ${name}. Invite them again?` : undefined}>Invite again</button>
     </ActionForm>}
   </li>;
