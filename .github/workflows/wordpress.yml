@@ -201,20 +201,20 @@ jobs:
       - name: Download official disposable runtimes
         run: |
           mkdir -p "$RUNNER_TEMP/alwp"
-          curl --fail --silent --show-error --location --retry 2 "https://wordpress.org/wordpress-${{ matrix.wordpress }}.zip" -o "$RUNNER_TEMP/alwp/wordpress.zip"
+          curl --fail --silent --show-error --location --retry 5 --retry-delay 5 "https://wordpress.org/wordpress-${{ matrix.wordpress }}.zip" -o "$RUNNER_TEMP/alwp/wordpress.zip"
           if [ '${{ matrix.with_woo }}' = 'true' ]; then
-            curl --fail --silent --show-error --location --retry 2 "https://downloads.wordpress.org/plugin/woocommerce.${{ matrix.woo }}.zip" -o "$RUNNER_TEMP/alwp/woocommerce.zip"
+            curl --fail --silent --show-error --location --retry 5 --retry-delay 5 "https://downloads.wordpress.org/plugin/woocommerce.${{ matrix.woo }}.zip" -o "$RUNNER_TEMP/alwp/woocommerce.zip"
           fi
           if [ '${{ matrix.theme }}' = 'kadence' ]; then
-            curl --fail --silent --show-error --location --retry 2 https://downloads.wordpress.org/theme/kadence.1.5.2.zip -o "$RUNNER_TEMP/alwp/kadence.zip"
+            curl --fail --silent --show-error --location --retry 5 --retry-delay 5 https://downloads.wordpress.org/theme/kadence.1.5.2.zip -o "$RUNNER_TEMP/alwp/kadence.zip"
           fi
           if [ -n '${{ matrix.companions }}' ]; then
             for plugin in redis-cache.3.0.0 wordfence.9.1.1 wp-super-cache.3.1.7; do
-              curl --fail --silent --show-error --location --retry 2 "https://downloads.wordpress.org/plugin/$plugin.zip" -o "$RUNNER_TEMP/alwp/${plugin%%.*}.zip"
+              curl --fail --silent --show-error --location --retry 5 --retry-delay 5 "https://downloads.wordpress.org/plugin/$plugin.zip" -o "$RUNNER_TEMP/alwp/${plugin%%.*}.zip"
             done
           fi
-          curl --fail --silent --show-error --location --retry 2 https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar -o "$RUNNER_TEMP/alwp/wp-cli.phar"
-          curl --fail --silent --show-error --location --retry 2 https://github.com/keycloak/keycloak/releases/download/26.8.4/keycloak-26.8.4.tar.gz -o "$RUNNER_TEMP/alwp/keycloak.tar.gz"
+          curl --fail --silent --show-error --location --retry 5 --retry-delay 5 https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar -o "$RUNNER_TEMP/alwp/wp-cli.phar"
+          curl --fail --silent --show-error --location --retry 5 --retry-delay 5 https://github.com/keycloak/keycloak/releases/download/26.8.4/keycloak-26.8.4.tar.gz -o "$RUNNER_TEMP/alwp/keycloak.tar.gz"
           tar -xzf "$RUNNER_TEMP/alwp/keycloak.tar.gz" -C "$RUNNER_TEMP/alwp"
       - name: Actual IAM API WordPress WooCommerce browser acceptance
         run: |
@@ -268,9 +268,9 @@ jobs:
       - name: Download the pinned WordPress runtime
         run: |
           mkdir -p "$RUNNER_TEMP/alwp-runtime"
-          curl -fsSL -o "$RUNNER_TEMP/alwp-runtime/wordpress.zip" https://wordpress.org/wordpress-7.1.5.zip
-          curl -fsSL -o "$RUNNER_TEMP/alwp-runtime/woocommerce.zip" https://downloads.wordpress.org/plugin/woocommerce.11.3.1.zip
-          curl -fsSL -o "$RUNNER_TEMP/alwp-runtime/wp-cli.phar" https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar
+          curl -fsSL --retry 5 --retry-delay 5 -o "$RUNNER_TEMP/alwp-runtime/wordpress.zip" https://wordpress.org/wordpress-7.1.5.zip
+          curl -fsSL --retry 5 --retry-delay 5 -o "$RUNNER_TEMP/alwp-runtime/woocommerce.zip" https://downloads.wordpress.org/plugin/woocommerce.11.3.1.zip
+          curl -fsSL --retry 5 --retry-delay 5 -o "$RUNNER_TEMP/alwp-runtime/wp-cli.phar" https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar
       - run: pnpm exec playwright install --with-deps chromium
       - name: Run the nginx and PHP-FPM fixture
         run: python3 integrations/wordpress/scripts/qualify.py --profile https --runtime "$RUNNER_TEMP/alwp-runtime" --package integrations/wordpress/dist/accesslobby-sso-0.2.0-beta.1.zip
