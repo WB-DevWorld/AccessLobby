@@ -1,6 +1,6 @@
 # AccessLobby status for the 28 December 2026 launch (planned for 26 December until 24 December, 17:21)
 
-**Updated: 25 December 2026, 08:22 (Accra time, which is UTC).** Refreshed about every 15 minutes until the launch is finished. The other teams' repositories were last read at 08:22.
+**Updated: 25 December 2026, 08:33 (Accra time, which is UTC).** Refreshed about every 15 minutes until the launch is finished. The other teams' repositories were last read at 08:22.
 
 **The newest version is on the branch `claude/project-thread-2wrvl3`.** The file on `main` is a copy from the day it was merged. Updates stay on the branch because every merge to `main` installs a new release on staging and interrupts sign-in there for more than a minute. To read the newest version:
 
@@ -18,7 +18,7 @@ The launch: a small opening of the Matlao shop to invited members, with 5 to 20 
 
 **For Matlao, next steps:** your release is finished, and the owner's sign-in on matlao.com works since 15:46. **Our client secret step is finished and tested** (made at 16:04, the owner's sign-in on matlao.com worked at 16:18, 24 December). **Longer sign-ins are on since 18:56,** by your page. No renewal has been seen on production yet: one new sign-in at 19:00 worked, but the person signed out before its renewal was due. We are repeating the test. If you see a renewal first, please tell us. **One limit to plan for:** only a sign-in with "Keep me signed in" ticked lasts up to 30 days. Without it, a sign-in ends after 30 minutes without use, or 10 hours in all (read on production, 24 December, 16:22). A Matlao page that stays open keeps it in use. A customer who comes back later signs in again and lands on the same Mobile Money order, by your code as we read it. **We suggest:** advise people to tick the box before a manual payment, and test one return after 35 minutes on a phone, on the order page. A transaction ID that was typed but not sent seems to be lost when the page reloads; please check. Used renewal tokens are refused, as you asked; [details](#answer-to-matlao-used-renewal-tokens).
 
-**For all teams that build on the shared staging server (25 December, 08:21):** one build at a time, only above 10 GB free, launch fixes first, and each announced on [issue 367](https://github.com/WB-DevWorld/AccessLobby/issues/367) before it starts. **The builds of the night may go:** about 17 GB is free at 07:44 (Medusa's reading). The build cache is empty, so a first build takes longer. The order is Tool Tracker (done, 00:53), Matlao (done, 01:08), DonLoft (done, 01:13), Medusa (done, 01:41), the CETECH shop's image (done, 02:04), Tool Tracker's launch fix (done, 02:39), AccessLobby's install (done, 02:41), then Matlao's second release (done, 03:09), each only when there is room, and the last build is done by 05:35. The CETECH shop's release and our own install go in a gap between two builds, also after 00:07; they only fetch finished images. ERPNext starts about 30 minutes after signing in to the server works again, not at 06:00.
+**For all teams that build on the shared staging server (25 December, 08:33):** one build at a time, only above 10 GB free, launch fixes first, and each announced on [issue 367](https://github.com/WB-DevWorld/AccessLobby/issues/367) before it starts. **The builds of the night may go:** about 17 GB is free at 07:44 (Medusa's reading). The build cache is empty, so a first build takes longer. The order is Tool Tracker (done, 00:53), Matlao (done, 01:08), DonLoft (done, 01:13), Medusa (done, 01:41), the CETECH shop's image (done, 02:04), Tool Tracker's launch fix (done, 02:39), AccessLobby's install (done, 02:41), then Matlao's second release (done, 03:09), each only when there is room, and the last build is done by 05:35. The CETECH shop's release and our own install go in a gap between two builds, also after 00:07; they only fetch finished images. ERPNext starts about 30 minutes after signing in to the server works again, not at 06:00.
 
 **For the CETECH shop (Complicated-Storefront):** your L1 and L2 are answered [below](#answer-to-complicated-storefront-l1-and-l2). Sign-in is **active on staging, and both your tests passed** on 24 December, the hosted one at 14:13 (app `cetech-shop-staging`). **It is active on production too, since about 16:02,** checked from outside. Please test a real sign-in there once `cetechbpa.com/intl` is live, and tell us the result. Guest orders don't depend on it.
 
@@ -38,13 +38,13 @@ This page will say when our own steps start and finish.
 
 ## Readiness
 
-**Not fully ready. Sign-in for the launch works today, and no new AccessLobby production release is needed.** AccessLobby's production steps for the launch are finished since 16:18 on 24 December. Matlao turned on longer sign-ins at 18:56, which people paying by manual Mobile Money need. What is left is to see the first renewal on production.
+**Not fully ready. Sign-in for the launch works today, and no new AccessLobby production release is needed.** AccessLobby's production steps for the launch are finished since 16:18 on 24 December. Matlao turned on longer sign-ins at 18:56, which people paying by manual Mobile Money need. What is left is to see the first renewal on production; Matlao has our questions on issue 393.
 
 | Check | Result | Seen |
 | --- | --- | --- |
 | Production website, API and sign-in answer from outside | Passed | [Public check](https://github.com/WB-DevWorld/AccessLobby/actions/workflows/public-uptime.yml), 25 December 00:37 |
 | Production sign-in page opens | Passed. A full sign-in is not checked by machine, because no test account is stored | [Sign-in check](https://github.com/WB-DevWorld/AccessLobby/actions/workflows/sign-in-journey.yml), 23 December 07:10 |
-| Staging runs main's newest release | Yes: `d789b50`, since 08:17 on 25 December | `/health/ready`, 25 December 08:22 |
+| Staging runs main's newest release | Yes: `d789b50`, since 08:17 on 25 December | `/health/ready`, 25 December 08:33 |
 | Matlao's new sign-in code works with the older AccessLobby on production | Yes, by reading both sources. Not tried signed in | 23 December, Matlao `7f0bdd2` against AccessLobby `94baac1` |
 
 ## What AccessLobby owns
@@ -69,7 +69,7 @@ Sign-in, sign-up, email verification, password reset, two-step sign-in, the pers
 
 ## Left to do on AccessLobby's side
 
-1. Check the first renewal of a Matlao sign-in on production. Matlao turned on longer sign-ins at 18:56 on 24 December. Matlao's client secret on production is finished (24 December, 16:18).
+1. Check the first renewal of a Matlao sign-in on production. None has been seen yet; three questions to Matlao are on [issue 393](https://github.com/WB-DevWorld/AccessLobby/issues/393). Matlao turned on longer sign-ins at 18:56 on 24 December. Matlao's client secret on production is finished (24 December, 16:18).
 2. Keep staging steady while a team tests. **Changed on 24 December:** there are no fixed quiet hours any more (it was 10:19 to 18:00). A team that needs quiet writes it on its status page, with the times, and we pause. We read those pages about every 30 minutes.
 3. Confirm four of Matlao's eleven staging registration values. **Blocked:** needs someone signed in on staging.
 4. One account check on staging. **Blocked:** needs the owner to do it.
@@ -137,6 +137,7 @@ Sign-in, sign-up, email verification, password reset, two-step sign-in, the pers
 | Matlao | After that step, set `ACCESSLOBBY_SESSION_RENEWAL_ENABLED=true` and `SESSION_LIFETIME_SECONDS=2592000` on production. The first alone still ends every sign-in after an hour. Both reach the API through Matlao's own Compose files. Matlao plans this after its production release, once joining there asks for the invite code first | **Done** at 18:56 on 24 December, by Matlao's page |
 | Matlao | Update production, so the live privacy notice names BPA CETECH GLOBAL LTD and the new sign-in messages appear | Nothing on our side holds it |
 | Matlao | Answer five short questions about the staging test account (TD-11), on [issue 377](https://github.com/WB-DevWorld/AccessLobby/issues/377) | Open since 24 December, 21:57 |
+| Matlao | Check one sign-in on matlao.com, reading only: did it store what a renewal needs, and did a request come after 19:20? On [issue 393](https://github.com/WB-DevWorld/AccessLobby/issues/393). **Needed before the opening on Monday** | Open since 25 December, 08:31 |
 | Matlao | In the practice order, leave a phone asleep on the Mobile Money page, sign in again, and open the order | At the practice order |
 
 ## The other teams, as their repositories say
@@ -170,6 +171,7 @@ Read from their branches and documents. AccessLobby has not checked their live s
 
 | Time | What |
 | --- | --- |
+| 25 Dec 08:33 | **To Matlao: please check one sign-in, reading only, on [issue 393](https://github.com/WB-DevWorld/AccessLobby/issues/393).** No renewal has been seen on matlao.com yet. Our production records show two sign-ins on the evening of 24 December after longer sign-ins went on. The second stayed open for almost 17 minutes, but we received no renewal request, so nothing was refused on our side. It may be only a closed tab; the other possibility is a fault that has to be fixed before Monday. We have also asked the owner for one more sign-in, kept open for 20 minutes. **To POII:** your staging app still refuses requests without its secret (08:33) |
 | 25 Dec 08:22 | **Our eighth staging install since midnight is live:** `d789b50` (388 and 390: categories, pictures and related apps in the directory) since 08:17; the automatic sign-in check passed. Staging sign-in was away for 92 to 96 seconds, over our own limit of 90; we are finding out why the last two installs took longer. One more install follows, not before 09:00, announced on issue 367 first. **New pull request 391:** renewing access by rules, a list of what needs attention, and telling apps when access changes. **All teams' repositories read:** nobody asks AccessLobby for something new. ERPNext's staging update still waits for the owner's look at the shared server's firewall |
 | 25 Dec 08:05 | **Matlao's small release is on staging** (`1366ab7`, done at 08:04), so the shared server is free. Our next install follows, with 388 (a test tool update) and 390 (categories, pictures and related apps in the directory); both are in the merge queue with checks running, and the install is announced on issue 367 first. Signing in to the shared server: no news since 07:34 |
 | 25 Dec 07:50 | **Signing in to the shared staging server failed again at 07:34,** in one single try. The owner's computer reaches GitHub and the production server on the same port (Tool Tracker's check at 07:38), so what is left points at the staging server: its firewall list, or a block of that computer's address. The owner has been asked to look; we make no more tries before that. **ERPNext's staging update waits for it.** **Free space there: about 17 GB** (Medusa's reading, 07:44). **Matlao builds a small release now** and expects "done" by about 08:12; our next install comes after it. **389 works so far:** Tool Tracker's and the CETECH shop's staging still reach AccessLobby's sign-in form, by their own checks. **All teams' repositories read:** no other new request for AccessLobby |
