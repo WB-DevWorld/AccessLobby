@@ -8,6 +8,7 @@ import { ApplicationError, applicationDescription, wellFormed } from './applicat
 import { longDescription, longDescriptionView, parseLongDescriptionChange, publicLongDescription, queueLongDescription,
   saveOwnerLongDescription, type LongDescriptionRow } from './long-descriptions.js';
 import { listedOwnerJoin } from './organization-directory-sql.js';
+import type { DirectoryVisibility } from './directory-visibility.js';
 import { validId } from './organizations.js';
 import { directoryOpenToEveryone } from './platform-directory.js';
 
@@ -123,7 +124,7 @@ export class ApplicationDirectoryStore {
   }
 
   /** Anonymous. One listed app with its longer text. Every other client ID, real or not, is the same 404. */
-  async publishedApplication(clientId: unknown, signedIn = false) {
+  async publishedApplication(clientId: unknown, signedIn = false, views?: DirectoryVisibility) {
     // First, so that a closed directory answers the same whether or not the app exists.
     if (!signedIn && !await directoryOpenToEveryone(this.pool)) return fail(403, 'directory_sign_in_required');
     if (typeof clientId !== 'string' || !/^[a-z0-9_-]{1,80}$/.test(clientId)) return fail(404, 'application_not_found');
@@ -137,6 +138,7 @@ export class ApplicationDirectoryStore {
         ${listedOwnerJoin}
       WHERE a.client_id=$2 AND ${publicApplicationCondition('$1')}`, [protectedApplicationClients, clientId])).rows[0];
     if (!row) return fail(404, 'application_not_found');
+    views?.count('app', 'opened', [row.id]);
     return { contract: applicationDirectoryContract, application: { ...publicFields(row), organization: publicOwner(row),
       longDescription: publicLongDescription(row) } };
   }

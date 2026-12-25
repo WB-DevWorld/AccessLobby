@@ -6,12 +6,15 @@ import { PublicShell } from '@/components/public-shell';
 import { RetryButton } from '@/components/retry-button';
 import { AvailabilityPanel } from '@/components/ui';
 import { directoryHref, directoryQuery, getDirectory, type DirectoryKind, type DirectoryQuery } from '@/lib/directory';
-import { readSignedIn } from '@/lib/directory-session';
+import { directoryReads } from '@/lib/directory-session';
 import { getLegalLinks } from '@/lib/legal-links';
 
 export const dynamic = 'force-dynamic';
 // The page and its metadata ask once between them.
-const loadDirectory = cache((q: string, kind: DirectoryKind | null, after: string | null) => getDirectory({ q, kind, after }, readSignedIn));
+const loadDirectory = cache(async (q: string, kind: DirectoryKind | null, after: string | null) => {
+  const { signedIn, fetcher } = await directoryReads();
+  return getDirectory({ q, kind, after }, signedIn, fetcher);
+});
 type Search = Promise<{ q?: string | string[]; kind?: string | string[]; after?: string | string[] }>;
 
 export async function generateMetadata({ searchParams }: { searchParams: Search }): Promise<Metadata> {
