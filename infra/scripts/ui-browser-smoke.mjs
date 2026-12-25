@@ -209,6 +209,7 @@ const api = createServer(async (req, res) => {
     let data = ''; for await (const chunk of req) data += chunk;
     mutations.push({ path: req.url, method: req.method, body: data ? JSON.parse(data) : null });
     await new Promise(resolve => setTimeout(resolve, 350));
+    if (requestUrl.pathname === `/v1/organizations/${organizationId}/my-name`) { ownName = mutations.at(-1).body.name; return json({ contract: 'accesslobby.organization-member-names.v0.1', organizationId, personId, name: ownName }); }
     if (req.url === '/v1/session/end' && req.method === 'POST') return json({ contract: 'accesslobby.browser-session.v0.1', ended: true });
     if (req.url === '/v1/account/recovery/key') { savedKey = true; return json({ ...recoveryState(), recoveryKey }); }
     if (req.url === '/v1/account/terms') { terms = 'accepted'; return json({ ...accountTerms(), changed: true }); }
@@ -368,7 +369,6 @@ const api = createServer(async (req, res) => {
     members: [{ personId, role: organizationRole, name: ownName }, { personId: otherId, role: 'member', name: 'Kofi Boateng' }], nextCursor: null });
   // NAM-001: names for the IDs a page shows, or for a form.
   if (requestUrl.pathname === `/v1/organizations/${organizationId}/member-names`) return json({ contract: 'accesslobby.organization-member-names.v0.1', organizationId, names: [{ personId: otherId, name: 'Kofi Boateng' }] });
-  if (requestUrl.pathname === `/v1/organizations/${organizationId}/my-name`) { ownName = mutations.at(-1).body.name; return json({ contract: 'accesslobby.organization-member-names.v0.1', organizationId, personId, name: ownName }); }
   if (requestUrl.pathname === `/v1/organizations/${organizationId}/invitations`) {
     if (organizationRole === 'member') { res.statusCode = 403; return json({ error: 'membership_permission_denied' }); }
     return json({ contract: 'accesslobby.organization-invitations.v0.1', person: { id: personId }, organizationId,
