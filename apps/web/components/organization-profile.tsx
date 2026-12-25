@@ -1,6 +1,6 @@
 import { ActionForm } from '@/components/action-form';
 import { AvailabilityPanel, DataRow, StatusBadge, SurfaceCard } from '@/components/ui';
-import { organizationTypeLabel, organizationTypeOptions, typeStatusLabels, type OrganizationProfile } from '@/lib/organization-profile';
+import { organizationTypeLabel, organizationTypeOptions, typeStatusDetails, typeStatusLabels, type OrganizationProfile } from '@/lib/organization-profile';
 
 /** Optional type select and category input shared by the create and owner forms. */
 function OrganizationTypeFields({ prefix, profile }: { prefix: string; profile?: OrganizationProfile }) {
@@ -43,12 +43,13 @@ export function OrganizationProfileCard({ id, profile, owner }: { id: string; pr
     </dl>
     {profile.organizationType && status === 'self_described' &&
       <p className="hero-note">Self-described means an organization owner chose this type. AccessLobby has not verified it.</p>}
+    {profile.organizationType && status !== 'self_described' && <p className="hero-note">{typeStatusDetails[status]}</p>}
     {owner ? <details className="information-details"><summary>Change type or category</summary>
       <ActionForm action={`/organizations/${id}/profile/action`} method="post" className="context-form" pendingLabel="Saving…">
         <input type="hidden" name="expectedType" value={profile.organizationType ?? ''} />
         <input type="hidden" name="expectedCategory" value={profile.businessCategory ?? ''} />
         <OrganizationTypeFields prefix="organization-profile" profile={profile} />
-        <p className="hero-note">Only owners can change these. Changing the type marks it as self-described again.</p>
+        <p className="hero-note">Only owners can change these. Changing the type marks it as self-described again{status === 'self_described' ? '' : ' and ends the check'}.</p>
         <button className="button button-secondary" type="submit">Save organization type</button>
       </ActionForm>
     </details> : <p className="hero-note">Only organization owners can change the type and category.</p>}

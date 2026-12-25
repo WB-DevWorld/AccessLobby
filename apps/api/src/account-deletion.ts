@@ -245,6 +245,8 @@ export class AdminDeletionRequestsStore {
     await db.query('DELETE FROM peer_session_receipts WHERE person_id=$1', [personId]);
     // DIR-003: a closed account keeps no list of favourite apps.
     await db.query('DELETE FROM person_favourite_applications WHERE person_id=$1', [personId]);
+    // VER-001: nor the results of identity checks.
+    await db.query('DELETE FROM verification_results WHERE person_id=$1', [personId]);
   }
 
   /**

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { accessReviewsContract, delegationsContract, handleCompanyAppsAction, jobRulesContract, participantsContract } from '../lib/company-access';
 import { handleGovernanceAction, handlePeopleAction, parseDelegations, parseJobRules, parseMemberJobs, parseParticipants, parseReviewDetail,
-  parseReviews } from '../lib/company-governance';
+  parseReviews, parseReviewsPage } from '../lib/company-governance';
 
 const org = '1f2e3d4c-5b6a-4789-8abc-def012345678', inst = '7c0d3b1e-5f43-4d0a-9a49-3a57f1b0c111';
 const person = '9b8a7c6d-5e4f-4a3b-9c2d-1e0f9a8b7c6d', other = '0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d';
@@ -115,4 +115,37 @@ test('jobs and guests: an empty job clears it, a supplier needs a name, a guest 
   assert.equal(calls.length, before);
   response = await handlePeopleAction(post(action, [['intent', 'participation'], ['personId', person], ['kind', 'member']]), origin, org, deps);
   assert.equal(location(response), `${page}?notice=participation_cleared`);
+});
+
+test('regular reviews: the schedule is read against its contract, and setting one forwards only checked fields (AREV-002)', async () => {
+  const plan = { id: item, title: 'Quarterly', everyDays: 90, dueInDays: 14, onMissed: 'end', nextStartAt: '2027-03-01T00:00:00Z', createdBy: person, createdAt: '2026-12-24T00:00:00Z' };
+  const page = parseReviewsPage({ contract: accessReviewsContract, installationId: inst, reviews: [{ ...summary, scheduled: true, state: 'closed',
+    closedAt: '2027-01-05T00:00:00Z', closedBy: null, closedAutomatically: true }], schedule: plan }, inst)!;
+  assert.equal(page.schedule!.everyDays, 90); assert.equal(page.reviews[0]!.scheduled, true); assert.equal(page.reviews[0]!.closedAutomatically, true);
+  assert.equal(parseReviewsPage({ contract: accessReviewsContract, installationId: inst, reviews: [], schedule: null }, inst)!.schedule, null);
+  assert.equal(parseReviewsPage({ contract: accessReviewsContract, installationId: inst, reviews: [], schedule: { ...plan, everyDays: 7 } }, inst), null,
+    'A schedule outside its limits is not shown as if it were fine');
+
+  const calls: { path: string; body?: object }[] = [];
+  const api = async (path: string, init?: { method?: string; body?: object }) => {
+    calls.push({ path, ...(init?.body ? { body: init.body } : {}) });
+    if (path.endsWith('/access-review-schedule')) return json({ contract: accessReviewsContract, installationId: inst, schedule: plan });
+    if (path.endsWith('/access-review-schedule/end')) return json({ error: 'review_schedule_not_found' }, 404);
+    return json({ error: 'nope' }, 500);
+  };
+  const deps = { hasSession: async () => true, api };
+  const action = `/organizations/${org}/apps/${inst}/governance`, reviews = `/organizations/${org}/apps/${inst}/reviews`;
+  const set = (fields: [string, string][]) => handleGovernanceAction(post(action, [['intent', 'set-schedule'], ...fields]), origin, org, inst, deps);
+  let response = await set([['title', ' Quarterly '], ['everyDays', '90'], ['dueInDays', '14'], ['onMissed', 'end']]);
+  assert.equal(location(response), `${reviews}?notice=schedule_set`);
+  assert.deepEqual(calls[0], { path: `/v1/organization-installations/${inst}/access-review-schedule`,
+    body: { title: 'Quarterly', everyDays: 90, dueInDays: 14, onMissed: 'end' } });
+  for (const fields of [[['title', 'Q1'], ['everyDays', '29'], ['dueInDays', '14'], ['onMissed', 'end']],
+    [['title', 'Q1'], ['everyDays', '30'], ['dueInDays', '30'], ['onMissed', 'end']], [['title', 'Q1'], ['everyDays', '90'], ['dueInDays', '14'], ['onMissed', 'maybe']]] as [string, string][][]) {
+    assert.equal(location(await set(fields)), `${reviews}?notice=invalid`);
+  }
+  assert.equal(calls.length, 1, 'Nothing invalid reaches the API');
+  response = await handleGovernanceAction(post(action, [['intent', 'end-schedule']]), origin, org, inst, deps);
+  assert.equal(location(response), `${reviews}?notice=review_schedule_not_found`);
+  assert.equal((await handleGovernanceAction(post(action, [['intent', 'end-schedule'], ['extra', '1']]), origin, org, inst, deps)).status, 400);
 });

@@ -6,6 +6,7 @@ import { notFound } from 'next/navigation';
 import { AppShell } from '@/components/app-shell';
 import { AccountAccessState, AvailabilityPanel, SurfaceCard } from '@/components/ui';
 import { companyPath } from '@/lib/company-checks';
+import { loadMemberJobs, loadParticipants } from '@/lib/company-governance';
 import { contextError, contextNotice } from '@/lib/context-errors';
 import { getCurrentIdentity, identityApi } from '@/lib/current-identity';
 import { InviterNameField } from '@/components/inviter-name-field';
@@ -147,13 +148,19 @@ export default async function OrganizationPage({ params, searchParams }: {
   const listsMembers = query?.section === 'overview' || query?.section === 'members',
     listsInvitations = manager && (query?.section === 'overview' || query?.section === 'invitations'),
     listsEmail = manager && (query?.section === 'overview' || query?.section === 'email-invitations');
-  const [memberResult, invitationResult, emailResult, transferResult] = await Promise.all([
+  const [memberResult, invitationResult, emailResult, transferResult, jobResult, participantResult] = await Promise.all([
     listsMembers ? loadOrganizationMembers(id, identity.person.id, memberQuery, identityApi) : null,
     listsInvitations ? loadOrganizationInvitations(id, identity.person.id, invitationQuery, identityApi) : null,
     listsEmail ? loadEmailInvitations(id, query?.emailInvitations ?? { status: 'pending' }, identityApi) : null,
     // Only owners and administrators decide; the read is skipped for members.
     manager ? identityApi(`/v1/organizations/${id}/application-transfers`).catch((error: unknown) => error) : null,
+    // JOB-001 and GUEST-001 on each member row, for owners and administrators.
+    listsMembers && manager ? loadMemberJobs(id, identityApi) : null,
+    listsMembers && manager ? loadParticipants(id, identityApi) : null,
   ]);
+  const jobOf = new Map(jobResult?.state === 'ready' ? jobResult.data.map(item => [item.personId, item.job]) : []);
+  const stayOf = new Map(participantResult?.state === 'ready' ? participantResult.data.filter(item => !item.ended).map(item => [item.personId, item]) : []);
+  const rowsKnown = jobResult?.state === 'ready' && participantResult?.state === 'ready';
   if (transferResult instanceof Error && transferResult.message === 'signed_out') return <AccountAccessState result={{ state: 'signed-out' }} returnTo={path} />;
   if (transferResult instanceof Response && transferResult.status === 401) return <AccountAccessState result={{ state: 'signed-out' }} returnTo={path} />;
   let transfers: ApplicationTransfer[] | null = null;
@@ -195,7 +202,16 @@ export default async function OrganizationPage({ params, searchParams }: {
           <MemberFiltersForm id={id} value={memberQuery} />
           {!members ? <AvailabilityPanel title="Members could not be checked" description="Refresh before managing membership." action={<RetryButton />} /> : <>
             {members.members.length === 0 ? <p>No members match these filters.</p> : <ul className="context-list">{members.members.map(member => <li key={member.personId}>
-              <div><code>{member.personId}</code><br /><strong>{member.role}</strong>{member.personId === identity.person.id ? ' · You' : ''}</div>
+              <div><code>{member.personId}</code><br /><strong>{member.role}</strong>{member.personId === identity.person.id ? ' · You' : ''}
+                {jobOf.get(member.personId) && <> · {jobOf.get(member.personId)}</>}
+                {stayOf.get(member.personId) && <><br />{stayOf.get(member.personId)!.kind === 'supplier' ? `Supplier from ${stayOf.get(member.personId)!.supplierName}` : 'Guest'} until{' '}
+                  <LocalTime value={stayOf.get(member.personId)!.endsAt} /></>}
+                {manager && rowsKnown && <ActionForm className="inline-form" action={`${path}/apps/people/action`} method="post" pendingLabel="Saving job…">
+                  <input type="hidden" name="intent" value="job" /><input type="hidden" name="personId" value={member.personId} />
+                  <label>Job <input name="job" maxLength={60} defaultValue={jobOf.get(member.personId) ?? ''} aria-label={`Job for ${member.personId}`} /></label>
+                  <button className="button button-secondary button-compact" type="submit">Save job</button>
+                  <Link className="button button-secondary button-compact" href={`${path}/apps/people?person=${member.personId}#guests`}>{stayOf.has(member.personId) ? 'Change end date' : 'Set an end date'}</Link>
+                </ActionForm>}</div>
               {role === 'owner' && <ActionForm className="context-actions" action="/contexts/action" method="post">
                 <input type="hidden" name="intent" value="role" /><input type="hidden" name="organizationId" value={id} /><input type="hidden" name="personId" value={member.personId} />
                 <input type="hidden" name="expectedRole" value={member.role} />
