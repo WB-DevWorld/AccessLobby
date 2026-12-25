@@ -12,8 +12,13 @@ ENV KC_DB=postgres \
     KC_HEALTH_ENABLED=true \
     KC_METRICS_ENABLED=true \
     KC_EVENT_METRICS_USER_ENABLED=true \
-    KC_FEATURES_DISABLED=par
+    KC_FEATURES_DISABLED=par \
+    KC_SPI_COOKIE__PROVIDER=secure-names
 COPY --chown=1000:0 infra/keycloak/themes/accesslobby /opt/keycloak/themes/accesslobby
+# Keycloak's cookies get names that start with "__Secure-" (infra/keycloak/cookie-names).
+COPY --chown=1000:0 infra/keycloak/cookie-names /tmp/cookie-names
+RUN bash /tmp/cookie-names/build.sh /opt/keycloak /tmp/cookie-names/src \
+    /opt/keycloak/providers/accesslobby-cookie-names.jar /opt/keycloak/themes/accesslobby/login/resources/js
 # Widely used passwords that the realm's password rules refuse. Keycloak does not
 # start when the rules name a list the image lacks, so never remove or rename it.
 COPY --chown=1000:0 infra/keycloak/common-passwords.txt /opt/keycloak/data/password-blacklists/common-passwords.txt
@@ -55,6 +60,7 @@ ENV KC_HEALTH_ENABLED=true \
     KC_METRICS_ENABLED=true \
     KC_EVENT_METRICS_USER_ENABLED=true \
     KC_FEATURES_DISABLED=par \
+    KC_SPI_COOKIE__PROVIDER=secure-names \
     KC_RUN_IN_CONTAINER=true
 USER 1000
 ENTRYPOINT ["/opt/keycloak/bin/kc.sh"]

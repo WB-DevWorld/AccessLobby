@@ -1328,10 +1328,11 @@ try {
         await page.emulateMedia({ colorScheme: scheme }); await page.setViewportSize({ width, height: 900 });
         // Colours fade when the scheme changes; measure them once they have settled. A loading placeholder
         // pulses for ever, and evaluate has no time limit, so wait for it to go and never for its animation.
+        // The fades take under a second. Go on after 3: one that never ends would hang the whole run, and the check below still judges the page.
         await page.waitForFunction(() => !document.querySelector('.skeleton'));
-        await page.evaluate(() => Promise.all(document.getAnimations()
+        await page.evaluate(() => Promise.race([new Promise(done => setTimeout(done, 3000)), Promise.all(document.getAnimations()
           .filter(animation => Number.isFinite(animation.effect?.getComputedTiming().endTime))
-          .map(animation => animation.finished.catch(() => {}))));
+          .map(animation => animation.finished.catch(() => {})))]));
         assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${name} at ${width}`);
         if (axeSource) assert.deepEqual(await scanAccessibility(), [], `${name} ${scheme} ${width}`);
         if (scheme === 'light' || width === 390) await page.screenshot({ path: resolve(artifacts, `terms-${name}-${scheme}-${width}.png`), fullPage: true });
