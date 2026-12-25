@@ -195,6 +195,7 @@ jobs:
       - run: node --test infra/scripts/iam-email-diagnostics.test.mjs
       - run: node --test infra/scripts/iam-human-mail-capture.test.mjs
       - run: node --test infra/scripts/iam-smtp-tls-fixture.test.mjs
+      - run: node --test infra/status-page/status-page.test.mjs
       - run: node --test infra/private-iam/test_connect_proxy.mjs infra/private-iam/test_diagnostics.mjs infra/private-iam/test_host_network.mjs
       - run: pnpm audit --prod --audit-level high
       - run: pnpm --filter @accesslobby/api migrate
@@ -1354,6 +1355,21 @@ jobs:
         env:
           HOLDING_PAGE_IMAGE: accesslobby-iam-gateway:ci
         run: timeout 180 python3 infra/scripts/holding_page_smoke.py
+      - name: Status page image runs locked down and never claims what it cannot check
+        env:
+          STATUS_HOST: status.example.test
+          MONITORING_NETWORK: accesslobby-status-monitoring
+        run: |
+          set -euo pipefail
+          compose=(docker compose -p accesslobby-status -f infra/status-page/compose.yaml)
+          docker network create "$MONITORING_NETWORK"
+          docker network inspect dokploy-network > /dev/null 2>&1 || docker network create dokploy-network
+          "${compose[@]}" up -d --build --wait
+          page=$("${compose[@]}" exec -T status-page wget -q -O - http://127.0.0.1:8080/)
+          grep -q 'We cannot tell whether AccessLobby is working' <<< "$page"
+          if grep -q '<span>Working<' <<< "$page"; then echo 'It claimed to know without monitoring'; exit 1; fi
+          "${compose[@]}" down --rmi local
+          docker network rm "$MONITORING_NETWORK"
       - name: Verify excluded SAML, registration and broker surfaces and the supported OIDC paths
         run: |
           set -euo pipefail

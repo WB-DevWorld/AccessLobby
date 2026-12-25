@@ -58,6 +58,8 @@ Workstreams that span several pull requests, one bullet each, with a blank line 
 
 - **Sign-in for outside companies** ([PRV-001](decisions/PRV-001.md)). The 12 privacy and consent rules are adopted. Private IDs ([PID-001](decisions/PID-001.md)) and a separate sign-in service ([EXT-001](decisions/EXT-001.md)) with its switch, keys, limits and pages ([EXT-002](decisions/EXT-002.md)) are in source, with operator approval of each app, a container and a realm client ([EXT-003](decisions/EXT-003.md)). All switched off and installed nowhere. Next: the lawyer's check, then an address, a staging install and a trial, each with the owner's yes ([runbook](../runbooks/outside-sign-in.md)).
 
+- **Public status page** ([STS-001](decisions/STS-001.md)). Built to run on the monitoring server and to answer while AccessLobby is down; installed nowhere. Next: the owner's yes to the install and its address ([runbook](../runbooks/status-page.md)), then links to it from the website, help and the holding page.
+
 - **Release proof and deploy timing** ([REL-002](DECISIONS_LOG.md#rel-002), [REL-003](decisions/REL-003.md)). Every staging install is reported and timed. The 33 installs from 23 December 01:34 UTC to 24 December 00:51 UTC took sign-in down for at most 71 to 84 seconds each (budget 90). Next: a full sign-in, which waits on the staging test account below.
 
 - **Keycloak image without NSS and SQLite** ([IAM-PATCH-002](DECISIONS_LOG.md#iam-patch-002)). Clears CVE-2026-149235, which blocked every merge. On staging, where a password sign-in worked on 22 December (`ddae1b9`). Next: the production list.

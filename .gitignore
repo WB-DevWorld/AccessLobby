@@ -13,3 +13,4 @@ artifacts/
 
 # Private workstation archives must stay out of Git.
 local-archive/
+/infra/status-page/tokens.json
