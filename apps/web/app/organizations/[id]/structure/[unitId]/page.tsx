@@ -19,14 +19,14 @@ export const metadata = { title: 'Branch, department or team', robots: { index: 
 
 function FindForm({ path, name, label, value }: { path: string; name: 'find' | 'addFind'; label: string; value: UnitPeopleFilters }) {
   return <form method="get" action={path} className="context-form" aria-label={label}>
-    <label htmlFor={name}>AccessLobby ID starts with</label>
-    <input id={name} name={name} minLength={4} maxLength={36} pattern="[0-9a-fA-F\-]{4,36}" defaultValue={value.personIdPrefix ?? ''} autoComplete="off" />
+    <label htmlFor={name}>Name, or start of the AccessLobby ID</label>
+    <input id={name} name={name} type="search" maxLength={80} defaultValue={value.name ?? value.personIdPrefix ?? ''} autoComplete="off" />
     <div className="context-actions"><button className="button button-secondary" type="submit">{label}</button>
-      {value.personIdPrefix && <Link className="text-link" href={path}>Show everyone</Link>}</div>
+      {(value.name ?? value.personIdPrefix) && <Link className="text-link" href={path}>Show everyone</Link>}</div>
   </form>;
 }
 const more = (path: string, names: [string, string], filters: UnitPeopleFilters, page: UnitPeople) =>
-  `${path}?${new URLSearchParams({ ...(filters.personIdPrefix ? { [names[0]]: filters.personIdPrefix } : {}), [names[1]]: page.nextCursor! })}`;
+  `${path}?${new URLSearchParams({ ...(filters.name ?? filters.personIdPrefix ? { [names[0]]: (filters.name ?? filters.personIdPrefix)! } : {}), [names[1]]: page.nextCursor! })}`;
 
 /** UNIT-002: an app for everyone directly in this unit, now and when they join. */
 function Apps({ action, unitId, name, kind, inside, apps }: { action: string; unitId: string; name: string; kind: string; inside: boolean; apps: UnitLoad<UnitApps> }) {
@@ -99,9 +99,9 @@ export default async function UnitPage({ params, searchParams }: {
     {!query && <AvailabilityPanel title="These filters are not valid" description="The full lists are shown instead." action={<Link className="text-link" href={path}>Reset this page</Link>} />}
     <section className="context-grid">
       <SurfaceCard title="People">
-        {(unit.memberCount > 25 || people.personIdPrefix) && <FindForm path={path} name="find" label="Find people here" value={people} />}
+        {(unit.memberCount > 25 || (people.name ?? people.personIdPrefix)) && <FindForm path={path} name="find" label="Find people here" value={people} />}
         {!members ? <AvailabilityPanel title="People could not be checked" description="Refresh before changing who is here." action={<RetryButton />} /> :
-          members.people.length === 0 ? <p>{people.personIdPrefix ? `Nobody in this ${kind} matches that ID.` : `Nobody is in this ${kind} yet.`}</p> :
+          members.people.length === 0 ? <p>{people.name ?? people.personIdPrefix ? `Nobody in this ${kind} matches that. People who have not shared a name are found by their ID.` : `Nobody is in this ${kind} yet.`}</p> :
             <ul className="context-list">{members.people.map(person => <li key={person.personId}>
               <div><MemberLabel id={person.personId} name={names.get(person.personId) ?? null} />{person.personId === identity.person.id ? ' · You' : ''} {person.isLead && <StatusBadge tone="neutral">Lead</StatusBadge>}</div>
               {manager && <ActionForm className="context-actions" action={`${home}/action`} method="post">
@@ -119,7 +119,7 @@ export default async function UnitPage({ params, searchParams }: {
         <p>Choose members of {structure.data.organizationName} who are not in this {kind} yet.</p>
         <FindForm path={path} name="addFind" label="Find members to add" value={candidates} />
         {!others ? <AvailabilityPanel title="Members could not be checked" description="Refresh to see who can be added." action={<RetryButton />} /> :
-          others.people.length === 0 ? <p>{candidates.personIdPrefix ? 'No other member matches that ID.' : `Every member is already in this ${kind}.`}</p> :
+          others.people.length === 0 ? <p>{candidates.name ?? candidates.personIdPrefix ? 'No other member matches that. People who have not shared a name are found by their ID.' : `Every member is already in this ${kind}.`}</p> :
             <ActionForm className="context-form" action={`${home}/action`} method="post" pendingLabel="Adding people…">
               <input type="hidden" name="intent" value="people" /><input type="hidden" name="unitId" value={unit.id} /><input type="hidden" name="change" value="add" />
               <fieldset className="choice-group unit-choices"><legend>Members</legend>{others.people.map(person => <label key={person.personId}>

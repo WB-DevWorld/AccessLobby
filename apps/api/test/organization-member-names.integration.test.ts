@@ -101,5 +101,8 @@ test('an owner can limit the member list; members then see only managers, leads 
     await units.changeMembers(owner.id, org.id, unit.id, { change: 'add', personIds: [one.id, two.id] }, owner.auth);
     assert.deepEqual((await units.people(one.id, org.id, unit.id, {}, one.auth)).people.map(item => item.personId), [one.id]);
     assert.equal((await units.people(admin.id, org.id, unit.id, {}, admin.auth)).people.length, 2);
+    const named = (await units.people(admin.id, org.id, unit.id, { name: 'no such name%' }, admin.auth)).people;
+    assert.equal(named.length, 0);
+    assert.deepEqual((await units.people(admin.id, org.id, unit.id, { name: 'YA' }, admin.auth)).people.map(item => item.personId), [two.id]);
   } finally { await f.close(); }
 });

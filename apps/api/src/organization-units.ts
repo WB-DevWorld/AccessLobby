@@ -55,14 +55,16 @@ function memberInput(value: unknown) {
 }
 function peopleQuery(value: unknown) {
   const query = object(value ?? {});
-  if (!query || Object.keys(query).some(key => !['list', 'after', 'personIdPrefix'].includes(key)) ||
+  if (!query || Object.keys(query).some(key => !['list', 'after', 'personIdPrefix', 'name'].includes(key)) ||
       Object.values(query).some(item => typeof item !== 'string')) return fail(400, 'invalid_unit_query');
   const list = query.list ?? 'members', after = query.after ?? null, prefix = String(query.personIdPrefix ?? '').toLowerCase() || null;
+  const name = String(query.name ?? '').trim() || null;
+  if (name && ([...name].length > 80 || /[\u0000-\u001f\u007f]/.test(name))) return fail(400, 'invalid_unit_query');
   if (list !== 'members' && list !== 'candidates' || after !== null && !validId(after) ||
       prefix !== null && !(/^[0-9a-f-]{4,36}$/.test(prefix) && [...prefix].every((c, i) => [8, 13, 18, 23].includes(i) === (c === '-')))) {
     return fail(400, 'invalid_unit_query');
   }
-  return { list: list as 'members' | 'candidates', after: after as string | null, prefix };
+  return { list: list as 'members' | 'candidates', after: after as string | null, prefix, name };
 }
 
 type UnitRow = { id: string; parent_id: string | null; kind: UnitKind; name: string; revision: string };
@@ -97,9 +99,11 @@ export class OrganizationUnitStore {
           LEFT JOIN organization_unit_members m ON m.unit_id=$2 AND m.person_id=o.person_id AND m.ended_at IS NULL
           WHERE o.organization_id=$1 AND o.status='active' AND (m.id IS NOT NULL)=$3
             AND ($4::uuid IS NULL OR o.person_id>$4::uuid) AND ($5::text IS NULL OR o.person_id::text LIKE $5 || '%')
+            AND ($9::text IS NULL OR EXISTS(SELECT 1 FROM organization_member_names n
+              WHERE n.organization_id=$1 AND n.person_id=o.person_id AND strpos(lower(n.name),lower($9))>0))
             AND ($7::boolean OR g.member_list_visibility='everyone' OR m.is_lead OR o.role<>'member' OR o.person_id=$8)
           ORDER BY o.person_id LIMIT $6`,
-        [organizationId, unitId, query.list === 'members', query.after, query.prefix, pageSize + 1, viewerRole !== 'member', personId])).rows;
+        [organizationId, unitId, query.list === 'members', query.after, query.prefix, pageSize + 1, viewerRole !== 'member', personId, query.name])).rows;
       const page = rows.slice(0, pageSize);
       return { contract: organizationUnitsContract, organizationId: organizationId.toLowerCase(), unitId: unitId.toLowerCase(),
         list: query.list, viewerRole, people: page.map(row => ({ personId: row.person_id, role: row.role, isLead: row.is_lead === true })),
