@@ -46,7 +46,7 @@ When an AccessLobby operator or an organisation or app owner changes something (
 
 ### 2.5 Technical data and logs
 
-Our servers and gateway handle your IP address, browser details and request times so that the service can work, be protected from abuse (for example rate limits) and be diagnosed when something goes wrong. Request limits are counted in memory and are not stored. Server logs record request identifiers and outcomes. **[OWNER TO CONFIRM: server and gateway log retention period.]**
+Our servers and gateway handle your IP address, browser details and request times so that the service can work, be protected from abuse (for example rate limits) and be diagnosed when something goes wrong. Request limits are counted in memory and are not stored. We also count how fast our pages were: three numbers for a visit, added to a daily total for that page and kept for 56 days. They hold no name, address, cookie or browser details, and we don't count when your browser asks not to be followed. Server logs record request identifiers and outcomes. **[OWNER TO CONFIRM: server and gateway log retention period.]**
 
 ### 2.6 Cookies and browser storage
 
@@ -102,7 +102,7 @@ AccessLobby runs on servers in the European Union (Germany). Backups are encrypt
 | Your session history shown on your account | 30 days |
 | Session receipts given to apps | Until they expire or the session ends (minutes to hours) |
 | Which terms you agreed to | Kept with no automatic deletion. **[OWNER TO CONFIRM: retention limit.]** |
-| Administrative history (section 2.4) | Kept with no automatic deletion, for accountability and security. **[OWNER TO CONFIRM: retention limit.]** |
+| Administrative history (section 2.4) | Kept with no automatic deletion, for accountability and security. A period can be set. **[OWNER TO CONFIRM: retention limit.]** |
 | Encrypted backups | Rotated; the current operating standard keeps about 30 days and at least two copies. **[OWNER TO CONFIRM.]** |
 | Server and gateway logs | **[OWNER TO CONFIRM]** |
 

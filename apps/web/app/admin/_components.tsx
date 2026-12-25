@@ -29,6 +29,7 @@ const sections = [
   { key: 'directory', href: '/admin/directory', label: 'Directory' },
   { key: 'ai', href: '/admin/ai', label: 'AI' },
   { key: 'billing', href: '/admin/billing', label: 'Plans and invoices' },
+  { key: 'speed', href: '/admin/speed', label: 'Speed' },
   { key: 'legal', href: '/admin/legal', label: 'Legal links' },
   { key: 'reports', href: '/admin/invitation-reports', label: 'Reported invitations' },
   { key: 'deletions', href: '/admin/deletion-requests', label: 'Deletion requests' },

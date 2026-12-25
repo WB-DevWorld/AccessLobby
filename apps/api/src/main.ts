@@ -106,6 +106,7 @@ import { PersonAgentStore } from './person-agents.js';
 import { SharingRecordStore } from './sharing-record.js';
 import { standing } from './standing.js';
 import { LegalLinksStore } from './legal-links.js';
+import { PageSpeed, parseVisit } from './page-speed.js';
 import { TermsAcceptanceStore, TermsVersionsStore } from './terms-acceptance.js';
 import { AlertStatus, alertSettings } from './alert-status.js';
 
@@ -116,6 +117,8 @@ const requestBudgets = new RequestBudgets(shareRequestBudget(loadRequestBudgetCo
 const directoryBudgets = new RequestBudgets(shareRequestBudget(loadRequestBudgetConfig()));
 // One page shows up to four pictures, so they are counted apart from the pages.
 const pictureBudgets = new RequestBudgets(shareRequestBudget(loadRequestBudgetConfig()));
+// Speed figures come from the website's own address, so they too are counted apart.
+const speedBudgets = new RequestBudgets(shareRequestBudget(loadRequestBudgetConfig()));
 const pool = createDatabasePool(settings.databaseUrl, event => console.error(JSON.stringify(event)));
 const jwksUri = await awaitDiscovery(settings.issuer, {
   waitMs: (settings.discoveryWaitSeconds ?? 180) * 1000, log: event => console.error(JSON.stringify(event))
@@ -222,6 +225,7 @@ const companyChecks = new OutsideAppStore(pool, operators);
 const verifyMachine = machineTokenVerifier(settings.issuer, jwksUri);
 const adminMachineIdentities = new AdminMachineIdentityStore(pool, operators);
 const legalLinks = new LegalLinksStore(pool, operators);
+const pageSpeed = new PageSpeed(pool, operators);
 const billing = new BillingStore(pool, operators, organizations);
 const termsAcceptance = new TermsAcceptanceStore(pool);
 const termsVersions = new TermsVersionsStore(pool, operators);
@@ -235,7 +239,7 @@ alerts.start();
 @Controller()
 class ApiController {
   /** The last minute's directory counts are written before the process ends. */
-  async onApplicationShutdown() { await directoryVisibility.flush(); }
+  async onApplicationShutdown() { await directoryVisibility.flush(); await pageSpeed.flush(); }
 
   constructor(@Inject('VERIFY') private readonly verifyToken: VerifyToken,
     @Inject('STORE') private readonly identities: IdentityStore) {}
@@ -281,6 +285,17 @@ class ApiController {
         validSignupClientId(client) ? () => applicationSignup.admitsClient(client) : undefined);
       return res.status(open ? 204 : 403).end();
     } catch { return res.status(503).end(); }
+  }
+
+  /** SPD-001: one visit's speed, sent by the website without anything about the visitor. */
+  @Post('v1/public/page-speed')
+  addPageSpeed(@Req() req: any, @Res() res: any, @Body() body: any) {
+    res.setHeader('cache-control', 'no-store');
+    if (!this.acceptBudget(res, speedBudgets.decideAnonymous('capability', req.socket?.remoteAddress))) return;
+    const visit = parseVisit(body);
+    if (!visit) return res.status(400).json({ error: 'invalid_page_speed' });
+    pageSpeed.add(visit);
+    return res.status(204).end();
   }
 
   // Public, unauthenticated: where the privacy notice and terms are hosted.
@@ -827,6 +842,11 @@ class ApiController {
   @Get('v1/organizations/:organizationId/billing')
   organizationBilling(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string) {
     return this.withPerson(req, res, (id, _requestId, actor) => billing.forOrganization(id, this.id(orgId), actor), true);
+  }
+
+  @Get('v1/admin/page-speed')
+  operatorPageSpeed(@Req() req: any, @Res() res: any) {
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => pageSpeed.overview(id, actor));
   }
 
   @Get('v1/admin/billing')
@@ -2298,4 +2318,5 @@ app.use('/v1/preview', (_req: any, res: any) => {
 app.useBodyParser('json', { limit: '400kb', type: ['application/json', 'application/scim+json'] });
 app.enableShutdownHooks();
 directoryVisibility.start();
+pageSpeed.start();
 await app.listen(settings.port, '0.0.0.0');

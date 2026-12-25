@@ -90,7 +90,7 @@ export function accountLoginHref(value?: unknown, switchPerson = false): string 
 /** Queryless console pages only: never an action, export, or arbitrary URL. */
 export function operatorLoginReturn(value: unknown): string | null {
   if (typeof value !== 'string' || value.length > 160) return null;
-  if (/^\/admin(?:\/(?:people|operators|organizations|applications|activations|audit|registration|directory|ai|billing|legal|approvals|deletion-requests|recovery-requests|invitation-reports|agents|outside-companies))?$/.test(value)) return value;
+  if (/^\/admin(?:\/(?:people|operators|organizations|applications|activations|audit|registration|directory|ai|billing|speed|legal|approvals|deletion-requests|recovery-requests|invitation-reports|agents|outside-companies))?$/.test(value)) return value;
   const match = /^\/admin\/(people|organizations|applications|activations)\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\/(sessions|relationships|roles|readiness|launch|logo|pictures|signup|suspension|staff-import))?$/i.exec(value);
   if (!match) return null;
   const [, section, id, child] = match.map(part => part?.toLowerCase());

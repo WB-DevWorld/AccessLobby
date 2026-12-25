@@ -149,6 +149,8 @@ const publicOrganizations = [{ id: kitchenId, name: 'Mensah Kitchens and caterin
 const organizationListing = { description: null, listed: false, version: 0 };
 // INS-003: totals of the directory, and what the website asked the API to count.
 const pageViews = [];
+// SPD-001: what the website passed on about the speed of a visit.
+const speedVisits = [];
 const visibility = (current, previous) => ({ periodDays: 28, minimum: 5, since: '2026-11-20',
   ...Object.fromEntries(Object.entries({ current, previous }).map(([key, totals]) => [key, totals && Object.fromEntries(['browsed', 'found', 'opened'].map((name, index) => [name, { value: totals[index] }]))])) });
 const organizationListingAnswer = () => ({ contract: 'accesslobby.organization-listing.v0.1', organizationId, canChange: organizationRole === 'owner',
@@ -178,6 +180,10 @@ const api = createServer(async (req, res) => {
   }
   if (req.url?.startsWith('/iam/logout')) { res.end('Synthetic issuer sign-out endpoint'); return; }
   if (!req.url?.startsWith('/v1/')) { res.statusCode = 404; return json({ error: 'fixture_route_missing' }); }
+  if (req.url === '/v1/public/page-speed') {
+    let text = ''; for await (const part of req) text += part;
+    speedVisits.push({ body: JSON.parse(text), headers: Object.keys(req.headers) }); res.statusCode = 204; res.end(); return;
+  }
   if (req.headers['x-accesslobby-page-view'] === '1') pageViews.push(req.url);
   const appAnswer = () => {
     const app = publicApps.find(item => requestUrl.pathname.endsWith(`/${item.clientId}`));
@@ -320,6 +326,9 @@ const api = createServer(async (req, res) => {
   }
   await new Promise(resolve => setTimeout(resolve, req.url === '/v1/me' ? identityDelay : sectionDelay));
   if (operatorBilling && req.url === '/v1/admin/access') return json({ contract: 'accesslobby.admin.v0.1', roles: ['platform_owner'], capabilities: { read: true, reviewApplications: false, manageRoles: true, manageGovernanceRoles: true, manageRegistration: true } });
+  if (req.url === '/v1/admin/page-speed') return json({ contract: 'accesslobby.page-speed.v0.1', periodDays: 28, minimum: 50, pages: [
+    { page: '/', device: 'phone', load: { visits: 1240, within: 3000 }, reply: { visits: 900, within: 100 }, shift: { visits: 1240, within: 10 } },
+    { page: '/organizations/:id', device: 'computer', load: { visits: 64, within: null }, reply: null, shift: { visits: 64, within: 250 } }] });
   if (operatorBilling && req.url === '/v1/admin/billing') return json({ contract: 'accesslobby.admin-billing.v0.1', plans: [billingPlan], invoices: billingInvoices,
     customers: [{ organizationId, organizationName: 'Sample organization', people: 27, plan: billingPlan }] });
   if (req.url === `/v1/organizations/${organizationId}/billing`) return json({ contract: 'accesslobby.billing.v0.1', organizationId, plan: billingPlan, people: 27, invoices: billingInvoices });
@@ -1080,6 +1089,19 @@ try {
     assert.equal(await page.getByRole('button', { name: /^Remove/ }).count(), 0);
     await page.getByRole('button', { name: 'Stop requiring a key', exact: true }).waitFor();
     await page.getByRole('textbox', { name: 'Public key', exact: true }).waitFor();
+  });
+  await check('speed is counted when a page is left, without anything about the visitor', async () => {
+    speedVisits.length = 0;
+    await page.goto(`${origin}/organizations/${organizationId}`); await page.getByRole('heading', { level: 1 }).first().waitFor(); await page.mouse.click(5, 5);
+    await page.goto(`${origin}/help`);
+    for (let wait = 0; wait < 50 && !speedVisits.length; wait++) await new Promise(resolve => setTimeout(resolve, 100));
+    assert.equal(speedVisits.length, 1); const [{ body, headers }] = speedVisits;
+    assert.equal(body.page, '/organizations/:id'); assert.equal(body.device, 'computer'); assert(body.load > 0, JSON.stringify(body));
+    assert(!JSON.stringify(body).includes(organizationId)); assert(!headers.some(name => ['cookie', 'authorization', 'referer', 'x-forwarded-for'].includes(name)), headers.join(' '));
+    for (const width of [390, 1366]) {
+      await page.setViewportSize({ width, height: 900 }); await page.goto(`${origin}/admin/speed`); await page.getByText('Too few visits', { exact: true }).waitFor();
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)); await page.screenshot({ path: resolve(artifacts, `admin-speed-${width}.png`), fullPage: true });
+    }
   });
   await check('plans and invoices: a late one is plain to both sides and takes nothing away', async () => {
     operatorBilling = true;

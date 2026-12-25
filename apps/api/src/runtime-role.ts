@@ -71,6 +71,10 @@ export async function grantRuntimeAccess(db: PoolClient, role: string, schema: s
   if ((await db.query('SELECT 1 FROM pg_tables WHERE schemaname=$1 AND tablename=$2', [schema, 'schema_migrations'])).rowCount === 1) {
     await db.query(`REVOKE ALL ON ${s}.schema_migrations FROM ${r}`);
   }
+  // Only the migration job sets how long history is kept (HIS-001).
+  if ((await db.query('SELECT 1 FROM pg_tables WHERE schemaname=$1 AND tablename=$2', [schema, 'history_period'])).rowCount === 1) {
+    await db.query(`REVOKE INSERT, UPDATE, DELETE ON ${s}.history_period FROM ${r}`);
+  }
   await db.query(`GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA ${s} TO ${r}`);
   const tables = (await db.query<{ count: string }>(
     "SELECT count(*)::text AS count FROM pg_tables WHERE schemaname=$1", [schema])).rows[0]!.count;
