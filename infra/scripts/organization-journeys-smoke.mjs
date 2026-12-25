@@ -275,7 +275,7 @@ export async function runOrganizationJourneysSmoke({ browser, pool, issuer, apiO
       await pool.query("INSERT INTO organization_memberships(organization_id,person_id,role,status) SELECT $1,unnest($2::uuid[]),'member','active'", [organizationId, people]);
       for (const [change, button, notice] of [['administrator', 'Make administrator: 2 people', 'members_role'], ['remove', 'Remove 2 people', 'members_removed']]) {
         page = await document('owner', path, tag);
-        for (const id of people) await page.getByRole('checkbox', { name: `Select ${id}`, exact: true }).check();
+        for (const id of people) await page.getByRole('checkbox', { name: `Select ${unnamed(id)}`, exact: true }).check();
         await page.locator('#member-selection-change').selectOption(change);
         await page.getByRole('button', { name: 'Check what will change', exact: true }).click();
         await submit(page, page.getByRole('button', { name: button, exact: true }), path, 'notice', notice);
