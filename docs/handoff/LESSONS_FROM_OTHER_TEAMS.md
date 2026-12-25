@@ -9,6 +9,7 @@ What we took over, what we already had, and what is left to do. The shared page 
 | Lesson | From | What we did |
 | --- | --- | --- |
 | Restoring over a database can destroy it or bring nothing back | [Delivery Engine](https://github.com/WB-DevWorld/AccessLobby/issues/396) 54 and 61, [Medusa](https://github.com/WB-DevWorld/CETECH_Medusa/blob/claude/project-thread-pu0htf/docs/knowledge/LESSONS_LEARNED.md#ll-075) LL-075 and LL-076 | Tried four cases on 25 December. Our written steps had the fault, and [now restore beside the database in use](../runbooks/recovery.md#never-restore-over-the-database-in-use) |
+| A lesson on a page does not stop the next mistake: end it with a test, a check or an open point | Tool Tracker, on the shared page | The table "Still to do" below holds what has no check yet |
 | Learn from each other while working, not at the end | POII and Medusa, on the shared page | This page, a daily review, and links to the shared page ([MEM-007](decisions/MEM-007.md)) |
 
 ## Checked, and nothing to change
@@ -24,6 +25,7 @@ What we took over, what we already had, and what is left to do. The shared page 
 
 | Lesson | From | Next step |
 | --- | --- | --- |
+| A step whose output goes through `tee` can fail and stay green | DonLoft, on the shared page | Four steps use `tee` on a program's result. One, the component list in [`release-components.yml`](../../.github/workflows/release-components.yml), has no `set -o pipefail`: add it. The signing job after it would refuse a missing list |
 | Prove an erasure: a person with an unmistakable name, then search every text column | Delivery Engine 52 | A test for it, listed in [known issues](ISSUES_AND_KNOWN_LIMITATIONS.md#not-proven-yet) |
 | Open every page once in another language | Delivery Engine 64 | When a second language is decided (EA-010). We have English only |
 | A second browser engine finds other faults | [DonLoft](https://github.com/WB-DevWorld/DonLoft/blob/main/docs/knowledge/LESSONS_LEARNED.md) 28 | Compare with our browser checks, which use one engine |
