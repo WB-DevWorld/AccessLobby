@@ -101,7 +101,7 @@ List all of them with `grep -nE "@(Get|Post|Put|Patch|Delete)\(" apps/api/src/ma
 | May this person enter? | `v1/application-entry`, `v1/my-organizations`, `v1/my-organization-access/check` | `application-grants.ts`, `organization-access.ts` |
 | Own account | `v1/account/*`: sessions, devices, connections, responsibilities, export, deletion, recovery, history, identity check result | `account-*.ts`, `verification-results.ts` |
 | Organizations | `v1/organizations/*`, `v1/contexts`, `v1/invitations/*` | `organizations.ts`, `organization-*.ts`, `email-invitations.ts` |
-| Company apps and access | `v1/organization-installations/*`, `v1/application-transfers/*`: groups, reasons, requests, reviews, jobs, guests, lending | `company-apps.ts`, `access-*.ts`, `job-rules.ts`, `delegations.ts` |
+| Company apps and access | `v1/organization-installations/*`, `v1/application-transfers/*`: groups, reasons, requests, reviews and their schedule, jobs, guests, lending; `v1/organizations/:id/access-report` ([RPT-001](decisions/RPT-001.md)) | `company-apps.ts`, `access-*.ts`, `access-review-scheduler.ts`, `job-rules.ts`, `delegations.ts` |
 | Apps and their owners | `v1/applications/*`, `v1/application-groups/*` | `applications.ts`, `application-*.ts` |
 | Public, without sign-in | `v1/public/*`, `v1/legal-links`, `v1/app-logos/*`, `v1/app-support/*` | `application-directory.ts`, `platform-registration.ts` |
 | Shared directory of apps and organizations ([DIR-004](decisions/DIR-004.md)) | `v1/directory/*`, `v1/public/directory/*`, and `listing` under an organization | `organization-directory.ts`, `application-directory.ts` |
@@ -111,6 +111,8 @@ List all of them with `grep -nE "@(Get|Post|Put|Patch|Delete)\(" apps/api/src/ma
 | Operators | `v1/admin/*` | `operators.ts`, `platform-*.ts`, `activation-*.ts`, `second-person.ts` |
 
 The API counts how often directory listings are shown and opened ([INS-003](decisions/INS-003.md)). The website marks a real page view with `x-accesslobby-page-view: 1`; `directory-visibility.ts` keeps the counts in memory and saves them about once a minute and at shutdown, so a crash can lose the last minute.
+
+The API also runs a timer, `access-review-scheduler.ts`, 30 seconds after start and then every 5 minutes: it closes access reviews past their due date and starts the reviews of due schedules ([AREV-002](decisions/AREV-002.md)). Several API instances can run it together; each skips the rows another holds.
 
 Private commands run inside the API image: `migrate.ts`, `manage-operator.ts` (the first owner), `provision-app.ts`, `suspend-app.ts`, `apply-registration.ts` and `invalidate-person-authentication-cli.ts`.
 
@@ -235,6 +237,7 @@ A simplified picture; the SQL decides. Migrations are applied in the order in [`
 | `072_ai_controls` | AIC-001: `platform_ai_setting` (the operators' AI switch and monthly limit), `ai_requests` (each request to the AI provider and its cost, settled once and kept) and `ai_writer_report`. |
 | `073_organization_stop_deletions` | What a company says it deleted after an organization stopped sharing its members' work details or removed the app (CNS-005), append-only. Unused while `OUTSIDE_APPS_ENABLED` is off. |
 | `074_agent_permissions` | What a service or AI agent may do beyond its owner's apps: `machine_app_permissions`, another owner's yes with an end date ([MID-003](decisions/MID-003.md)); `person_agent_permissions`, what a person lets an AI agent do for them in one app ([MID-004](decisions/MID-004.md)); and `machine_passes`, five-minute passes for one app, as hashes. |
+| `075_access_review_schedules` | Regular access reviews (AREV-002): `access_review_schedules`, one active per installation, which only moves forward or ends once, and `access_reviews.schedule_id` for the reviews it started. |
 | `076_verification_results` | Outcomes that ZeroTrust Verify sends about a person's identity or an organization's type (VER-001): outcome, time and opaque references, never evidence. Never edited; a person's go when their account is deleted. Unused while `VERIFICATION_SERVICE_ID` is empty. |
 
 Person status is `active` or `suspended`. Rows are not deleted to suspend someone. IAM and identity use different databases. Do not add a foreign key from one product database to another.

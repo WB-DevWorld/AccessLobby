@@ -46,6 +46,8 @@ import { OrganizationInstallationStore } from './organization-installations.js';
 import { OrganizationAssignmentStore } from './organization-assignments.js';
 import { OrganizationAccessCheck } from './organization-access.js';
 import { AccessRequestStore } from './access-requests.js';
+import { AccessReportStore } from './access-report.js';
+import { AccessReviewScheduler } from './access-review-scheduler.js';
 import { AccessReviewStore } from './access-reviews.js';
 import { JobRuleStore } from './job-rules.js';
 import { ExternalParticipantStore } from './external-participants.js';
@@ -160,6 +162,9 @@ const organizationAssignments = new OrganizationAssignmentStore(pool);
 const organizationAccess = new OrganizationAccessCheck(pool);
 const accessRequests = new AccessRequestStore(pool);
 const accessReviews = new AccessReviewStore(pool);
+const accessReport = new AccessReportStore(pool);
+// AREV-002: reviews past their due date close, and scheduled reviews start, without anyone opening a page.
+new AccessReviewScheduler(pool).start();
 const jobRules = new JobRuleStore(pool);
 const externalParticipants = new ExternalParticipantStore(pool);
 const delegations = new DelegationStore(pool);
@@ -1622,6 +1627,25 @@ class ApiController {
   decideInstallationAccessReviewItem(@Req() req: any, @Res() res: any, @Param('installationId') installationId: string, @Param('reviewId') reviewId: string,
     @Param('assignmentId') assignmentId: string, @Body() body: any) {
     return this.withPerson(req, res, (id, _requestId, actor) => accessReviews.decideItem(id, installationId, reviewId, assignmentId, body, actor), true);
+  }
+
+  // AREV-002: start a review every N days by itself, or stop doing so.
+  @Post('v1/organization-installations/:installationId/access-review-schedule')
+  @HttpCode(200)
+  setInstallationAccessReviewSchedule(@Req() req: any, @Res() res: any, @Param('installationId') installationId: string, @Body() body: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => accessReviews.setSchedule(id, installationId, body, actor), true);
+  }
+
+  @Post('v1/organization-installations/:installationId/access-review-schedule/end')
+  @HttpCode(200)
+  endInstallationAccessReviewSchedule(@Req() req: any, @Res() res: any, @Param('installationId') installationId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => accessReviews.endSchedule(id, installationId, actor), true);
+  }
+
+  // RPT-001: who has access across an organization, for its owners and administrators.
+  @Get('v1/organizations/:organizationId/access-report')
+  organizationAccessReport(@Req() req: any, @Res() res: any, @Param('organizationId') organizationId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => accessReport.report(id, organizationId, actor), true);
   }
 
   // One read for an organization's Apps page: installations and the caller's own access and requests.

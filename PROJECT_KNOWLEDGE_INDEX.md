@@ -23,7 +23,7 @@
 | --- | --- |
 | What is it, for whom, what is in and out of scope? | [Project overview](docs/handoff/PROJECT_OVERVIEW.md) |
 | What may never change without the owner? | [Product boundaries](PROJECT-CONSTITUTION.md), [who owns which data](OWNERSHIP.md), [owner decisions and authority](SOURCE-OF-TRUTH.md) |
-| What runs where, what is in progress, what waits on whom? | [STATUS.md](docs/handoff/STATUS.md); the 26 December launch has a [live page](https://github.com/WB-DevWorld/AccessLobby/blob/claude/project-thread-2wrvl3/docs/handoff/LAUNCH-STATUS.md) refreshed about every 15 minutes ([copy of 23 December](docs/handoff/LAUNCH-STATUS.md)) |
+| What runs where, what is in progress, what waits on whom? | [STATUS.md](docs/handoff/STATUS.md); the 28 December shop opening has a [live page](https://github.com/WB-DevWorld/AccessLobby/blob/claude/project-thread-2wrvl3/docs/handoff/LAUNCH-STATUS.md) refreshed about every 15 minutes ([copy of 23 December](docs/handoff/LAUNCH-STATUS.md)) |
 | Why does it exist, and why these early choices? | [Origins and early choices](docs/handoff/PROJECT_ORIGINS.md) |
 | What happened since September 2026? | [Project history](docs/handoff/PROJECT_HISTORY.md) |
 | What is planned? | [Next steps](docs/handoff/NEXT_STEPS.md), [open issues](https://github.com/WB-DevWorld/AccessLobby/issues) |
