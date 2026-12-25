@@ -1,0 +1,153 @@
+name: List and sign release components
+# After every published release: one list of components for each image, signed by GitHub
+# for this workflow (REL-005). Nothing waits for it, and it cannot change an image.
+# It uses main's own commit only: a release that a newer merge replaced meanwhile is
+# skipped, as staging skips it too.
+on:
+  workflow_run:
+    workflows: [Publish immutable images]
+    types: [completed]
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  list:
+    if: >-
+      github.repository == 'WB-DevWorld/AccessLobby' && github.ref == 'refs/heads/main' &&
+      github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'workflow_run' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.path == '.github/workflows/publish.yml' &&
+      github.event.workflow_run.head_sha == github.sha
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      actions: read
+      packages: read
+    outputs:
+      api: ${{ steps.components.outputs.api }}
+      web: ${{ steps.components.outputs.web }}
+      iam: ${{ steps.components.outputs.iam }}
+      iam_gateway: ${{ steps.components.outputs.iam_gateway }}
+      reference_consumer: ${{ steps.components.outputs.reference_consumer }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: accesslobby-published-release-identity-${{ github.event.workflow_run.run_attempt }}
+          github-token: ${{ github.token }}
+          run-id: ${{ github.event.workflow_run.id }}
+          path: ${{ runner.temp }}/accesslobby-identity
+      - name: Verify the release identity and its five image digests
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PUBLISHER_RUN: ${{ github.event.workflow_run.id }}
+          PUBLISHER_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$PUBLISHER_RUN/attempts/$PUBLISHER_ATTEMPT" > "$RUNNER_TEMP/accesslobby-publisher.json"
+          python3 infra/scripts/staging_candidate.py \
+            --identity "$RUNNER_TEMP/accesslobby-identity/release-identity.json" \
+            --publisher "$RUNNER_TEMP/accesslobby-publisher.json" \
+            --source "$(git rev-parse HEAD)" --tree "$(git rev-parse 'HEAD^{tree}')" \
+            --run-id "$PUBLISHER_RUN" --attempt "$PUBLISHER_ATTEMPT"
+      - name: Install the exact checksum-verified audit Go compiler
+        timeout-minutes: 5
+        run: python3 infra/scripts/audit_go_toolchain.py
+      - name: Restore the pinned image scanner
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        timeout-minutes: 3
+        continue-on-error: true
+        with:
+          path: ${{ runner.temp }}/accesslobby-image-scanner-cache
+          key: image-scanner-${{ hashFiles('infra/toolchains/image-scanner.sha256') }}
+      - name: Check or build the exact reviewed image scanner
+        timeout-minutes: 15
+        run: bash infra/scripts/image_scanner.sh
+      - name: List the components of the five published images
+        id: components
+        timeout-minutes: 20
+        env:
+          TRIVY_USERNAME: ${{ github.actor }}
+          TRIVY_PASSWORD: ${{ github.token }}
+        run: |
+          python3 infra/scripts/release_components.py \
+            --identity "$RUNNER_TEMP/accesslobby-identity/release-identity.json" \
+            --scanner "$RUNNER_TEMP/accesslobby-image-audit-tool/bin/trivy" \
+            --output "$RUNNER_TEMP/release-components" | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: accesslobby-release-components
+          path: ${{ runner.temp }}/release-components/
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 14
+
+  # Only this job can sign. It runs no code from the repository and reads no package contents.
+  sign:
+    needs: list
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      id-token: write
+      attestations: write
+      packages: read
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: accesslobby-release-components
+          path: components
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ghcr.io/wb-devworld/accesslobby-api
+          subject-digest: ${{ needs.list.outputs.api }}
+          sbom-path: components/api.cdx.json
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ghcr.io/wb-devworld/accesslobby-web
+          subject-digest: ${{ needs.list.outputs.web }}
+          sbom-path: components/web.cdx.json
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ghcr.io/wb-devworld/accesslobby-iam
+          subject-digest: ${{ needs.list.outputs.iam }}
+          sbom-path: components/iam.cdx.json
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ghcr.io/wb-devworld/accesslobby-iam-gateway
+          subject-digest: ${{ needs.list.outputs.iam_gateway }}
+          sbom-path: components/iam-gateway.cdx.json
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ghcr.io/wb-devworld/accesslobby-reference-consumer
+          subject-digest: ${{ needs.list.outputs.reference_consumer }}
+          sbom-path: components/reference-consumer.cdx.json
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: Read every signed list back and compare it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          API: ${{ needs.list.outputs.api }}
+          WEB: ${{ needs.list.outputs.web }}
+          IAM: ${{ needs.list.outputs.iam }}
+          IAM_GATEWAY: ${{ needs.list.outputs.iam_gateway }}
+          REFERENCE_CONSUMER: ${{ needs.list.outputs.reference_consumer }}
+        run: |
+          set -euo pipefail
+          for role in api web iam iam-gateway reference-consumer; do
+            name="${role^^}"; name="${name//-/_}"
+            gh attestation verify "oci://ghcr.io/wb-devworld/accesslobby-$role@${!name}" \
+              --repo "$GITHUB_REPOSITORY" --predicate-type https://cyclonedx.org/bom \
+              --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release-components.yml" \
+              --source-ref refs/heads/main --deny-self-hosted-runners --format json > "$role.json"
+            jq -e --slurpfile list "components/$role.cdx.json" \
+              'any(.[]; .verificationResult.statement.predicate == $list[0])' "$role.json" > /dev/null
+            echo "$role: signed list read back and equal" | tee -a "$GITHUB_STEP_SUMMARY"
+          done

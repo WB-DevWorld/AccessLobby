@@ -13,6 +13,7 @@ The security rules the code follows, and where each is enforced. Compared with t
 | API to sign-in service | No administrative credential. A private worker holds a narrow one | [ADR 034](adr/034-activation-from-the-operator-console.md) |
 | Workers to the internet | One outgoing network for each worker that needs it | [`compose.dokploy.yaml`](../compose.dokploy.yaml) |
 | Operator | A database role, checked on every request; a second step and a second person where switched on | [`operators.ts`](../apps/api/src/operators.ts), [`second-person.ts`](../apps/api/src/second-person.ts) |
+| Signing a release's component lists | Only a job that runs no repository code | [REL-005](handoff/decisions/REL-005.md) |
 | Outside contributors | Read, never run | [SEC-005](handoff/decisions/SEC-005.md) |
 
 ## Account safety

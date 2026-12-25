@@ -49,6 +49,7 @@
 | What do our tests prove, and which do I write? | [Testing strategy](docs/handoff/TESTING_STRATEGY.md) |
 | How do I propose a change? | [Contributing](CONTRIBUTING.md), [pull request template](.github/pull_request_template.md) |
 | How do dependencies get updated? | [Dependency updates](docs/runbooks/dependency-updates.md) |
+| Which components are inside a release? | [Release components](docs/runbooks/release-components.md) |
 | How do I handle several checkouts on one computer? | [Workspace guide](WORKSPACE-GUIDE.md) |
 
 ## Security, privacy and operation
