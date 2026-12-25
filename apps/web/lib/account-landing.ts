@@ -19,7 +19,9 @@ export function parseAccountContexts(value: unknown, personId: string): Contexts
       !isRecord(value.contexts[0]) || value.contexts[0].type !== 'personal') return null;
   const orgs = value.contexts.slice(1);
   if (orgs.some(org => !isRecord(org) || org.type !== 'organization' || !uuid(org.id) ||
-      typeof org.name !== 'string' || !role(org.role)) ||
+      typeof org.name !== 'string' || !role(org.role) || (org.participation !== undefined && (!isRecord(org.participation) ||
+        (org.participation.kind !== 'guest' && org.participation.kind !== 'supplier') || typeof org.participation.endsAt !== 'string' ||
+        !Number.isFinite(Date.parse(org.participation.endsAt))))) ||
       new Set(orgs.map(org => org.id)).size !== orgs.length ||
       value.invitations.some(invite => !isRecord(invite) || !uuid(invite.id) ||
         !uuid(invite.organizationId) || typeof invite.organizationName !== 'string' ||

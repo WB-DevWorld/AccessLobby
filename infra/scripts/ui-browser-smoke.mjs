@@ -375,7 +375,8 @@ const api = createServer(async (req, res) => {
       .map(([kind, name], i) => ({ id: unitIds[i], parentId: i ? unitIds[i - 1] : null, kind, name, revision: '1', memberCount: i, viewerIsMember: i === 1, viewerIsLead: i === 1 })) });
   // UNIT-002: one app given to the whole department and one that could be.
   if (requestUrl.pathname === `/v1/organizations/${organizationId}/units/${unitIds[1]}/app-rules`) return json({ contract: 'accesslobby.unit-app-rules.v0.1',
-    organizationId, unitId: unitIds[1], rules: [{ id: offerId, installationId, applicationName: 'Sample shop', capabilities: ['finance', 'sales.read'], days: 90, createdAt: recordedAt }],
+    organizationId, unitId: unitIds[1], rules: [{ id: offerId, installationId, applicationName: 'Sample shop', capabilities: ['finance', 'sales.read'], days: 90, createdAt: recordedAt,
+      renews: false, endingSoon: 1, firstEnd: '2099-01-01T00:00:00.000Z' }],
     available: [{ installationId: appId, applicationName: 'Delivery planner' }] });
   if (requestUrl.pathname.startsWith(`/v1/organizations/${organizationId}/units/`)) {
     const list = requestUrl.searchParams.get('list');
@@ -461,6 +462,15 @@ const api = createServer(async (req, res) => {
       closedAt: recordedAt, closedAutomatically: true }],
     schedule: { id: appId, title: 'Quarterly access review', everyDays: 90, dueInDays: 14, onMissed: 'keep', nextStartAt: '2099-01-01T00:00:00.000Z',
       createdBy: personId, createdAt: recordedAt } });
+  // NOTE-001: what needs this person's attention in the organization.
+  if (requestUrl.pathname === `/v1/organizations/${organizationId}/notices`) return json({ contract: 'accesslobby.organization-notices.v0.1',
+    organizationId, manager: organizationRole !== 'member',
+    lentToMe: [{ id: appId, installationId, applicationName: 'Sample studio', capability: 'studio.read', lenderPersonId: otherId, startsAt: recordedAt,
+      endsAt: '2099-01-01T00:00:00.000Z' }],
+    myParticipation: null,
+    waitingRequests: organizationRole !== 'member' ? [{ installationId, applicationName: 'Sample studio', waiting: 2, oldestAt: recordedAt }] : [],
+    sponsoredEndingSoon: organizationRole !== 'member' ? [{ personId: otherId, kind: 'supplier', supplierName: 'Sample supplier', endsAt: '2099-01-01T00:00:00.000Z' }] : [],
+    withoutSponsor: [] });
   // RPT-001: who has access across the organization.
   if (requestUrl.pathname === `/v1/organizations/${organizationId}/access-report`) return json({ contract: 'accesslobby.organization-access-report.v0.1',
     organizationId, organizationName: 'Sample organization', generatedAt: recordedAt, truncated: false,
@@ -477,7 +487,8 @@ const api = createServer(async (req, res) => {
     { assignmentId: offerId, termId: appId, personId: otherId, capability: 'sales.read', sourceKind: 'group', expiresAt: '2099-01-01T00:00:00.000Z',
       stillOpen: true, decision: 'keep', missed: false, decidedBy: personId, decidedAt: recordedAt }] });
   if (requestUrl.pathname === `/v1/organization-installations/${installationId}/job-rules`) return json({ contract: 'accesslobby.job-rules.v0.1',
-    installationId, rules: [{ id: appId, job: 'sales', groupId: offerId, capabilities: ['finance', 'sales.read'], days: 90, createdAt: recordedAt, members: 3 }] });
+    installationId, rules: [{ id: appId, job: 'sales', groupId: offerId, capabilities: ['finance', 'sales.read'], days: 90, createdAt: recordedAt, members: 3,
+      renews: false, endingSoon: 2, firstEnd: '2099-01-01T00:00:00.000Z' }] });
   if (requestUrl.pathname === `/v1/organizations/${organizationId}/member-jobs`) return json({ contract: 'accesslobby.job-rules.v0.1',
     organizationId, jobs: [{ personId: otherId, termId: appId, job: 'Sales', since: recordedAt }] });
   if (requestUrl.pathname === `/v1/organizations/${organizationId}/participants`) return json({ contract: 'accesslobby.external-participants.v0.1',
@@ -524,6 +535,10 @@ const api = createServer(async (req, res) => {
       groups: [{ id: otherId, name: 'Shop', organization: null, applications: [item(appId, ownedApp.clientId, ownedApp.name, 'live', 'discoverable'), item(personId, 'shop-test', 'Shop test', 'test')] }],
       ungrouped: [{ ...item(organizationId, 'shop-phone', 'Shop phone app', null), organization: null }] });
   }
+  if (req.url === `/v1/applications/${appId}/authority-notices`) return json({ contract: 'accesslobby.authority-notice-endpoint.v0.1',
+    application: { id: appId, clientId: ownedApp.clientId, name: ownedApp.name }, sending: false,
+    address: { url: 'https://sample.example.com/accesslobby/notices', setAt: '2026-12-25T10:00:00.000Z' },
+    deliveries: { waiting: 3, delivered: 0, stopped: 0, lastProblem: null } });
   if (req.url === `/v1/applications/${appId}/keys`) return json({ contract: 'accesslobby.application-keys.v0.1',
     application: { id: appId, clientId: ownedApp.clientId, name: ownedApp.name }, revision: 3, required: true, state: 'in_place', problem: null, canChange: true, maximumKeys: 2,
     keys: [{ id: otherId, keyId: 'puF7UW8dBM2AUh5YPHGQGktmd0Sins-PN8XUXDlb2gg', algorithm: 'ES256', addedAt: recordedAt, addedByCurrentManager: false }] });
@@ -810,7 +825,7 @@ try {
   await check('every public and account page fits 320–1920 px with 24 px targets and readable text', async () => {
     const problems = [];
     const paths = ['/', '/products', '/directory', '/directory/lunch-finder', '/help', '/privacy', '/recovery', '/verify-email', '/sign-out', '/account', '/apps', '/apps/manage',
-      `/apps/manage/${appId}/grants`, `/apps/manage/${appId}/insights`, `/apps/manage/${appId}/connection`, `/apps/manage/${appId}/keys`, `/apps/manage/${appId}/listing`, '/switch', '/apps/access', '/apps/connected', '/apps/connected/connected-sample-app/organization', '/contexts', `/organizations/${organizationId}`, `/organizations/${organizationId}/apps`, `/organizations/${organizationId}/apps/${installationId}`, `/organizations/${organizationId}/apps/${installationId}/reviews`, `/organizations/${organizationId}/apps/${installationId}/rules`, `/organizations/${organizationId}/apps/people`, `/organizations/${organizationId}/apps/report`, `/apps/manage/${appId}/companies`, structure, `${structure}/${unitIds[1]}`, `/organizations/${organizationId}?section=email-invitations`, `/organizations/${organizationId}/members/change?change=remove&person=${otherId}`, `/invitations/${invitationId}`, `/organizations/${organizationId}/staff-import`, `/admin/organizations/${organizationId}/staff-import`, '/identity', '/identity/responsibilities', '/security', '/security/history',
+      `/apps/manage/${appId}/grants`, `/apps/manage/${appId}/insights`, `/apps/manage/${appId}/connection`, `/apps/manage/${appId}/keys`, `/apps/manage/${appId}/notices`, `/apps/manage/${appId}/listing`, '/switch', '/apps/access', '/apps/connected', '/apps/connected/connected-sample-app/organization', '/contexts', `/organizations/${organizationId}`, `/organizations/${organizationId}/apps`, `/organizations/${organizationId}/apps/${installationId}`, `/organizations/${organizationId}/apps/${installationId}/reviews`, `/organizations/${organizationId}/apps/${installationId}/rules`, `/organizations/${organizationId}/apps/people`, `/organizations/${organizationId}/apps/report`, `/apps/manage/${appId}/companies`, structure, `${structure}/${unitIds[1]}`, `/organizations/${organizationId}?section=email-invitations`, `/organizations/${organizationId}/members/change?change=remove&person=${otherId}`, `/invitations/${invitationId}`, `/organizations/${organizationId}/staff-import`, `/admin/organizations/${organizationId}/staff-import`, '/identity', '/identity/responsibilities', '/security', '/security/history',
       '/security/recovery-key', '/recovery/request'];
     for (const width of [320, 390, 768, 1024, 1920]) {
       await page.setViewportSize({ width, height: 900 });
@@ -941,7 +956,7 @@ try {
     await page.getByRole('checkbox', { name: 'See projects', exact: true }).check();
     await page.getByRole('button', { name: 'Give to everyone here', exact: true }).click();
     await page.waitForURL('**/structure/*?notice=given');
-    assert.deepEqual(mutations[count + 3].body, { installationId: appId, capabilities: ['project.read'], days: 90 });
+    assert.deepEqual(mutations[count + 3].body, { installationId: appId, capabilities: ['project.read'], days: 90, renews: false });
     await page.getByRole('button', { name: 'Stop giving Sample shop', exact: true }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Cancel', exact: true }).click();
     assert.equal(mutations.length, count + 4, 'a cancelled stop sends nothing');
@@ -1758,7 +1773,7 @@ try {
     const results = [];
     for (const scheme of ['light', 'dark']) {
       await page.emulateMedia({ colorScheme: scheme });
-      for (const path of ['/', '/account', '/apps', '/apps/connected', '/apps/manage', `/apps/manage/${appId}/insights`, `/apps/manage/${appId}/connection`, `/apps/manage/${appId}/keys`, `/apps/manage/${appId}/listing`, '/switch', '/contexts', `/organizations/${organizationId}`, `/organizations/${organizationId}/apps`, `/organizations/${organizationId}/apps/${installationId}`, `/organizations/${organizationId}/apps/${installationId}/reviews`, `/organizations/${organizationId}/apps/${installationId}/rules`, `/organizations/${organizationId}/apps/people`, `/organizations/${organizationId}/apps/report`, `/apps/manage/${appId}/companies`, structure, `${structure}/${unitIds[1]}`, `/organizations/${organizationId}?section=email-invitations`, `/organizations/${organizationId}/members/change?change=remove&person=${otherId}`, `/invitations/${invitationId}`, `/organizations/${organizationId}/staff-import`, `/admin/organizations/${organizationId}/staff-import`, '/identity', '/identity/responsibilities', '/security', '/security/recovery-key', '/recovery', '/recovery/request', '/sign-out', '/help', '/products', '/directory', '/directory/lunch-finder', '/privacy']) {
+      for (const path of ['/', '/account', '/apps', '/apps/connected', '/apps/manage', `/apps/manage/${appId}/insights`, `/apps/manage/${appId}/connection`, `/apps/manage/${appId}/keys`, `/apps/manage/${appId}/notices`, `/apps/manage/${appId}/listing`, '/switch', '/contexts', `/organizations/${organizationId}`, `/organizations/${organizationId}/apps`, `/organizations/${organizationId}/apps/${installationId}`, `/organizations/${organizationId}/apps/${installationId}/reviews`, `/organizations/${organizationId}/apps/${installationId}/rules`, `/organizations/${organizationId}/apps/people`, `/organizations/${organizationId}/apps/report`, `/apps/manage/${appId}/companies`, structure, `${structure}/${unitIds[1]}`, `/organizations/${organizationId}?section=email-invitations`, `/organizations/${organizationId}/members/change?change=remove&person=${otherId}`, `/invitations/${invitationId}`, `/organizations/${organizationId}/staff-import`, `/admin/organizations/${organizationId}/staff-import`, '/identity', '/identity/responsibilities', '/security', '/security/recovery-key', '/recovery', '/recovery/request', '/sign-out', '/help', '/products', '/directory', '/directory/lunch-finder', '/privacy']) {
         if (path === '/apps/manage') await openAppManagement(page);
         else {
           await page.goto(origin + path);

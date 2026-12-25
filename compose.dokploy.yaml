@@ -8,10 +8,17 @@
 # Every service has a memory cap with swap disabled and a CPU cap so AccessLobby
 # cannot starve a shared host. Worst case for the nine long-running services is
 # 4992 MiB (about 4.9 GiB); see the sizing table in the go-live runbook before changing a value.
+
+# At most 30 MB of logs for each container. Docker has no limit by default (STO-001).
+x-logging: &logging
+  driver: json-file
+  options: {max-size: "10m", max-file: "3"}
+
 services:
   iam-db:
     image: postgres:17.12@sha256:1b1eb5b6a5814539681da4115da7c68dba070af277f94e0a771b05d3b2ff4b3a
     restart: unless-stopped
+    logging: *logging
     environment:
       POSTGRES_DB: keycloak
       POSTGRES_USER: keycloak
@@ -25,10 +32,13 @@ services:
       test: ["CMD-SHELL", "pg_isready -U keycloak -d keycloak"]
       interval: 10s
       retries: 10
+      start_period: 30s
+      start_interval: 1s
 
   identity-db:
     image: postgres:17.12@sha256:1b1eb5b6a5814539681da4115da7c68dba070af277f94e0a771b05d3b2ff4b3a
     restart: unless-stopped
+    logging: *logging
     environment:
       POSTGRES_DB: accesslobby
       POSTGRES_USER: accesslobby
@@ -42,10 +52,13 @@ services:
       test: ["CMD-SHELL", "pg_isready -U accesslobby -d accesslobby"]
       interval: 10s
       retries: 10
+      start_period: 30s
+      start_interval: 1s
 
   iam:
     image: ${IAM_IMAGE:?pin qualified image digest}
     restart: unless-stopped
+    logging: *logging
     # Official Keycloak image built by infra/keycloak/Dockerfile with
     # `kc.sh build` (PostgreSQL, health, metrics), so it starts --optimized.
     # Do NOT start an older, non-optimized image with this command: see the
@@ -92,12 +105,14 @@ services:
       timeout: 10s
       retries: 4
       start_period: 180s
+      start_interval: 2s
     depends_on:
       iam-db: { condition: service_healthy }
 
   iam-config:
     image: ${IAM_IMAGE:?pin qualified image digest}
     restart: "no"
+    logging: *logging
     entrypoint: ["/bin/bash", "/opt/accesslobby/reconcile-realm.sh"]
     environment:
       IAM_INTERNAL_URL: http://iam:8080
@@ -127,9 +142,9 @@ services:
     volumes:
       - "./infra/keycloak/reconcile-realm.sh:/opt/accesslobby/reconcile-realm.sh:ro"
       - "activation_worker_secret:/var/lib/accesslobby/activation-worker:ro"
-    # One-shot kcadm (JVM) job; exits after reconciling the realm. Every kcadm
-    # call is a JVM start that uses about two cores; with one, each call took a
-    # third longer, and the gateway, API and website wait for this job.
+    # One-shot job; exits after reconciling the realm. One Java process runs all
+    # its kcadm commands (DEL-005). Java starts on about two cores, and the
+    # gateway, API and website wait for this job.
     mem_limit: 512m
     memswap_limit: 512m
     cpus: 2.0
@@ -141,6 +156,7 @@ services:
   iam-gateway:
     image: ${IAM_GATEWAY_IMAGE:?pin qualified image digest}
     restart: unless-stopped
+    logging: *logging
     mem_limit: 128m
     memswap_limit: 128m
     cpus: 0.5
@@ -156,6 +172,7 @@ services:
       timeout: 10s
       retries: 12
       start_period: 60s
+      start_interval: 1s
     depends_on:
       iam: { condition: service_healthy }
       iam-config: { condition: service_completed_successfully }
@@ -163,6 +180,7 @@ services:
   migrate:
     image: ${API_IMAGE:?pin qualified image digest}
     restart: "no"
+    logging: *logging
     command: ["node", "dist/migrate.js"]
     mem_limit: 256m
     memswap_limit: 256m
@@ -187,6 +205,7 @@ services:
   api:
     image: ${API_IMAGE:?pin qualified image digest}
     restart: unless-stopped
+    logging: *logging
     environment:
       # The least-privilege role written by migrate (SEC-004), never the owner's
       # password. API_DATABASE_URL overrides it only for an emergency.
@@ -205,6 +224,7 @@ services:
       STAFF_IMPORT_ENABLED: ${STAFF_IMPORT_ENABLED:-false}
       # Apps from outside companies (EXT-003), as in iam-config.
       OUTSIDE_APPS_ENABLED: ${OUTSIDE_APPS_ENABLED:-false}
+      AUTHORITY_NOTICES_ENABLED: ${AUTHORITY_NOTICES_ENABLED:-false}
       API_PUBLIC_ORIGIN: ${API_PUBLIC_ORIGIN:-}
       # The registered service that may send identity and business check results (VER-001). Empty: nobody may.
       VERIFICATION_SERVICE_ID: ${VERIFICATION_SERVICE_ID:-}
@@ -246,6 +266,7 @@ services:
   activation-worker:
     image: ${API_IMAGE:?pin qualified image digest}
     restart: unless-stopped
+    logging: *logging
     command: ["node", "dist/activation-service.js"]
     environment:
       # The same least-privilege database role as the API (SEC-004).
@@ -280,6 +301,7 @@ services:
   description-writer:
     image: ${API_IMAGE:?pin qualified image digest}
     restart: unless-stopped
+    logging: *logging
     command: ["node", "dist/description-service.js"]
     environment:
       # The same least-privilege database role as the API (SEC-004).
@@ -310,6 +332,7 @@ services:
   mail-worker:
     image: ${API_IMAGE:?pin qualified image digest}
     restart: unless-stopped
+    logging: *logging
     command: ["node", "dist/mail-worker.js"]
     environment:
       # The same least-privilege database role as the API (SEC-004).
@@ -340,6 +363,7 @@ services:
   web:
     image: ${WEB_IMAGE:?pin qualified image digest}
     restart: unless-stopped
+    logging: *logging
     environment:
       HOSTNAME: 0.0.0.0
       PORT: "3000"

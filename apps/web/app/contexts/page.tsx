@@ -44,7 +44,7 @@ export default async function ContextPage({ searchParams }: { searchParams: Prom
         </SurfaceCard>
         {organizations.map(org =>
           <SurfaceCard title={org.name} key={org.id}>
-            <p>Your role: <strong>{org.role}</strong></p>
+            <p>Your role: <strong>{org.role}</strong>{org.participation && <> · {org.participation.kind === 'supplier' ? 'Supplier' : 'Guest'} until <LocalTime value={org.participation.endsAt} /></>}</p>
             {shared.has(org.id) && <dl><OrganizationFacts id={org.id} facts={parseOrganizationFacts(org)} /></dl>}
             <ActionForm action="/contexts/action" method="post">
               <input type="hidden" name="intent" value="select" />

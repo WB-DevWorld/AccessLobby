@@ -13,6 +13,7 @@ export const installationsContract = 'accesslobby.organization-installations.v0.
 export const delegationsContract = 'accesslobby.delegations.v0.1';
 export const accessReviewsContract = 'accesslobby.access-reviews.v0.1';
 export const jobRulesContract = 'accesslobby.job-rules.v0.1';
+export const ruleRenewalsContract = 'accesslobby.rule-renewals.v0.1';
 export const participantsContract = 'accesslobby.external-participants.v0.1';
 
 export const capabilities = ['finance', 'sales.read', 'project.read', 'studio.read', 'studio.write', 'studio.publish'] as const;
@@ -203,6 +204,8 @@ export const companyAccessNotices: Record<string, string> = {
   access_review_too_large: 'This app has more than 2,000 lines of access; a review this size is not supported yet.',
   rule_added: 'Rule added. Everyone with that job now has it.',
   rule_retired: 'Rule retired. What it gave has ended.',
+  rule_renewed: 'Renewed. What the rule gives now lasts its days from today.',
+  rule_nothing_to_renew: 'Nothing to renew: everything this rule gives already lasts at least its days from today.',
   job_rule_exists: 'This job already has a rule for that group.',
   job_rule_not_found: 'This rule is no longer available.',
   job_rule_too_large: 'More than 500 people have this job; a rule that size is not supported yet.',

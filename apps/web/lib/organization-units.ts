@@ -7,6 +7,7 @@ import { workspacePath, workspaceUuid, type OrganizationRole } from './organizat
 /** UNIT-001: an organization's branches, departments and teams. UNIT-002: apps given to a whole one. */
 export const organizationUnitsContract = 'accesslobby.organization-units.v0.1';
 export const unitAppRulesContract = 'accesslobby.unit-app-rules.v0.1';
+export const ruleRenewalsContract = 'accesslobby.rule-renewals.v0.1';
 export const unitKinds = ['branch', 'department', 'team'] as const;
 export type UnitKind = typeof unitKinds[number];
 export const unitKindLabels: Record<UnitKind, string> = { branch: 'Branch', department: 'Department', team: 'Team' };
@@ -15,7 +16,8 @@ export type OrganizationUnit = { id: string; parentId: string | null; kind: Unit
 export type OrganizationStructure = { organizationName: string; viewerRole: OrganizationRole; units: OrganizationUnit[] };
 export type UnitPerson = { personId: string; role: OrganizationRole; isLead: boolean };
 export type UnitPeople = { people: UnitPerson[]; nextCursor: string | null };
-export type UnitAppRule = { id: string; applicationName: string; capabilities: Capability[]; days: number };
+export type UnitAppRule = { id: string; applicationName: string; capabilities: Capability[]; days: number; renews: boolean; endingSoon: number;
+  firstEnd: string | null };
 export type UnitApps = { rules: UnitAppRule[]; available: { installationId: string; applicationName: string }[] };
 export type UnitPeopleFilters = { after?: string; personIdPrefix?: string };
 export type UnitLoad<T> = { state: 'ready'; data: T } | { state: 'signed-out' | 'not-found' | 'unavailable' };
@@ -87,8 +89,11 @@ export function parseUnitApps(value: unknown, organizationId: string, unitId: st
   const rules: UnitAppRule[] = [], available: UnitApps['available'] = [];
   for (const item of value.rules) {
     if (!record(item) || !id(item.id) || !text(item.applicationName, 120) || !days(item.days) || !Array.isArray(item.capabilities) ||
-        !item.capabilities.length || !item.capabilities.every(capability)) return null;
-    rules.push({ id: item.id, applicationName: item.applicationName, capabilities: item.capabilities, days: item.days });
+        !item.capabilities.length || !item.capabilities.every(capability) || typeof item.renews !== 'boolean' || !Number.isSafeInteger(item.endingSoon) ||
+        (item.endingSoon as number) < 0 || !(item.firstEnd === null || (typeof item.firstEnd === 'string' && item.firstEnd.length <= 40 &&
+          Number.isFinite(Date.parse(item.firstEnd))))) return null;
+    rules.push({ id: item.id, applicationName: item.applicationName, capabilities: item.capabilities, days: item.days, renews: item.renews,
+      endingSoon: item.endingSoon as number, firstEnd: item.firstEnd as string | null });
   }
   for (const item of value.available) {
     if (!record(item) || !id(item.installationId) || !text(item.applicationName, 120)) return null;
@@ -135,6 +140,7 @@ const done: Record<string, string> = {
   add: 'People added.', remove: 'Person removed. They are still a member of the organization.',
   set_lead: 'Marked as lead.', clear_lead: 'No longer marked as lead.', given: 'App given. Everyone here has it now, and anyone added later gets it when they join.',
   stopped: 'Stopped. What it gave the people here has ended.', unchanged: 'Nothing needed to change.',
+  renewed: 'Renewed. What the app gives the people here now lasts its days from today.',
 };
 const refused: Record<string, string> = {
   invalid_unit: 'Choose a kind and where it sits, then try again.',
@@ -172,7 +178,8 @@ type Dependencies = { hasSession: () => Promise<boolean>; api: (path: string, in
 const repeated: Record<string, string> = { people: 'personId', 'give-app': 'capability' };
 const fields: Record<string, string[]> = { create: ['intent', 'kind', 'name', 'parentId'], update: ['intent', 'unitId', 'expectedRevision', 'name', 'parentId'],
   close: ['intent', 'unitId', 'expectedRevision'], 'give-app': ['intent', 'unitId', 'installationId', 'days'],
-  'stop-app': ['intent', 'unitId', 'ruleId'], people: ['intent', 'unitId', 'change'] };
+  'stop-app': ['intent', 'unitId', 'ruleId'], 'renew-app': ['intent', 'unitId', 'ruleId'], people: ['intent', 'unitId', 'change'] };
+const optional: Record<string, string[]> = { 'give-app': ['renews'] };
 
 /** /organizations/[id]/structure/action: one form, one API change, one confirmed answer. */
 export async function handleOrganizationUnitAction(request: Request, expectedOrigin: string, sourceId: unknown, dependencies: Dependencies): Promise<Response> {
@@ -185,7 +192,8 @@ export async function handleOrganizationUnitAction(request: Request, expectedOri
   if (!signedIn) return actionNotSavedRedirect(home, expectedOrigin);
   const form = await boundedForm(request), intent = form?.get('intent') ?? '';
   if (!form || !Object.hasOwn(fields, intent) || fields[intent]!.some(key => form.getAll(key).length !== 1) ||
-      [...form.keys()].some(key => !fields[intent]!.includes(key) && repeated[intent] !== key)) return refuse('Invalid structure form', 400);
+      (optional[intent] ?? []).some(key => form.getAll(key).length > 1) ||
+      [...form.keys()].some(key => !fields[intent]!.includes(key) && repeated[intent] !== key && !(optional[intent] ?? []).includes(key))) return refuse('Invalid structure form', 400);
   const unitId = form.get('unitId')?.toLowerCase() ?? null, parentId = form.get('parentId')?.toLowerCase() || null, change = form.get('change') ?? '';
   if (intent !== 'create' && !id(unitId) || parentId !== null && !id(parentId) || intent === 'create' && !kind(form.get('kind')) ||
       intent === 'people' && !['add', 'remove', 'set_lead', 'clear_lead'].includes(change) ||
@@ -199,16 +207,19 @@ export async function handleOrganizationUnitAction(request: Request, expectedOri
     if (personIds.length > 25 || !personIds.every(id)) return refuse('Invalid structure form', 400);
   }
   const picked = form.getAll('capability'), length = Number(form.get('days') || NaN), installationId = form.get('installationId')?.toLowerCase(), ruleId = form.get('ruleId')?.toLowerCase();
-  if (intent === 'give-app' && (!id(installationId) || !days(length) || !picked.length || !picked.every(capability) || new Set(picked).size !== picked.length)) {
+  const renews = form.get('renews');
+  if (intent === 'give-app' && (!id(installationId) || !days(length) || !picked.length || !picked.every(capability) || new Set(picked).size !== picked.length ||
+      (renews !== null && renews !== 'yes'))) {
     return go(page, 'invalid_unit_app_rule');
   }
-  if (intent === 'stop-app' && !id(ruleId)) return refuse('Invalid structure form', 400);
+  if ((intent === 'stop-app' || intent === 'renew-app') && !id(ruleId)) return refuse('Invalid structure form', 400);
   const base = `/v1/organizations/${organizationId}/units`, name = form.get('name') ?? '', expectedRevision = form.get('expectedRevision');
   const [method, path, body] = intent === 'create' ? ['POST', base, { kind: form.get('kind'), name, parentId }] as const
     : intent === 'update' ? ['PATCH', `${base}/${unitId}`, { name, parentId, expectedRevision }] as const
       : intent === 'close' ? ['POST', `${base}/${unitId}/close`, { expectedRevision }] as const
-        : intent === 'give-app' ? ['POST', `${base}/${unitId}/app-rules`, { installationId, capabilities: picked, days: length }] as const
+        : intent === 'give-app' ? ['POST', `${base}/${unitId}/app-rules`, { installationId, capabilities: picked, days: length, renews: renews === 'yes' }] as const
         : intent === 'stop-app' ? ['POST', `${base}/${unitId}/app-rules/${ruleId}/retire`, {}] as const
+        : intent === 'renew-app' ? ['POST', `${base}/${unitId}/app-rules/${ruleId}/renew`, {}] as const
         : ['POST', `${base}/${unitId}/people`, { change, personIds }] as const;
   try {
     const response = await dependencies.api(path, { method, body });
@@ -218,6 +229,9 @@ export async function handleOrganizationUnitAction(request: Request, expectedOri
       const code = record(value) && typeof value.error === 'string' && Object.hasOwn(refused, value.error) ? value.error : 'unavailable';
       return go(code === 'unit_not_found' || code === 'organization_not_found' ? home : page, code);
     }
+    // RENEW-001: a renewal answers with its own contract and the rule's id.
+    if (intent === 'renew-app') return record(value) && value.contract === ruleRenewalsContract && value.ruleId === ruleId && typeof value.changed === 'boolean'
+      ? go(page, value.changed ? 'renewed' : 'unchanged') : go(page, 'unavailable');
     const aboutApps = intent === 'give-app' || intent === 'stop-app';
     if (!record(value) || value.contract !== (aboutApps ? unitAppRulesContract : organizationUnitsContract) || value.organizationId !== organizationId) return go(page, 'unavailable');
     if (aboutApps) return value.unitId === unitId && id(value.id) && typeof value.changed === 'boolean'

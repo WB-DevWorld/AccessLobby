@@ -184,6 +184,7 @@ export default async function ApplicationRequest({ params, searchParams }: {
         {progress.phase === 'active' && <p><Link className="text-link" href={`/apps/manage/${app.id}/agents`}>Services and agents of others that use this app</Link></p>}
         {progress.phase === 'active' && <p><Link className="text-link" href={`/apps/manage/${app.id}/connection`}>Check this app’s connection</Link></p>}
         {progress.phase === 'active' && <p><Link className="text-link" href={`/apps/manage/${app.id}/keys`}>Manage this app’s keys</Link></p>}
+        {progress.phase === 'active' && <p><Link className="text-link" href={`/apps/manage/${app.id}/notices`}>Tell this app when access changes</Link></p>}
         {progress.phase === 'active' && <p><Link className="text-link" href={`/apps/manage/${app.id}/support`}>Set a support contact</Link></p>}
         {progress.phase === 'active' && <p><Link className="text-link" href={`/apps/manage/${app.id}/companies`}>Give this app to a company’s staff</Link></p>}
       </> : <p className="context-alert" role="alert">Current progress could not be confirmed, or the request changed. Refresh before relying on a previous approval.</p>}

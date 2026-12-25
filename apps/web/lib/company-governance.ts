@@ -1,7 +1,7 @@
 import { boundedForm } from './admin-action';
 import { adminUuid } from './admin-model';
 import { actionNotSavedRedirect } from './auth-return';
-import { accessReviewsContract, capabilities, companyAccessNotices, delegationsContract, jobRulesContract, participantsContract,
+import { accessReviewsContract, capabilities, companyAccessNotices, delegationsContract, jobRulesContract, participantsContract, ruleRenewalsContract,
   type Capability, type Load } from './company-access';
 
 /** Reviews (AREV-001), job rules and jobs (JOB-001), guests and suppliers (GUEST-001)
@@ -68,16 +68,19 @@ export function parseReviewDetail(value: unknown, installationId: string, review
   return { review: { ...head, itemCount: value.review.itemCount as number, decided: value.review.decided as number }, items };
 }
 
-export type JobRule = { id: string; job: string; groupId: string; capabilities: Capability[]; days: number; members: number };
+export type JobRule = { id: string; job: string; groupId: string; capabilities: Capability[]; days: number; members: number;
+  renews: boolean; endingSoon: number; firstEnd: string | null };
 export function parseJobRules(value: unknown, installationId: string): JobRule[] | null {
   if (!record(value) || value.contract !== jobRulesContract || value.installationId !== installationId.toLowerCase() || !Array.isArray(value.rules) ||
       value.rules.length > 200) return null;
   const rules: JobRule[] = [];
   for (const item of value.rules) {
     if (!record(item) || !id(item.id) || !text(item.job, 60) || !id(item.groupId) || !Array.isArray(item.capabilities) || !item.capabilities.every(isCapability) ||
-        !Number.isInteger(item.days) || !Number.isInteger(item.members)) return null;
+        !Number.isInteger(item.days) || !Number.isInteger(item.members) || typeof item.renews !== 'boolean' || !Number.isInteger(item.endingSoon) ||
+        !(item.firstEnd === null || instant(item.firstEnd))) return null;
     rules.push({ id: item.id.toLowerCase(), job: item.job, groupId: item.groupId.toLowerCase(), capabilities: item.capabilities as Capability[],
-      days: item.days as number, members: item.members as number });
+      days: item.days as number, members: item.members as number, renews: item.renews, endingSoon: item.endingSoon as number,
+      firstEnd: item.firstEnd as string | null });
   }
   return rules;
 }
@@ -224,14 +227,22 @@ export async function handleGovernanceAction(request: Request, expectedOrigin: s
     back = `${page}/reviews`;
     result = await forward(dependencies.api, `${api}/access-review-schedule/end`, undefined, accessReviewsContract,
       value => value.schedule === null ? 'schedule_ended' : null);
-  } else if (intent === 'add-rule' && exactFields(form, ['intent', 'job', 'groupId', 'days'], [], ['capability']) && adminUuid(form.get('groupId'))) {
-    const job = form.get('job')!.trim(), length = days(form.get('days'), 400), picked = form.getAll('capability');
-    if (job.length < 2 || job.length > 60 || !length || !picked.every(isCapability) || new Set(picked).size !== picked.length) {
+  } else if (intent === 'add-rule' && exactFields(form, ['intent', 'job', 'groupId', 'days'], ['renews'], ['capability']) && adminUuid(form.get('groupId'))) {
+    const job = form.get('job')!.trim(), length = days(form.get('days'), 400), picked = form.getAll('capability'), renews = form.get('renews');
+    if (job.length < 2 || job.length > 60 || !length || !picked.every(isCapability) || new Set(picked).size !== picked.length ||
+        (renews !== null && renews !== 'yes')) {
       return redirect(`${page}/rules?notice=invalid`, expectedOrigin);
     }
     back = `${page}/rules`;
-    result = await forward(dependencies.api, `${api}/job-rules`, { job, groupId: form.get('groupId')!.toLowerCase(), capabilities: picked, days: length },
+    result = await forward(dependencies.api, `${api}/job-rules`, { job, groupId: form.get('groupId')!.toLowerCase(), capabilities: picked, days: length,
+      renews: renews === 'yes' },
       jobRulesContract, value => record(value.rule) || value.changed === true ? 'rule_added' : null);
+  } else if (intent === 'renew-rule' && exactFields(form, ['intent', 'ruleId']) && adminUuid(form.get('ruleId'))) {
+    // RENEW-001: what the rule gives lasts its days from today.
+    const ruleId = form.get('ruleId')!.toLowerCase();
+    result = await forward(dependencies.api, `${api}/job-rules/${ruleId}/renew`, undefined, ruleRenewalsContract,
+      value => value.ruleId === ruleId ? (value.changed === true ? 'rule_renewed' : 'rule_nothing_to_renew') : null);
+    back = `${page}/rules`;
   } else if (intent === 'retire-rule' && exactFields(form, ['intent', 'ruleId']) && adminUuid(form.get('ruleId'))) {
     const ruleId = form.get('ruleId')!.toLowerCase();
     result = await forward(dependencies.api, `${api}/job-rules/${ruleId}/retire`, undefined, jobRulesContract, value => value.id === ruleId || (record(value.rule) && value.rule.id === ruleId) ? 'rule_retired' : null);

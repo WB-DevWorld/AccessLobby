@@ -36,6 +36,22 @@ class DokployComposeIsolationTests(unittest.TestCase):
                     self.assertEqual(len(memory), 1)
                     self.assertEqual(re.findall(r"(?m)^    memswap_limit: (\d+[mg])$", text), memory)
 
+    def test_every_container_on_a_server_has_a_log_limit(self):
+        files = [*ROOT.glob("compose*.yaml"), *ROOT.glob("infra/**/compose*.yaml")]
+        # Used on a developer's computer and in CI only.
+        skipped = {"infra/compose.local.yaml", "infra/compose.iam-build.yaml"}
+        names = {str(path.relative_to(ROOT)) for path in files} - skipped
+        self.assertGreaterEqual(len(names), 9)
+        for name in sorted(names):
+            text = (ROOT / name).read_text(encoding="utf-8")
+            shared = 'x-logging: &logging\n  driver: json-file\n  options: {max-size: "10m", max-file: "3"}\n' in text
+            database = shared and re.search(r"(?m)^x-database: &database\n(?:  .*\n)*?  logging: \*logging\n", text)
+            own = re.compile(r'    logging:\n      driver: json-file\n      options: \{ ?max-size: "?10m"?, max-file: "3" ?\}\n')
+            for service, body in services(name).items():
+                with self.subTest(file=name, service=service):
+                    self.assertTrue((shared and "    logging: *logging\n" in body) or own.search(body) or
+                                    (database and "    <<: *database\n" in body))
+
 
 if __name__ == "__main__":
     unittest.main()
