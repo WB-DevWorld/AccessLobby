@@ -4,6 +4,25 @@ Back up **both** Keycloak and AccessLobby PostgreSQL independently with encrypte
 
 Restore drill: create isolated empty staging databases; restore each dump with `pg_restore --clean --if-exists --no-owner` to its corresponding store; launch the pinned IAM and API versions against these isolated copies without public routing; verify person/link counts, issuer mapping and login with a test account. Never restore production dumps into a public test endpoint. Record date, source backup ID, checksum, versions, test results and elapsed recovery time.
 
+## Never restore over the database in use
+
+Restore into a **new, empty database beside it**, check that, then swap the names. `pg_restore --clean --if-exists` removes only what the backup itself contains, and it goes on after an error. We tried it on 25 December 2026 with our own migrations and small test data, on a throwaway PostgreSQL 16:
+
+| Restored over the database in use | What happened |
+| --- | --- |
+| A backup from an older release than the one installed | 48 errors. **No row came back:** newer tables point at the older ones, so these could not be replaced. The next deployment ran without an error and hid it |
+| A backup file that was cut short | An error, and the table of people was **empty** afterwards |
+| The backup of another database | **Success**, exit code 0. Its tables stood beside ours, and nothing of ours was restored |
+
+The first backup restored into a new, empty database was complete, and the newer migrations ran on it without an error.
+
+1. Make the new database from `template0`, with a name that says the time of the backup.
+2. Restore into it. Any error means: delete it and try another backup. Do not repair it by hand.
+3. Compare the list of **all** tables with the release that made the backup, and the number of people, apps and links with what you expect. Look for one person you know.
+4. Rename the database in use to `<name>_before_<time>`, and the new one to `<name>`. Keep the old one until all is well.
+
+If you must use `pg_restore` on a database that holds data, add `--single-transaction --exit-on-error`: with a cut file, all test data stayed.
+
 ## After a restore, repeat what people stopped
 
 A backup also brings back permissions that people withdrew, and accounts they asked to delete, after it was taken ([RST-002](../handoff/decisions/RST-002.md)). These steps belong to every restore of the AccessLobby database that people use. A drill in an isolated copy can leave them out.
@@ -17,7 +36,7 @@ A backup also brings back permissions that people withdrew, and accounts they as
    ```
 
    It only reads. If it fails, try the live copy, or a server that still has the data. With no readable copy there is no record: go on without it, and follow the last paragraph of this section.
-3. **Restore**, as in the runbook of that installation. Deploy with `OUTSIDE_APPS_ENABLED=false`, whatever it was. Stop `web` and `iam-gateway` again as soon as the deployment ends.
+3. **Restore**, as in the runbook of that installation, and [beside the database in use](#never-restore-over-the-database-in-use). Deploy with `OUTSIDE_APPS_ENABLED=false`, whatever it was. Stop `web` and `iam-gateway` again as soon as the deployment ends.
 4. **Look first, then apply.** `<ID>` is the AccessLobby ID of an active identity operator, `<ticket>` the reference of this restore:
 
    ```sh

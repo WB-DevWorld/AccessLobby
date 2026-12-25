@@ -4,9 +4,9 @@
 
 [Current status](STATUS.md#next-action) owns priority. This guide explains what the observations prove and how to check the outstanding risks. The first section is current; the later ones are dated records from 11 December.
 
-## Known issues and technical debt, 24 December 2026
+## Known issues and technical debt, 25 December 2026
 
-Read from main at `a83a82f`, the open issues, the [experience audit](../ui/EXPERIENCE-AUDIT.md) and [STATUS.md](STATUS.md). Refreshed about every three days ([MEM-005](decisions/MEM-005.md)). Remove a row when it is fixed; its pull request keeps the evidence.
+Read from main at `8e165cb`, the open issues, the [experience audit](../ui/EXPERIENCE-AUDIT.md) and [STATUS.md](STATUS.md). Refreshed every day ([MEM-007](decisions/MEM-007.md)). Remove a row when it is fixed; its pull request keeps the evidence.
 
 ### Not proven yet
 
@@ -17,6 +17,8 @@ Read from main at `a83a82f`, the open issues, the [experience audit](../ui/EXPER
 | No study with real people, screen reader or real phone (EA-002, EA-003) | We do not know whether people understand it | The [second app study](../runbooks/second-app-study.md) and one pass on each device |
 | Handoffs between AccessLobby and apps are not shown on one release (EA-011) | Each side can pass alone and fail together | One recorded journey with both sides |
 | Recovery and a completed deletion are not shown on production (EA-012) | People must be able to rely on both | [Issue 10](https://github.com/WB-DevWorld/AccessLobby/issues/10) |
+| The corrected restore steps were not rehearsed with Dokploy | [Restoring over the database in use](../runbooks/recovery.md#never-restore-over-the-database-in-use) can bring nothing back; the new way was tried on a small local database only | One rehearsal on the simulated servers, with a backup from an older release, a cut file and the wrong file |
+| No test searches every table after an account deletion | Deletion is tested for each known place. A new table that holds a name or address could be missed | A test person with an unmistakable name in every text field, a completed deletion, the clean-up times passed, then a search of every text column |
 | Signed-in load is measured on a local copy only (EA-009) | The limits of the real servers are unknown | The same test on staging, agreed with those who share the server |
 | Large-company sign-in, staff import and outside-company sharing were never used | Written against documents, not a real partner | One test directory, one trial company and a lawyer's check, each with the owner's yes |
 
@@ -26,7 +28,6 @@ Read from main at `a83a82f`, the open issues, the [experience audit](../ui/EXPER
 | --- | --- | --- |
 | [`main.ts`](../../apps/api/src/main.ts) holds more than 220 routes in 1,850 lines | Conflicts, and hard to review | One controller per feature, with no other API change in the queue |
 | Shared lists: [`migration-files.ts`](../../apps/api/src/migration-files.ts), [`account-export.ts`](../../apps/api/src/account-export.ts), [`ui-browser-smoke.mjs`](../../infra/scripts/ui-browser-smoke.mjs), [ARCHITECTURE.md](ARCHITECTURE.md) | Parallel changes collide | One small file per feature, collected automatically |
-| Sign-in settings applied by a script that starts a process per command | Lengthens every install | Fewer calls first; then compare one long-running client |
 | Request limits are kept in memory, per server | With two servers a person may get up to twice the limit ([ADR 038](../adr/038-three-server-production.md)) | A shared counter, if measurements show a need |
 | Several ways to receive company access: direct, group, job, unit, guest, lent | Hard to explain why someone has access | Watch real use, then merge what overlaps |
 | Finished features behind switches | They need upkeep and give no value yet | For each one: a date to try it, or remove it |
@@ -35,7 +36,7 @@ Read from main at `a83a82f`, the open issues, the [experience audit](../ui/EXPER
 
 | Limitation | Effect | Way around |
 | --- | --- | --- |
-| Installing a release interrupts sign-in, usually 67–82 seconds, once 93 | Short outage at each release that changes something | A quiet hour and the [holding page](../runbooks/holding-page.md); three servers later |
+| Installing a release interrupts sign-in, about 30 seconds since 25 December ([DEL-005](decisions/DEL-005.md)); up to 96 before | Short outage at each release that changes something | A quiet hour and the [holding page](../runbooks/holding-page.md); three servers later |
 | Staging shares its server with other products | Another product can fill it | Check free space before installing; fixed ranges for new networks ([REL-004](decisions/REL-004.md)) |
 | GitHub's scheduled checks run far less often than asked | Late alerts | Prompt alerts come from the owner's monitoring ([ALR-002](decisions/ALR-002.md)) |
 | Twenty automated jobs at once | Queues during busy hours | Push once, cancel old runs |
@@ -61,7 +62,7 @@ Our own judgement on 24 December 2026 (**INFERRED**). The owner decides which to
 
 - [`integration-contract-v0.1.md`](../integration-contract-v0.1.md) is correct for the routes it names but has grown by adding. Several headings still say "implementation candidate" for parts that run on staging. It should be reordered around what an app must do.
 - [`deployment.md`](../runbooks/deployment.md) and [`dokploy-staging.md`](../runbooks/dokploy-staging.md) describe the first installs of September. Use the [go-live runbook](../runbooks/go-live-accesslobby-com.md).
-- The table of tasks in [NEXT_STEPS.md](NEXT_STEPS.md) dates from 11 December. Issues 2, 5, 6, 7, 12, 25, 27 and 29 are older than most of the work; compare each with the source and close it or say what is left.
+- The table of tasks in [NEXT_STEPS.md](NEXT_STEPS.md) dates from 11 December. Issues 6, 12, 25, 27 and 29 are older than most of the work; what is left was written in each on 24 December.
 
 ## Private qualification review
 
