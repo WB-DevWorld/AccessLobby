@@ -103,6 +103,6 @@ if (in_array($organization['state'], ['not_chosen', 'ended'])) {
         <li>Your session cookie must be <code>SameSite=Lax</code>. With <code>Strict</code>, sign-in cannot finish.</li>
         <li>To prove it is your app, set <code>privateKey</code> and <Link href="/developers/connect#keys">register its public half</Link>.</li>
       </ul>
-      <p>The kit does not link accounts your app already has. Follow <Link href="/developers/connect#existing">Link existing accounts</Link> for that, and run the <Link href="/developers/connect#before-live">checks before you go live</Link>.</p></section>
+      <p>The kit does not link accounts your app already has. Follow <Link href="/developers/moving">Move your users in</Link> for that, and run the <Link href="/developers/connect#before-live">checks before you go live</Link>.</p></section>
   </DeveloperPage>;
 }

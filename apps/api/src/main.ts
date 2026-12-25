@@ -90,6 +90,7 @@ import { VerificationResultStore, verificationServiceId } from './verification-r
 import { OutsideAppStore } from './outside-apps.js';
 import { outsideAppsEnabled, SharingPermissionStore } from './sharing-permissions.js';
 import { MachineAppRequestStore } from './machine-app-permissions.js';
+import { readAgentChange, requestAgentChange } from './agent-changes.js';
 import { isMachinePass, issueMachinePass, machinePassEntry } from './machine-passes.js';
 import { MachineSignInStore, machineClientId, machineEntry, machineTokenVerifier, type VerifiedMachine } from './machine-sign-in.js';
 import { MarketInsightsStore } from './market-insights.js';
@@ -97,6 +98,7 @@ import { PersonAgentStore } from './person-agents.js';
 import { SharingRecordStore } from './sharing-record.js';
 import { standing } from './standing.js';
 import { LegalLinksStore } from './legal-links.js';
+import { TermsAcceptanceStore, TermsVersionsStore } from './terms-acceptance.js';
 import { AlertStatus, alertSettings } from './alert-status.js';
 
 const settings = config();
@@ -203,6 +205,8 @@ const companyChecks = new OutsideAppStore(pool, operators);
 const verifyMachine = machineTokenVerifier(settings.issuer, jwksUri);
 const adminMachineIdentities = new AdminMachineIdentityStore(pool, operators);
 const legalLinks = new LegalLinksStore(pool, operators);
+const termsAcceptance = new TermsAcceptanceStore(pool);
+const termsVersions = new TermsVersionsStore(pool, operators);
 const applicationDirectory = new ApplicationDirectoryStore(pool, process.env.DESCRIPTION_WRITER_ENABLED === 'true');
 const applicationPictures = new ApplicationPictureStore(pool, operators);
 const platformDirectory = new PlatformDirectoryStore(pool, operators);
@@ -555,6 +559,21 @@ class ApiController {
   @HttpCode(200)
   accountDeletionCancel(@Req() req: any, @Res() res: any, @Body() body: unknown) {
     return this.withPerson(req, res, (id, _requestId, actor) => accountDeletion.cancel(id, actor, body), true);
+  }
+
+  /** LEG-003: the newest published terms, and which versions this person accepted. */
+  @Get('v1/account/terms')
+  accountTerms(@Req() req: any, @Res() res: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => {
+      if (Object.keys(req.query).length) throw new OperatorError(400, 'invalid_terms_acceptance');
+      return termsAcceptance.status(id, actor);
+    }, true);
+  }
+
+  @Post('v1/account/terms')
+  @HttpCode(200)
+  acceptAccountTerms(@Req() req: any, @Res() res: any, @Body() body: unknown) {
+    return this.withPerson(req, res, (id, _requestId, actor) => termsAcceptance.accept(id, actor, body), true);
   }
 
   /** REC-001: the person's own recovery key and any request to recover their account. */
@@ -1001,6 +1020,20 @@ class ApiController {
     return this.withOperatorPerson(req, res, (id, _requestId, actor) => legalLinks.update(id, body, actor));
   }
 
+  @Get('v1/admin/terms-versions')
+  operatorTermsVersions(@Req() req: any, @Res() res: any) {
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => {
+      if (Object.keys(req.query).length) throw new OperatorError(400, 'invalid_admin_query');
+      return termsVersions.list(id, actor);
+    });
+  }
+
+  @Post('v1/admin/terms-versions')
+  @HttpCode(200)
+  operatorPublishTermsVersion(@Req() req: any, @Res() res: any, @Body() body: any) {
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => termsVersions.publish(id, body, actor));
+  }
+
   @Get('v1/admin/activation-jobs')
   operatorActivationJobs(@Req() req: any, @Res() res: any, @Query() query?: unknown) {
     return this.withOperatorPerson(req, res, (id, _requestId, actor) => activationJobs.list(id, query, actor));
@@ -1349,6 +1382,13 @@ class ApiController {
     return this.withPerson(req, res, (id, _requestId, actor) => personAgents.stop(id, actor, permissionId, body), true);
   }
 
+  /** MID-005: the person's yes or no to one change an AI agent asked for. */
+  @Post('v1/account/agent-changes/:changeId/answer')
+  @HttpCode(200)
+  personAgentChangeAnswer(@Req() req: any, @Res() res: any, @Param('changeId') changeId: string, @Body() body: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => personAgents.answerChange(id, actor, changeId, body), true);
+  }
+
   /** CNS-006: the person's own record of what they agreed to share with today's apps. */
   @Get('v1/account/sharing-record')
   personSharingRecord(@Req() req: any, @Res() res: any) {
@@ -1363,6 +1403,18 @@ class ApiController {
   @HttpCode(200)
   machinePass(@Req() req: any, @Res() res: any, @Body() body: any) {
     return this.withMachine(req, res, machine => issueMachinePass(pool, machine, body));
+  }
+
+  /** MID-005: an AI agent asks the person before one change, and looks for the answer. Never a person route. */
+  @Post('v1/machine-changes')
+  @HttpCode(200)
+  machineChangeRequest(@Req() req: any, @Res() res: any, @Body() body: any) {
+    return this.withMachine(req, res, machine => requestAgentChange(pool, machine, body));
+  }
+
+  @Get('v1/machine-changes/:changeId')
+  machineChangeRead(@Req() req: any, @Res() res: any, @Param('changeId') changeId: string) {
+    return this.withMachine(req, res, machine => readAgentChange(pool, machine, changeId));
   }
 
   /** MID-002: an app asks what the service or agent holding this token or pass may do in it. Never a person route. */
@@ -2091,6 +2143,7 @@ app.use((req: any, res: any, next: () => void) => {
   res.setHeader('x-content-type-options', 'nosniff');
   res.setHeader('x-frame-options', 'DENY');
   res.setHeader('referrer-policy', 'no-referrer');
+  res.setHeader('strict-transport-security', 'max-age=31536000');
   res.setHeader('content-security-policy', "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'");
   next();
 });

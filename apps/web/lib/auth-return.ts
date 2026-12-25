@@ -7,7 +7,7 @@ export function invitationLoginReturn(value: unknown): string | null {
 
 /** Account continuation is a finite set of read-only pages, never a command or URL. */
 const accountPages = new Map<string, string>([
-  ['/account', 'your account'], ['/identity', 'your identity details'], ['/identity/responsibilities', 'your responsibilities'],
+  ['/account', 'your account'], ['/identity', 'your identity details'], ['/identity/responsibilities', 'your responsibilities'], ['/identity/terms', 'the terms of service'],
   ['/contexts', 'your personal and organization choices'], ['/apps', 'your apps'], ['/directory', 'the directory'],
   ['/apps/access', 'your app access'], ['/apps/connected', 'your connected apps'], ['/apps/manage', 'developer tools'],
   ['/apps/manage/agents', 'your services and AI agents'],

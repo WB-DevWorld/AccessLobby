@@ -1,5 +1,6 @@
 import type { NextConfig } from 'next';
-import { authReferrerPolicy, offlinePageContentSecurityPolicy, staticSecurityHeaders } from './lib/security-headers';
+import { authReferrerPolicy, offlinePageContentSecurityPolicy, proxyExcludedPaths, proxyExcludedPrefixes,
+  staticFileTransportSecurity, staticSecurityHeaders } from './lib/security-headers';
 
 const noStore = { key: 'Cache-Control', value: 'private, no-store, max-age=0' };
 const config: NextConfig = {
@@ -12,6 +13,9 @@ const config: NextConfig = {
       // Later rules override the same key for these paths.
       { source: '/auth/:path*', headers: [authReferrerPolicy] },
       { source: '/offline.html', headers: [{ key: 'Content-Security-Policy', value: offlinePageContentSecurityPolicy }] },
+      // Documents get this header from proxy.ts, which does not run for these files.
+      ...[...proxyExcludedPrefixes.map(prefix => `${prefix.replace(/\/$/, '')}/:path*`), ...proxyExcludedPaths]
+        .map(source => ({ source, headers: [staticFileTransportSecurity] })),
       // Icons are public and change only with a release; a day of browser caching saves a
       // round trip on every page. offline.html keeps the default so the worker always refreshes it.
       { source: '/icons/:path*', headers: [{ key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' }] },

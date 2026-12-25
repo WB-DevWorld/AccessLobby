@@ -24,7 +24,8 @@ const cliRefusals = Object.freeze({
   'external-sign-in-service': 'Sign-in for outside apps is switched off\n',
   'provision-app': 'Usage: provision-app <application-uuid> --plan | --activate-first-party <review-reference>\n',
   'suspend-app': 'Usage: suspend-app <application-uuid> --suspend <reference>\n',
-  'invalidate-person-authentication-cli': 'person_authentication_invalidation_failed\n'
+  'invalidate-person-authentication-cli': 'person_authentication_invalidation_failed\n',
+  'restore-record-cli': 'restore_record_failed: invalid_restore_options\n'
 });
 const privateCli = Object.keys(cliRefusals);
 
@@ -175,6 +176,7 @@ async function main() {
       const r=await fetch(origin+path,{signal:AbortSignal.timeout(5000)});assert.equal(r.status,status);await r.arrayBuffer();
       assert.equal(r.headers.get('x-powered-by'),null);assert.equal(r.headers.get('x-content-type-options'),'nosniff');
       assert.equal(r.headers.get('x-frame-options'),'DENY');assert.equal(r.headers.get('referrer-policy'),'no-referrer');
+      assert.equal(r.headers.get('strict-transport-security'),'max-age=31536000');
       assert.match(r.headers.get('content-security-policy')??'',/default-src 'none'; frame-ancestors 'none'/);
     }
     report.checks.actualImageResponseHardeningHeaders=true;

@@ -1,0 +1,189 @@
+import type { Pool, PoolClient } from 'pg';
+import { suspendForDeletion } from './account-deletion.js';
+import { requestAppSignOut } from './external-session-endings.js';
+import { currentOperatorRole } from './operator-role-status.js';
+import { validOperatorReference } from './operators.js';
+import { validId } from './organizations.js';
+
+/**
+ * RST-002. A backup brings back permissions that people stopped, and accounts
+ * they had deleted, after it was taken. Before the damaged database is replaced,
+ * `takeRestoreRecord` writes down every stop it holds. `applyRestoreRecord` then
+ * repeats the ones the restored database does not know. It only ever takes
+ * access away, never gives any, and running it twice changes nothing more.
+ *
+ * The record holds IDs, dates and references: no name, email address or secret.
+ */
+export const restoreRecordContract = 'accesslobby.restore-record.v0.1' as const;
+
+export class RestoreRecordError extends Error { constructor(readonly code: string) { super(code); } }
+const fail = (code: string): never => { throw new RestoreRecordError(code); };
+
+/** Dates stay text, because a JavaScript date drops the microseconds that tell two decisions apart. */
+interface StoppedSharing { person_id: string; application_id: string; purpose_code: string; decided_at: string }
+interface StoppedOrganization { organization_id: string; application_id: string; purpose_code: string; decided_by: string; decided_at: string }
+interface StoppedAgent { id: string; ended_at: string; end_reason: string }
+interface SuspendedPerson { id: string; status_version: number; status_change_reference: string | null; status_changed_by: string | null }
+interface DeletionRequest { id: string; person_id: string; status: 'requested' | 'cancelled' | 'completed' | 'declined'; requested_at: string; closed_at: string | null; closed_by: string | null; reference: string | null }
+export interface RestoreRecord {
+  contract: typeof restoreRecordContract; takenAt: string;
+  sharing: StoppedSharing[]; organizations: StoppedOrganization[]; agents: StoppedAgent[]; suspended: SuspendedPerson[]; deletions: DeletionRequest[];
+}
+const lists = ['sharing', 'organizations', 'agents', 'suspended', 'deletions'] as const;
+
+/** Every stop in this database, from one moment. Reads only. */
+export async function takeRestoreRecord(pool: Pool): Promise<RestoreRecord> {
+  const db = await pool.connect();
+  try {
+    await db.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
+    const rows = async <T>(sql: string) => (await db.query<{ list: T[] }>(`SELECT coalesce(json_agg(row_to_json(t)),'[]') AS list FROM (${sql}) t`)).rows[0]!.list;
+    const taken = (await db.query<{ at: string }>("SELECT to_json(now())#>>'{}' AS at")).rows[0]!.at;
+    const record: RestoreRecord = { contract: restoreRecordContract, takenAt: taken,
+      sharing: await rows(`SELECT person_id,application_id,purpose_code,decided_at FROM (SELECT DISTINCT ON (person_id,application_id,purpose_code) *
+        FROM sharing_decisions ORDER BY person_id,application_id,purpose_code,version DESC) d WHERE choice<>'allowed'`),
+      organizations: await rows(`SELECT organization_id,application_id,purpose_code,decided_by,decided_at FROM (SELECT DISTINCT ON (organization_id,application_id,purpose_code) *
+        FROM organization_sharing_decisions ORDER BY organization_id,application_id,purpose_code,version DESC) d WHERE choice<>'allowed'`),
+      agents: await rows('SELECT id,ended_at,end_reason FROM person_agent_permissions WHERE ended_at IS NOT NULL'),
+      suspended: await rows("SELECT id,status_version,status_change_reference,status_changed_by FROM persons WHERE status='suspended'"),
+      // Oldest first, so an earlier request of the same person is closed before a later one is put back.
+      deletions: await rows('SELECT id,person_id,status,requested_at,closed_at,closed_by,reference FROM account_deletion_requests ORDER BY requested_at,id') };
+    await db.query('COMMIT');
+    return record;
+  } catch (error) { await db.query('ROLLBACK').catch(() => {}); throw error; }
+  finally { db.release(); }
+}
+
+export function parseRestoreRecord(text: string): RestoreRecord {
+  let value: unknown;
+  // A file that was cut short is not valid JSON, so it is refused here.
+  try { value = JSON.parse(text); } catch { return fail('invalid_restore_record'); }
+  const record = value as RestoreRecord | null;
+  if (!record || typeof record !== 'object' || record.contract !== restoreRecordContract || !Number.isFinite(Date.parse(record.takenAt)) ||
+      lists.some(name => !Array.isArray(record[name]))) return fail('invalid_restore_record');
+  return record;
+}
+
+export interface RestoreResult {
+  contract: typeof restoreRecordContract; takenAt: string; applied: boolean;
+  /** What was repeated, or would be. */
+  changes: { sharingStopped: number; organizationSharingStopped: number; agentPermissionsEnded: number; peopleSuspended: number; deletionRequestsAdded: number; deletionRequestsClosed: number };
+  /** Accounts made after the backup are gone with it, and so is everything about them. */
+  peopleNotInBackup: number;
+  /** Left as they are, for a person to decide. */
+  needsAttention: { kind: 'current_operator' | 'other_open_request'; personId: string; deletionRequestId: string | null }[];
+}
+export interface RestoreOptions { operator: string; reference: string; apply: boolean }
+
+/** Repeats the record in one transaction. Without `apply` it does the same work and takes it back, so the counts are exact. */
+export async function applyRestoreRecord(pool: Pool, record: RestoreRecord, options: RestoreOptions): Promise<RestoreResult> {
+  if (!validId(options.operator) || !validOperatorReference(options.reference)) return fail('invalid_restore_options');
+  const { reference } = options, operator = options.operator.toLowerCase();
+  const db = await pool.connect();
+  try {
+    await db.query('BEGIN');
+    if (!(await db.query(`SELECT 1 FROM persons p JOIN platform_operator_roles r ON r.person_id=p.id AND r.role='identity_operator' AND ${currentOperatorRole('r')}
+      WHERE p.id=$1 AND p.status='active' FOR SHARE OF p`, [operator])).rowCount) return fail('identity_operator_required');
+    const result: RestoreResult = { contract: restoreRecordContract, takenAt: record.takenAt, applied: options.apply,
+      changes: { sharingStopped: 0, organizationSharingStopped: 0, agentPermissionsEnded: 0, peopleSuspended: 0, deletionRequestsAdded: 0, deletionRequestsClosed: 0 },
+      peopleNotInBackup: 0, needsAttention: [] };
+    const people = new Set((await db.query<{ id: string }>('SELECT id FROM persons WHERE id=ANY($1::uuid[])',
+      [[...new Set([...record.sharing.map(row => row.person_id), ...record.suspended.map(row => row.id), ...record.deletions.flatMap(row => [row.person_id, ...(row.closed_by ? [row.closed_by] : [])]),
+        ...record.suspended.flatMap(row => row.status_changed_by ?? []), ...record.organizations.map(row => row.decided_by)])]])).rows.map(row => row.id));
+    /** The record's own actor, or the operator doing the restore when that account is newer than the backup. */
+    const actor = (id: string | null) => id && people.has(id) ? id : operator;
+    result.peopleNotInBackup = new Set([...record.sharing.map(row => row.person_id), ...record.suspended.map(row => row.id), ...record.deletions.map(row => row.person_id)]
+      .filter(id => !people.has(id))).size;
+
+    await stopSharing(db, record, result);
+    await stopOrganizations(db, record, result, actor);
+    result.changes.agentPermissionsEnded = (await db.query(`UPDATE person_agent_permissions p SET ended_at=r.ended_at,end_reason=r.end_reason
+      FROM jsonb_to_recordset($1::jsonb) AS r(id uuid,ended_at timestamptz,end_reason text) WHERE p.id=r.id AND p.ended_at IS NULL`, [JSON.stringify(record.agents)])).rowCount ?? 0;
+    await suspendPeople(db, record, result, actor, reference);
+    await repeatDeletions(db, record, result, actor, reference);
+
+    if (Object.values(result.changes).some(Boolean)) await db.query(`INSERT INTO operator_audit_events(actor_person_id,action,target_type,target_id,reference)
+      VALUES($1,'platform.restore_record_applied','restore_record',$2,$3)`, [operator, record.takenAt, reference]);
+    await db.query(options.apply ? 'COMMIT' : 'ROLLBACK');
+    return result;
+  } catch (error) { await db.query('ROLLBACK').catch(() => {}); throw error; }
+  finally { db.release(); }
+}
+
+/** Compares with the newest decision here: only a permission that stands, and is older than the stop, ends. The words shown stay those of the permission. */
+async function stopSharing(db: PoolClient, record: RestoreRecord, result: RestoreResult) {
+  const added = (await db.query<{ person_id: string; application_id: string }>(`INSERT INTO sharing_decisions(person_id,application_id,purpose_code,version,request_id,choice,wording,language,decided_at)
+    SELECT d.person_id,d.application_id,d.purpose_code,d.version+1,d.request_id,'withdrawn',d.wording,d.language,r.decided_at
+    FROM jsonb_to_recordset($1::jsonb) AS r(person_id uuid,application_id uuid,purpose_code text,decided_at timestamptz)
+    JOIN sharing_decisions d ON d.person_id=r.person_id AND d.application_id=r.application_id AND d.purpose_code=r.purpose_code
+    WHERE d.choice='allowed' AND d.decided_at<r.decided_at AND NOT EXISTS(SELECT 1 FROM sharing_decisions n WHERE n.person_id=d.person_id
+      AND n.application_id=d.application_id AND n.purpose_code=d.purpose_code AND n.version>d.version)
+    RETURNING person_id,application_id`, [JSON.stringify(record.sharing)])).rows;
+  for (const row of added) await requestAppSignOut(db, row.person_id, row.application_id);
+  result.changes.sharingStopped = added.length;
+}
+
+async function stopOrganizations(db: PoolClient, record: RestoreRecord, result: RestoreResult, actor: (id: string | null) => string) {
+  const stops = record.organizations.map(row => ({ ...row, decided_by: actor(row.decided_by) }));
+  const added = (await db.query<{ organization_id: string; application_id: string; purpose_code: string }>(`INSERT INTO organization_sharing_decisions(organization_id,application_id,purpose_code,version,request_id,installation_id,choice,wording,decided_by,decided_at)
+    SELECT d.organization_id,d.application_id,d.purpose_code,d.version+1,d.request_id,d.installation_id,'withdrawn',d.wording,r.decided_by,r.decided_at
+    FROM jsonb_to_recordset($1::jsonb) AS r(organization_id uuid,application_id uuid,purpose_code text,decided_by uuid,decided_at timestamptz)
+    JOIN organization_sharing_decisions d ON d.organization_id=r.organization_id AND d.application_id=r.application_id AND d.purpose_code=r.purpose_code
+    WHERE d.choice='allowed' AND d.decided_at<r.decided_at AND NOT EXISTS(SELECT 1 FROM organization_sharing_decisions n WHERE n.organization_id=d.organization_id
+      AND n.application_id=d.application_id AND n.purpose_code=d.purpose_code AND n.version>d.version)
+    RETURNING organization_id,application_id,purpose_code`, [JSON.stringify(stops)])).rows;
+  // As when an organization stops by itself: members who shared it are signed out of the app.
+  for (const row of added) {
+    const members = (await db.query<{ person_id: string }>(`SELECT d.person_id FROM sharing_decisions d WHERE d.share_organization_id=$1 AND d.application_id=$2 AND d.purpose_code=$3
+      AND NOT EXISTS(SELECT 1 FROM sharing_decisions n WHERE n.person_id=d.person_id AND n.application_id=d.application_id AND n.purpose_code=d.purpose_code AND n.version>d.version)`,
+    [row.organization_id, row.application_id, row.purpose_code])).rows;
+    for (const member of members) await requestAppSignOut(db, member.person_id, row.application_id);
+  }
+  result.changes.organizationSharingStopped = added.length;
+}
+
+const currentOperator = async (db: PoolClient, personId: string) =>
+  (await db.query(`SELECT 1 FROM platform_operator_roles WHERE person_id=$1 AND ${currentOperatorRole()}`, [personId])).rowCount !== 0;
+
+/** A higher version here means the account changed again since, so it is left alone. */
+async function suspendPeople(db: PoolClient, record: RestoreRecord, result: RestoreResult, actor: (id: string | null) => string, reference: string) {
+  const due = new Set((await db.query<{ id: string }>(`SELECT p.id FROM jsonb_to_recordset($1::jsonb) AS r(id uuid,status_version bigint) JOIN persons p ON p.id=r.id
+    WHERE p.status='active' AND p.status_version<r.status_version ORDER BY p.id FOR UPDATE OF p`, [JSON.stringify(record.suspended)])).rows.map(row => row.id));
+  for (const row of record.suspended.filter(item => due.has(item.id))) {
+    // The backup may give back a role that was taken away before the suspension. That needs a person to look.
+    if (await currentOperator(db, row.id)) { result.needsAttention.push({ kind: 'current_operator', personId: row.id, deletionRequestId: null }); continue; }
+    const why = row.status_change_reference ?? reference, who = actor(row.status_changed_by);
+    await db.query(`UPDATE persons SET status='suspended',status_version=$4,session_not_before=GREATEST(session_not_before,floor(extract(epoch FROM clock_timestamp()))::bigint+1),
+      status_change_reference=$2,status_changed_by=$3,updated_at=now() WHERE id=$1`, [row.id, why, who, row.status_version]);
+    await db.query(`INSERT INTO operator_audit_events(actor_person_id,action,target_type,target_id,reference) VALUES($1,'person.suspended','person',$2,$3)`, [who, row.id, why]);
+    await db.query('DELETE FROM peer_session_receipts WHERE person_id=$1', [row.id]);
+    result.changes.peopleSuspended += 1;
+  }
+}
+
+/** A completed request closes the account again. The sign-in account came back too, so its removal waits in the console as not confirmed. */
+async function repeatDeletions(db: PoolClient, record: RestoreRecord, result: RestoreResult, actor: (id: string | null) => string, reference: string) {
+  for (const row of record.deletions) {
+    const person = (await db.query<{ status: string }>('SELECT status FROM persons WHERE id=$1 FOR UPDATE', [row.person_id])).rows[0];
+    if (!person) continue;
+    const here = (await db.query<{ status: string }>('SELECT status FROM account_deletion_requests WHERE id=$1 FOR UPDATE', [row.id])).rows[0];
+    if (here && (here.status !== 'requested' || row.status === 'requested')) continue;
+    if (!here) {
+      if ((await db.query("SELECT 1 FROM account_deletion_requests WHERE person_id=$1 AND status='requested'", [row.person_id])).rowCount) {
+        result.needsAttention.push({ kind: 'other_open_request', personId: row.person_id, deletionRequestId: row.id }); continue;
+      }
+      await db.query("INSERT INTO account_deletion_requests(id,person_id,status,requested_at) VALUES($1,$2,'requested',$3)", [row.id, row.person_id, row.requested_at]);
+      result.changes.deletionRequestsAdded += 1;
+      if (row.status === 'requested') continue;
+    }
+    const decided = row.status !== 'cancelled', who = actor(row.closed_by), why = row.reference ?? reference;
+    if (row.status === 'completed') {
+      if (await currentOperator(db, row.person_id)) { result.needsAttention.push({ kind: 'current_operator', personId: row.person_id, deletionRequestId: row.id }); continue; }
+      await suspendForDeletion(db, row.person_id, person.status, who, why);
+    }
+    await db.query('UPDATE account_deletion_requests SET status=$2,closed_at=$3,closed_by=$4,reference=$5 WHERE id=$1',
+      [row.id, row.status, row.closed_at, decided ? who : null, decided ? why : null]);
+    if (decided) await db.query(`INSERT INTO operator_audit_events(actor_person_id,action,target_type,target_id,reference) VALUES($1,$2,'deletion_request',$3,$4)`,
+      [who, `account.deletion_${row.status}`, row.id, why]);
+    result.changes.deletionRequestsClosed += 1;
+  }
+}

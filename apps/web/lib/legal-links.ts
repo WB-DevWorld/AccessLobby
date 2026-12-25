@@ -124,7 +124,7 @@ const page = '/admin/legal';
 const headers = { 'cache-control': 'private, no-store, max-age=0' };
 const error = (text: string, status: number) => actionFailurePage(text, status, headers);
 const redirect = (path: string, origin: string) => new Response(null, { status: 303, headers: { ...headers, location: new URL(path, origin).href } });
-async function formBody(request: Request): Promise<URLSearchParams | null> {
+export async function formBody(request: Request): Promise<URLSearchParams | null> {
   if (request.headers.get('content-type')?.split(';')[0]?.trim().toLowerCase() !== 'application/x-www-form-urlencoded' || !request.body) return null;
   const reader = request.body.getReader(), chunks: Uint8Array[] = []; let length = 0;
   try {

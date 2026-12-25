@@ -36,7 +36,9 @@ const agentPermission = { id: permissionId, agent: { id: agentId, name: 'Weekly 
   access: 'read', allowedAt: '2026-12-20T10:00:00.000Z', expiresAt: '2027-01-20T10:00:00.000Z', endedAt: null, endReason: null, state: 'allowed' };
 const endedAgentPermission = { ...agentPermission, id: '99999999-9999-4999-8999-999999999998', access: 'write', endedAt: '2026-12-20T10:00:00.000Z', endReason: 'replaced', state: 'ended' };
 const personAgent = { contract: personAgentsContract, agent: { id: agentId, name: 'Weekly report writer', purpose: 'Reads sales figures and writes the weekly report for the team.', organizationName: 'Sample organization', mine: false,
-  expiresAt: '2027-03-01T00:00:00.000Z', working: true }, applications: [{ id: appId, clientId: 'connected-sample-app', name: 'Connected sample app', access: 'write' }], permissions: [agentPermission, endedAgentPermission] };
+  expiresAt: '2027-03-01T00:00:00.000Z', working: true }, applications: [{ id: appId, clientId: 'connected-sample-app', name: 'Connected sample app', access: 'write' }], permissions: [agentPermission, endedAgentPermission],
+  changes: [{ id: '66666666-6666-4666-8666-666666666661', agent: { id: agentId, name: 'Weekly report writer' }, application: { name: 'Connected sample app' }, summary: 'Move the team meeting of 3 January to 4 January at 10:00.', requestedAt: '2026-12-24T10:00:00.000Z', answerBy: '2026-12-25T10:00:00.000Z', useBy: null, state: 'waiting' },
+    { id: '66666666-6666-4666-8666-666666666662', agent: { id: agentId, name: 'Weekly report writer' }, application: { name: 'Connected sample app' }, summary: 'Delete the draft report of week 50.', requestedAt: '2026-12-23T10:00:00.000Z', answerBy: '2026-12-24T10:00:00.000Z', useBy: null, state: 'refused' }] };
 const machineAccess = (state = 'requested') => ({ contract: 'accesslobby.application-machine-access.v0.1', application: { id: appId, name: 'Owned sample app' }, truncated: false, services: [
   { id: permissionId, kind: 'service', name: 'Nightly order copy', purpose: 'Copies new orders to accounting every night.', organization: { id: otherId, name: 'Accounting partner' }, requestedAccess: 'write', serviceWorking: true,
     requestedAt: '2026-12-20T10:00:00.000Z', decidedAt: null, endedAt: null, state, ...(state === 'allowed' ? { access: 'read', expiresAt: '2027-03-20T10:00:00.000Z' } : { access: null, expiresAt: null }) },
@@ -80,6 +82,12 @@ const organizationFacts = { organizationType: 'business', typeStatus: 'self_desc
 // REC-001 fixtures: synthetic values only.
 const recoveryKey = Array(8).fill('0000').join('-'), recoveryId = '77777777-7777-4777-8777-777777777777';
 let savedKey = false, recoveryOpen = false, recoveryReview = false, operatorWaiting = null;
+// LEG-003: null = nothing published, otherwise the account's answer to version 2.0.
+let terms = null, termsPublished = null;
+const termsVersion = (version, changes) => ({ version, termsUrl: 'https://legal.example.com/terms', privacyUrl: 'https://legal.example.com/privacy', changes, publishedAt: '2026-12-20T10:00:00.000Z' });
+const accountTerms = () => ({ contract: 'accesslobby.terms-acceptance.v0.1', current: terms ? termsVersion('2.0', 'We explain how long we keep sign-in history, and how to ask for its deletion.') : null, acceptedAt: terms === 'accepted' ? '2026-12-21T10:00:00.000Z' : null,
+  accepted: !terms ? [] : [...(terms === 'accepted' ? [{ version: '2.0', termsUrl: 'https://legal.example.com/terms', acceptedAt: '2026-12-21T10:00:00.000Z' }] : []), { version: '1.0', termsUrl: 'https://legal.example.com/terms-1', acceptedAt: '2026-11-01T10:00:00.000Z' }] });
+const adminTerms = () => ({ contract: 'accesslobby.admin-terms-versions.v0.1', canManage: true, pagesReady: termsPublished !== 'drafts', versions: Array.isArray(termsPublished) ? termsPublished : [] });
 const recoveryPolicy = { approvals: 2, waitDays: 7 };
 const recoveryView = (status = 'requested') => ({ id: recoveryId, status, requestedAt: '2026-12-01T00:00:00.000Z', expiresAt: '2030-01-01T00:00:00.000Z',
   waitEndsAt: null, closedAt: status === 'cancelled' ? '2026-12-02T00:00:00.000Z' : null });
@@ -146,7 +154,7 @@ const directoryAnswer = url => {
     applications: group(publicApps.filter(app => !category || app.category === category).map(app => ({ ...app, organization: appOwner(app) })), 'apps'), organizations: group(publicOrganizations, 'organizations') };
 };
 const listingPaths = [`/directory/organizations/${kitchenId}`, `/organizations/${organizationId}/listing`];
-const developerPaths = ['/developers', '/developers/connect', '/developers/kits', '/developers/kits/php', '/developers/kits/python', '/developers/api'];
+const developerPaths = ['/developers', '/developers/connect', '/developers/kits', '/developers/kits/php', '/developers/kits/python', '/developers/services', '/developers/moving', '/developers/outages', '/developers/api'];
 let companyLinked = true;
 const api = createServer(async (req, res) => {
   const requestUrl = new URL(req.url, apiOrigin);
@@ -201,6 +209,8 @@ const api = createServer(async (req, res) => {
     await new Promise(resolve => setTimeout(resolve, 350));
     if (req.url === '/v1/session/end' && req.method === 'POST') return json({ contract: 'accesslobby.browser-session.v0.1', ended: true });
     if (req.url === '/v1/account/recovery/key') { savedKey = true; return json({ ...recoveryState(), recoveryKey }); }
+    if (req.url === '/v1/account/terms') { terms = 'accepted'; return json({ ...accountTerms(), changed: true }); }
+    if (req.url === '/v1/admin/terms-versions') { const { body } = mutations.at(-1); termsPublished = [{ ...termsVersion(body.version, body.changes), publishedBy: personId, reference: body.reference, people: 0 }]; return json({ ...adminTerms(), changed: true }); }
     if (req.url === '/v1/account/recovery/cancel') { savedKey = false; recoveryOpen = false; return json({ ...recoveryState('cancelled'), changed: true }); }
     if (req.url === '/v1/applications' && req.method === 'POST') {
       const body = mutations.at(-1).body;
@@ -282,6 +292,7 @@ const api = createServer(async (req, res) => {
     if (req.url === `/v1/machine-identities/${agentId}/app-requests`) return json({ contract: 'accesslobby.machine-identities.v0.1', identity: currentAgent(), changed: true });
     if (req.url === `/v1/applications/${appId}/machine-access/${permissionId}/answer`) return json({ ...machineAccess('allowed'), changed: true });
     if (req.url === `/v1/account/agents/${agentId}/permissions`) return json({ ...personAgent, permissionId });
+    if (req.url === `/v1/account/agent-changes/${personAgent.changes[0].id}/answer`) return json({ contract: personAgentsContract, changeId: personAgent.changes[0].id, answer: mutations.at(-1).body.answer, changed: true });
     if (req.url === `/v1/account/agent-permissions/${permissionId}/stop`) return json({ contract: personAgentsContract, permissionId, stopped: true, changed: true });
     if (req.url === `/v1/organizations/${organizationId}/company-checks`) return json({ contract: companyContract, state: 'waiting' });
     if (req.url === `/v1/organizations/${organizationId}/sharing-stops/confirmation`) return json({ contract: stopsContract, confirmed: mutations.at(-1).body.stops.length });
@@ -300,6 +311,7 @@ const api = createServer(async (req, res) => {
     requests: [{ ...appRequest, application: { id: sharingApp, name: 'Outside sample shop' }, organization: { id: organizationId, name: 'Sample organization' }, neededReason: 'We send the news by email.', companyChecked: false }] });
   if (operatorAgents && requestUrl.pathname === '/v1/admin/machine-identities') return json({ contract: 'accesslobby.admin-machine-identities.v0.1', status: 'requested', nextCursor: null,
     identities: [{ ...agent({ state: 'requested', signIn: null }), createdBy: otherId, approvable: true, decisionReference: null }] });
+  if (termsPublished && req.url === '/v1/admin/access') return json({ contract: 'accesslobby.admin.v0.1', roles: ['application_operator'], capabilities: { read: true, reviewApplications: false, activateApplications: true, manageRegistration: true } });
   if (!operatorRecords && req.url === '/v1/admin/access') return json({ contract: 'accesslobby.admin.v0.1', roles: ['identity_operator'], capabilities: { read: true, reviewApplications: false, managePeople: true } });
   if (!operatorRecords && req.url === `/v1/admin/organizations/${organizationId}/staff-import`) return json(adminStaffImport());
   if (recoveryReview && req.url === '/v1/admin/access') return json({ contract: 'accesslobby.admin.v0.1', roles: ['identity_operator'], capabilities: { read: true, reviewApplications: false, managePeople: true } });
@@ -308,6 +320,12 @@ const api = createServer(async (req, res) => {
       waitEndsAt: index ? '2026-12-08T00:00:00.000Z' : null, personId: otherId, personStatus: 'active', protectedOperator: false, signInIds: ['99999999-9999-4999-8999-999999999999'], keySavedAt: '2026-11-01T00:00:00.000Z',
       notifiedAt: index ? '2026-12-01T00:00:00.000Z' : null, approvals: index === 2 ? [{ by: personId, at: '2026-12-09T00:00:00.000Z', reference: 'ticket:sample-1' }] : [],
       approvedByYou: index === 2, closedBy: null, reference: null })) });
+  if (req.url === '/v1/account/terms') return json(accountTerms());
+  if (termsPublished && req.url === '/v1/admin/terms-versions') return json(adminTerms());
+  if (termsPublished && req.url === '/v1/admin/legal-links') { const hosted = name => ({ url: `https://legal.example.com/${name}`, anchorText: null, needsReview: false, updatedAt: '2026-12-20T09:00:00.000Z', updatedBy: personId, reference: 'ticket:links' });
+    const link = name => ({ url: `https://legal.example.com/${name}`, anchorText: name === 'terms' ? 'Terms of service' : 'Privacy notice', source: 'configured' });
+    return json({ contract: 'accesslobby.admin-legal-links.v0.1', documents: { privacy: hosted('privacy'), terms: hosted('terms'), support: { url: null, anchorText: null, needsReview: false, updatedAt: null, updatedBy: null, reference: null } },
+      effective: { privacy: link('privacy'), terms: link('terms'), support: null }, version: 'a'.repeat(64), canManage: true }); }
   if (operatorWaiting && req.url === '/v1/admin/waiting') return json({ contract: 'accesslobby.operator-waiting.v0.1', queues: ['recovery', 'approvals', 'deletions', 'reports', 'agents']
     .map(queue => ({ queue, count: operatorWaiting[queue] ?? 0, since: operatorWaiting[queue] ? '2026-12-01T00:00:00.000Z' : null, lapsesAt: queue === 'recovery' && operatorWaiting[queue] ? '2026-12-31T00:00:00.000Z' : null })) });
   if (operatorRecords && req.url === '/v1/admin/access') return json({ contract: 'accesslobby.admin.v0.1', roles: ['support_reader'], capabilities: { read: true, reviewApplications: false } });
@@ -485,7 +503,7 @@ const api = createServer(async (req, res) => {
     periodDays: 28, minimum: 5, minimumOwners: 5, rounding: 10, own: { joined: 37, joinedBefore: 0, seen: 512, returnedShare: 80 },
     market: empty ? { joined: null, joinedBefore: null, seen: null, returnedShare: null } : { joined: 240, joinedBefore: 190, seen: 2310, returnedShare: 65 } });
   if (req.url === `/v1/applications/${appId}/machine-access`) return json(empty ? { ...machineAccess(), services: [] } : machineAccess());
-  if (req.url === '/v1/account/agents') return json({ contract: personAgentsContract, truncated: false, permissions: empty ? [] : [agentPermission, endedAgentPermission] });
+  if (req.url === '/v1/account/agents') return json({ contract: personAgentsContract, truncated: false, permissions: empty ? [] : [agentPermission, endedAgentPermission], changes: empty ? [] : [personAgent.changes[0]] });
   if (req.url === `/v1/account/agents/${agentId}`) return json(personAgent);
   if (req.url === '/v1/account/sharing-record') return json({ contract: 'accesslobby.sharing-record.v0.1', truncated: false, apps: empty ? [] : [
     { clientId: 'connected-sample-app', name: 'Connected sample app', firstConnectedAt: recordedAt, lastSignedInAt: recordedAt, disconnectedAt: null,
@@ -697,7 +715,7 @@ try {
   await check('developer documentation: a visitor gets from the guide to one error and to the API file', async () => {
     for (const width of [390, 1366]) {
       await page.setViewportSize({ width, height: 900 });
-      for (const [path, name] of [['', 'overview'], ['/connect', 'connect'], ['/wordpress', 'wordpress'], ['/api', 'api']]) {
+      for (const [path, name] of [['', 'overview'], ['/connect', 'connect'], ['/services', 'services'], ['/moving', 'moving'], ['/outages', 'outages'], ['/wordpress', 'wordpress'], ['/api', 'api']]) {
         await page.goto(`${origin}/developers${path}`);
         await page.screenshot({ path: resolve(artifacts, `developers-${name}-${width}.png`), fullPage: true });
       }
@@ -1164,6 +1182,17 @@ try {
     await page.getByRole('button', { name: 'Allow', exact: true }).click(); await page.getByRole('button', { name: 'Confirm change' }).click();
     await page.waitForURL(`**/apps/agents/${agentId}?notice=allowed`);
     assert.deepEqual(mutations.at(-1).body, { clientId: 'connected-sample-app', access: 'read', days: 7 });
+    await page.goto(`${origin}/apps/agents`);
+    await page.getByText('Move the team meeting of 3 January').waitFor();
+    await page.getByRole('button', { name: 'Yes, this change' }).click();
+    await page.waitForURL(`**/apps/agents/${agentId}?notice=change_allowed`);
+    assert.deepEqual(mutations.at(-1), { path: `/v1/account/agent-changes/${personAgent.changes[0].id}/answer`, method: 'POST', body: { answer: 'allowed' } });
+    await page.getByRole('button', { name: 'No', exact: true }).click();
+    await page.waitForURL(`**/apps/agents/${agentId}?notice=change_refused`);
+    await page.getByLabel('What it may do').selectOption('ask');
+    await page.getByRole('button', { name: 'Allow', exact: true }).click(); await page.getByRole('button', { name: 'Confirm change' }).click();
+    await page.waitForURL(`**/apps/agents/${agentId}?notice=allowed`);
+    assert.equal(mutations.at(-1).body.access, 'ask');
     const before = mutations.length;
     await page.getByRole('button', { name: 'Stop it' }).click(); await page.getByRole('button', { name: 'Cancel', exact: true }).click();
     assert.equal(mutations.length, before, 'Cancelling sends nothing');
@@ -1284,6 +1313,44 @@ try {
       await page.reload();
       await page.getByRole('heading', { name: 'Waiting requests could not be checked' }).waitFor();
     } finally { recoveryReview = false; operatorWaiting = null; await page.setViewportSize({ width: 1366, height: 900 }); }
+  });
+  await check('people agree to the exact terms shown, and an operator publishes a version', async () => {
+    const both = async name => {
+      for (const scheme of ['light', 'dark']) for (const width of [320, 390, 1366]) {
+        await page.emulateMedia({ colorScheme: scheme }); await page.setViewportSize({ width, height: 900 });
+        // Colours fade when the scheme changes; measure them once they have settled.
+        await page.evaluate(() => Promise.all(document.getAnimations().map(animation => animation.finished.catch(() => {}))));
+        assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${name} at ${width}`);
+        if (axeSource) assert.deepEqual(await scanAccessibility(), [], `${name} ${scheme} ${width}`);
+        if (scheme === 'light' || width === 390) await page.screenshot({ path: resolve(artifacts, `terms-${name}-${scheme}-${width}.png`), fullPage: true });
+      }
+      await page.emulateMedia({ colorScheme: 'light' });
+    };
+    try {
+      await page.goto(`${origin}/account`); await page.waitForFunction(() => !document.querySelector('.skeleton'));
+      assert.equal(await page.getByText('Our terms have changed').count(), 0, 'nobody is asked before a version is published');
+      await page.goto(`${origin}/identity/terms`); await page.getByRole('heading', { name: 'Nothing to agree to' }).waitFor();
+      terms = 'waiting';
+      await page.goto(`${origin}/account`); await page.waitForFunction(() => !document.querySelector('.skeleton'));
+      await page.getByText('Our terms have changed').filter({ visible: true }).waitFor(); await both('notice');
+      await page.getByRole('link', { name: 'Read the terms', exact: true }).filter({ visible: true }).click();
+      await page.getByRole('heading', { name: 'Version 2.0', exact: true }).waitFor(); await both('waiting');
+      await page.getByRole('button', { name: 'I agree to these terms', exact: true }).focus(); await page.keyboard.press('Enter');
+      await page.waitForURL('**/identity/terms?notice=terms_accepted');
+      assert.deepEqual(mutations.at(-1), { path: '/v1/account/terms', method: 'POST', body: { version: '2.0', accept: true } });
+      assert.equal(await page.getByRole('button', { name: 'I agree to these terms' }).count(), 0); await both('agreed');
+      await page.goto(`${origin}/identity`); await page.getByRole('link', { name: 'See what you agreed to' }).waitFor();
+      termsPublished = 'drafts'; await page.goto(`${origin}/admin/legal`);
+      await page.getByText('Before you can publish a version').waitFor(); assert.equal(await page.locator('#terms-version').count(), 0);
+      termsPublished = []; await page.reload();
+      await page.locator('#terms-version').fill('1.0'); await page.locator('#terms-changes').fill('The first published terms.'); await page.locator('#terms-reference').fill('ticket:terms');
+      await both('publish');
+      await page.getByRole('button', { name: 'Publish this version', exact: true }).click();
+      await page.getByRole('button', { name: 'Confirm change', exact: true }).click();
+      await page.waitForURL('**/admin/legal?notice=terms_published#terms-versions'); await page.getByText('0 people agreed').waitFor(); await both('published');
+      assert.deepEqual(mutations.at(-1), { path: '/v1/admin/terms-versions', method: 'POST', body: { version: '1.0', changes: 'The first published terms.', previous: null, reference: 'ticket:terms' } });
+      mutations.length = 0;
+    } finally { terms = null; termsPublished = null; await page.emulateMedia({ colorScheme: null }); await page.setViewportSize({ width: 1366, height: 900 }); }
   });
   await check('first visits stay within the page weight budget', async () => {
     // Compressed bytes on a cold cache. Raise a budget only with a reason in the pull request.

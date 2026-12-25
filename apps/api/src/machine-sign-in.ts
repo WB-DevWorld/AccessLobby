@@ -117,6 +117,8 @@ export const validClientId = (value: unknown): value is string => typeof value =
 interface MachineAccess {
   id: string; kind: 'service' | 'ai_agent'; name: string; organizationId: string | null; expiresAt: Date; applicationId: string;
   access: 'read' | 'write'; ownApplication: boolean; person: { id: string; expiresAt: Date } | null;
+  /** MID-005: the person wants to be asked before each change. `change` is the one they said yes to, for this pass. */
+  asksBeforeChange: boolean; change: { id: string; summary: string } | null;
 }
 
 /**
@@ -126,24 +128,31 @@ interface MachineAccess {
  * permission (MID-004) also that it still stands, that the person is active,
  * still uses the app and may still enter it; the lower access counts.
  */
-export async function currentMachineAccess(db: Pool | PoolClient, machine: VerifiedMachine, clientId: string, personPermissionId: string | null): Promise<MachineAccess | null> {
+export async function currentMachineAccess(db: Pool | PoolClient, machine: VerifiedMachine, clientId: string, personPermissionId: string | null,
+  changeId: string | null = null): Promise<MachineAccess | null> {
   const row = (await db.query<{ id: string; kind: 'service' | 'ai_agent'; name: string; owner_organization_id: string | null; expires_at: Date; application_id: string;
-    own_access: 'read' | 'write' | null; allowed_access: 'read' | 'write' | null; person_id: string | null; person_access: 'read' | 'write' | null; person_expires_at: Date | null }>(
+    own_access: 'read' | 'write' | null; allowed_access: 'read' | 'write' | null; person_id: string | null; person_access: 'read' | 'write' | null; person_expires_at: Date | null;
+    asks_before_change: boolean | null; change_summary: string | null }>(
     `SELECT m.id,m.kind,m.name,m.owner_organization_id,m.expires_at,a.id AS application_id,
         CASE WHEN ${usableApplication} THEN x.access END AS own_access,g.access AS allowed_access,
-        d.person_id,d.access AS person_access,d.expires_at AS person_expires_at
+        d.person_id,d.access AS person_access,d.expires_at AS person_expires_at,d.asks_before_change,
+        (SELECT h.summary FROM agent_change_requests h WHERE h.id=$5 AND h.permission_id=d.id AND h.answer='allowed') AS change_summary
       FROM machine_identities m
       JOIN machine_identity_sign_in s ON s.machine_identity_id=m.id AND s.status='ready' AND s.ready_at<to_timestamp($3::bigint+1)
       JOIN applications a ON a.client_id=$2 AND a.status='active'
       LEFT JOIN machine_identity_applications x ON x.machine_identity_id=m.id AND x.application_id=a.id
       LEFT JOIN machine_app_permissions g ON g.machine_identity_id=m.id AND g.application_id=a.id AND ${permittedApplication}
       LEFT JOIN person_agent_permissions d ON d.id=$4 AND d.machine_identity_id=m.id AND d.application_id=a.id AND ${currentPersonPermission}
-      WHERE m.id=$1 AND ${machineIdentityState}='approved'`, [machine.identityId, clientId, machine.issuedAt, personPermissionId])).rows[0];
+      WHERE m.id=$1 AND ${machineIdentityState}='approved'`, [machine.identityId, clientId, machine.issuedAt, personPermissionId, changeId])).rows[0];
   const access = row?.own_access ?? row?.allowed_access;
   if (!row || !access || (personPermissionId !== null && !row.person_id)) return null;
+  // A change counts only while the person's permission still asks for one and the agent itself may change things there.
+  const change = changeId !== null && row.change_summary !== null && row.asks_before_change && access === 'write' ? { id: changeId, summary: row.change_summary } : null;
+  if (changeId !== null && !change) return null;
   return { id: row.id, kind: row.kind, name: row.name, organizationId: row.owner_organization_id, expiresAt: row.expires_at, applicationId: row.application_id,
-    access: row.person_access === 'read' ? 'read' : access, ownApplication: row.own_access !== null,
-    person: row.person_id ? { id: row.person_id, expiresAt: row.person_expires_at! } : null };
+    access: row.person_access === 'read' && !change ? 'read' : access, ownApplication: row.own_access !== null,
+    person: row.person_id ? { id: row.person_id, expiresAt: row.person_expires_at! } : null,
+    asksBeforeChange: row.asks_before_change === true && access === 'write', change };
 }
 
 /** MID-004. SQL for a person's permission `d` that agent `m` may use in app `a` now. */
@@ -157,5 +166,7 @@ export const currentPersonPermission = `d.ended_at IS NULL AND d.expires_at>cloc
 export function entryAnswer(access: MachineAccess, clientId: string) {
   return { contract: machineEntryContract, identity: { id: access.id, kind: access.kind, name: access.name, organizationId: access.organizationId,
     expiresAt: access.expiresAt.toISOString() }, application: { clientId, access: access.access },
-    ...(access.person ? { person: { id: access.person.id, expiresAt: access.person.expiresAt.toISOString() } } : {}) };
+    ...(access.person ? { person: { id: access.person.id, expiresAt: access.person.expiresAt.toISOString() } } : {}),
+    // This pass is for this one change. The app carries out each change number once.
+    ...(access.change ? { change: access.change } : {}) };
 }

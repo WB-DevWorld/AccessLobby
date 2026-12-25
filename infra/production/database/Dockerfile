@@ -12,6 +12,10 @@ FROM postgres:17.12@sha256:1b1eb5b6a5814539681da4115da7c68dba070af277f94e0a771b0
 COPY --from=python /usr/local/bin/ /usr/local/bin/
 COPY --from=python /usr/local/lib/ /usr/local/lib/
 RUN ldconfig && patroni --version && psql --version && python3 -c 'import psycopg2, ssl, etcd'
+# Sends every change to storage and fetches it back (archive.sh). One file without other needs.
+ADD --checksum=sha256:65eecbed22e33dfa66f84b251f7dd3c7a7c78735acb26e5cc37903319973e856 \
+    https://github.com/wal-g/wal-g/releases/download/v3.0.11/wal-g-pg-24.04-amd64.tar.gz /tmp/wal-g.tar.gz
+RUN tar -xzf /tmp/wal-g.tar.gz -C /tmp && install -m 0755 /tmp/wal-g-pg-24.04-amd64 /usr/local/bin/wal-g && rm /tmp/wal-g* && wal-g --version
 # Patroni stops PostgreSQL cleanly and hands over on this signal.
 STOPSIGNAL SIGTERM
 ENTRYPOINT ["bash", "/opt/accesslobby/start.sh"]

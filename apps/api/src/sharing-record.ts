@@ -2,6 +2,7 @@ import type { Pool } from 'pg';
 import { AccountSessionsStore } from './account-sessions.js';
 import type { AuthenticatedSubject } from './auth.js';
 import { OperatorError } from './operators.js';
+import { personAgentAccess, type PersonAgentAccess } from './person-agents.js';
 
 export const sharingRecordContract = 'accesslobby.sharing-record.v0.1' as const;
 const appLimit = 100;
@@ -11,7 +12,7 @@ const entryLimit = 20;
 interface Row {
   client_id: string; name: string | null; first_connected_at: Date; last_signed_in_at: Date; disconnected_at: Date | null;
   choices: { version: number; organizationName: string | null; none: boolean; chosenAt: string }[];
-  agents: { id: string; agentId: string; agentName: string; access: 'read' | 'write'; allowedAt: string; expiresAt: string; endedAt: string | null }[];
+  agents: { id: string; agentId: string; agentName: string; access: PersonAgentAccess; allowedAt: string; expiresAt: string; endedAt: string | null }[];
 }
 
 /**
@@ -33,7 +34,7 @@ export class SharingRecordStore extends AccountSessionsStore {
           coalesce((SELECT json_agg(json_build_object('version',h.version,'organizationName',o.name,'none',h.organization_id IS NULL,'chosenAt',h.chosen_at) ORDER BY h.version DESC)
             FROM (SELECT * FROM person_application_organization_choices WHERE person_id=c.person_id AND client_id=c.client_id ORDER BY version DESC LIMIT $3) h
             LEFT JOIN organizations o ON o.id=h.organization_id),'[]') AS choices,
-          coalesce((SELECT json_agg(json_build_object('id',d.id,'agentId',m.id,'agentName',m.name,'access',d.access,'allowedAt',d.allowed_at,'expiresAt',d.expires_at,'endedAt',d.ended_at) ORDER BY d.allowed_at DESC,d.id)
+          coalesce((SELECT json_agg(json_build_object('id',d.id,'agentId',m.id,'agentName',m.name,'access',${personAgentAccess},'allowedAt',d.allowed_at,'expiresAt',d.expires_at,'endedAt',d.ended_at) ORDER BY d.allowed_at DESC,d.id)
             FROM (SELECT * FROM person_agent_permissions WHERE person_id=c.person_id AND application_id=a.id ORDER BY allowed_at DESC,id LIMIT $3) d
             JOIN machine_identities m ON m.id=d.machine_identity_id),'[]') AS agents
         FROM person_application_connections c LEFT JOIN applications a ON a.client_id=c.client_id

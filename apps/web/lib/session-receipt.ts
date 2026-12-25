@@ -114,6 +114,9 @@ export function normalizeWebSession(payload: unknown, now = Math.floor(Date.now(
   return { accessToken: payload.accessToken, issuedAt: payload.iat, expiresAt: payload.exp };
 }
 
+const receiptKey = (receipt: SessionReceipt, apiBase: string, client: string) =>
+  createHash('sha256').update(JSON.stringify([apiBase, client, receipt.receipt])).digest('hex');
+
 /**
  * Server-only, bounded receipt checks. A cold worker checks immediately. Only an
  * active status advances lastSuccess; the sealed /me check is the cold-worker
@@ -136,7 +139,7 @@ export class SessionReceiptVerifier {
   async check(receipt: SessionReceipt, issuedAt: number, sessionExpiresAt: number, apiBase: string, client: string): Promise<ReceiptState> {
     const cutoff = Math.min(receipt.expiresAt, sessionExpiresAt) * 1000;
     if (this.now() >= cutoff) return 'signed-out';
-    const key = createHash('sha256').update(JSON.stringify([apiBase, client, receipt.receipt])).digest('hex');
+    const key = receiptKey(receipt, apiBase, client);
     let entry = this.entries.get(key);
     if (!entry) {
       const now = this.now();
@@ -165,6 +168,18 @@ export class SessionReceiptVerifier {
     return this.now() < entry.lastSuccess + GRACE_MS ? 'active' : 'unavailable';
   }
 
+  /** Signing out ends the receipt here at once, so no copy of its cookie opens anything. */
+  end(receipt: SessionReceipt, sessionExpiresAt: number, apiBase: string, client: string): void {
+    const cutoff = Math.min(receipt.expiresAt, sessionExpiresAt) * 1000, now = this.now();
+    if (now >= cutoff) return;
+    const key = receiptKey(receipt, apiBase, client);
+    const entry = this.entries.get(key);
+    if (entry) { entry.denied = true; return; }
+    for (const [oldKey, old] of this.entries) if (old.expiresAt <= now) this.entries.delete(oldKey);
+    // Stored even at capacity: a sign-out must not be dropped, and it causes no status traffic.
+    this.entries.set(key, { expiresAt: cutoff, lastSuccess: 0, nextAttempt: cutoff, lastObserved: now, denied: true });
+  }
+
   private async attempt(receipt: SessionReceipt, apiBase: string, client: string, entry: Entry, started: number) {
     try {
       const response = await this.fetcher(`${apiBase.replace(/\/$/, '')}/v1/peer-sessions/status`, {
@@ -187,6 +202,17 @@ export class SessionReceiptVerifier {
 
 const shared = globalThis as typeof globalThis & { __accessLobbyWebReceiptVerifier?: SessionReceiptVerifier };
 const verifier = shared.__accessLobbyWebReceiptVerifier ??= new SessionReceiptVerifier();
+
+/** End a signed-out session on this server. Nothing to do for a cookie that no longer opens anything. */
+export async function endWebSession(cookie: string | undefined, target: SessionReceiptVerifier = verifier): Promise<void> {
+  const apiBase = process.env.API_INTERNAL_URL;
+  if (!cookie || !apiBase) return;
+  // Never a reason to stop a sign-out: the browser's cookies must still go.
+  try {
+    const session = normalizeWebSession(await unseal(cookie));
+    if (session?.peerSession) target.end(session.peerSession, session.expiresAt, apiBase, clientId());
+  } catch { /* An unreadable cookie carries no session. */ }
+}
 
 /** Read only an authenticated encrypted server cookie; never return its receipt. */
 export async function protectedWebSession(

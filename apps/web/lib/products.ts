@@ -90,8 +90,9 @@ export const productFamilies: readonly ProductFamily[] = [
     audience: 'For developers and organizations',
     now: ['Give a service or AI agent its own identity, with an owner and an end date', 'Choose which of your apps it may use',
       'Let it sign in with its own key, and stop it at any time', 'Let it use an app that belongs to someone else, after that owner says yes',
-      'Decide in which app an AI agent may act for you, what it may do and until when'],
-    later: ['Asking you each time before an agent changes something'],
+      'Decide in which app an AI agent may act for you, what it may do and until when',
+      'Have it ask you each time before it changes something'],
+    later: ['An email when an agent waits for your answer'],
     action: { href: '/apps/manage/agents', label: 'Open services and agents' },
   },
 ];

@@ -12,7 +12,7 @@
   "resetPasswordAllowed": false,
   "loginWithEmailAllowed": true,
   "bruteForceProtected": true,
-  "passwordPolicy": "length(12) and maxLength(128) and notUsername and notEmail",
+  "passwordPolicy": "length(12) and maxLength(128) and notUsername and notEmail and maxAuthAge(0)",
   "accessTokenLifespan": 900,
   "accessCodeLifespanUserAction": 1800,
   "revokeRefreshToken": true,
