@@ -88,6 +88,6 @@ if (organization.state === 'not_chosen' || organization.state === 'ended') {
         <li>“Sign out of this app” removes the cookie from that browser. If you run several server processes, a stolen copy of the cookie could work on another one until the session runs out. Signing out of AccessLobby ends every copy within 30 seconds.</li>
         <li>To prove it is your app, set the private key and <Link href="/developers/connect#keys">register its public half</Link>.</li>
       </ul>
-      <p>The kit does not link accounts your app already has. Follow <Link href="/developers/connect#existing">Link existing accounts</Link> for that, and run the <Link href="/developers/connect#before-live">checks before you go live</Link>.</p></section>
+      <p>The kit does not link accounts your app already has. Follow <Link href="/developers/moving">Move your users in</Link> for that, and run the <Link href="/developers/connect#before-live">checks before you go live</Link>.</p></section>
   </DeveloperPage>;
 }

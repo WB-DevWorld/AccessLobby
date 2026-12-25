@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { ActionForm } from '@/components/action-form';
 import { AppShell } from '@/components/app-shell';
 import { directoryOrganizationHref } from '@/components/directory-entry';
+import { DirectoryVisibilitySection } from '@/components/directory-visibility';
 import { LocalTime } from '@/components/local-time';
 import { RetryButton } from '@/components/retry-button';
 import { AccountAccessState, AvailabilityPanel, StatusBadge, SurfaceCard } from '@/components/ui';
@@ -31,14 +32,14 @@ export default async function OrganizationListingPage({ params, searchParams }: 
     actions={<Link className="button button-secondary button-compact" href={path}>Back to the organization</Link>}>{children}</AppShell>;
   if (response?.status === 403) return shell(<AvailabilityPanel title="You cannot see this page" description="Only the organization’s owners and administrators can see its public listing. Ask one of them." />);
   if (!data) return shell(<AvailabilityPanel title="The listing could not be loaded" description="The listing has not changed. Try again." action={<RetryButton />} />);
-  const { listing } = data, state = organizationListingState(data);
+  const { listing, visibility } = data, state = organizationListingState(data);
   const { notice: key } = await searchParams, notice = typeof key === 'string' && Object.hasOwn(organizationListingNotices, key) ? organizationListingNotices[key] : null;
   const success = typeof key === 'string' && organizationListingSucceeded(key);
   return shell(<>
     {notice && <p className={`context-alert${success ? ' context-success' : ''}`} role={success ? 'status' : 'alert'}>{notice}</p>}
     <div className="context-grid"><SurfaceCard title="Public directory">
       <p><StatusBadge tone={state.tone}>{state.label}</StatusBadge></p>
-      <p>{state.detail}{listing.listed && listing.publicId && <> <Link className="text-link" href={directoryOrganizationHref(listing.publicId)}>See the public page</Link></>}</p>
+      <p>{state.detail}{listing.listed && listing.publicId && <> <Link className="text-link" href={directoryOrganizationHref(listing.publicId)} prefetch={false}>See the public page</Link></>}</p>
       {listing.changedAt && <p className="hero-note">Last changed <LocalTime value={listing.changedAt} />.</p>}
     </SurfaceCard>
     <SurfaceCard title="Description and listing">
@@ -57,5 +58,6 @@ export default async function OrganizationListingPage({ params, searchParams }: 
         <button className="button button-primary" type="submit">Save</button>
       </ActionForm> : <><p>{listing.description ?? 'There is no description yet.'}</p><p className="hero-note">Only an organization owner can change this.</p></>}
     </SurfaceCard></div>
+    {visibility && (listing.listed || Object.values(visibility.current).some(total => total !== 0)) && <DirectoryVisibilitySection data={visibility} subject="organization" />}
   </>);
 }

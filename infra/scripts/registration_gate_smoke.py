@@ -13,7 +13,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 IMAGE = sys.argv[1] if len(sys.argv) > 1 else "nginx:1.31.11-alpine-slim"
 REALM = "/realms/accesslobby-first-party"
-IAM = ("server { listen 8080; location / { return 200 \"iam $request_method $request_uri\"; }"
+IAM = ("server { listen 8080;"
+       # Sent with pages here and left out of resources below, to see the gateway fill it in.
+       " location / { add_header Strict-Transport-Security \"max-age=31536000; includeSubDomains\"; return 200 \"iam $request_method $request_uri\"; }"
        # Keycloak serves theme resources with a 30-day max-age.
        " location /resources/ { add_header Cache-Control \"max-age=2592000\"; return 200 \"iam resource $request_uri\"; } }")
 API = "server { listen 3001; location / { return 404; } location = /v1/public/registration { return %s; } }"
@@ -127,6 +129,23 @@ def main():
         values, _ = cache_control("/resources/abc12/login/keycloak.v2/css/styles.css")
         if values != ["max-age=2592000"]:
             failures.append(f"engine resource caching changed: saw {values}")
+        # Every answer says HTTPS only, exactly once, and the gateway's own pages name their encoding.
+        # BusyBox wget hides the headers of an error answer, so this sends the request itself. The
+        # pause keeps the connection open: NGINX drops a proxied request whose sender hangs up.
+        def headers_of(path):
+            script = 'printf "GET %s HTTP/1.0\\r\\n\\r\\n" "$1"; sleep 1'
+            result = docker("exec", names["gateway"], "sh", "-c", "{ " + script + "; } | nc -w 8 127.0.0.1 8080", "sh", path, check=False)
+            head = result.stdout.replace("\r\n", "\n").partition("\n\n")[0]
+            pairs = [line.split(":", 1) for line in head.splitlines()[1:] if ":" in line]
+            return lambda name: [value.strip() for key, value in pairs if key.lower() == name]
+        own, engine = ["max-age=31536000"], ["max-age=31536000; includeSubDomains"]
+        for path, wanted in (("/", own), (theme, own), ("/resources/abc12/login/keycloak.v2/css/styles.css", own),
+                             ("/accesslobby/sign-up?client_id=open-app", own), (REALM + "/protocol/openid-connect/auth?client_id=x", engine)):
+            header = headers_of(path)
+            if header("strict-transport-security") != wanted:
+                failures.append(f"HTTPS-only header on {path}: saw {header('strict-transport-security')}")
+            if path == "/" and header("content-type") != ["text/html; charset=utf-8"]:
+                failures.append(f"gateway page encoding: saw {header('content-type')}")
         # EA-015: while Keycloak restarts, people get a page that says so, with a
         # 5xx status for apps and monitoring, not the web server's bare error.
         docker("rm", "--force", names["iam"], check=False)

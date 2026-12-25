@@ -1,0 +1,9 @@
+[Unit]
+Description=Check every minute whether Docker restarted
+
+[Timer]
+OnCalendar=minutely
+AccuracySec=5
+
+[Install]
+WantedBy=timers.target

@@ -25,6 +25,16 @@ function startInput(value: unknown) {
       (body.dueInDays as number) > 90 || (body.onMissed !== 'keep' && body.onMissed !== 'end')) return fail(400, 'invalid_access_review');
   return { title, days: body.dueInDays as number, onMissed: body.onMissed };
 }
+function scheduleInput(value: unknown) {
+  const body = object(value);
+  const title = typeof body?.title === 'string' ? body.title.trim() : '';
+  const every = body?.everyDays, due = body?.dueInDays;
+  if (!body || !keysWithin(body, ['title', 'everyDays', 'dueInDays', 'onMissed']) || title.length < 2 || title.length > 100 ||
+      /[\u0000-\u001f\u007f]/.test(title) || !Number.isInteger(every) || (every as number) < 30 || (every as number) > 365 ||
+      !Number.isInteger(due) || (due as number) < 1 || (due as number) > 90 || (due as number) >= (every as number) ||
+      (body.onMissed !== 'keep' && body.onMissed !== 'end')) return fail(400, 'invalid_review_schedule');
+  return { title, every: every as number, due: due as number, onMissed: body.onMissed };
+}
 function decisionInput(value: unknown) {
   const body = object(value);
   if (!body || !keysWithin(body, ['decision']) || (body.decision !== 'keep' && body.decision !== 'end')) return fail(400, 'invalid_review_decision');
@@ -32,15 +42,22 @@ function decisionInput(value: unknown) {
 }
 
 type ReviewRow = { id: string; title: string; on_missed: string; due_at: Date; state: string; created_by: string; created_at: Date;
-  closed_by: string | null; closed_at: Date | null };
+  closed_by: string | null; closed_at: Date | null; schedule_id: string | null };
+const reviewColumns = 'id,title,on_missed,due_at,state,created_by,created_at,closed_by,closed_at,schedule_id';
+// AREV-002: a review a schedule started says so; one closed at its due date by itself has no closer.
 const reviewView = (row: ReviewRow) => ({ id: row.id, title: row.title, onMissed: row.on_missed, dueAt: row.due_at.toISOString(),
-  state: row.state, createdBy: row.created_by, createdAt: row.created_at.toISOString(),
-  ...(row.closed_at ? { closedBy: row.closed_by, closedAt: row.closed_at.toISOString() } : {}) });
+  state: row.state, createdBy: row.created_by, createdAt: row.created_at.toISOString(), scheduled: row.schedule_id !== null,
+  ...(row.closed_at ? { closedBy: row.closed_by, closedAt: row.closed_at.toISOString(), closedAutomatically: row.closed_by === null } : {}) });
+type ScheduleRow = { id: string; title: string; every_days: number; due_in_days: number; on_missed: string; next_start_at: Date;
+  created_by: string; created_at: Date };
+const scheduleColumns = 'id,title,every_days,due_in_days,on_missed,next_start_at,created_by,created_at';
+const scheduleView = (row: ScheduleRow) => ({ id: row.id, title: row.title, everyDays: row.every_days, dueInDays: row.due_in_days,
+  onMissed: row.on_missed, nextStartAt: row.next_start_at.toISOString(), createdBy: row.created_by, createdAt: row.created_at.toISOString() });
 
 export class AccessReviewStore extends OrganizationAssignmentStore {
   private async review(db: PoolClient, installationId: string, reviewId: string, lock = false) {
     if (!validId(reviewId)) return fail(404, 'access_review_not_found');
-    const row = (await db.query<ReviewRow>(`SELECT id,title,on_missed,due_at,state,created_by,created_at,closed_by,closed_at
+    const row = (await db.query<ReviewRow>(`SELECT ${reviewColumns}
       FROM access_reviews WHERE id=$1 AND installation_id=$2${lock ? ' FOR UPDATE' : ''}`, [reviewId, installationId])).rows[0];
     if (!row) return fail(404, 'access_review_not_found');
     return row;
@@ -95,9 +112,12 @@ export class AccessReviewStore extends OrganizationAssignmentStore {
   async listReviews(actor: string, installationId: string, auth?: AuthenticatedSubject) {
     return this.transaction(actor, auth, async db => {
       const installation = await this.installation(db, installationId, actor);
-      const rows = (await db.query<ReviewRow>(`SELECT id,title,on_missed,due_at,state,created_by,created_at,closed_by,closed_at
+      const rows = (await db.query<ReviewRow>(`SELECT ${reviewColumns}
         FROM access_reviews WHERE installation_id=$1 ORDER BY created_at DESC,id LIMIT 20`, [installation.id])).rows;
-      return { contract: accessReviewsContract, installationId: installation.id, reviews: rows.map(reviewView) };
+      const schedule = (await db.query<ScheduleRow>(`SELECT ${scheduleColumns} FROM access_review_schedules
+        WHERE installation_id=$1 AND ended_at IS NULL`, [installation.id])).rows[0];
+      return { contract: accessReviewsContract, installationId: installation.id, reviews: rows.map(reviewView),
+        schedule: schedule ? scheduleView(schedule) : null };
     });
   }
 
@@ -122,6 +142,31 @@ export class AccessReviewStore extends OrganizationAssignmentStore {
           WHERE id=$1 AND ended_at IS NULL`, [assignmentId, actor]);
       }
       return this.detailIn(db, installation.id, reviewId);
+    });
+  }
+
+  /** AREV-002: start a review every N days by itself. Setting a new schedule replaces the current one;
+   * the first review starts at the next run unless one is open. */
+  async setSchedule(actor: string, installationId: string, value: unknown, auth?: AuthenticatedSubject) {
+    const input = scheduleInput(value);
+    return this.transaction(actor, auth, async db => {
+      const installation = await this.installation(db, installationId, actor, 'UPDATE');
+      await db.query(`UPDATE access_review_schedules SET ended_at=clock_timestamp(),ended_by=$2 WHERE installation_id=$1 AND ended_at IS NULL`,
+        [installation.id, actor]);
+      const row = (await db.query<ScheduleRow>(`INSERT INTO access_review_schedules(id,installation_id,organization_id,title,every_days,due_in_days,on_missed,
+          next_start_at,created_by) VALUES($1,$2,$3,$4,$5,$6,$7,clock_timestamp(),$8) RETURNING ${scheduleColumns}`,
+      [randomUUID(), installation.id, installation.organization_id, input.title, input.every, input.due, input.onMissed, actor])).rows[0]!;
+      return { contract: accessReviewsContract, installationId: installation.id, schedule: scheduleView(row) };
+    });
+  }
+
+  async endSchedule(actor: string, installationId: string, auth?: AuthenticatedSubject) {
+    return this.transaction(actor, auth, async db => {
+      const installation = await this.installation(db, installationId, actor, 'UPDATE');
+      const ended = await db.query(`UPDATE access_review_schedules SET ended_at=clock_timestamp(),ended_by=$2 WHERE installation_id=$1 AND ended_at IS NULL`,
+        [installation.id, actor]);
+      if (!ended.rowCount) return fail(404, 'review_schedule_not_found');
+      return { contract: accessReviewsContract, installationId: installation.id, schedule: null };
     });
   }
 

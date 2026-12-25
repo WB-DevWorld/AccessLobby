@@ -5,6 +5,7 @@ import { RetryButton } from '@/components/retry-button';
 import { getAdminContext, getAdminData } from '@/lib/admin';
 import { auditPageHref } from '@/lib/audit-tools';
 import { legalLinkDefaults, legalLinksNotices, parseAdminLegalLinks, type LegalDocument } from '@/lib/legal-links';
+import { adminTermsNotices, adminTermsPath, parseAdminTerms } from '@/lib/terms-acceptance';
 import { AdminAccessState, AdminDate, AdminFrame, adminMetadata } from '../_components';
 
 export const dynamic = 'force-dynamic';
@@ -14,16 +15,19 @@ const labels: Record<LegalDocument, string> = { privacy: 'Privacy notice', terms
 export default async function AdminLegalLinks({ searchParams }: { searchParams: Promise<{ notice?: string }> }) {
   const context = await getAdminContext();
   if (context.state !== 'ready') return <AdminAccessState returnTo="/admin/legal" context={context} />;
-  const detail = await getAdminData('/v1/admin/legal-links', parseAdminLegalLinks);
+  const [detail, terms] = await Promise.all([getAdminData('/v1/admin/legal-links', parseAdminLegalLinks), getAdminData(adminTermsPath, parseAdminTerms)]);
   if (!detail) return <AdminFrame active="legal" title="Legal links" description="Where the privacy notice, terms and support contact are hosted.">
     <AvailabilityPanel title="Legal links unavailable" description="Try loading this page again." action={<RetryButton />} />
   </AdminFrame>;
   const key = (await searchParams).notice;
   const notice = typeof key === 'string' && Object.hasOwn(legalLinksNotices, key) ? legalLinksNotices[key] : null;
+  const termsNotice = typeof key === 'string' && Object.hasOwn(adminTermsNotices, key) ? adminTermsNotices[key] : null;
+  const newest = terms?.versions[0];
   const canEdit = context.access.capabilities.activateApplications && detail.canManage;
   return <AdminFrame active="legal" title="Legal links" description="Where the privacy notice, terms and support contact are hosted.">
     <Link className="text-link" href={auditPageHref({ targetType: 'legal_link' })}>Legal link history</Link>
     {notice && <p className="context-alert" role={key === 'saved' || key === 'unchanged' ? 'status' : 'alert'}>{notice}</p>}
+    {termsNotice && <p className="context-alert" role={termsNotice.role}>{termsNotice.text}</p>}
     <section className="context-grid" aria-label="Current legal links">
       {(['privacy', 'terms'] as const).map(document => {
         const stored = detail.documents[document], effective = detail.effective[document];
@@ -79,6 +83,30 @@ export default async function AdminLegalLinks({ searchParams }: { searchParams: 
           <button className="button button-primary" type="submit" data-confirm="Save these legal links for every AccessLobby page?">Save legal links</button>
         </ActionForm>}
       <details className="information-details"><summary>Where these links appear</summary><p>The website footer, the home page next to sign-in and account creation, the privacy information page, and the stable addresses /legal/privacy and /legal/terms, which redirect to the current page. Connected apps can read the same links from the public API. Each change is recorded in operator history.</p></details>
+    </SurfaceCard>
+    <SurfaceCard id="terms-versions" title="Terms people agree to">
+      {!terms ? <><p>The published versions could not be loaded. Nothing was changed.</p><RetryButton /></> : <>
+        {!newest ? <p>No version is published, so nobody is asked to agree to anything. Publish the first one when the lawyer-reviewed terms and privacy notice are online.</p> :
+          <dl className="admin-detail">{terms.versions.map((item, index) => <DataRow key={item.version} label={`Version ${item.version}${index === 0 ? ' (current)' : ''}`}>
+            <AdminDate value={item.publishedAt} /> · {item.people} {item.people === 1 ? 'person' : 'people'} agreed · {item.changes}</DataRow>)}</dl>}
+        <Link className="text-link" href={auditPageHref({ targetType: 'terms_version' })}>Publication history</Link>
+        {!canEdit ? <p>Publishing a version requires an application operator grant.</p> : !terms.pagesReady ?
+          <p>Before you can publish a version, save the addresses of the reviewed terms and privacy notice above. The drafts in the repository cannot be published.</p> :
+          <ActionForm className="context-form" method="post" action="/admin/legal/terms/action" pendingLabel="Publishing…"
+            confirmMessage="Publish this version? Everyone is asked to agree to it, and it cannot be taken back or changed.">
+            <input type="hidden" name="previous" value={newest?.version ?? ''} />
+            <label htmlFor="terms-version">New version</label>
+            <input id="terms-version" name="version" required maxLength={40} pattern="[A-Za-z0-9][A-Za-z0-9.\-]{0,39}" autoCapitalize="none" spellCheck={false} aria-describedby="terms-version-help" />
+            <small id="terms-version-help">The version written on the page itself, for example 1.0. The two addresses above are saved with it.</small>
+            <label htmlFor="terms-changes">What is new</label>
+            <textarea id="terms-changes" name="changes" required minLength={10} maxLength={500} rows={3} aria-describedby="terms-changes-help" />
+            <small id="terms-changes-help">People read this before they agree. One paragraph, 10 to 500 characters.</small>
+            <label htmlFor="terms-reference">Change reference</label>
+            <input id="terms-reference" name="reference" required minLength={4} maxLength={120} pattern="[A-Za-z0-9._:\/\-]{4,120}" autoCapitalize="none" spellCheck={false} />
+            <button className="button button-primary" type="submit">Publish this version</button>
+          </ActionForm>}
+        <details className="information-details"><summary>What happens when you publish</summary><p>People see a notice when they open their AccessLobby account, and each answer is kept with the version and the date. Nobody is locked out while they have not answered. People who only use other apps are not asked until they open their account.</p></details>
+      </>}
     </SurfaceCard>
   </AdminFrame>;
 }

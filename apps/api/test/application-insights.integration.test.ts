@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { test } from 'node:test';
-import { ApplicationInsightsStore, insightTotal } from '../src/application-insights.js';
+import { ApplicationInsightsStore } from '../src/application-insights.js';
 import { ApplicationError, ApplicationStore } from '../src/applications.js';
+import { DirectoryVisibility } from '../src/directory-visibility.js';
 import { PostgresIdentityStore } from '../src/identity.js';
+import { insightTotal } from '../src/insight-totals.js';
 import { OrganizationStore } from '../src/organizations.js';
 import { openIsolatedDatabase } from './isolated-database.js';
 
@@ -55,7 +57,17 @@ test('app insights count connections for current managers only, and never name a
     const result = await store.detail(administrator.id, app.id, administrator.actor);
     assert.deepEqual(result.totals, { connected: { value: 18 }, joined: { value: 6 }, joinedBefore: { value: 9 },
       seen: { value: 13 }, returned: { value: 7 } });
-    assert.deepEqual(Object.keys(result).sort(), ['application', 'contract', 'countedAt', 'minimum', 'periodDays', 'totals']);
+    assert.deepEqual(Object.keys(result).sort(), ['application', 'contract', 'countedAt', 'directory', 'minimum', 'periodDays', 'totals']);
+
+    // INS-003: its directory views come with the same answer, and only its own.
+    const none = { browsed: { value: 0 }, found: { value: 0 }, opened: { value: 0 } };
+    assert.deepEqual(result.directory, { listed: false, periodDays: 28, minimum: 5, since: null, current: none, previous: null });
+    const views = new DirectoryVisibility(pool);
+    for (let index = 0; index < 6; index++) views.count('app', 'found', [app.id, randomUUID()]);
+    views.count('app', 'opened', [app.id]);
+    await views.flush();
+    const { current } = (await store.detail(owner.id, app.id, owner.actor)).directory;
+    assert.deepEqual(current, { browsed: { value: 0 }, found: { value: 6 }, opened: { value: null } });
 
     for (const person of [member, stranger]) {
       await assert.rejects(store.detail(person.id, app.id, person.actor), fails(404, 'application_not_found'));

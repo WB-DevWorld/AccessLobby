@@ -12,6 +12,8 @@ const messages: Record<string, { title: string; description: string }> = {
   invalid_audit_query: { title: 'Check the history filters', description: 'The filters for this download are not valid. Return to operator history and check them.' },
   invalid_account_export_query: { title: 'Use the download link on the page', description: 'This download link is not valid. Return to your identity page and use “Download my data”.' },
   account_export_busy: { title: 'Please wait a moment', description: 'You have downloaded your data several times in a short time. No file was created. Try again in a minute.' },
+  organization_not_found: { title: 'This report is not available to you', description: 'Only the organization’s owners and administrators can download who has access.' },
+  invalid_access_report_query: { title: 'Use the download link on the page', description: 'This download link is not valid. Return to the access report and use its download link.' },
   method_not_allowed: { title: 'Use the download link on the page', description: 'This address only supports opening the download link.' },
 };
 const unavailable = { title: 'The download could not be created', description: 'No file was created. Try again in a moment.' };

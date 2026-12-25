@@ -28,6 +28,7 @@ import { ApplicationLifecycleStore } from './application-lifecycle.js';
 import { ActivationJobStore } from './activation-jobs.js';
 import { ApplicationSuspensionStore } from './application-suspension.js';
 import { SessionInspectionStore } from './session-inspection.js';
+import { DirectoryVisibility } from './directory-visibility.js';
 import { OrganizationDirectoryStore } from './organization-directory.js';
 import { OrganizationInspectionStore } from './organization-inspection.js';
 import { AccountSessionsStore } from './account-sessions.js';
@@ -45,6 +46,8 @@ import { OrganizationInstallationStore } from './organization-installations.js';
 import { OrganizationAssignmentStore } from './organization-assignments.js';
 import { OrganizationAccessCheck } from './organization-access.js';
 import { AccessRequestStore } from './access-requests.js';
+import { AccessReportStore } from './access-report.js';
+import { AccessReviewScheduler } from './access-review-scheduler.js';
 import { AccessReviewStore } from './access-reviews.js';
 import { JobRuleStore } from './job-rules.js';
 import { ExternalParticipantStore } from './external-participants.js';
@@ -81,6 +84,7 @@ import { ApplicationKeyStore } from './application-keys.js';
 import { ApplicationGroupStore } from './application-groups.js';
 import { ApplicationSupportStore } from './application-support.js';
 import { AdminMachineIdentityStore } from './machine-identities.js';
+import { VerificationResultStore, verificationServiceId } from './verification-results.js';
 import { OutsideAppStore } from './outside-apps.js';
 import { outsideAppsEnabled, SharingPermissionStore } from './sharing-permissions.js';
 import { MachineAppRequestStore } from './machine-app-permissions.js';
@@ -92,6 +96,7 @@ import { PersonAgentStore } from './person-agents.js';
 import { SharingRecordStore } from './sharing-record.js';
 import { standing } from './standing.js';
 import { LegalLinksStore } from './legal-links.js';
+import { TermsAcceptanceStore, TermsVersionsStore } from './terms-acceptance.js';
 import { AlertStatus, alertSettings } from './alert-status.js';
 
 const settings = config();
@@ -138,6 +143,9 @@ const activationJobs = new ActivationJobStore(pool, operators);
 const applicationSuspension = new ApplicationSuspensionStore(pool, operators);
 const sessionInspection = new SessionInspectionStore(pool, operators);
 const organizationDirectory = new OrganizationDirectoryStore(pool, organizations);
+const directoryVisibility = new DirectoryVisibility(pool);
+/** INS-003: the website says when a person opened the page. Its other reads, and robots, are not counted. */
+const pageView = (req: any) => req.method === 'GET' && req.headers['x-accesslobby-page-view'] === '1' ? directoryVisibility : undefined;
 const organizationInspection = new OrganizationInspectionStore(pool, operators);
 const accountSessions = new AccountSessionsStore(pool);
 const accountConnections = new AccountConnectionsStore(pool);
@@ -156,6 +164,9 @@ const organizationAssignments = new OrganizationAssignmentStore(pool);
 const organizationAccess = new OrganizationAccessCheck(pool);
 const accessRequests = new AccessRequestStore(pool);
 const accessReviews = new AccessReviewStore(pool);
+const accessReport = new AccessReportStore(pool);
+// AREV-002: reviews past their due date close, and scheduled reviews start, without anyone opening a page.
+new AccessReviewScheduler(pool).start();
 const jobRules = new JobRuleStore(pool);
 const externalParticipants = new ExternalParticipantStore(pool);
 const delegations = new DelegationStore(pool);
@@ -185,10 +196,13 @@ const machineIdentities = new MachineSignInStore(pool);
 const machineApps = new MachineAppRequestStore(pool), personAgents = new PersonAgentStore(pool);
 const sharingRecord = new SharingRecordStore(pool), marketInsights = new MarketInsightsStore(pool);
 const sharingPermissions = new SharingPermissionStore(pool, operators);
+const verificationResults = new VerificationResultStore(pool, verificationServiceId());
 const companyChecks = new OutsideAppStore(pool, operators);
 const verifyMachine = machineTokenVerifier(settings.issuer, jwksUri);
 const adminMachineIdentities = new AdminMachineIdentityStore(pool, operators);
 const legalLinks = new LegalLinksStore(pool, operators);
+const termsAcceptance = new TermsAcceptanceStore(pool);
+const termsVersions = new TermsVersionsStore(pool, operators);
 const applicationDirectory = new ApplicationDirectoryStore(pool, process.env.DESCRIPTION_WRITER_ENABLED === 'true');
 const platformDirectory = new PlatformDirectoryStore(pool, operators);
 const platformAi = new PlatformAiStore(pool, operators);
@@ -197,6 +211,9 @@ alerts.start();
 
 @Controller()
 class ApiController {
+  /** The last minute's directory counts are written before the process ends. */
+  async onApplicationShutdown() { await directoryVisibility.flush(); }
+
   constructor(@Inject('VERIFY') private readonly verifyToken: VerifyToken,
     @Inject('STORE') private readonly identities: IdentityStore) {}
 
@@ -261,7 +278,7 @@ class ApiController {
   /** DIR-001. Public, unauthenticated: only apps whose owner chose to be listed. */
   @Get('v1/public/applications/:clientId')
   publicApplication(@Req() req: any, @Res() res: any, @Param('clientId') clientId: string) {
-    return this.withPublicDirectory(req, res, () => applicationDirectory.publishedApplication(clientId));
+    return this.withPublicDirectory(req, res, () => applicationDirectory.publishedApplication(clientId, false, pageView(req)));
   }
   @Get('v1/public/applications')
   publicApplications(@Req() req: any, @Res() res: any) {
@@ -271,11 +288,11 @@ class ApiController {
   /** DIR-004. Public, unauthenticated: one search across listed apps and organizations. */
   @Get('v1/public/directory')
   publicDirectory(@Req() req: any, @Res() res: any) {
-    return this.withPublicDirectory(req, res, () => organizationDirectory.search(req.query));
+    return this.withPublicDirectory(req, res, () => organizationDirectory.search(req.query, false, pageView(req)));
   }
   @Get('v1/public/directory/organizations/:publicId')
   publicDirectoryOrganization(@Req() req: any, @Res() res: any, @Param('publicId') publicId: string) {
-    return this.withPublicDirectory(req, res, () => organizationDirectory.published(publicId));
+    return this.withPublicDirectory(req, res, () => organizationDirectory.published(publicId, false, pageView(req)));
   }
 
   @Get('v1/me')
@@ -523,6 +540,21 @@ class ApiController {
   @HttpCode(200)
   accountDeletionCancel(@Req() req: any, @Res() res: any, @Body() body: unknown) {
     return this.withPerson(req, res, (id, _requestId, actor) => accountDeletion.cancel(id, actor, body), true);
+  }
+
+  /** LEG-003: the newest published terms, and which versions this person accepted. */
+  @Get('v1/account/terms')
+  accountTerms(@Req() req: any, @Res() res: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => {
+      if (Object.keys(req.query).length) throw new OperatorError(400, 'invalid_terms_acceptance');
+      return termsAcceptance.status(id, actor);
+    }, true);
+  }
+
+  @Post('v1/account/terms')
+  @HttpCode(200)
+  acceptAccountTerms(@Req() req: any, @Res() res: any, @Body() body: unknown) {
+    return this.withPerson(req, res, (id, _requestId, actor) => termsAcceptance.accept(id, actor, body), true);
   }
 
   /** REC-001: the person's own recovery key and any request to recover their account. */
@@ -954,6 +986,20 @@ class ApiController {
     return this.withOperatorPerson(req, res, (id, _requestId, actor) => legalLinks.update(id, body, actor));
   }
 
+  @Get('v1/admin/terms-versions')
+  operatorTermsVersions(@Req() req: any, @Res() res: any) {
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => {
+      if (Object.keys(req.query).length) throw new OperatorError(400, 'invalid_admin_query');
+      return termsVersions.list(id, actor);
+    });
+  }
+
+  @Post('v1/admin/terms-versions')
+  @HttpCode(200)
+  operatorPublishTermsVersion(@Req() req: any, @Res() res: any, @Body() body: any) {
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => termsVersions.publish(id, body, actor));
+  }
+
   @Get('v1/admin/activation-jobs')
   operatorActivationJobs(@Req() req: any, @Res() res: any, @Query() query?: unknown) {
     return this.withOperatorPerson(req, res, (id, _requestId, actor) => activationJobs.list(id, query, actor));
@@ -1347,6 +1393,18 @@ class ApiController {
     return this.withMachine(req, res, machine => machineEntry(pool, machine, clientId()), pass => machinePassEntry(pool, pass, clientId()));
   }
 
+  /** VER-001: ZeroTrust Verify sends the outcome of a check. Not found while no service is named in VERIFICATION_SERVICE_ID. */
+  @Post('v1/verification-results')
+  @HttpCode(200)
+  verificationResult(@Req() req: any, @Res() res: any, @Body() body: any) {
+    return this.withMachine(req, res, machine => verificationResults.record(machine, body), undefined, 'app-registration-write');
+  }
+
+  @Get('v1/account/verification')
+  accountVerification(@Req() req: any, @Res() res: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => verificationResults.own(id, actor), true);
+  }
+
   /** STD-001: an app's own service asks whether people and memberships it knows still stand. Never a person route. */
   @Post('v1/standing')
   @HttpCode(200)
@@ -1355,7 +1413,8 @@ class ApiController {
   }
 
   /** The caller is a machine's own token, or a pass where the route takes one. A person's token is refused. */
-  private async withMachine(req: any, res: any, work: (machine: VerifiedMachine) => Promise<unknown>, passWork?: (pass: string) => Promise<unknown>) {
+  private async withMachine(req: any, res: any, work: (machine: VerifiedMachine) => Promise<unknown>, passWork?: (pass: string) => Promise<unknown>,
+    budgetClass: PrivateBudgetClass = 'private-read') {
     const requestId = randomUUID();
     res.setHeader('x-request-id', requestId);
     res.setHeader('cache-control', 'no-store');
@@ -1373,12 +1432,12 @@ class ApiController {
       }
       const machine = await verifyMachine(token).catch(() => null);
       if (!machine) return refused(401, 'unauthorized');
-      const budget = requestBudgets.decidePrivate('private-read', { personId: machine.identityId, clientId: machineClientId(machine.identityId) });
+      const budget = requestBudgets.decidePrivate(budgetClass, { personId: machine.identityId, clientId: machineClientId(machine.identityId) });
       if (!budget.allowed) return sendRejection(res, budgetRejection(budget), requestId);
       return res.json(await work(machine));
     } catch (error) {
       if (error instanceof OperatorError) return res.status(error.status).json({ error: error.code, requestId });
-      console.error(JSON.stringify({ event: 'machine_entry.unavailable', requestId }));
+      console.error(JSON.stringify({ event: 'machine_request.unavailable', requestId }));
       return res.status(503).json({ error: 'identity_unavailable', requestId });
     }
   }
@@ -1413,18 +1472,18 @@ class ApiController {
 
   @Get('v1/applications/directory/:clientId')
   signedInDirectoryApplication(@Req() req: any, @Res() res: any, @Param('clientId') clientId: string) {
-    return this.withPerson(req, res, () => applicationDirectory.publishedApplication(clientId, true), true);
+    return this.withPerson(req, res, () => applicationDirectory.publishedApplication(clientId, true, pageView(req)), true);
   }
 
   /** DIR-004. The same combined directory for a signed-in person. */
   @Get('v1/directory')
   signedInCombinedDirectory(@Req() req: any, @Res() res: any) {
-    return this.withPerson(req, res, () => organizationDirectory.search(req.query, true), true);
+    return this.withPerson(req, res, () => organizationDirectory.search(req.query, true, pageView(req)), true);
   }
 
   @Get('v1/directory/organizations/:publicId')
   signedInDirectoryOrganization(@Req() req: any, @Res() res: any, @Param('publicId') publicId: string) {
-    return this.withPerson(req, res, () => organizationDirectory.published(publicId, true), true);
+    return this.withPerson(req, res, () => organizationDirectory.published(publicId, true, pageView(req)), true);
   }
 
   @Get('v1/applications/visible')
@@ -1620,6 +1679,25 @@ class ApiController {
   decideInstallationAccessReviewItem(@Req() req: any, @Res() res: any, @Param('installationId') installationId: string, @Param('reviewId') reviewId: string,
     @Param('assignmentId') assignmentId: string, @Body() body: any) {
     return this.withPerson(req, res, (id, _requestId, actor) => accessReviews.decideItem(id, installationId, reviewId, assignmentId, body, actor), true);
+  }
+
+  // AREV-002: start a review every N days by itself, or stop doing so.
+  @Post('v1/organization-installations/:installationId/access-review-schedule')
+  @HttpCode(200)
+  setInstallationAccessReviewSchedule(@Req() req: any, @Res() res: any, @Param('installationId') installationId: string, @Body() body: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => accessReviews.setSchedule(id, installationId, body, actor), true);
+  }
+
+  @Post('v1/organization-installations/:installationId/access-review-schedule/end')
+  @HttpCode(200)
+  endInstallationAccessReviewSchedule(@Req() req: any, @Res() res: any, @Param('installationId') installationId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => accessReviews.endSchedule(id, installationId, actor), true);
+  }
+
+  // RPT-001: who has access across an organization, for its owners and administrators.
+  @Get('v1/organizations/:organizationId/access-report')
+  organizationAccessReport(@Req() req: any, @Res() res: any, @Param('organizationId') organizationId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => accessReport.report(id, organizationId, actor), true);
   }
 
   // One read for an organization's Apps page: installations and the caller's own access and requests.
@@ -2012,6 +2090,7 @@ app.use((req: any, res: any, next: () => void) => {
   res.setHeader('x-content-type-options', 'nosniff');
   res.setHeader('x-frame-options', 'DENY');
   res.setHeader('referrer-policy', 'no-referrer');
+  res.setHeader('strict-transport-security', 'max-age=31536000');
   res.setHeader('content-security-policy', "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'");
   next();
 });
@@ -2024,4 +2103,5 @@ app.use('/v1/preview', (_req: any, res: any) => {
 // Staff directories send SCIM's own JSON type (SCIM-001).
 app.useBodyParser('json', { limit: '400kb', type: ['application/json', 'application/scim+json'] });
 app.enableShutdownHooks();
+directoryVisibility.start();
 await app.listen(settings.port, '0.0.0.0');

@@ -57,7 +57,7 @@ A pull request that changes only Markdown in `docs/adr`, `docs/handoff`, `docs/r
 | --- | --- | --- |
 | With every change | The table above | The author; the reviewer checks |
 | About every three days | New merges since the last review: history, lessons, retrospective, known issues, index. Compare the architecture and overview with the source. Nothing learned means no change | A scheduled agent task ([MEM-005](decisions/MEM-005.md)) |
-| About every 15 minutes until the 26 December launch ends | The [launch page](https://github.com/WB-DevWorld/AccessLobby/blob/claude/project-thread-2wrvl3/docs/handoff/LAUNCH-STATUS.md) | The launch agent only |
+| About every 15 minutes until the owner ends it, after the 28 December shop opening | The [launch page](https://github.com/WB-DevWorld/AccessLobby/blob/claude/project-thread-2wrvl3/docs/handoff/LAUNCH-STATUS.md) | The launch agent only |
 | After an incident or a failed release | The runbook that was followed, and a lesson | Whoever handled it |
 
 ## Local copies

@@ -466,3 +466,7 @@ p { text-wrap: pretty; }
 .stop-list input { width: 1.5rem; height: 1.5rem; margin: 0; }
 .stop-list label { display: grid; gap: .25rem; margin: 0; font-weight: 400; min-width: 0; }
 .stop-subject { overflow-wrap: anywhere; font-family: ui-monospace, monospace; font-size: .85rem; }
+/* LEG-003: a card that follows another card, and a notice above the account card. */
+.terms-card + .terms-card, .surface-card + #terms-versions { margin-top: 1rem; }
+.terms-notice { margin-bottom: 1rem; }
+.terms-card .text-link { gap: .35rem; }
