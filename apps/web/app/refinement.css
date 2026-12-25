@@ -224,6 +224,16 @@ p { text-wrap: pretty; }
 .directory-about li { padding-block: .3rem; font-size: .9rem; }
 .directory-about a { color: var(--primary); }
 .directory-ai-note { font-size: .84rem; color: var(--text-soft); }
+.directory-pictures, .picture-list { list-style: none; margin: 1.5rem 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: 1rem; align-items: start; }
+.directory-pictures a { display: block; }
+.directory-pictures img, .picture-list img, .picture-preview { display: block; width: 100%; height: auto; max-height: 30rem; object-fit: contain; border: 1px solid var(--border); border-radius: .75rem; background: var(--surface); }
+.listing-sections { display: grid; gap: 1.25rem; }
+.picture-list { grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)); }
+.picture-list img, .picture-preview { max-height: 16rem; }
+.picture-list p { margin: .5rem 0; font-size: .9rem; overflow-wrap: anywhere; }
+.picture-preview { max-width: 24rem; }
+.picture-status { margin: 0; font-size: .84rem; color: var(--text-soft); }
+.picture-status:empty { display: none; }
 .directory-help { margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid var(--border); }
 .directory-help h2, .directory .empty-state h2 { margin: 0; font-size: 1.1rem; }
 .directory-help p { color: var(--text-soft); }

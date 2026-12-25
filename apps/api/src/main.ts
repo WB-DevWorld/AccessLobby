@@ -78,6 +78,8 @@ import { PlatformAiStore } from './platform-ai.js';
 import { PlatformRegistrationStore, registrationOpen } from './platform-registration.js';
 import { ApplicationSignupStore, validSignupClientId } from './application-signup.js';
 import { ApplicationDirectoryStore } from './application-directory.js';
+import { ApplicationPictureStore } from './application-picture-store.js';
+import type { PictureFile } from './application-pictures.js';
 import { ApplicationInsightsStore } from './application-insights.js';
 import { ApplicationConnectionStore, ConnectionSignals, type ConnectionSignal } from './application-connection.js';
 import { ApplicationKeyStore } from './application-keys.js';
@@ -104,6 +106,8 @@ const requestBudgets = new RequestBudgets(loadRequestBudgetConfig());
 // Same limits, own counters: people browsing the public directory cannot use up
 // the anonymous allowance of the capability document and the legal links.
 const directoryBudgets = new RequestBudgets(loadRequestBudgetConfig());
+// One page shows up to four pictures, so they are counted apart from the pages.
+const pictureBudgets = new RequestBudgets(loadRequestBudgetConfig());
 const pool = createDatabasePool(settings.databaseUrl, event => console.error(JSON.stringify(event)));
 const jwksUri = await awaitDiscovery(settings.issuer, {
   waitMs: (settings.discoveryWaitSeconds ?? 180) * 1000, log: event => console.error(JSON.stringify(event))
@@ -204,6 +208,7 @@ const legalLinks = new LegalLinksStore(pool, operators);
 const termsAcceptance = new TermsAcceptanceStore(pool);
 const termsVersions = new TermsVersionsStore(pool, operators);
 const applicationDirectory = new ApplicationDirectoryStore(pool, process.env.DESCRIPTION_WRITER_ENABLED === 'true');
+const applicationPictures = new ApplicationPictureStore(pool, operators);
 const platformDirectory = new PlatformDirectoryStore(pool, operators);
 const platformAi = new PlatformAiStore(pool, operators);
 const alerts = new AlertStatus(alertSettings(process.env, settings.issuer));
@@ -289,6 +294,11 @@ class ApiController {
   @Get('v1/public/directory')
   publicDirectory(@Req() req: any, @Res() res: any) {
     return this.withPublicDirectory(req, res, () => organizationDirectory.search(req.query, false, pageView(req)));
+  }
+  /** DIR-005. One picture of a listed app, under the same conditions as its page. */
+  @Get('v1/public/directory/pictures/:pictureId')
+  publicDirectoryPicture(@Req() req: any, @Res() res: any, @Param('pictureId') pictureId: string) {
+    return this.withPublicDirectory(req, res, () => applicationPictures.published(pictureId), pictureBudgets, this.sendPicture(res));
   }
   @Get('v1/public/directory/organizations/:publicId')
   publicDirectoryOrganization(@Req() req: any, @Res() res: any, @Param('publicId') publicId: string) {
@@ -460,14 +470,23 @@ class ApiController {
   }
 
   /** Never stored by shared caches, so taking a listing down shows at once. */
-  private async withPublicDirectory(req: any, res: any, work: () => Promise<unknown>) {
+  private async withPublicDirectory<T>(req: any, res: any, work: () => Promise<T>, budgets = directoryBudgets, write: (value: T) => unknown = value => res.json(value)) {
     res.setHeader('cache-control', 'no-store');
-    if (!this.acceptBudget(res, directoryBudgets.decideAnonymous('capability', req.socket?.remoteAddress))) return;
-    try { return res.json(await work()); }
+    if (!this.acceptBudget(res, budgets.decideAnonymous('capability', req.socket?.remoteAddress))) return;
+    try { return await write(await work()); }
     catch (error) {
       if (error instanceof ApplicationError || error instanceof OrganizationError) return res.status(error.status).json({ error: error.code });
       return res.status(503).json({ error: 'directory_unavailable', requestId: randomUUID() });
     }
+  }
+
+  /** Only ever the two picture types that were checked when the picture was added. */
+  private sendPicture(res: any) {
+    return (value: unknown) => {
+      const { type, image } = value as PictureFile;
+      res.setHeader('x-content-type-options', 'nosniff');
+      return res.type(type).send(image);
+    };
   }
 
   private acceptBudget(res: any, decision: RequestBudgetDecision, requestId?: string): boolean {
@@ -908,6 +927,21 @@ class ApiController {
   @HttpCode(200)
   operatorSetApplicationLogo(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string, @Body() body: any) {
     return this.withOperatorPerson(req, res, (id, _requestId, actor) => applicationLogo.set(id, appId, body, actor));
+  }
+
+  /** DIR-005. Takes an app's directory pictures down, or allows them again. */
+  @Get('v1/admin/applications/:applicationId/pictures')
+  operatorApplicationPictures(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string) {
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => applicationPictures.inspect(id, appId, actor));
+  }
+  @Get('v1/admin/applications/:applicationId/pictures/:pictureId')
+  operatorApplicationPicture(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string, @Param('pictureId') pictureId: string) {
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => applicationPictures.inspectFile(id, appId, pictureId, actor), this.sendPicture(res));
+  }
+  @Post('v1/admin/applications/:applicationId/pictures')
+  @HttpCode(200)
+  operatorDecideApplicationPictures(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string, @Body() body: unknown) {
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => applicationPictures.decide(id, appId, body, actor));
   }
 
   /** Public branding for sign-in pages; says nothing about why an app has no logo. */
@@ -1481,6 +1515,10 @@ class ApiController {
     return this.withPerson(req, res, () => organizationDirectory.search(req.query, true, pageView(req)), true);
   }
 
+  @Get('v1/directory/pictures/:pictureId')
+  signedInDirectoryPicture(@Req() req: any, @Res() res: any, @Param('pictureId') pictureId: string) {
+    return this.withPerson(req, res, () => applicationPictures.published(pictureId, true), true, this.sendPicture(res));
+  }
   @Get('v1/directory/organizations/:publicId')
   signedInDirectoryOrganization(@Req() req: any, @Res() res: any, @Param('publicId') publicId: string) {
     return this.withPerson(req, res, () => organizationDirectory.published(publicId, true, pageView(req)), true);
@@ -1544,6 +1582,21 @@ class ApiController {
   @HttpCode(200)
   ownerApplicationListingChange(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string, @Body() body: any) {
     return this.withPerson(req, res, (id, _requestId, actor) => applicationDirectory.change(id, appId, body, actor), true);
+  }
+
+  // DIR-005: pictures on the app's directory page.
+  @Post('v1/applications/:applicationId/pictures')
+  @HttpCode(200)
+  ownerAddApplicationPicture(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string, @Body() body: unknown) {
+    return this.withPerson(req, res, (id, _requestId, actor) => applicationDirectory.addPicture(id, appId, body, actor), true);
+  }
+  @Get('v1/applications/:applicationId/pictures/:pictureId')
+  ownerApplicationPicture(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string, @Param('pictureId') pictureId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => applicationDirectory.pictureFile(id, appId, pictureId, actor), true, this.sendPicture(res));
+  }
+  @Delete('v1/applications/:applicationId/pictures/:pictureId')
+  ownerRemoveApplicationPicture(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string, @Param('pictureId') pictureId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => applicationDirectory.removePicture(id, appId, pictureId, actor), true);
   }
 
   // OWN-002: hand a personal app to an organization, which accepts or declines.

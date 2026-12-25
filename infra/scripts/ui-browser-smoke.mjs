@@ -10,6 +10,7 @@ import { createRequire } from 'node:module';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { cpSync, mkdirSync, writeFileSync } from 'node:fs';
+import { crc32, deflateSync } from 'node:zlib';
 import { chromium } from 'playwright';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -100,17 +101,37 @@ const ownedApp = { id: appId, name: 'Owned sample app', clientId: 'owned-sample-
 const apps = Array.from({ length: 8 }, (_, i) => ({ id: `60000000-0000-4000-8000-00000000000${i}`, name: `Sample app ${i + 1}`, admission: i % 2 ? 'grant_required' : 'authenticated_open',
   ...(i === 0 || i === 2 ? { launchUrl: `https://app${i}.shop.com/` } : {}) }));
 const publicApps = [
-  { clientId: 'lunch-finder', name: 'Lunch finder', description: 'Order lunch from places near you and pay when it arrives.', signupOpen: true, logo: false, launchUrl: 'https://lunch.example.org/' },
-  { clientId: 'shop-ledger', name: 'Shop ledger with a longer name for small businesses', signupOpen: false, logo: false, launchUrl: null,
+  { clientId: 'lunch-finder', name: 'Lunch finder', description: 'Order lunch from places near you and pay when it arrives.', category: 'food', signupOpen: true, logo: false, launchUrl: 'https://lunch.example.org/' },
+  { clientId: 'shop-ledger', name: 'Shop ledger with a longer name for small businesses', category: 'business', signupOpen: false, logo: false, launchUrl: null,
     description: 'Record sales, purchases and what customers owe. Share the books with your accountant, and see at the end of each day what came in, what went out and which bills are due this week.' },
 ];
+// DIR-005: pictures are drawn here, so the repository holds no image files.
+const drawnPng = (width, height, tint) => {
+  const row = Buffer.alloc(1 + width * 3), rows = [];
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) row.set(tint.map(part => Math.round(part * (.55 + .45 * (Math.floor(x / 80) + Math.floor(y / 80)) % 2 / 2))), 1 + x * 3);
+    rows.push(Buffer.from(row));
+  }
+  const chunk = (name, data) => {
+    const body = Buffer.concat([Buffer.from(name), data]), out = Buffer.alloc(body.length + 8);
+    out.writeUInt32BE(data.length, 0); body.copy(out, 4); out.writeUInt32BE(crc32(body), body.length + 4); return out;
+  };
+  const head = Buffer.alloc(13); head.writeUInt32BE(width, 0); head.writeUInt32BE(height, 4); head.set([8, 2], 8);
+  return Buffer.concat([Buffer.from('89504e470d0a1a0a', 'hex'), chunk('IHDR', head), chunk('IDAT', deflateSync(Buffer.concat(rows))), chunk('IEND', Buffer.alloc(0))]);
+};
+const pictures = [['99999999-9999-4999-8999-999999999991', 1200, 750, [40, 120, 90], 'The list of kitchens nearby, with a photo and a price for each dish'],
+  ['99999999-9999-4999-8999-999999999992', 600, 1200, [70, 90, 160], 'An order on a phone, showing the time that lunch arrives']]
+  .map(([id, width, height, tint, description]) => ({ id, width, height, description, png: drawnPng(width, height, tint) }));
+const pictureView = ({ id, width, height, description }) => ({ id, width, height, description });
+const ownPictures = { items: [], blocked: false };
 const aiText = 'Lunch finder shows kitchens within two kilometres. People choose a dish and a delivery time, and the kitchen confirms each order itself.\n\nIt takes orders until noon on working days. Offices can order for a whole team at once.';
 const aiSources = [{ url: 'https://lunch.example.org/about', title: 'About Lunch finder' }, { url: 'https://news.example.net/a-very-long-address-for-a-page/lunch', title: 'Lunch apps in three cities compared by people who work there' }];
-const listing = { description: null, listed: false, version: 0 };
+const listing = { description: null, category: null, listed: false, version: 0 };
 const long = { text: null, origin: null, sources: [], version: 0 };
 const listingAnswer = () => ({ contract: 'accesslobby.application-listing.v0.1',
-  application: { id: appId, name: 'Owned sample app', status: 'active' }, canChange: true, listing: { description: listing.description, listed: listing.listed,
+  application: { id: appId, name: 'Owned sample app', status: 'active' }, canChange: true, listing: { description: listing.description, category: listing.category, listed: listing.listed,
     shown: listing.listed, openToEveryone: directoryOpen, block: null, version: String(listing.version), changedAt: listing.version ? recordedAt : null, changedAutomatically: false },
+  pictures: { items: ownPictures.items.map(pictureView), limit: 4, blocked: ownPictures.blocked },
   longDescription: { ...long, version: String(long.version), changedAt: long.version ? recordedAt : null, aiAvailable: true, waiting: long.origin === null && listing.listed } });
 // DIR-004: a listed organization and its app; the page shows both kinds from one answer.
 const kitchenId = '88888888-8888-4888-8888-888888888888';
@@ -127,11 +148,11 @@ const organizationListingAnswer = () => ({ contract: 'accesslobby.organization-l
   visibility: organizationListing.version ? visibility([64, 0, null], null) : null });
 const appOwner = app => app.clientId === 'lunch-finder' ? { id: kitchenId, name: publicOrganizations[0].name } : null;
 const directoryAnswer = url => {
-  const q = url.searchParams.get('q') ?? '', kind = url.searchParams.get('kind');
+  const q = url.searchParams.get('q') ?? '', kind = url.searchParams.get('kind'), category = url.searchParams.get('category');
   const group = (items, wanted) => kind && kind !== wanted ? null
     : { items: empty ? [] : items.filter(item => `${item.name} ${item.description}`.toLowerCase().includes(q.toLowerCase())), nextCursor: null };
-  return { contract: 'accesslobby.directory.v0.1', query: q, kind,
-    applications: group(publicApps.map(app => ({ ...app, organization: appOwner(app) })), 'apps'), organizations: group(publicOrganizations, 'organizations') };
+  return { contract: 'accesslobby.directory.v0.1', query: q, kind, category,
+    applications: group(publicApps.filter(app => !category || app.category === category).map(app => ({ ...app, organization: appOwner(app) })), 'apps'), organizations: group(publicOrganizations, 'organizations') };
 };
 const listingPaths = [`/directory/organizations/${kitchenId}`, `/organizations/${organizationId}/listing`];
 const developerPaths = ['/developers', '/developers/connect', '/developers/kits', '/developers/kits/php', '/developers/kits/python', '/developers/services', '/developers/moving', '/developers/outages', '/developers/api'];
@@ -149,17 +170,25 @@ const api = createServer(async (req, res) => {
     const app = publicApps.find(item => requestUrl.pathname.endsWith(`/${item.clientId}`));
     if (!app) { res.statusCode = 404; return json({ error: 'application_not_found' }); }
     return json({ contract: 'accesslobby.application-directory.v0.1', application: { ...app, organization: appOwner(app),
-      longDescription: app.clientId === 'lunch-finder' ? { text: aiText, writtenByAi: true, sources: aiSources } : null } });
+      longDescription: app.clientId === 'lunch-finder' ? { text: aiText, writtenByAi: true, sources: aiSources } : null,
+      pictures: app.clientId === 'lunch-finder' ? pictures.map(pictureView) : [],
+      related: app.clientId === 'lunch-finder' ? [{ ...publicApps[1], organization: null }] : [] } });
+  };
+  const pictureAnswer = () => {
+    const found = [...pictures, ...ownPictures.items].find(item => requestUrl.pathname.endsWith(`/${item.id}`));
+    if (!found) { res.statusCode = 404; return json({ error: 'application_picture_not_found' }); }
+    res.setHeader('content-type', found.type ?? 'image/png'); res.end(found.png);
   };
   const organizationAnswer = () => {
     const found = publicOrganizations.find(item => requestUrl.pathname.endsWith(`/${item.id}`));
     if (!found) { res.statusCode = 404; return json({ error: 'organization_not_found' }); }
     return json({ contract: 'accesslobby.directory.v0.1', organization: { ...found, applications: [publicApps[0]], moreApplications: false } });
   };
-  if (requestUrl.pathname === '/v1/public/directory' || requestUrl.pathname.startsWith('/v1/public/directory/organizations/')) {
+  if (requestUrl.pathname === '/v1/public/directory' || requestUrl.pathname.startsWith('/v1/public/directory/organizations/') || requestUrl.pathname.startsWith('/v1/public/directory/pictures/')) {
     // Anonymous by contract: the website must not send anyone's token here.
     if (unavailable || req.headers.authorization) { res.statusCode = 503; return json({ error: 'directory_unavailable' }); }
     if (!directoryOpen) { res.statusCode = 403; return json({ error: 'directory_sign_in_required' }); }
+    if (requestUrl.pathname.startsWith('/v1/public/directory/pictures/')) return pictureAnswer();
     return requestUrl.pathname === '/v1/public/directory' ? json(directoryAnswer(requestUrl)) : organizationAnswer();
   }
   if (requestUrl.pathname.startsWith('/v1/public/applications/')) {
@@ -193,8 +222,17 @@ const api = createServer(async (req, res) => {
         originVerificationValue: 'accesslobby-verify=' + 'p'.repeat(43) });
     }
     if (req.url === `/v1/applications/${appId}/listing` && req.method === 'POST') {
-      const { description, listed } = mutations.at(-1).body;
-      Object.assign(listing, { description, listed, version: listing.version + 1 });
+      const { description, category, listed } = mutations.at(-1).body;
+      Object.assign(listing, { description, category, listed, version: listing.version + 1 });
+      return json({ ...listingAnswer(), changed: true });
+    }
+    if (req.url === `/v1/applications/${appId}/pictures` && req.method === 'POST') {
+      const { image, description } = mutations.at(-1).body, png = Buffer.from(image, 'base64');
+      ownPictures.items.push({ id: `99999999-9999-4999-8999-99999999999${5 + ownPictures.items.length}`, width: 1600, height: 1067, description, png, type: png[0] === 0xff ? 'image/jpeg' : 'image/png' });
+      return json({ ...listingAnswer(), changed: true });
+    }
+    if (req.url.startsWith(`/v1/applications/${appId}/pictures/`) && req.method === 'DELETE') {
+      ownPictures.items = ownPictures.items.filter(item => !req.url.endsWith(item.id));
       return json({ ...listingAnswer(), changed: true });
     }
     if (req.url === `/v1/applications/${appId}/long-description` && req.method === 'POST') {
@@ -296,6 +334,7 @@ const api = createServer(async (req, res) => {
   if (unavailable || (sectionsUnavailable && req.url !== '/v1/me')) { res.statusCode = 503; return json({ error: 'unavailable' }); }
   if (req.url === '/v1/me') return json({ contract: 'accesslobby.identity.v0.1', person: { id: personId, status: 'active' }, ...(recoveryOpen ? { accountRecoveryOpen: true } : {}) });
   if (requestUrl.pathname.startsWith('/v1/applications/directory/')) return appAnswer();
+  if (requestUrl.pathname.startsWith('/v1/directory/pictures/') || requestUrl.pathname.startsWith(`/v1/applications/${appId}/pictures/`)) return pictureAnswer();
   if (requestUrl.pathname.startsWith('/v1/directory/organizations/')) return organizationAnswer();
   if (requestUrl.pathname === '/v1/directory') return json(directoryAnswer(requestUrl));
   if (requestUrl.pathname === `/v1/organizations/${organizationId}/listing`) {
@@ -596,7 +635,7 @@ try {
     }
     assert.equal(await page.getByRole('link', { name: 'Open Lunch finder (lunch.example.org)', exact: true }).getAttribute('href'), 'https://lunch.example.org/');
     await page.getByRole('searchbox', { name: 'Search apps and organizations', exact: true }).fill('ledger'); await page.getByRole('searchbox').press('Enter');
-    await page.waitForURL(`${origin}/directory?q=ledger`);
+    await page.waitForURL(`${origin}/directory?q=ledger&category=`);
     assert.equal(await page.locator('.directory-list li').count(), 1);
     await page.getByText('No listed organizations match “ledger”.', { exact: true }).waitFor();
     assert.match(await page.locator('meta[name="robots"]').first().getAttribute('content'), /noindex/);
@@ -608,6 +647,12 @@ try {
     await page.waitForURL(`${origin}/directory?q=lunch&kind=organizations`);
     await page.getByRole('link', { name: 'Organizations', exact: true, includeHidden: false }).and(page.locator('[aria-current="page"]')).waitFor();
     assert.equal(await page.getByText('Lunch finder').count(), 0);
+    // A category shows only apps, and an organization search does not offer it.
+    assert.equal(await page.getByLabel('App category', { exact: true }).count(), 0);
+    await page.goto(`${origin}/directory`); await page.getByLabel('App category', { exact: true }).filter({ visible: true }).selectOption({ label: 'Food and drink' });
+    await page.getByRole('button', { name: 'Search', exact: true }).click(); await page.getByText('Apps in Food and drink.', { exact: false }).filter({ visible: true }).waitFor();
+    assert.equal(await page.locator('.directory-list li').filter({ visible: true }).count(), 1); assert.equal(await page.getByRole('heading', { name: 'Organizations', exact: true }).count(), 0);
+    await page.goto(`${origin}/directory?q=ledger&category=food`); await page.getByText('No listed apps match “ledger” in Food and drink.', { exact: true }).filter({ visible: true }).waitFor();
     await page.goto(`${origin}/directory?kind=apps&after=not%20a%20cursor`); await page.getByText('This directory link is not valid.').waitFor();
     empty = true; await page.goto(`${origin}/directory`); await page.getByRole('heading', { name: 'Nothing is listed yet', exact: true }).waitFor(); empty = false;
     unavailable = true;
@@ -639,6 +684,16 @@ try {
     await page.waitForURL(`${origin}/directory/lunch-finder`);
     await page.getByText('Written by AI', { exact: true }).filter({ visible: true }).waitFor();
     assert.equal(await page.getByRole('link', { name: 'About Lunch finder', exact: true }).getAttribute('rel'), 'nofollow noreferrer');
+    // Every picture is described in words and drawn; the app beside it is one click away.
+    for (const { description } of pictures) {
+      const picture = page.getByRole('img', { name: description, exact: true }); await picture.scrollIntoViewIfNeeded();
+      await page.waitForFunction(alt => [...document.images].some(image => image.alt === alt && image.complete && image.naturalWidth > 0), description);
+    }
+    const kept = await page.request.get(`${origin}/directory/pictures/${pictures[0].id}`);
+    assert.equal(kept.headers()['content-type'], 'image/png'); assert.equal(kept.headers()['cache-control'], 'public, max-age=300');
+    assert.equal((await page.request.get(`${origin}/directory/pictures/${kitchenId}`)).status(), 404);
+    await page.getByRole('region', { name: 'Related apps', exact: true }).getByRole('link', { name: /^Shop ledger/ }).waitFor();
+    assert.equal(await page.getByRole('link', { name: 'Food and drink', exact: true }).getAttribute('href'), '/directory?kind=apps&category=food');
     for (const width of [390, 1366]) { await page.setViewportSize({ width, height: 900 }); await page.screenshot({ path: resolve(artifacts, `directory-app-${width}.png`), fullPage: true }); }
     await page.goto(`${origin}/directory/shop-ledger`); await page.getByRole('heading', { level: 1, name: /^Shop ledger/ }).waitFor();
     assert.equal(await page.getByText('Written by AI').count(), 0);
@@ -1508,6 +1563,7 @@ try {
     await page.getByText('Not listed', { exact: true }).filter({ visible: true }).waitFor();
     assert.equal(await page.getByLabel('Public directory', { exact: true }).inputValue(), 'false');
     await page.getByLabel('Short description', { exact: true }).fill('Keeps sample records for a sample team.');
+    await page.getByLabel('Category', { exact: true }).filter({ visible: true }).selectOption({ label: 'Business and accounting' });
     await page.getByLabel('Public directory', { exact: true }).selectOption('true');
     await page.screenshot({ path: resolve(artifacts, 'listing-form.png'), fullPage: true });
     const count = mutations.length;
@@ -1515,10 +1571,43 @@ try {
     await page.waitForURL('**/listing?notice=listed');
     await page.getByText('Public', { exact: true }).filter({ visible: true }).waitFor();
     assert.equal(mutations.length, count + 1);
-    assert.deepEqual(mutations.at(-1).body, { description: 'Keeps sample records for a sample team.', listed: true, expectedVersion: '0' });
+    assert.deepEqual(mutations.at(-1).body, { description: 'Keeps sample records for a sample team.', category: 'business', listed: true, expectedVersion: '0' });
     await page.screenshot({ path: resolve(artifacts, 'listing-saved.png'), fullPage: true });
     await page.setViewportSize({ width: 390, height: 844 }); await page.screenshot({ path: resolve(artifacts, 'listing-phone.png'), fullPage: true });
     await page.setViewportSize({ width: 1366, height: 900 });
+  });
+  await check('an app owner adds a large photo, which the browser makes small, and removes it again', async () => {
+    await page.goto(`${origin}/apps/manage/${appId}/listing`);
+    // A streamed page is briefly in the document twice, once hidden: text and labels are found only when shown.
+    // Noise is the hardest thing to make small.
+    const photo = Buffer.from(await page.evaluate(async () => {
+      const canvas = document.createElement('canvas'); canvas.width = 3000; canvas.height = 2000;
+      const pen = canvas.getContext('2d'), dots = pen.createImageData(3000, 2000);
+      for (let at = 0, seed = 7; at < dots.data.length; at += 4) { seed = (seed * 16807) % 2147483647; const x = at / 4 % 3000; dots.data.set([x / 12 + seed % 40, 90 + seed % 60, 160 - x / 20 + seed % 30, 255], at); }
+      pen.putImageData(dots, 0, 0); return canvas.toDataURL('image/jpeg', .9).split(',')[1];
+    }), 'base64');
+    assert(photo.length > 1_000_000);
+    const field = page.getByLabel('Picture', { exact: true }).filter({ visible: true }), words = page.getByLabel('What does this picture show?', { exact: true }).filter({ visible: true });
+    await field.setInputFiles({ name: 'narrow.png', mimeType: 'image/png', buffer: drawnPng(1000, 200, [90, 90, 90]) });
+    await page.getByRole('status').filter({ hasText: 'at least 320 pixels' }).waitFor();
+    await words.fill('A page of sample records on a laptop'); const count = mutations.length;
+    await page.getByRole('button', { name: 'Add picture', exact: true }).click(); await page.getByRole('alert').filter({ hasText: 'at least 320 pixels' }).waitFor();
+    assert.equal(mutations.length, count, 'a picture that cannot be used is not sent');
+    await field.setInputFiles({ name: 'photo.jpg', mimeType: 'image/jpeg', buffer: photo });
+    await page.getByRole('status').filter({ hasText: /^Ready to add: / }).waitFor(); assert.equal(await page.getByText('Check these fields').count(), 0); await page.getByRole('img', { name: 'The picture you chose', exact: true }).waitFor();
+    for (const width of [390, 1366]) { await page.setViewportSize({ width, height: 900 }); await page.screenshot({ path: resolve(artifacts, `listing-picture-${width}.png`), fullPage: true }); }
+    await page.getByRole('button', { name: 'Add picture', exact: true }).click(); await page.waitForURL('**/listing?notice=picture_added');
+    assert.equal(mutations.length, count + 1);
+    const sent = Buffer.from(mutations.at(-1).body.image, 'base64');
+    assert.equal(mutations.at(-1).body.description, 'A page of sample records on a laptop');
+    assert.equal(sent.toString('hex', 0, 2), 'ffd8'); assert(sent.length <= 262_144, `${sent.length} bytes`);
+    await page.waitForFunction(() => [...document.querySelectorAll('.picture-list img')].some(image => { image.scrollIntoView(); return image.complete && image.naturalWidth > 0; }));
+    for (const width of [390, 1366]) { await page.setViewportSize({ width, height: 900 }); await page.screenshot({ path: resolve(artifacts, `listing-pictures-${width}.png`), fullPage: true }); }
+    await page.getByRole('button', { name: 'Remove picture 1', exact: true }).click(); await page.getByRole('button', { name: 'Confirm change', exact: true }).filter({ visible: true }).click();
+    await page.waitForURL('**/listing?notice=picture_removed'); assert.equal(mutations.at(-1).method, 'DELETE'); assert.equal(await page.locator('.picture-list li').count(), 0);
+    ownPictures.blocked = true;
+    try { await page.reload(); await page.getByText(/^AccessLobby took this app’s pictures down/).filter({ visible: true }).waitFor(); assert.equal(await field.count(), 0); }
+    finally { ownPictures.blocked = false; }
   });
   await check('a directory page that a person opens is counted once; robots, links and other pages are not', async () => {
     const visit = async (userAgent, steps) => {
