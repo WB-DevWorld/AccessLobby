@@ -17,6 +17,8 @@ import { endedPermissions } from './sharing-ended.js';
  */
 export const companyChecksContract = 'accesslobby.company-checks.v0.1' as const;
 export const companyCheckDays = 365;
+/** CNS-007: how long before the year ends the company and the reviewers are reminded. The website shows the company the same period. */
+export const companyReminderDays = 60;
 /** Draft until a lawyer confirms it. New wording needs a new version, and then every company accepts again. */
 export const companyTerms = {
   version: '2026-12-draft-1',
@@ -151,7 +153,7 @@ export class CompanyCheckStore extends AccountSessionsStore {
     }, actor.expiresAt);
   }
 
-  /** Both review queues in one call: companies, and what their apps ask for. Oldest first. */
+  /** Both review queues in one call: companies, and what their apps ask for. Oldest first. Then checks that end soon with nothing new sent. */
   async queue(actor: string, auth?: AuthenticatedSubject) {
     await this.operators.require(actor, 'read');
     return this.operators.read(actor, async db => {
@@ -161,7 +163,11 @@ export class CompanyCheckStore extends AccountSessionsStore {
           r.purpose_code,r.version,r.purpose,r.name_need,r.email_need,r.work_need,r.needed_reason,r.created_at,${companyCheckStands('r.owner_organization_id', '$1')} AS stands
         FROM sharing_requests r JOIN applications a ON a.id=r.application_id JOIN organizations o ON o.id=r.owner_organization_id
         WHERE r.status='requested' ORDER BY r.created_at,r.id LIMIT 51`, [companyTerms.version])).rows;
+      const ending = (await db.query<{ id: string; name: string; confirm_by: Date }>(`SELECT o.id,o.name,c.confirm_by FROM company_checks c JOIN organizations o ON o.id=c.organization_id AND o.status='active'
+        WHERE c.status='approved' AND ${newestApproved} AND c.confirm_by>clock_timestamp() AND c.confirm_by<=clock_timestamp()+make_interval(days=>$1)
+          AND NOT EXISTS(SELECT 1 FROM company_checks n WHERE n.organization_id=c.organization_id AND n.status='requested') ORDER BY c.confirm_by,o.id LIMIT 50`, [companyReminderDays])).rows;
       return { contract: companyChecksContract, truncated: checks.length > 50 || requests.length > 50,
+        ending: ending.map(row => ({ organization: { id: row.id, name: row.name }, confirmBy: row.confirm_by.toISOString() })),
         checks: checks.slice(0, 50).map(row => ({ ...view(row), organization: { id: row.organization_id, name: row.organization } })),
         requests: requests.slice(0, 50).map(row => ({ id: row.id, application: { id: row.application_id, name: row.app }, organization: { id: row.organization_id, name: row.organization },
           purposeCode: row.purpose_code, version: row.version, purpose: row.purpose, name: row.name_need, email: row.email_need, work: row.work_need, neededReason: row.needed_reason,
