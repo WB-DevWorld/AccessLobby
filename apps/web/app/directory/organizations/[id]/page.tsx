@@ -7,13 +7,16 @@ import { PublicShell } from '@/components/public-shell';
 import { RetryButton } from '@/components/retry-button';
 import { AvailabilityPanel } from '@/components/ui';
 import { getDirectoryOrganization } from '@/lib/directory';
-import { readSignedIn } from '@/lib/directory-session';
+import { directoryReads } from '@/lib/directory-session';
 import { getLegalLinks } from '@/lib/legal-links';
 
 export const dynamic = 'force-dynamic';
 type Params = Promise<{ id: string }>;
 // The title and the page share one request.
-const load = cache((id: string) => getDirectoryOrganization(id, readSignedIn));
+const load = cache(async (id: string) => {
+  const { signedIn, fetcher } = await directoryReads();
+  return getDirectoryOrganization(id, signedIn, fetcher);
+});
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const organization = await load((await params).id);

@@ -23,6 +23,17 @@ Advice from the [retrospective](PROJECT_RETROSPECTIVE.md), 23 December 2026, in 
 | 11 | Choose how much data loss and downtime is acceptable, and add alerts for missing backups | Backups match a real need | The owner's numbers |
 | 12 | Fill in OWASP ASVS level 1 with evidence, then ask for an outside security test | Weak points found by us first | Time, then a budget |
 
+## Work the commerce teams asked for
+
+Asked on 24 December 2026 in the shared records [0025](https://github.com/WB-DevWorld/CETECH-ERPNext/blob/main/docs/adr/0025-who-sells-and-who-buys.md), [0038](https://github.com/WB-DevWorld/CETECH-ERPNext/blob/main/docs/adr/0038-acting-for-a-business.md), [0039](https://github.com/WB-DevWorld/CETECH-ERPNext/blob/main/docs/adr/0039-a-restore-is-an-event.md) and [0041](https://github.com/WB-DevWorld/CETECH-ERPNext/blob/main/docs/adr/0041-search-engines-and-ai-buyers.md), which are proposed and not approved by the owner. AccessLobby's side is [COM-001](decisions/COM-001.md). Builder: the work stream "Build foundations for the unbuilt products". **Nothing is started and no date is promised.** CO1 to CO3 wait for the opening on 28 December, the twenty trial products and the owner's yes; CO4 changes nothing for users and needs none of these.
+
+| ID | Work | There today | Done when | Still open |
+| --- | --- | --- | --- | --- |
+| CO1 | Four rights: see business prices, order, change prices, stop a product | The catalogue of six rights ([ASSIGN-001](decisions/ASSIGN-001.md)) and the check ([ACCESS-001](decisions/ACCESS-001.md)). Every right already has an end date, at most 400 days | One app asks for one action on staging, and a removed person is refused | Which app is first. Whether a *buying* business must first connect each shop, as the check demands today. AI agents: their limits name no business ([MID-004](decisions/MID-004.md)) |
+| CO2 | A list of removed people, ended rights and deleted accounts that survives a restore | Nothing. The ends stand in the database that would be restored | In a rehearsal with an older backup, nobody who was removed gets in before the list is applied | Where it is kept, who may read it, how long, and what the law lets us keep |
+| CO3 | A business that merges keeps its old ID | IDs do not change with the name, and no code deletes an organization. There is no way to record a merger | An app that asks with the old ID learns the new one, and no right moves by itself | Who confirms a merger (the owner has not decided who checks businesses) |
+| CO4 | A test of the access check with a database that hangs | Time limits in the code: 5 seconds to connect, 3 for a statement, 6 for an answer. Only a dead database was tried | The test runs with the others and shows a refusal within a stated time, and that the service recovers | Nothing |
+
 ## Task dependencies from 11 December
 
 These identifiers preserve the work breakdown from [PR 141](https://github.com/WB-DevWorld/AccessLobby/pull/141). They are separate from mission ledger IDs. A dependency describes needed evidence and confers no operational permission.

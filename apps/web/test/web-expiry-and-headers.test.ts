@@ -162,8 +162,11 @@ test('fixed browser security headers apply to every path, with no-referrer on au
   assert(auth > rules.indexOf(all), 'The auth Referrer-Policy follows and overrides the global value');
   assert.match(rules.find(rule => rule.source === '/offline.html')!.headers[0]!.value, /default-src 'none'/);
   assert(rules.some(rule => rule.source === '/sign-out' && rule.headers.some(header => /no-store/.test(header.value))));
-  assert.equal(rules.some(rule => rule.headers.some(header => /strict-transport|content-security-policy$/i.test(header.key) && rule.source !== '/offline.html')), false,
+  assert.equal(rules.some(rule => rule.headers.some(header => /content-security-policy$/i.test(header.key) && rule.source !== '/offline.html')), false,
     'Runtime-dependent headers are set by the proxy');
+  // Exactly the files the proxy leaves alone get a fixed HTTPS-only header; documents get theirs from the proxy, once.
+  assert.deepEqual(rules.filter(rule => rule.headers.some(header => header.key === 'Strict-Transport-Security' && header.value === 'max-age=31536000')).map(rule => rule.source).sort(),
+    ['/_next/image/:path*', '/_next/static/:path*', '/favicon.ico', '/icons/:path*', '/manifest.webmanifest', '/offline.html', '/robots.txt', '/sw.js']);
 });
 
 test('proxy sends a fresh nonce CSP to Next.js and the browser, and HSTS only for an HTTPS origin', async () => {

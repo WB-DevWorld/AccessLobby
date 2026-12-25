@@ -3,6 +3,7 @@ import { boundedForm } from './admin-action';
 import { adminContract, adminUuid } from './admin-model';
 import { plainDescription, validDescription } from './application-directory';
 import { actionNotSavedRedirect } from './auth-return';
+import { parseDirectoryVisibility, type DirectoryVisibility } from './directory-visibility';
 import { operatorStepUpDenied } from './operator-step-up-remedy';
 import { validPersonReference, validPersonVersion } from './person-controls-model';
 import { exactFields, gate, redirect, type Dependencies as OperatorDependencies } from './platform-governance-action';
@@ -12,7 +13,9 @@ export const organizationListingContract = 'accesslobby.organization-listing.v0.
 const record = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value);
 
 type Entry = { publicId: string | null; description: string | null; listed: boolean; blocked: boolean; version: string };
-export type OrganizationListing = { canChange: boolean; listing: Entry & { openToEveryone: boolean; changedAt: string | null } };
+export type OrganizationListing = { canChange: boolean; listing: Entry & { openToEveryone: boolean; changedAt: string | null };
+  /** INS-003. Null while there has never been a listing. */
+  visibility: DirectoryVisibility | null };
 function entry(value: unknown): Entry | null {
   return !record(value) || !(value.publicId === null || adminUuid(value.publicId)) || !(value.description === null || validDescription(value.description)) ||
     typeof value.listed !== 'boolean' || typeof value.blocked !== 'boolean' || !validPersonVersion(value.version) ||
@@ -24,8 +27,9 @@ export function parseOrganizationListing(value: unknown, organizationId: string)
   if (!record(value) || value.contract !== organizationListingContract || value.organizationId !== organizationId.toLowerCase() ||
       typeof value.canChange !== 'boolean' || !record(value.listing)) return null;
   const listing = entry(value.listing), { openToEveryone, changedAt } = value.listing;
-  return !listing || typeof openToEveryone !== 'boolean' || !(changedAt === null || (typeof changedAt === 'string' && Number.isFinite(Date.parse(changedAt)))) ? null
-    : { canChange: value.canChange, listing: { ...listing, openToEveryone, changedAt } };
+  const visibility = value.visibility === null ? null : parseDirectoryVisibility(value.visibility);
+  return !listing || (!visibility && (value.visibility !== null || listing.publicId !== null)) || typeof openToEveryone !== 'boolean' || !(changedAt === null || (typeof changedAt === 'string' && Number.isFinite(Date.parse(changedAt)))) ? null
+    : { canChange: value.canChange, listing: { ...listing, openToEveryone, changedAt }, visibility };
 }
 
 export function organizationListingState({ listing }: OrganizationListing): { tone: 'success' | 'neutral' | 'warning'; label: string; detail: string } {
