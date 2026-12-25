@@ -32,9 +32,9 @@ export default async function StoppedPage({ params, searchParams }: { params: Pr
     actions={<Link className="button button-secondary button-compact" href={companyPath(id)}>Back to your apps</Link>}>
     {notice && <p className="context-alert" role={notice.good ? 'status' : 'alert'}>{notice.text}</p>}
     {!data ? <AvailabilityPanel title="The list could not be checked" description="Nothing has changed. Try again." action={<RetryButton />} /> :
-      !data.stops.length ? <AvailabilityPanel title="Nothing to delete" description="When a person or their organization stops sharing with one of your apps, the private ID appears here." /> :
+      !data.stops.length ? <AvailabilityPanel title="Nothing to delete" description="When a person or their organization stops sharing with one of your apps, or a member leaves, the private ID appears here." /> :
         <SurfaceCard title="To delete">
-          <p>You have {data.deletionDays} days from the day sharing stopped. Keep only what a law makes you keep. A person stops, or an organization stops for its members. AccessLobby does not say why.</p>
+          <p>You have {data.deletionDays} days from the day sharing stopped. Keep only what a law makes you keep. A person stops, an organization stops for its members, or a member leaves it. AccessLobby does not say why.</p>
           <ActionForm action={`${returnTo}/action`} method="post" className="context-form" pendingLabel="Saving…"
             confirmMessage="Confirm that your company deleted what the chosen lines name? The people concerned see this, and it cannot be taken back.">
             <ul className="stop-list">{data.stops.map(stop => {

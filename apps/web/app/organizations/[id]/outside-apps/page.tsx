@@ -5,7 +5,7 @@ import { AppShell } from '@/components/app-shell';
 import { LocalTime } from '@/components/local-time';
 import { RetryButton } from '@/components/retry-button';
 import { AccountAccessState, AvailabilityPanel, DataRow, StatusBadge, SurfaceCard } from '@/components/ui';
-import { companyNotices, companyPath, companyStatus, needLabel, parseCompany, requestLabel, type Company, type CompanyCheck } from '@/lib/company-checks';
+import { companyNotices, companyPath, companyStatus, confirmSoon, needLabel, parseCompany, requestLabel, type Company, type CompanyCheck } from '@/lib/company-checks';
 import { getCurrentIdentity, identityApi } from '@/lib/current-identity';
 import { outsideAppsEnabled, sharingAppId } from '@/lib/sharing-permissions';
 import { stoppedPath } from '@/lib/sharing-stops';
@@ -78,14 +78,15 @@ export default async function OutsideAppsPage({ params, searchParams }: { params
     <AvailabilityPanel title="Your company’s details could not be checked" description="Nothing has changed. Try again." action={<RetryButton />} />
   </AppShell>;
   const state = companyStatus(company.state), notice = typeof query.notice === 'string' && Object.hasOwn(companyNotices, query.notice) ? companyNotices[query.notice]! : null;
-  const waiting = company.latest?.status === 'requested' ? company.latest : null;
+  const waiting = company.latest?.status === 'requested' ? company.latest : null, soon = confirmSoon(company);
   return <AppShell active="contexts" title="Apps for people outside" description={`${company.organization.name}. ${description}`} actions={back}>
     {notice && <p className="context-alert" role={notice.good ? 'status' : 'alert'}>{notice.text}</p>}
     <div className="company-sections"><SurfaceCard title="Your company">
       <StatusBadge tone={state.tone}>{state.label}</StatusBadge><p>{state.detail}</p>
+      {soon && <p className="context-alert" role="status">Confirm these details again by <LocalTime value={soon} dateOnly />. After that day your apps receive nothing. A reviewer checks them first, so send them early.</p>}
       {company.approved && <><h3>Approved details</h3><Details check={company.approved} /></>}
       {waiting && <><h3>Waiting for review</h3><Details check={waiting} /></>}
-      {!waiting && (company.state === 'complete' ? <details className="information-details"><summary>Change or confirm these details</summary>
+      {!waiting && (company.state === 'complete' ? <details className="information-details" open={soon !== null}><summary>Change or confirm these details</summary>
         <p>The approved details stay in use until a reviewer approves the new ones.</p><CheckForm company={company} action={action} /></details> : <CheckForm company={company} action={action} />)}
     </SurfaceCard>
     <SurfaceCard title="People who stopped sharing">
