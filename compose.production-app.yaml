@@ -129,6 +129,7 @@ services:
       timeout: 10s
       retries: 4
       start_period: 180s
+      start_interval: 2s
     depends_on:
       database-route: { condition: service_healthy }
 
@@ -195,6 +196,7 @@ services:
       timeout: 10s
       retries: 12
       start_period: 60s
+      start_interval: 1s
     depends_on:
       iam: { condition: service_healthy }
       iam-config: { condition: service_completed_successfully }
