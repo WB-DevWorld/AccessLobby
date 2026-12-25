@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -6,7 +7,9 @@ import { adminContract, type AdminAccess } from '../lib/admin-model';
 import { adminLegalLinksContract, defaultLegalLinks, getLegalLinks, handleLegalLinksUpdate, legalLinkDefaults, legalLinksContract,
   parseAdminLegalLinks, parseLegalLinks, resetLegalLinksCache, safeLegalAnchorText, safeLegalUrl, safeSupportUrl, supportUrlFromForm } from '../lib/legal-links';
 import { PublicShell } from '../components/public-shell';
-import { GET as legalRedirect } from '../app/legal/[document]/route';
+import LegalPage from '../app/legal/[document]/page';
+import { legalPages, ownLegalPage, parseLegalText } from '../lib/legal-text';
+import { legalText } from '../lib/legal-text.generated';
 
 const origin = 'https://accesslobby.example.test';
 const privacyUrl = 'https://legal.accesslobby.com/privacy', termsUrl = 'https://legal.accesslobby.com/terms';
@@ -26,7 +29,7 @@ function request(values: Record<string, string> = fields, from: string | null = 
 const ready = async () => ({ state: 'ready' as const, access });
 
 test('legal URLs and link text accept only public HTTPS pages and plain short text', () => {
-  for (const good of [privacyUrl, legalLinkDefaults.privacy.url, legalLinkDefaults.terms.url, 'https://accesslobby.com/legal?doc=terms#top']) assert.equal(safeLegalUrl(good), good);
+  for (const good of [privacyUrl, 'https://accesslobby.com/legal?doc=terms#top']) assert.equal(safeLegalUrl(good), good);
   for (const bad of ['http://accesslobby.com/p', 'javascript:alert(1)', '//accesslobby.com/p', 'https://user:pw@accesslobby.com/p', 'https://accesslobby.com:444/p',
     'https://10.0.0.1/p', 'https://[::1]/p', 'https://localhost/p', 'https://box.internal/p', 'https://example.test/p', 'https://accesslobby.com/"x', null, 7]) {
     assert.equal(safeLegalUrl(bad), null, String(bad));
@@ -35,14 +38,16 @@ test('legal URLs and link text accept only public HTTPS pages and plain short te
   for (const bad of ['x', ' Terms', 'Terms  of', '<b>Terms</b>', 'a'.repeat(81), 'a\nb', null]) assert.equal(safeLegalAnchorText(bad), null);
 });
 
-test('public links fall back per document to the repository drafts', () => {
+test('public links fall back per document to the text on this website', () => {
   assert.deepEqual(parseLegalLinks(configured), { privacy: configured.privacy, terms: configured.terms });
   assert.deepEqual(parseLegalLinks(null), defaultLegalLinks);
   assert.deepEqual(parseLegalLinks({ ...configured, contract: 'other' }), defaultLegalLinks);
   const partial = parseLegalLinks({ ...configured, terms: { url: 'http://insecure.accesslobby.com/t', anchorText: 'Terms', source: 'configured' } });
   assert.deepEqual(partial, { privacy: configured.privacy, terms: defaultLegalLinks.terms });
-  assert.match(defaultLegalLinks.privacy.url, /\/docs\/legal\/privacy-notice\.md$/);
-  assert.match(defaultLegalLinks.terms.url, /\/docs\/legal\/terms-of-service\.md$/);
+  assert.equal(defaultLegalLinks.privacy.url, '/legal/privacy');
+  // The API gives its default as a full address, for connected apps. On the website it stays the short one.
+  assert.deepEqual(parseLegalLinks({ ...configured, terms: { url: 'https://accesslobby.com/legal/terms', anchorText: 'Our terms', source: 'default' } }).terms,
+    { url: '/legal/terms', anchorText: 'Our terms', source: 'default' });
 });
 
 test('the public read is cached briefly and fails safe to the defaults', async () => {
@@ -64,18 +69,37 @@ test('the public read is cached briefly and fails safe to the defaults', async (
   } finally { resetLegalLinksCache(); if (previous === undefined) delete process.env.API_INTERNAL_URL; else process.env.API_INTERNAL_URL = previous; }
 });
 
-test('stable /legal addresses redirect to the current page and refuse other names', async () => {
-  const previous = process.env.API_INTERNAL_URL;
-  delete process.env.API_INTERNAL_URL; resetLegalLinksCache();
+test('the website copy of the legal texts is the one in docs/legal', () => {
+  const file = (name: string) => readFileSync(new URL(`../../../docs/legal/${name}.md`, import.meta.url), 'utf8').trimEnd().split('\n');
+  // After a change run: node infra/scripts/sync-legal-text.mjs
+  assert.deepEqual([...legalText.privacy], file('privacy-notice')); assert.deepEqual([...legalText.terms], file('terms-of-service'));
+  assert.equal(legalPages.privacy.title, 'AccessLobby privacy notice');
+  // Nothing in the files uses a shape the page would show as raw Markdown.
+  for (const page of Object.values(legalPages)) for (const block of page.blocks) if (block.kind === 'paragraph') assert.doesNotMatch(block.text, /^(#|\d+\. |\* |!|<)/);
+  assert.equal(parseLegalText(['# Terms', '', 'Reviewed.']).draft, false);
+});
+
+test('/legal shows our own text, sends people to a linked page and never to itself', async () => {
+  const previous = { api: process.env.API_INTERNAL_URL, web: process.env.WEB_BASE_URL, fetch: globalThis.fetch };
+  delete process.env.API_INTERNAL_URL; process.env.WEB_BASE_URL = 'https://accesslobby.com'; resetLegalLinksCache();
+  const open = (document: string) => LegalPage({ params: Promise.resolve({ document }) });
   try {
-    const privacy = await legalRedirect(new Request(origin + '/legal/privacy'), { params: Promise.resolve({ document: 'privacy' }) });
-    assert.equal(privacy.status, 307); assert.equal(privacy.headers.get('location'), legalLinkDefaults.privacy.url);
-    const terms = await legalRedirect(new Request(origin + '/legal/terms'), { params: Promise.resolve({ document: 'terms' }) });
-    assert.equal(terms.headers.get('location'), legalLinkDefaults.terms.url);
-    for (const name of ['cookies', 'Privacy', '../privacy', '']) {
-      assert.equal((await legalRedirect(new Request(origin + '/legal/x'), { params: Promise.resolve({ document: name }) })).status, 404);
-    }
-  } finally { resetLegalLinksCache(); if (previous !== undefined) process.env.API_INTERNAL_URL = previous; }
+    const html = renderToStaticMarkup(await open('terms'));
+    assert.match(html, /This is a draft and not in force/); assert.match(html, /href="\/legal\/privacy">privacy notice/);
+    assert.match(html, /<dt>Provider/); assert.match(html, /Not decided yet: governing law/); assert.doesNotMatch(html, /OWNER TO CONFIRM|\*\*|github\.com/);
+    assert.match(renderToStaticMarkup(await open('privacy')), /data-label="How long"/);
+    for (const name of ['cookies', 'Privacy', '../privacy', '']) await assert.rejects(open(name), (error: { digest?: string }) => /404/.test(error.digest ?? ''));
+    process.env.API_INTERNAL_URL = 'http://api.internal.example.test:3001';
+    globalThis.fetch = (async () => Response.json({ ...configured, terms: { url: 'https://accesslobby.com/legal/terms', anchorText: 'Terms', source: 'configured' } })) as typeof fetch;
+    resetLegalLinksCache();
+    await assert.rejects(open('privacy'), (error: { digest?: string }) => (error.digest ?? '').includes(privacyUrl));
+    assert.match(renderToStaticMarkup(await open('terms')), /AccessLobby terms of service/);
+  } finally {
+    globalThis.fetch = previous.fetch; resetLegalLinksCache();
+    if (previous.api === undefined) delete process.env.API_INTERNAL_URL; else process.env.API_INTERNAL_URL = previous.api;
+    if (previous.web === undefined) delete process.env.WEB_BASE_URL; else process.env.WEB_BASE_URL = previous.web;
+  }
+  assert.equal(ownLegalPage('https://other.example.com/legal/terms', 'https://accesslobby.com'), false);
 });
 
 test('the footer shows configured links directly, and stable addresses otherwise', () => {

@@ -1,6 +1,7 @@
 import { PublicNavigationLink as Link } from '@/components/browsing-preferences';
 import { LegalLink, PublicShell, SupportContact } from '@/components/public-shell';
 import { getLegalLinks } from '@/lib/legal-links';
+import { legalPages, ownLegalPage } from '@/lib/legal-text';
 import { securityReportUrl, trustFacts as facts } from '@/lib/trust-facts';
 
 export const metadata = { title: 'Privacy and trust', description: 'How AccessLobby protects your account, what it keeps, who can see it, and what is not in place yet.' };
@@ -8,7 +9,7 @@ export const metadata = { title: 'Privacy and trust', description: 'How AccessLo
 /** States only what this release does. A new claim needs its evidence in TRU-001. */
 export default async function Trust() {
   const legal = await getLegalLinks();
-  const drafts = (['privacy', 'terms'] as const).filter(document => legal[document].source === 'default');
+  const drafts = (['privacy', 'terms'] as const).filter(document => ownLegalPage(legal[document].url) && legalPages[document].draft);
   return <PublicShell legal={legal}><article className="reading-page"><p className="eyebrow">Privacy and trust</p><h1>How AccessLobby looks after your account</h1>
     <p className="reading-lede">What we protect, what we keep and who can see it. We also say what is not in place yet.</p>
     <section aria-labelledby="protect"><h2 id="protect">How your account is protected</h2><ul className="check-list">

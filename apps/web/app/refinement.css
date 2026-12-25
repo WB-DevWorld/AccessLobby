@@ -513,3 +513,25 @@ p { text-wrap: pretty; }
 main :is(p, li, dd) > a:not(.button) { padding-block: .3rem; }
 /* One rule for cards that follow each other on a page. */
 .app-main > .surface-card + .surface-card { margin-top: 1.25rem; }
+/* Legal texts (LEG-004): small tables turn into labelled blocks on a phone. */
+.legal-page h2 { margin-top: 2rem; padding-top: 1.25rem; border-top: 1px solid var(--border); scroll-margin-top: 1rem; }
+.legal-page h3 { font-size: 1rem; margin: 1.5rem 0 .35rem; }
+.legal-page li { color: var(--text-soft); margin-block: .45rem; }
+.legal-page details a { display: inline-block; }
+.legal-page em { color: var(--text-soft); }
+.legal-facts { margin: 1.5rem 0 0; }
+.legal-facts > div { display: grid; grid-template-columns: minmax(0, 14rem) minmax(0, 1fr); gap: .15rem 1rem; padding-block: .6rem; border-top: 1px solid var(--border); }
+.legal-facts dt, .legal-table th { color: var(--text-soft); font-size: .88rem; }
+.legal-facts dd { margin: 0; }
+.legal-table { width: 100%; border-collapse: collapse; text-align: left; font-size: .94rem; }
+.legal-table :is(th, td) { padding: .7rem .8rem .7rem 0; border-top: 1px solid var(--border); vertical-align: top; overflow-wrap: anywhere; }
+@media (max-width: 640px) {
+  .legal-facts > div { grid-template-columns: minmax(0, 1fr); }
+  .legal-table, .legal-table :is(tbody, tr, td) { display: block; }
+  .legal-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .legal-table tr { padding-block: .8rem; border-top: 1px solid var(--border); }
+  .legal-table td { padding: 0; border: 0; }
+  .legal-table td + td { margin-top: .5rem; }
+  .legal-table td:first-child { font-weight: 650; }
+  .legal-table td + td::before { content: attr(data-label); display: block; color: var(--text-soft); font-size: .82rem; }
+}
