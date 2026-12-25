@@ -805,7 +805,7 @@ try {
   });
   await check('my responsibilities: shows what depends on the person, and never hides a failed read as none', async () => {
     await page.goto(`${origin}/identity`);
-    await page.getByText('ZeroTrust Verify confirmed your identity on').waitFor();
+    await page.getByText('ZeroTrust Verify confirmed your identity on').filter({ visible: true }).waitFor();
     await page.getByRole('link', { name: 'My responsibilities →', exact: true }).click();
     await page.getByRole('heading', { name: 'My responsibilities', exact: true }).waitFor();
     await page.getByRole('main').getByText('You are the only owner.', { exact: false }).waitFor();
@@ -1271,8 +1271,12 @@ try {
     const both = async name => {
       for (const scheme of ['light', 'dark']) for (const width of [320, 390, 1366]) {
         await page.emulateMedia({ colorScheme: scheme }); await page.setViewportSize({ width, height: 900 });
-        // Colours fade when the scheme changes; measure them once they have settled.
-        await page.evaluate(() => Promise.all(document.getAnimations().map(animation => animation.finished.catch(() => {}))));
+        // Colours fade when the scheme changes; measure them once they have settled. A loading placeholder
+        // pulses for ever, and evaluate has no time limit, so wait for it to go and never for its animation.
+        await page.waitForFunction(() => !document.querySelector('.skeleton'));
+        await page.evaluate(() => Promise.all(document.getAnimations()
+          .filter(animation => Number.isFinite(animation.effect?.getComputedTiming().endTime))
+          .map(animation => animation.finished.catch(() => {}))));
         assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${name} at ${width}`);
         if (axeSource) assert.deepEqual(await scanAccessibility(), [], `${name} ${scheme} ${width}`);
         if (scheme === 'light' || width === 390) await page.screenshot({ path: resolve(artifacts, `terms-${name}-${scheme}-${width}.png`), fullPage: true });
