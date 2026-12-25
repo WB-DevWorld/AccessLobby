@@ -119,9 +119,13 @@ export class AccountRecoveryStore extends AccountSessionsStore {
       key: key ? { createdAt: key.created_at.toISOString() } : null, request: row ? view(row) : null };
   }
 
-  /** One indexed lookup for the warning on signed-in pages; carried by /v1/me for the website only. */
-  async isOpen(personId: string): Promise<boolean> {
-    return (await this.recoveryPool.query(`SELECT 1 FROM account_recovery_requests r WHERE person_id=$1 AND ${openRow}`, [personId])).rowCount === 1;
+  /** One indexed lookup for the website's own pages, carried by /v1/me for the website only: the recovery
+   * warning, and whether the account is less than a day old, so the first visit is not interrupted (REG-002). */
+  async websiteNotes(personId: string): Promise<{ accountRecoveryOpen?: true; newAccount?: true }> {
+    const row = (await this.recoveryPool.query<{ open: boolean; is_new: boolean }>(`SELECT p.created_at > now()-interval '1 day' AS is_new,
+        EXISTS(SELECT 1 FROM account_recovery_requests r WHERE r.person_id=p.id AND ${openRow}) AS open
+      FROM persons p WHERE p.id=$1`, [personId])).rows[0];
+    return { ...(row?.open ? { accountRecoveryOpen: true as const } : {}), ...(row?.is_new ? { newAccount: true as const } : {}) };
   }
 
   async status(personId: string, actor: AuthenticatedSubject) {

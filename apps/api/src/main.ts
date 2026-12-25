@@ -329,8 +329,8 @@ class ApiController {
       connectionSignals.accepted(actor.client, 'identity');
       return {
       contract: 'accesslobby.identity.v0.1', person: { id, status: 'active' }, requestId,
-      // REC-001: only the AccessLobby website learns this, to warn the person on its own pages.
-      ...(actor.client === 'accesslobby-web' && await accountRecovery.isOpen(id) ? { accountRecoveryOpen: true } : {}),
+      // REC-001, REG-002: only the AccessLobby website learns this, for the person's own pages.
+      ...(actor.client === 'accesslobby-web' ? await accountRecovery.websiteNotes(id) : {}),
       ...(['1', '2'].includes(req.headers['x-accesslobby-session-receipt']) ?
         { peerSession: await this.withSignal(actor.client, 'receipt', () => peerSessions.issue(actor, id, req.headers['x-accesslobby-session-receipt'] === '2')) } : {}),
       };

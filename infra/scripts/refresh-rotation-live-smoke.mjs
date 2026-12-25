@@ -35,7 +35,7 @@ assert.equal(policy.revokeRefreshToken, true); assert.equal(policy.refreshTokenM
 const cleanup = [];
 try {
   const user = createdId(await adminCall('/users', 'POST', { username, enabled: true, emailVerified: true,
-    email: `${username}@example.test`, firstName: 'CI', lastName: 'Rotation',
+    email: username, firstName: 'CI', lastName: 'Rotation',
     credentials: [{ type: 'password', value: password, temporary: false }] }));
   cleanup.push(`/users/${user}`);
   // Direct grants exist only on these throwaway clients, to obtain a session without a browser.

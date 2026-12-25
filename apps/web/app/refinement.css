@@ -133,6 +133,9 @@ p { text-wrap: pretty; }
 .compact-identity { grid-template-columns: auto minmax(0, 1fr) minmax(15rem, .9fr); background: var(--surface); border-color: var(--border); padding: 1.5rem; border-radius: var(--radius-lg); }
 .compact-identity .identity-avatar { width: 3.25rem; height: 3.25rem; border: none; border-radius: 1rem; box-shadow: none; }
 .compact-identity h2 { font-size: 1.2rem; margin: 0 0 .5rem; letter-spacing: -.03em; }
+.hero-continue { min-height: 2.75rem; display: grid; }
+.email-notice { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .25rem 1rem; }
+.email-notice p { margin: 0; }
 .compact-identity .identifier-block { grid-column: auto; width: 100%; padding: .8rem; gap: .25rem; background: var(--surface-soft); }
 .identifier-heading { letter-spacing: 0; text-transform: none; }
 .identifier-block code { border: 0; background: transparent; padding: .4rem 0; font-size: .74rem; }
@@ -270,7 +273,7 @@ p { text-wrap: pretty; }
 @media (max-width: 1100px) {
   .public-header-actions { gap: .65rem; }
   .compact-identity { grid-template-columns: auto 1fr; }
-  .compact-identity .identifier-block { grid-column: 1/-1; }
+  .compact-identity .identifier-block, .compact-identity .hero-continue { grid-column: 1/-1; }
   .app-header { padding: 1.5rem; }
 }
 @media (max-width: 900px) {

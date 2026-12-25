@@ -83,6 +83,9 @@ const invitationId = '77777777-7777-4777-8777-777777777777';
 const organizationFacts = { organizationType: 'business', typeStatus: 'self_described', businessCategory: 'Hardware retail', createdAt: '2026-11-01T09:00:00.000Z' };
 // REC-001 fixtures: synthetic values only.
 const recoveryKey = Array(8).fill('0000').join('-'), recoveryId = '77777777-7777-4777-8777-777777777777';
+// REG-002: a second session whose token carries a name, and an account made today.
+const namedToken = `ui.${Buffer.from(JSON.stringify({ name: 'Ama Mensah' })).toString('base64url')}.test`;
+let newAccount = false;
 let savedKey = false, recoveryOpen = false, recoveryReview = false, operatorWaiting = null;
 // LEG-003: null = nothing published, otherwise the account's answer to version 2.0.
 let terms = null, termsPublished = null;
@@ -208,7 +211,7 @@ const api = createServer(async (req, res) => {
     return json({ contract: 'accesslobby.public-account-recovery.v0.1', policy: recoveryPolicy, request: recoveryView(), changed: true, requestId: 'fixture' });
   }
   if (req.url === `/v1/app-support/${ownedApp.clientId}`) return json({ contract: 'accesslobby.public-application-support.v0.1', clientId: ownedApp.clientId, name: ownedApp.name, contact: 'mailto:help@shop.com' });
-  if (req.headers.authorization !== 'Bearer ui-test-only') { res.statusCode = 401; return json({ error: 'fixture_token_required' }); }
+  if (!['Bearer ui-test-only', `Bearer ${namedToken}`].includes(req.headers.authorization)) { res.statusCode = 401; return json({ error: 'fixture_token_required' }); }
   if (req.method !== 'GET') {
     let data = ''; for await (const chunk of req) data += chunk;
     mutations.push({ path: req.url, method: req.method, body: data ? JSON.parse(data) : null });
@@ -338,7 +341,7 @@ const api = createServer(async (req, res) => {
   if (operatorRecords && req.url === '/v1/admin/access') return json({ contract: 'accesslobby.admin.v0.1', roles: ['support_reader'], capabilities: { read: true, reviewApplications: false } });
   if (operatorRecords && req.url.startsWith('/v1/admin/')) { res.statusCode = operatorRecords; return json({ error: 'fixture_record' }); }
   if (unavailable || (sectionsUnavailable && req.url !== '/v1/me')) { res.statusCode = 503; return json({ error: 'unavailable' }); }
-  if (req.url === '/v1/me') return json({ contract: 'accesslobby.identity.v0.1', person: { id: personId, status: 'active' }, ...(recoveryOpen ? { accountRecoveryOpen: true } : {}) });
+  if (req.url === '/v1/me') return json({ contract: 'accesslobby.identity.v0.1', person: { id: personId, status: 'active' }, ...(recoveryOpen ? { accountRecoveryOpen: true } : {}), ...(newAccount ? { newAccount: true } : {}) });
   if (requestUrl.pathname.startsWith('/v1/applications/directory/')) return appAnswer();
   if (requestUrl.pathname.startsWith('/v1/directory/pictures/') || requestUrl.pathname.startsWith(`/v1/applications/${appId}/pictures/`)) return pictureAnswer();
   if (requestUrl.pathname.startsWith('/v1/directory/organizations/')) return organizationAnswer();
@@ -792,6 +795,21 @@ try {
     try { await page.goto(`${origin}/directory`); await page.getByRole('heading', { name: 'Lunch finder', exact: true }).waitFor();
       await page.goto(`${origin}/directory/lunch-finder`); await page.getByText('Written by AI', { exact: true }).filter({ visible: true }).waitFor(); }
     finally { directoryOpen = true; }
+  });
+  await check('home greets a person by name, goes back to the last app and leaves a new account alone', async () => {
+    const named = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 390, height: 844 } });
+    const cookie = (name, value) => ({ name, value, url: origin, httpOnly: true, sameSite: 'Lax' });
+    apps[2].lastUsedAt = '2026-12-14T09:00:00.000Z';
+    try {
+      const sealed = await new EncryptJWT({ accessToken: namedToken }).setProtectedHeader({ alg: 'dir', enc: 'A256GCM' }).setIssuedAt().setExpirationTime('1h').encrypt(key);
+      await named.addCookies([cookie('al-session', sealed), cookie('al-two-step', 'off')]);
+      const home = await named.newPage(); home.setDefaultTimeout(8000); newAccount = true;
+      await home.goto(`${origin}/account`); await home.getByRole('heading', { name: 'Hello, Ama', exact: true }).waitFor();
+      await home.getByRole('link', { name: `Continue to ${apps[2].name}`, exact: true }).waitFor();
+      await home.waitForLoadState('networkidle'); assert.equal(await home.getByRole('dialog').count(), 0, 'Day one has no two-step window');
+      await home.screenshot({ path: resolve(artifacts, 'home-named-phone.png'), fullPage: true });
+      newAccount = false; await home.reload(); await home.getByRole('dialog').waitFor();
+    } finally { newAccount = false; delete apps[2].lastUsedAt; await named.close(); }
   });
   await check('apps: favourites and recently used come first, and a favourite can be added and removed', async () => {
     apps[2].lastUsedAt = '2026-12-14T09:00:00.000Z'; apps[0].lastUsedAt = '2026-12-13T09:00:00.000Z';

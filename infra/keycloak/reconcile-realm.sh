@@ -538,6 +538,39 @@ ensure_required_actions() {
   done
 }
 
+# Sign-up asks for one name (REG-002): the last name stays in the profile for
+# people who have one, and is not required. Every other profile rule is kept as
+# it is. kcadm prints an attribute's own fields indented four spaces. The image
+# has no awk, so this reads line by line.
+without_required_last_name() {
+  local line attribute='' skipping=false
+  while IFS= read -r line; do
+    [[ "$line" != '    "name" : '* ]] || attribute="$line"
+    if [[ "$attribute" == *'"lastName",' && "$line" == '    "required" : {'* ]]; then
+      [[ "$line" == *'}'* ]] || skipping=true
+      continue
+    fi
+    if [[ "$skipping" == true ]]; then
+      [[ "$line" != '    }'* ]] || skipping=false
+      continue
+    fi
+    printf '%s\n' "$line"
+  done
+}
+ensure_one_name() {
+  local profile wanted
+  profile=$(kcadm_run get users/profile -r "$realm") || sign_in_failure 'the sign-up profile is unavailable'
+  wanted=$(without_required_last_name <<<"$profile")
+  [[ "$wanted" != "$profile" ]] || return 0
+  printf '%s\n' "$wanted" >"$kcadm_config_dir/profile.json"
+  kcadm_run update users/profile -r "$realm" -f "$kcadm_config_dir/profile.json" >/dev/null ||
+    sign_in_failure 'the sign-up profile could not be saved'
+  rm -f -- "$kcadm_config_dir/profile.json"
+  profile=$(kcadm_run get users/profile -r "$realm") || sign_in_failure 'the sign-up profile is unavailable'
+  [[ "$(without_required_last_name <<<"$profile")" == "$profile" ]] ||
+    sign_in_failure 'the last name is still required at sign-up'
+}
+
 # Only switch between the owned flow and the engine's built-in flow. Any other
 # binding is someone else's reviewed choice: refuse before any write.
 require_supported_browser_binding() {
@@ -1008,6 +1041,7 @@ kcadm_run update "realms/$realm" \
   -s "verifyEmail=$verify_email" \
   -s "resetPasswordAllowed=$reset_password" \
   -s loginWithEmailAllowed=true \
+  -s registrationEmailAsUsername=true \
   -s duplicateEmailsAllowed=false \
   -s bruteForceProtected=true \
   -s "passwordPolicy=\"$password_policy\"" \
@@ -1038,10 +1072,11 @@ kcadm_run update "realms/$realm" \
   -s "webAuthnPolicyPasswordlessPasskeysEnabled=$sign_in_methods" \
   -s webAuthnPolicyPasswordlessMediation=conditional >/dev/null
 
+ensure_one_name
 ensure_sign_in_methods
 
 settings=$(kcadm_run get "realms/$realm" \
-  --fields realm,displayName,displayNameHtml,loginTheme,emailTheme,registrationAllowed,verifyEmail,resetPasswordAllowed,loginWithEmailAllowed,duplicateEmailsAllowed,bruteForceProtected,passwordPolicy,eventsEnabled,eventsExpiration,adminEventsEnabled,adminEventsDetailsEnabled,accessTokenLifespan,accessCodeLifespanUserAction,revokeRefreshToken,refreshTokenMaxReuse,rememberMe,ssoSessionIdleTimeoutRememberMe,ssoSessionMaxLifespanRememberMe,browserFlow,otpPolicyType,otpPolicyAlgorithm,otpPolicyDigits,otpPolicyPeriod,otpPolicyLookAheadWindow,otpPolicyCodeReusable,webAuthnPolicyRpEntityName,webAuthnPolicyRpId,webAuthnPolicyPasswordlessRpEntityName,webAuthnPolicyPasswordlessRpId,webAuthnPolicyPasswordlessUserVerificationRequirement,webAuthnPolicyPasswordlessResidentKey,webAuthnPolicyPasswordlessPasskeysEnabled,webAuthnPolicyPasswordlessMediation)
+  --fields realm,displayName,displayNameHtml,loginTheme,emailTheme,registrationAllowed,verifyEmail,resetPasswordAllowed,loginWithEmailAllowed,registrationEmailAsUsername,duplicateEmailsAllowed,bruteForceProtected,passwordPolicy,eventsEnabled,eventsExpiration,adminEventsEnabled,adminEventsDetailsEnabled,accessTokenLifespan,accessCodeLifespanUserAction,revokeRefreshToken,refreshTokenMaxReuse,rememberMe,ssoSessionIdleTimeoutRememberMe,ssoSessionMaxLifespanRememberMe,browserFlow,otpPolicyType,otpPolicyAlgorithm,otpPolicyDigits,otpPolicyPeriod,otpPolicyLookAheadWindow,otpPolicyCodeReusable,webAuthnPolicyRpEntityName,webAuthnPolicyRpId,webAuthnPolicyPasswordlessRpEntityName,webAuthnPolicyPasswordlessRpId,webAuthnPolicyPasswordlessUserVerificationRequirement,webAuthnPolicyPasswordlessResidentKey,webAuthnPolicyPasswordlessPasskeysEnabled,webAuthnPolicyPasswordlessMediation)
 
 expect_boolean() {
   local key="$1" expected="$2"
@@ -1079,6 +1114,7 @@ expect_boolean registrationAllowed "$registration"
 expect_boolean verifyEmail "$verify_email"
 expect_boolean resetPasswordAllowed "$reset_password"
 expect_boolean loginWithEmailAllowed true
+expect_boolean registrationEmailAsUsername true
 expect_boolean duplicateEmailsAllowed false
 expect_boolean bruteForceProtected true
 expect_string passwordPolicy "$password_policy"

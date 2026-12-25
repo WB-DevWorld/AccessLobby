@@ -63,9 +63,9 @@ async function admin(path, init = {}) {
   return response.status === 204 || response.status === 201 ? response : response.json();
 }
 async function createPerson(name) {
-  const username = `al-sign-in-${name}-${tag}`;
+  const username = `al-sign-in-${name}-${tag}@example.test`;
   const password = b64url(randomBytes(18));
-  await admin('/users', { method: 'POST', body: JSON.stringify({ username, enabled: true, email: `${username}@example.test`,
+  await admin('/users', { method: 'POST', body: JSON.stringify({ username, enabled: true, email: username,
     emailVerified: true, firstName: 'Smoke', lastName: name, credentials: [{ type: 'password', value: password, temporary: false }] }) });
   const [user] = await admin(`/users?exact=true&username=${encodeURIComponent(username)}`);
   const person = { name, username, password, id: user.id };

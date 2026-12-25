@@ -197,9 +197,36 @@ class KeycloakThemeTests(unittest.TestCase):
         self.assertEqual(body.count(guarded), 1)
         self.assertIn('<#if passwordRequired?? && (attribute.name == \'username\' || '
                       '(attribute.name == \'email\' && realm.registrationEmailAsUsername))>', body)
+        # The short sign-up (REG-002) replaces one upstream block; putting it back must also recover the bytes.
+        start, end = "            <#-- accesslobby-short-sign-up:start", "            <#-- accesslobby-short-sign-up:end -->\n"
+        self.assertEqual((body.count(start), body.count(end)), (1, 1))
+        upstream = ("""            <@userProfileCommons.userProfileFormFields; callback, attribute>
+                <#if callback = "afterField">
+                <#-- render password fields just under the username or email (if used as username) -->
+                    <#if passwordRequired?? && (attribute.name == 'username' || (attribute.name == 'email' && realm.registrationEmailAsUsername))>
+                        <@field.password name="password" required=true label=msg("password") autocomplete="new-password" />
+                        <@field.password name="password-confirm" required=true label=msg("passwordConfirm") autocomplete="new-password" />
+                    </#if>
+                </#if>
+            </@userProfileCommons.userProfileFormFields>
+""")
+        body = body[:body.index(start)] + upstream + body[body.index(end) + len(end):]
         restored = body.replace(guarded, native)
         self.assertEqual(hashlib.sha256(restored.encode()).hexdigest(),
                          "75661cb29cd3139aa7b8bcfed5bad9192cb3a2f4788f88c98777f0888725dc24")
+
+    def test_sign_up_asks_for_email_password_and_one_name(self) -> None:
+        # REG-002. Without its script the page still shows and checks both password fields.
+        template = (THEME / "register.ftl").read_text()
+        script = (THEME / "resources/js/accesslobby-register.js").read_bytes()
+        version = hashlib.sha256(script).hexdigest()[:12]
+        self.assertIn(f"/js/accesslobby-register.js?v={version}", template, "update the ?v= hash in register.ftl")
+        self.assertIn('msg("accesslobbyYourName")', template)
+        self.assertIn("attribute.name != 'lastName' || attribute.required", template)
+        self.assertIn('name="password-confirm"', template)
+        self.assertNotIn("innerHTML", script.decode())
+        realm = json.loads((ROOT / "infra/keycloak/realm.template.json").read_text())
+        self.assertTrue(realm["registrationEmailAsUsername"])
 
     def test_every_account_email_is_branded_and_hides_the_realm_name(self) -> None:
         email = ROOT / "infra/keycloak/themes/accesslobby/email"

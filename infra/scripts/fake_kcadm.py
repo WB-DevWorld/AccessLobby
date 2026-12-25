@@ -10,6 +10,7 @@ first, new executions DISABLED, and the execution update writing priority.
 import json
 import os
 import pathlib
+import re
 import sys
 import uuid
 
@@ -37,6 +38,8 @@ is_amr = path.startswith(AMR_PREFIXES) or (path.startswith("clients/") and "/def
 label = command
 if command == "update" and path == EMAIL_ACTION:
     label = "email-action"
+elif command == "update" and path == "users/profile":
+    label = "profile"
 elif command == "update" and path.startswith("clients/") and not is_amr:
     label = "client-update"
 elif command in ("create", "update") and is_amr and "/flows/" not in path:
@@ -98,6 +101,26 @@ def ignored(target):
 
 if command in state.get("failCommands", []) or path in state.get("failPaths", []):
     fail("injected failure")
+
+if path == "users/profile":
+    # The engine's own profile as kcadm prints it: an attribute's fields at four spaces.
+    profile = state.get("profile") or {"attributes": [
+        {"name": name, "displayName": "${%s}" % name, "validations": {"length": {"max": 255}},
+         "required": {"roles": ["user"]}, "permissions": {"view": ["admin", "user"], "edit": ["admin", "user"]},
+         "multivalued": False} for name in ("email", "firstName", "lastName")]}
+    if command == "update":
+        written = json.loads(pathlib.Path(option("-f")).read_text())
+        if not ignored(path):
+            state["profile"] = written
+            save()
+    else:
+        text = re.sub(r"\[\s+(\"[^\[\]{}]*?\")\s+\]", lambda m: "[ " + re.sub(r"\s+", " ", m[1]) + " ]",
+                      json.dumps(profile, indent=2, separators=(",", " : ")))
+        text = re.sub(r"\[\n    \{", "[ {", text)
+        text = text.replace("\n    },\n    {", "\n  }, {").replace("\n    }\n  ]", "\n  } ]")
+        print(re.sub(r"(?m)^      ", "    ", text))
+    sys.exit(0)
+
 
 def seed_from_template(template_path, bind):
     """A realm imported from the template: its owned flows, config and bindings."""

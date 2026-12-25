@@ -31,7 +31,7 @@ export default async function Trust() {
       <li>Only the cookies needed to run the service. There are no advertising or tracking cookies.</li>
     </ul></section>
     <section aria-labelledby="apps"><h2 id="apps">What connected apps receive</h2>
-      <p>An app you sign in to can receive your name, email address, username, AccessLobby ID and organization memberships. Each app keeps its own data under its own rules, and AccessLobby does not read it. An app your organization uses can also ask whether you may do a certain thing there.</p>
+      <p>An app you sign in to can receive your name, email address, AccessLobby ID and organization memberships. Each app keeps its own data under its own rules, and AccessLobby does not read it. An app your organization uses can also ask whether you may do a certain thing there.</p>
       <p>See them under <Link href="/apps/connected">Connected apps</Link>. There you can pick the one organization, or none, that an app sees, or disconnect the app. Disconnecting ends AccessLobby sign-in to that app. It does not delete what the app already holds.</p></section>
     <section aria-labelledby="staff"><h2 id="staff">What our operators can do</h2><ul className="check-list">
       <li>Operators need a role for each kind of work. Every change they make is recorded, and those records cannot be edited or deleted through the service.</li>

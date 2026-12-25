@@ -84,14 +84,14 @@ test('a request opens once per account, keeps no address, and the signed-in pers
     const { recoveryKey } = await account.createKey(person.id, web, {});
     await assert.rejects(signedOut.status({ recoveryKey }), refusal(404, 'recovery_request_not_found'));
     await assert.rejects(signedOut.request({ recoveryKey, newEmail: 'nope' }), refusal(400, 'invalid_recovery_email'));
-    assert.equal(await account.isOpen(person.id), false);
+    assert.equal((await account.websiteNotes(person.id)).accountRecoveryOpen, undefined);
     const [one, two] = await Promise.all([signedOut.request({ recoveryKey, newEmail }), signedOut.request({ recoveryKey, newEmail })]);
     assert.equal(one.request.id, two.request.id); assert.deepEqual([one.changed, two.changed].sort(), [false, true]);
     await assert.rejects(signedOut.request({ recoveryKey, newEmail: 'other@example.org' }), refusal(409, 'recovery_email_differs'));
     const stored = JSON.stringify((await f.pool.query('SELECT * FROM account_recovery_requests')).rows).toLowerCase();
     assert(!stored.includes('@'), 'No email address is stored');
     assert(!JSON.stringify(one).includes(person.id), 'The signed-out answer names no account');
-    assert.equal(await account.isOpen(person.id), true);
+    assert.equal((await account.websiteNotes(person.id)).accountRecoveryOpen, true);
     // While it is open the key cannot be swapped or removed; stopping it is the way.
     await assert.rejects(account.createKey(person.id, web, {}), refusal(409, 'recovery_request_open'));
     await assert.rejects(account.removeKey(person.id, web, {}), refusal(409, 'recovery_request_open'));
@@ -99,7 +99,7 @@ test('a request opens once per account, keeps no address, and the signed-in pers
     const stopped = await account.cancel(person.id, web, { requestId: one.request.id });
     assert.equal(stopped.changed, true); assert.equal(stopped.request?.status, 'cancelled'); assert.equal(stopped.key, null);
     assert.equal((await account.cancel(person.id, web, { requestId: one.request.id })).changed, false);
-    assert.equal(await account.isOpen(person.id), false);
+    assert.equal((await account.websiteNotes(person.id)).accountRecoveryOpen, undefined);
     assert.equal((await signedOut.status({ recoveryKey })).request.status, 'cancelled');
     await assert.rejects(signedOut.request({ recoveryKey, newEmail }), refusal(401, 'recovery_key_not_accepted'));
     const exported = await new AccountExportStore(f.pool).export(person.id, web);
@@ -195,7 +195,7 @@ test('old requests expire, repeats are limited, and operators and suspended peop
     const { recoveryKey, id } = await open();
     await age(id, recoveryPolicy.openDays + 1);
     assert.equal((await signedOut.status({ recoveryKey })).request.status, 'expired');
-    assert.equal(await account.isOpen(person.id), false);
+    assert.equal((await account.websiteNotes(person.id)).accountRecoveryOpen, undefined);
     await assert.rejects(admin.decide(first, id, { action: 'notice_sent', reference: 'ticket:late' }), refusal(409, 'recovery_request_closed'));
     assert.equal((await admin.list(first, { status: 'closed' })).requests[0]!.status, 'expired');
     for (let count = 0; count < recoveryPolicy.requestLimit; count++) {
