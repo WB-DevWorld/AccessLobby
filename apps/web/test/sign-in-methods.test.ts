@@ -178,6 +178,7 @@ function loginRoute({ token, methods }: { token: string | null; methods?: SignIn
   const compiled = ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS } }).outputText;
   const exports: { GET?: (request: Request) => Promise<NextResponse> } = {};
   vm.runInNewContext(compiled, { exports, URL, URLSearchParams, Request, require(name: string) {
+    if (name === 'next/headers') return { cookies: async () => ({ has: () => false }) };
     if (name === 'next/server') return { NextResponse };
     if (name === 'jose') return jose;
     if (name === '@/lib/oidc') return oidc;
@@ -310,7 +311,7 @@ function callbackRoute(pending: Record<string, unknown>, subject: string) {
     if (name === '@/lib/session-receipt') return { webSessionPayload: () => ({}) };
     if (name === '@/lib/two-step') return { checkTwoStepSignIn: async () => 'unknown', rememberTwoStep: () => {} };
     if (name === '@/lib/account-landing') return { AccountResolutionError, resolveAccountSession: async () => { counts.resolutions++; return { destination: '/account' }; } };
-    if (name === '@/lib/oidc') return { origin: () => 'http://localhost:3000', issuer: () => 'https://iam.example.test', sessionCookieSeconds: 2592000, secureCookie: () => false, flowCookie: () => 'al-flow', sessionCookie: () => 'al-session',
+    if (name === '@/lib/oidc') return { origin: () => 'http://localhost:3000', issuer: () => 'https://iam.example.test', sessionCookieSeconds: 2592000, secureCookie: () => false, flowCookie: () => 'al-flow', askedCookie: () => 'al-asked', askedSeconds: 600, sessionCookie: () => 'al-session',
       unseal: async () => ({ state: 'owned-state', verifier: 'v', nonce: 'n', ...pending }),
       exchange: async () => ({ access_token: 'owned-access', subject, expires_at: Math.floor(Date.now() / 1000) + 300 }),
       sealUntil: async () => 'owned-new-session', clearCookie: (response: NextResponse, name: string) => response.cookies.set(name, '', { maxAge: 0 }) };

@@ -56,6 +56,7 @@ AccessLobby uses only cookies needed to run the service. We do not use advertisi
 | --- | --- | --- |
 | `__Host-al-session` | Your encrypted, HttpOnly sign-in session for the AccessLobby website | Until you sign out or the session ends (currently at most one hour for the web session; sign-in may then renew it) |
 | `__Host-al-flow` | Short-lived protection for an in-progress sign-in (state and verification values) | Minutes; removed when sign-in completes |
+| `__Host-al-asked` | Remembers that you signed out here, or that we already looked for an existing sign-in, so that we do not sign you in again by ourselves | 10 minutes, or 30 days after you sign out |
 | `__Host-al-context` | Remembers whether you are acting personally or for an organisation | Until changed or cleared |
 | Sign-in service cookies | Set by our sign-in pages to run the sign-in session and protect forms | Session or as set by the sign-in service |
 | Local browser storage | Your display theme and browsing preferences; the installed app caches public pages for offline use | Until you clear it. Private account data is never stored in the offline cache. |

@@ -164,6 +164,10 @@ const api = createServer(async (req, res) => {
   if (req.url === '/iam/.well-known/openid-configuration') return json({ issuer: `${apiOrigin}/iam`, authorization_endpoint: `${apiOrigin}/iam/auth`, token_endpoint: `${apiOrigin}/iam/token`, jwks_uri: `${apiOrigin}/iam/certs`, end_session_endpoint: `${apiOrigin}/iam/logout` });
   if (req.url === '/iam/account/linked-accounts/company-acme' && req.method === 'DELETE') { companyLinked = false; res.statusCode = 204; res.end(); return; }
   if (req.url === '/iam/account/linked-accounts?linked=true') return json(!companyLinked ? [] : [{ connected: true, providerAlias: 'company-acme', providerName: 'company-acme', displayName: 'Acme Ltd', linkedUsername: 'sample@acme.test', social: false }]);
+  // SES-009: nobody is signed in at this issuer, so the quiet look for a sign-in comes back empty.
+  if (req.url?.startsWith('/iam/auth?') && requestUrl.searchParams.get('prompt') === 'none') {
+    res.writeHead(303, { location: `${origin}/auth/callback?${new URLSearchParams({ error: 'login_required', state: requestUrl.searchParams.get('state') })}` }); res.end(); return;
+  }
   if (req.url?.startsWith('/iam/logout')) { res.end('Synthetic issuer sign-out endpoint'); return; }
   if (!req.url?.startsWith('/v1/')) { res.statusCode = 404; return json({ error: 'fixture_route_missing' }); }
   if (req.headers['x-accesslobby-page-view'] === '1') pageViews.push(req.url);

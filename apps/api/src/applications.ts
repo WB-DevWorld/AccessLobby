@@ -5,7 +5,7 @@ import { originProofPresent, proofHost, proofValue, verifiableOrigin } from './o
 import type { AuthenticatedSubject } from './auth.js';
 import { isCurrentPersonAuthentication } from './identity.js';
 import { lockRequestAuthentication, lockRequestClientAuthentication, RequestAuthenticationError } from './request-authentication.js';
-import { applicationLaunchUrl } from './application-launch.js';
+import { applicationEntryUrl } from './application-launch.js';
 import { lockApplicationManager, managedApplicationPredicate } from './application-managers.js';
 
 export class ApplicationError extends Error {
@@ -312,11 +312,8 @@ export class ApplicationStore {
         const membersOnly = row.admission === 'authenticated_open' && !row.signup_open && row.member;
         const grantEnded = row.admission === 'grant_required' && !granted && row.grant_status !== null
           ? row.grant_status === 'active' ? 'expired' : 'revoked' : undefined;
-        let launchUrl: string | undefined;
         const stored = launches.find(link => link.application_id === row.id)?.launch_url;
-        if (admitted && stored && !['accesslobby-web', 'accesslobby-api'].includes(row.clientId)) {
-          try { launchUrl = applicationLaunchUrl(stored, row.redirect_uri); } catch { /* Invalid navigation metadata supplies no link. */ }
-        }
+        const launchUrl = admitted && !['accesslobby-web', 'accesslobby-api'].includes(row.clientId) ? applicationEntryUrl(stored, row.redirect_uri) : null;
         return [{ id: row.id, clientId: row.clientId, name: row.name, platform: row.platform,
           visibility: row.visibility, admission: row.admission, admitted, ...(row.description ? { description: row.description } : {}), ...(!joinable && !granted ? { signupClosed: true } : {}),
           ...(membersOnly ? { membersOnly } : {}), ...(grantEnded ? { grantEnded } : {}),

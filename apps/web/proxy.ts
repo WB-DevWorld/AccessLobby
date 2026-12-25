@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { errors } from 'jose';
 import { actionFailurePage, sessionUnavailablePage } from './lib/action-failure';
 import { accountLoginReturn, operatorLoginReturn } from './lib/auth-return';
-import { flowCookie, origin, sessionCookie, unseal } from './lib/oidc';
+import { askedCookie, askedSeconds, flowCookie, origin, secureCookie, sessionCookie, unseal } from './lib/oidc';
 import { normalizeWebSession, protectedWebSession } from './lib/session-receipt';
 import { contentSecurityPolicy, createNonce, proxyHandlesPath, strictTransportSecurity } from './lib/security-headers';
 
@@ -28,18 +28,29 @@ function resumableAccountGet(request: NextRequest): boolean {
 /** Protected-route session gate. `next` continues the request with the CSP request header. */
 async function sessionGate(request: NextRequest, next: () => NextResponse): Promise<NextResponse> {
   const cookie = request.cookies.get(sessionCookie())?.value;
-  // Existing signed-out pages/actions retain their own normal response.
-  if (!cookie) return next();
+  // Only a real top-level browser navigation renews: scripts, fetches and
+  // non-browser clients keep the existing signed-out page.
+  const navigation = request.headers.get('sec-fetch-mode') === 'navigate' &&
+    request.headers.get('sec-fetch-dest') === 'document';
+  if (!cookie) {
+    // SES-009. Someone who came in through an app is already signed in, only
+    // not on this site yet: ask the sign-in service once, without any screen.
+    // Never after they signed out here, and never twice in a row.
+    const returnTo = navigation && resumableAccountGet(request) && !request.cookies.has(askedCookie()) && !request.cookies.has(flowCookie())
+      ? accountReturn(request) : null;
+    // Existing signed-out pages/actions retain their own normal response.
+    if (!returnTo) return next();
+    const response = NextResponse.redirect(new URL(`/auth/login?${new URLSearchParams({ intent: 'renew', returnTo })}`, origin()), 303);
+    response.headers.set('cache-control', noStore);
+    response.cookies.set(askedCookie(), '1', { httpOnly: true, secure: secureCookie(), sameSite: 'lax', path: '/', maxAge: askedSeconds });
+    return response;
+  }
   // An authentic envelope whose token has expired (the browser keeps it for
   // sessionCookieSeconds). An account page renews the sign-in silently; a
   // console page shows its own sign-in state, as with no cookie. Other requests
   // keep the denial below. Never while another sign-in is pending.
   let expired = false;
   try { await unseal(cookie); } catch (error) { expired = error instanceof errors.JWTExpired; }
-  // Only a real top-level browser navigation renews: scripts, fetches and
-  // non-browser clients keep the existing signed-out page.
-  const navigation = request.headers.get('sec-fetch-mode') === 'navigate' &&
-    request.headers.get('sec-fetch-dest') === 'document';
   if (expired && navigation && resumableAccountGet(request)) {
     const returnTo = accountReturn(request);
     if (returnTo && !request.cookies.has(flowCookie())) {
