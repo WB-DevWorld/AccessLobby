@@ -42,7 +42,7 @@ This page will say when our own steps start and finish.
 
 | Check | Result | Seen |
 | --- | --- | --- |
-| Production website, API and sign-in answer from outside | Passed | [Public check](https://github.com/WB-DevWorld/AccessLobby/actions/workflows/public-uptime.yml), 24 December 20:12 |
+| Production website, API and sign-in answer from outside | Passed | [Public check](https://github.com/WB-DevWorld/AccessLobby/actions/workflows/public-uptime.yml), 25 December 00:37 |
 | Production sign-in page opens | Passed. A full sign-in is not checked by machine, because no test account is stored | [Sign-in check](https://github.com/WB-DevWorld/AccessLobby/actions/workflows/sign-in-journey.yml), 23 December 07:10 |
 | Staging runs main's newest release | One step behind: `6c0c979`, with 357, 360, 363, 366, 372 to 375 and 379 waiting for the next install, after 00:15 on 25 December. It was down from 20:01 to about 20:28 on 24 December, with the shared staging server | `/health/ready`, 25 December 00:45 |
 | Matlao's new sign-in code works with the older AccessLobby on production | Yes, by reading both sources. Not tried signed in | 23 December, Matlao `7f0bdd2` against AccessLobby `94baac1` |
