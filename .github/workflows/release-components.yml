@@ -1,6 +1,8 @@
 name: List and sign release components
 # After every published release: one list of components for each image, signed by GitHub
 # for this workflow (REL-005). Nothing waits for it, and it cannot change an image.
+# It uses main's own commit only: a release that a newer merge replaced meanwhile is
+# skipped, as staging skips it too.
 on:
   workflow_run:
     workflows: [Publish immutable images]
@@ -15,7 +17,8 @@ jobs:
       github.repository == 'WB-DevWorld/AccessLobby' && github.ref == 'refs/heads/main' &&
       github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'workflow_run' &&
       github.event.workflow_run.head_repository.full_name == github.repository &&
-      github.event.workflow_run.path == '.github/workflows/publish.yml'
+      github.event.workflow_run.path == '.github/workflows/publish.yml' &&
+      github.event.workflow_run.head_sha == github.sha
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
@@ -31,7 +34,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          ref: ${{ github.event.workflow_run.head_sha }}
+          ref: ${{ github.sha }}
           persist-credentials: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:

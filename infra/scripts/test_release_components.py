@@ -94,6 +94,8 @@ class WorkflowTest(unittest.TestCase):
         self.assertIn("workflows: [Publish immutable images]\n    types: [completed]\n    branches: [main]", WORKFLOW)
         self.assertNotRegex(WORKFLOW, r"pull_request|workflow_dispatch")
         self.assertIn("github.event.workflow_run.head_repository.full_name == github.repository", WORKFLOW)
+        self.assertIn("github.event.workflow_run.head_sha == github.sha", WORKFLOW)
+        self.assertEqual(re.findall(r"\n\s+ref: (.+)", WORKFLOW), ["${{ github.sha }}"])
 
     def test_signs_and_reads_back_all_five_images(self):
         names = re.findall(r"subject-name: ghcr\.io/wb-devworld/accesslobby-(\S+)\n\s+subject-digest: "

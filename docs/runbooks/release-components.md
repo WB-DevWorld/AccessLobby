@@ -2,7 +2,7 @@
 
 Which components, and which versions, are inside a release. Each published release has five signed lists, one for each image: `api`, `web`, `iam`, `iam-gateway` and `reference-consumer`. Why and how they are made: [REL-005](../handoff/decisions/REL-005.md).
 
-Releases published before this workflow reached main have no signed lists. Their scan reports on the `delivery/published-evidence` branch name the packages, unsigned.
+A release that a newer merge replaced before it could be installed gets no list, and staging skips it too. Releases published before this workflow reached main have no signed lists. Their scan reports on the `delivery/published-evidence` branch name the packages, unsigned.
 
 ## Look something up
 
