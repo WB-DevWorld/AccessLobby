@@ -4,9 +4,10 @@ import { requestAppSignOut } from './external-session-endings.js';
 import { currentOperatorRole } from './operator-role-status.js';
 import { validOperatorReference } from './operators.js';
 import { validId } from './organizations.js';
+import { accessActors, noAccessChanges, repeatEndedAccess, takeEndedAccess, validEndedAccess, type AccessAttention, type AccessChanges, type EndedAccess } from './restore-record-access.js';
 
 /**
- * RST-002. A backup brings back permissions that people stopped, and accounts
+ * RST-002, RST-003. A backup brings back permissions that people stopped, and accounts
  * they had deleted, after it was taken. Before the damaged database is replaced,
  * `takeRestoreRecord` writes down every stop it holds. `applyRestoreRecord` then
  * repeats the ones the restored database does not know. It only ever takes
@@ -14,7 +15,9 @@ import { validId } from './organizations.js';
  *
  * The record holds IDs, dates and references: no name, email address or secret.
  */
-export const restoreRecordContract = 'accesslobby.restore-record.v0.1' as const;
+export const restoreRecordContract = 'accesslobby.restore-record.v0.2' as const;
+/** What the release before wrote: without removed members and ended access. */
+const earlierContract = 'accesslobby.restore-record.v0.1';
 
 export class RestoreRecordError extends Error { constructor(readonly code: string) { super(code); } }
 const fail = (code: string): never => { throw new RestoreRecordError(code); };
@@ -26,7 +29,9 @@ interface StoppedAgent { id: string; ended_at: string; end_reason: string }
 interface SuspendedPerson { id: string; status_version: number; status_change_reference: string | null; status_changed_by: string | null }
 interface DeletionRequest { id: string; person_id: string; status: 'requested' | 'cancelled' | 'completed' | 'declined'; requested_at: string; closed_at: string | null; closed_by: string | null; reference: string | null }
 export interface RestoreRecord {
-  contract: typeof restoreRecordContract; takenAt: string;
+  contract: typeof restoreRecordContract | typeof earlierContract; takenAt: string;
+  /** Missing only in a record of the release before. */
+  access?: EndedAccess;
   sharing: StoppedSharing[]; organizations: StoppedOrganization[]; agents: StoppedAgent[]; suspended: SuspendedPerson[]; deletions: DeletionRequest[];
 }
 const lists = ['sharing', 'organizations', 'agents', 'suspended', 'deletions'] as const;
@@ -46,7 +51,8 @@ export async function takeRestoreRecord(pool: Pool): Promise<RestoreRecord> {
       agents: await rows('SELECT id,ended_at,end_reason FROM person_agent_permissions WHERE ended_at IS NOT NULL'),
       suspended: await rows("SELECT id,status_version,status_change_reference,status_changed_by FROM persons WHERE status='suspended'"),
       // Oldest first, so an earlier request of the same person is closed before a later one is put back.
-      deletions: await rows('SELECT id,person_id,status,requested_at,closed_at,closed_by,reference FROM account_deletion_requests ORDER BY requested_at,id') };
+      deletions: await rows('SELECT id,person_id,status,requested_at,closed_at,closed_by,reference FROM account_deletion_requests ORDER BY requested_at,id'),
+      access: await takeEndedAccess(rows) };
     await db.query('COMMIT');
     return record;
   } catch (error) { await db.query('ROLLBACK').catch(() => {}); throw error; }
@@ -58,19 +64,22 @@ export function parseRestoreRecord(text: string): RestoreRecord {
   // A file that was cut short is not valid JSON, so it is refused here.
   try { value = JSON.parse(text); } catch { return fail('invalid_restore_record'); }
   const record = value as RestoreRecord | null;
-  if (!record || typeof record !== 'object' || record.contract !== restoreRecordContract || !Number.isFinite(Date.parse(record.takenAt)) ||
-      lists.some(name => !Array.isArray(record[name]))) return fail('invalid_restore_record');
+  if (!record || typeof record !== 'object' || ![restoreRecordContract, earlierContract].includes(record.contract) || !Number.isFinite(Date.parse(record.takenAt)) ||
+      lists.some(name => !Array.isArray(record[name])) ||
+      (record.contract === earlierContract ? record.access !== undefined : !validEndedAccess(record.access))) return fail('invalid_restore_record');
   return record;
 }
 
 export interface RestoreResult {
   contract: typeof restoreRecordContract; takenAt: string; applied: boolean;
   /** What was repeated, or would be. */
-  changes: { sharingStopped: number; organizationSharingStopped: number; agentPermissionsEnded: number; peopleSuspended: number; deletionRequestsAdded: number; deletionRequestsClosed: number };
+  changes: { sharingStopped: number; organizationSharingStopped: number; agentPermissionsEnded: number; peopleSuspended: number; deletionRequestsAdded: number; deletionRequestsClosed: number } & AccessChanges;
+  /** False for a record of the release before: compare memberships, access, operator roles and keys by hand. */
+  accessIncluded: boolean;
   /** Accounts made after the backup are gone with it, and so is everything about them. */
   peopleNotInBackup: number;
   /** Left as they are, for a person to decide. */
-  needsAttention: { kind: 'current_operator' | 'other_open_request'; personId: string; deletionRequestId: string | null }[];
+  needsAttention: ({ kind: 'current_operator' | 'other_open_request'; personId: string; deletionRequestId: string | null } | AccessAttention)[];
 }
 export interface RestoreOptions { operator: string; reference: string; apply: boolean }
 
@@ -83,12 +92,15 @@ export async function applyRestoreRecord(pool: Pool, record: RestoreRecord, opti
     await db.query('BEGIN');
     if (!(await db.query(`SELECT 1 FROM persons p JOIN platform_operator_roles r ON r.person_id=p.id AND r.role='identity_operator' AND ${currentOperatorRole('r')}
       WHERE p.id=$1 AND p.status='active' FOR SHARE OF p`, [operator])).rowCount) return fail('identity_operator_required');
-    const result: RestoreResult = { contract: restoreRecordContract, takenAt: record.takenAt, applied: options.apply,
-      changes: { sharingStopped: 0, organizationSharingStopped: 0, agentPermissionsEnded: 0, peopleSuspended: 0, deletionRequestsAdded: 0, deletionRequestsClosed: 0 },
+    const { access } = record;
+    // The backup may give the role back to somebody who had lost it.
+    if (access?.operatorRoles.some(row => row.person_id === operator && row.role === 'identity_operator')) return fail('identity_operator_required');
+    const result: RestoreResult = { contract: restoreRecordContract, takenAt: record.takenAt, applied: options.apply, accessIncluded: access !== undefined,
+      changes: { sharingStopped: 0, organizationSharingStopped: 0, agentPermissionsEnded: 0, peopleSuspended: 0, deletionRequestsAdded: 0, deletionRequestsClosed: 0, ...noAccessChanges() },
       peopleNotInBackup: 0, needsAttention: [] };
     const people = new Set((await db.query<{ id: string }>('SELECT id FROM persons WHERE id=ANY($1::uuid[])',
       [[...new Set([...record.sharing.map(row => row.person_id), ...record.suspended.map(row => row.id), ...record.deletions.flatMap(row => [row.person_id, ...(row.closed_by ? [row.closed_by] : [])]),
-        ...record.suspended.flatMap(row => row.status_changed_by ?? []), ...record.organizations.map(row => row.decided_by)])]])).rows.map(row => row.id));
+        ...record.suspended.flatMap(row => row.status_changed_by ?? []), ...record.organizations.map(row => row.decided_by), ...(access ? accessActors(access) : [])])]])).rows.map(row => row.id));
     /** The record's own actor, or the operator doing the restore when that account is newer than the backup. */
     const actor = (id: string | null) => id && people.has(id) ? id : operator;
     result.peopleNotInBackup = new Set([...record.sharing.map(row => row.person_id), ...record.suspended.map(row => row.id), ...record.deletions.map(row => row.person_id)]
@@ -98,6 +110,10 @@ export async function applyRestoreRecord(pool: Pool, record: RestoreRecord, opti
     await stopOrganizations(db, record, result, actor);
     result.changes.agentPermissionsEnded = (await db.query(`UPDATE person_agent_permissions p SET ended_at=r.ended_at,end_reason=r.end_reason
       FROM jsonb_to_recordset($1::jsonb) AS r(id uuid,ended_at timestamptz,end_reason text) WHERE p.id=r.id AND p.ended_at IS NULL`, [JSON.stringify(record.agents)])).rowCount ?? 0;
+    if (access) {
+      const repeated = await repeatEndedAccess(db, access, record.takenAt, operator, reference, actor);
+      Object.assign(result.changes, repeated.changes); result.needsAttention.push(...repeated.attention);
+    }
     await suspendPeople(db, record, result, actor, reference);
     await repeatDeletions(db, record, result, actor, reference);
 

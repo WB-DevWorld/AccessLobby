@@ -10,7 +10,7 @@ export default function CodeKit() {
       <p>You need Node.js 20 or newer. The kit is not on npm yet, so build the package from our source and add it to your project:</p>
       <Code label="Install commands">{`git clone --depth 1 https://github.com/wb-devworld/accesslobby
 npm pack ./accesslobby/packages/node-kit
-npm install ./accesslobby-node-kit-0.1.0.tgz`}</Code></section>
+npm install ./accesslobby-node-kit-0.2.0.tgz`}</Code></section>
 
     <section id="settings"><h2>2. Add your settings</h2>
       <Code label="Environment settings">{`ACCESSLOBBY_ISSUER={issuer}
@@ -79,6 +79,17 @@ if (organization.state === 'not_chosen' || organization.state === 'ended') {
         <li>If it is <code>unavailable</code>, we could not check. Ask them to try again.</li>
         <li>The role is their role in AccessLobby. Your app still decides what they may do.</li>
       </ul></section>
+
+    <section id="fresh"><h2>7. Ask for the password again</h2>
+      <p>Send the person to <code>/auth/sign-in?fresh=1</code> before something sensitive, or when your app does not want to use a sign-in made for another app. They enter their password or use their passkey, even if they are already signed in to AccessLobby. The kit refuses the return if they did not.</p>
+      <p>If the page shows somebody else’s name, “Not you?” lets another person sign in. So check that <code>session.person.id</code> is still the person you expect. <code>session.signedInAt</code> tells you when the person last did this.</p></section>
+
+    <section id="one-host"><h2>8. Several apps on one host name</h2>
+      <p>Register each app on its own, then keep their cookies apart:</p>
+      <Code label="Cookie settings for an app under a path">{`callbackPath: '/shop/auth/callback',
+cookieName: 'shop',
+cookiePath: '/shop',`}</Code>
+      <p>This stops mix-ups, not attacks: pages on one host name can reach each other. Give apps you do not trust their own host names.</p></section>
 
     <section id="limits"><h2>Good to know</h2>
       <ul>

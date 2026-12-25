@@ -16,6 +16,7 @@ It is not published on npm. Build it with `npm pack`, then install the file.
 - Entry is asked **before** `onSignIn` runs, so someone who may not enter never gets an account in your app.
 - The session is checked when the person does something and 30 seconds have passed, once for all requests waiting. During an outage it holds for less than 90 seconds after the last good check, then `state` is `unavailable`.
 - Sign-out accepts only a form sent from your own origin.
+- With `?fresh=1`, the signed `auth_time` must not be before the start (5 seconds allowed). Otherwise the sign-in is refused with kind `not_fresh`, before entry is asked.
 - Your configured `origin` is used for every address, never the request's `Host`.
 
 ## Options
@@ -27,15 +28,19 @@ It is not published on npm. Build it with `npm pack`, then install the file.
 | `privateKey` | PKCS #8 PEM. The kit then proves it is your app on every token request. Register the public half in developer tools, under your app's keys |
 | `callbackPath` | Default `/auth/callback` |
 | `logoutUri`, `signedOutPath` | Default `/`. Where the person lands after signing out everywhere, or of this app only |
+| `cookieName`, `cookiePath` | Default `al` and `/`. For several apps on one host name: give each its own name, and its own path such as `/shop`. `callbackPath` must be inside the path |
 | `organization`, `website` | `true` and the AccessLobby website address. The kit then reads the one organization the person chose to share. It is `session.organization`, and the second value `onSignIn` receives |
-| `onSignIn(person, organization)` | Find or create your user. A small returned value comes back as `session.data` |
+| `onSignIn(person, organization, { signedInAt, fresh })` | Find or create your user. A small returned value comes back as `session.data` |
 | `onError({ kind, code, requestId, cause })` | For your log. `cause` is your own error from `onSignIn` and may hold private data; the rest is safe |
 | `errorPage(error, request)` | Your own page. Use `error.status`, `error.title` and `error.detail` |
 
-`/auth/sign-in` takes `?returnTo=/path` and `?create=1`.
+`/auth/sign-in` takes `?returnTo=/path`, `?create=1` and `?fresh=1`. The last one asks for the password or passkey again, also from somebody who is signed in to AccessLobby. The page then shows the name of whoever is signed in, with a "Not you?" link for another person.
+
+`session.signedInAt` is when the person last proved who they are, maybe for another app.
 
 ## Limits
 
+- A cookie path is no wall between apps you don't trust: scripts on one host name can reach each other's pages. Give such apps their own host names.
 - Sessions live in the cookie. An ended session is remembered in the process that ended it, so a copied cookie could work on another process until the session runs out, about 15 minutes. Signing out everywhere ends it on all of them at the next check.
 - `session.organization` is what the person chose when they signed in. A change arrives with their next sign-in, within about 15 minutes. It gives no entry and no role.
 - It does not link accounts your app already has, and has no backchannel sign-out route; the session check covers that.

@@ -6,7 +6,7 @@ Restore drill: create isolated empty staging databases; restore each dump with `
 
 ## After a restore, repeat what people stopped
 
-A backup also brings back permissions that people withdrew, and accounts they asked to delete, after it was taken ([RST-002](../handoff/decisions/RST-002.md)). These steps belong to every restore of the AccessLobby database that people use. A drill in an isolated copy can leave them out.
+A backup also brings back permissions that people withdrew, accounts they asked to delete ([RST-002](../handoff/decisions/RST-002.md)), staff who were removed and access that was ended ([RST-003](../handoff/decisions/RST-003.md)) after it was taken. These steps belong to every restore of the AccessLobby database that people use. A drill in an isolated copy can leave them out.
 
 1. **Close the door, keep the API running.** Stop `web` and `iam-gateway`, on both servers if there are two. Nobody can change anything now.
 2. **Take the record from the damaged database**, before anything replaces it. On the server, as an administrator:
@@ -26,15 +26,25 @@ A backup also brings back permissions that people withdrew, and accounts they as
    ```
 
    `check` changes nothing. `apply` does everything or nothing, and can be repeated.
-5. **Decide what is listed under `needsAttention`.** `current_operator`: the backup gave this person an operator role back. Check whether it was taken away, revoke it, then run `apply` again. `other_open_request`: the person has another open deletion request; handle that one.
-6. **Compare the operator roles by hand** at `/admin/operators` with what they should be. The record does not repeat changes to roles, memberships, app keys or app permissions, and it does not reactivate an account that was suspended in the backup.
+5. **Decide what is listed under `needsAttention`,** before anyone can sign in.
+
+   | Listed | Meaning | What to do |
+   | --- | --- | --- |
+   | `last_owner` | This person was removed or lost the owner role, but is the only owner the backup knows. The handover to somebody else is lost | Suspend the person's account until the organization's new owner is confirmed and in place, then run `apply` again |
+   | `last_platform_owner` | The same for the last platform owner | Give the role to the right person, then run `apply` again |
+   | `current_operator` | An account to suspend still holds an operator role | Check the role, revoke it, then run `apply` again |
+   | `other_open_request` | The person has another open deletion request | Handle that one |
+   | `app_without_key` | The app's removed key is gone again, and the backup does not know its newer one. The app cannot sign people in | Ask its manager to add the current key |
+   | `suspended_app` | This app was suspended and the backup has it active | Suspend it again in the console |
+
+6. **Compare the end dates of operator roles by hand** at `/admin/operators`. The record repeats what ended, not a date that was brought forward and has not come yet, and nothing that was given: new members, higher roles and new keys since the backup must be given again. A record made by a release before RST-003 says `accessIncluded: false`; then also compare every operator role, and tell organization owners to check their members and access.
 7. Start `iam-gateway` and `web`, check one sign-in, and put `OUTSIDE_APPS_ENABLED` back with the next deployment if the owner had opened it.
 8. **Remove the sign-in accounts again.** The restored sign-in service holds them once more. They wait at `/admin/deletion-requests`, under removals that are not confirmed ([steps](account-deletion.md)).
 9. Delete `restore-record.json`. It holds IDs and dates, no names.
 
 **Without a record**, keep outside apps switched off until the owner decides, and go through the deletion and suspension tickets since the time of the backup.
 
-Rehearse: `node --import tsx --test test/restore-record.integration.test.ts` in `apps/api`, with `TEST_DATABASE_URL`. Add `RESTORE_REHEARSAL_TOOLS=pg_dump` to use the real backup tools.
+Rehearse: `node --import tsx --test test/restore-*.integration.test.ts` in `apps/api`, with `TEST_DATABASE_URL`. Add `RESTORE_REHEARSAL_TOOLS=pg_dump` to use the real backup tools.
 
 ## Rollback
 
