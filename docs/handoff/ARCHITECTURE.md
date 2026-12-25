@@ -108,7 +108,7 @@ List all of them with `grep -nE "@(Get|Post|Put|Patch|Delete)\(" apps/api/src/ma
 | Changing an app in use | `v1/applications/:id/change` for its managers, `v1/admin/application-changes` for reviewers ([CHG-001](decisions/CHG-001.md)) | `application-changes.ts`; the switch runs in the activation worker, `application-change-worker.ts` |
 | Public, without sign-in | `v1/public/*`, `v1/legal-links`, `v1/app-logos/*`, `v1/app-support/*` | `application-directory.ts`, `platform-registration.ts`, `legal-links.ts` |
 | Shared directory of apps and organizations ([DIR-004](decisions/DIR-004.md)) | `v1/directory/*`, `v1/public/directory/*`, and `listing` under an organization | `organization-directory.ts`, `application-directory.ts`; pictures and categories ([DIR-005](decisions/DIR-005.md)) in `application-picture-store.ts`, `application-pictures.ts`, `application-categories.ts` |
-| Services and AI agents | `v1/machine-identities/*`, `v1/machine-entry`, `v1/machine-passes`, `v1/machine-changes`, `v1/standing`, `v1/account/agents` | `machine-identities.ts`, `machine-sign-in.ts`, `machine-app-permissions.ts`, `machine-passes.ts`, `agent-changes.ts`, `standing.ts`, `person-agents.ts` |
+| Services and AI agents | `v1/machine-identities/*`, `v1/machine-entry`, `v1/machine-passes`, `v1/machine-changes`, `v1/standing`, `v1/platform-applications`, `v1/account/agents` | `machine-identities.ts`, `machine-sign-in.ts`, `machine-app-permissions.ts`, `machine-passes.ts`, `platform-applications.ts`, `agent-changes.ts`, `standing.ts`, `person-agents.ts` |
 | Results of identity and business checks (off) | `v1/verification-results`. It answers "not found" while `VERIFICATION_SERVICE_ID` is empty ([VER-001](decisions/VER-001.md)) | `verification-results.ts` |
 | Telling apps that access changed (sending off) | `v1/applications/:id/authority-notices`: an app's managers set or clear the https address its notices go to ([DLV-001](decisions/DLV-001.md)) | `authority-notice-delivery.ts`, `authority-events.ts` |
 | Outside companies (off) | `v1/sharing-permissions/*` and parts of the organization routes. They answer "not found" unless `OUTSIDE_APPS_ENABLED` is `true` | `sharing-*.ts`, `company-checks.ts`, `external-*.ts` |
@@ -263,6 +263,7 @@ A simplified picture; the SQL decides. Migrations are applied in the order in [`
 | `090_test_applications` | Test apps ([TST-001](decisions/TST-001.md)): `applications.test_only`, with checks that keep such an app on the maker's own computer, and `test_applications`, what the private worker still has to do. |
 | `091_billing` | Plans, which plan an organization is on, and invoices ([BILL-001](decisions/BILL-001.md)). Prices and sent invoices never change. Unused while `BILLING_ENABLED` is off. |
 | `092_history_period_and_page_speed` | `history_period`, written only by the migration job, and `remove_old_history` for the three general history tables ([HIS-001](decisions/HIS-001.md)); `page_speed_days`, totals without a visitor ([SPD-001](decisions/SPD-001.md)) |
+| `093_platform_applications` | Which services may ask for the sign-in of new apps, and which app each asked for (PLT-001). Append-only. |
 
 Person status is `active` or `suspended`. Rows are not deleted to suspend someone. IAM and identity use different databases. Do not add a foreign key from one product database to another.
 

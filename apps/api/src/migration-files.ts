@@ -89,4 +89,5 @@ export const migrationFiles = [
   '090_test_applications.sql',
   '091_billing.sql',
   '092_history_period_and_page_speed.sql',
+  '093_platform_applications.sql',
 ] as const;

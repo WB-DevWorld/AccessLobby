@@ -1972,6 +1972,522 @@
         }
       }
     },
+    "/v1/platform-applications": {
+      "post": {
+        "tags": [
+          "machines"
+        ],
+        "operationId": "requestPlatformApplication",
+        "security": [
+          {
+            "machineToken": []
+          }
+        ],
+        "summary": "Ask for the sign-in of one new shop or site",
+        "description": "Called by the service of a platform that runs many shops, approved for this. The app belongs to the service’s organization. It works only after its address is proved and a person at AccessLobby has approved it. Repeating the same request returns the first one.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlatformApplicationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The request, with the DNS record to add.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControlNoStore"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformApplication"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A value is missing, unknown or not allowed. Codes: `invalid_platform_application`, `invalid_client_id`, `invalid_application_name`, `invalid_application_description`, `invalid_application_url`, `application_origin_mismatch`, `invalid_visibility`, `invalid_admission`.",
+            "x-error-codes": [
+              "invalid_platform_application",
+              "invalid_client_id",
+              "invalid_application_name",
+              "invalid_application_description",
+              "invalid_application_url",
+              "application_origin_mismatch",
+              "invalid_visibility",
+              "invalid_admission"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControlNoStore"
+              }
+            }
+          },
+          "401": {
+            "description": "Token missing, invalid or ended, or a person’s token. Codes: `unauthorized`.",
+            "x-error-codes": [
+              "unauthorized"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControlNoStore"
+              }
+            }
+          },
+          "403": {
+            "description": "This service may not ask now. No reason is given. Codes: `machine_access_denied`.",
+            "x-error-codes": [
+              "machine_access_denied"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControlNoStore"
+              }
+            }
+          },
+          "409": {
+            "description": "The client ID belongs to another app, or to your earlier request with other values. Codes: `client_id_taken`.",
+            "x-error-codes": [
+              "client_id_taken"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControlNoStore"
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests in a short time, or 20 apps already wait. Codes: `request_budget_exceeded`, `too_many_application_requests`.",
+            "x-error-codes": [
+              "request_budget_exceeded",
+              "too_many_application_requests"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/RetryAfter"
+              },
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControlNoStore"
+              }
+            }
+          },
+          "503": {
+            "description": "AccessLobby cannot answer. Treat it as no. Codes: `identity_unavailable`.",
+            "x-error-codes": [
+              "identity_unavailable"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControlNoStore"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/platform-applications/{clientId}": {
+      "get": {
+        "tags": [
+          "machines"
+        ],
+        "operationId": "getPlatformApplication",
+        "security": [
+          {
+            "machineToken": []
+          }
+        ],
+        "summary": "See where a request stands",
+        "description": "Read it every few minutes until `status` is `active`. Show no sign-in button before that.",
+        "parameters": [
+          {
+            "name": "clientId",
+            "in": "path",
+            "required": true,
+            "description": "The client ID you chose.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9_-]{1,80}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The app as it stands now.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControlNoStore"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformApplication"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token missing, invalid or ended, or a person’s token. Codes: `unauthorized`.",
+            "x-error-codes": [
+              "unauthorized"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControlNoStore"
+              }
+            }
+          },
+          "403": {
+            "description": "This service may not ask now. No reason is given. Codes: `machine_access_denied`.",
+            "x-error-codes": [
+              "machine_access_denied"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControlNoStore"
+              }
+            }
+          },
+          "404": {
+            "description": "No service of your organization asked for this app, or your organization no longer owns it. Codes: `platform_application_not_found`.",
+            "x-error-codes": [
+              "platform_application_not_found"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControlNoStore"
+              }
+            }
+          },
+          "429": {
+            "description": "Request budget exhausted before any work. Codes: `request_budget_exceeded`.",
+            "x-error-codes": [
+              "request_budget_exceeded"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/RetryAfter"
+              },
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControlNoStore"
+              }
+            }
+          },
+          "503": {
+            "description": "AccessLobby cannot answer. Treat it as no. Codes: `identity_unavailable`.",
+            "x-error-codes": [
+              "identity_unavailable"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControlNoStore"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/platform-applications/{clientId}/check-address": {
+      "post": {
+        "tags": [
+          "machines"
+        ],
+        "operationId": "checkPlatformApplicationAddress",
+        "security": [
+          {
+            "machineToken": []
+          }
+        ],
+        "summary": "Look for the DNS record now",
+        "description": "Send no body. Looks once. Wait at least a minute before you try again.",
+        "parameters": [
+          {
+            "name": "clientId",
+            "in": "path",
+            "required": true,
+            "description": "The client ID you chose.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9_-]{1,80}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The record was found.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControlNoStore"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformApplication"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token missing, invalid or ended, or a person’s token. Codes: `unauthorized`.",
+            "x-error-codes": [
+              "unauthorized"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControlNoStore"
+              }
+            }
+          },
+          "403": {
+            "description": "This service may not ask now. No reason is given. Codes: `machine_access_denied`.",
+            "x-error-codes": [
+              "machine_access_denied"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControlNoStore"
+              }
+            }
+          },
+          "404": {
+            "description": "No service of your organization asked for this app, or your organization no longer owns it. Codes: `platform_application_not_found`.",
+            "x-error-codes": [
+              "platform_application_not_found"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControlNoStore"
+              }
+            }
+          },
+          "409": {
+            "description": "The record is not visible yet, the address is not public, or the request no longer waits for a proof. Codes: `origin_proof_missing`, `public_domain_required`, `application_verification_unavailable`.",
+            "x-error-codes": [
+              "origin_proof_missing",
+              "public_domain_required",
+              "application_verification_unavailable"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControlNoStore"
+              }
+            }
+          },
+          "429": {
+            "description": "Request budget exhausted before any work. Codes: `request_budget_exceeded`.",
+            "x-error-codes": [
+              "request_budget_exceeded"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/RetryAfter"
+              },
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControlNoStore"
+              }
+            }
+          },
+          "503": {
+            "description": "AccessLobby or the DNS lookup cannot answer. Codes: `identity_unavailable`, `origin_verification_unavailable`.",
+            "x-error-codes": [
+              "identity_unavailable",
+              "origin_verification_unavailable"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControlNoStore"
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/legal-links": {
       "get": {
         "tags": [
@@ -3271,6 +3787,190 @@
                   ],
                   "format": "date-time",
                   "description": "When known."
+                }
+              }
+            }
+          }
+        }
+      },
+      "PlatformApplicationRequest": {
+        "type": "object",
+        "required": [
+          "clientId",
+          "name",
+          "redirectUri",
+          "logoutUri",
+          "visibility",
+          "admission"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "clientId": {
+            "type": "string",
+            "pattern": "^[a-z0-9_-]{1,80}$",
+            "description": "Your choice, and lasting: it can never be used for another app."
+          },
+          "name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 120,
+            "description": "The name people see when they sign in."
+          },
+          "description": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 280,
+            "description": "One line about the app."
+          },
+          "redirectUri": {
+            "type": "string",
+            "format": "uri",
+            "maxLength": 2048,
+            "description": "The exact https callback address, without a query."
+          },
+          "logoutUri": {
+            "type": "string",
+            "format": "uri",
+            "maxLength": 2048,
+            "description": "Where people land after signing out. Same origin as `redirectUri`."
+          },
+          "backchannelLogoutUri": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uri",
+            "maxLength": 2048,
+            "description": "Optional, same origin."
+          },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "discoverable",
+              "hidden"
+            ]
+          },
+          "admission": {
+            "type": "string",
+            "enum": [
+              "authenticated_open",
+              "grant_required"
+            ],
+            "description": "`authenticated_open`: everybody with an account may enter. `grant_required`: only people you give access."
+          }
+        }
+      },
+      "PlatformApplication": {
+        "type": "object",
+        "required": [
+          "contract",
+          "application"
+        ],
+        "properties": {
+          "contract": {
+            "type": "string",
+            "const": "accesslobby.platform-application.v0.1"
+          },
+          "created": {
+            "type": "boolean",
+            "description": "Only in the answer to a request. False: you asked for this app before."
+          },
+          "application": {
+            "type": "object",
+            "required": [
+              "id",
+              "clientId",
+              "name",
+              "status",
+              "visibility",
+              "admission",
+              "redirectUri",
+              "logoutUri",
+              "backchannelLogoutUri",
+              "addressProof"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "clientId": {
+                "type": "string",
+                "pattern": "^[a-z0-9_-]{1,80}$"
+              },
+              "name": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "address_proof_needed",
+                  "in_review",
+                  "not_approved",
+                  "activating",
+                  "active",
+                  "suspended",
+                  "cancelled"
+                ],
+                "description": "People can sign in only while it is `active`. `not_approved` is final for this client ID."
+              },
+              "visibility": {
+                "type": "string",
+                "enum": [
+                  "discoverable",
+                  "hidden"
+                ]
+              },
+              "admission": {
+                "type": "string",
+                "enum": [
+                  "authenticated_open",
+                  "grant_required"
+                ]
+              },
+              "redirectUri": {
+                "type": "string",
+                "format": "uri",
+                "maxLength": 2048
+              },
+              "logoutUri": {
+                "type": "string",
+                "format": "uri",
+                "maxLength": 2048
+              },
+              "backchannelLogoutUri": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "uri"
+              },
+              "addressProof": {
+                "type": "object",
+                "required": [
+                  "type",
+                  "host",
+                  "value",
+                  "verifiedAt"
+                ],
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "const": "TXT"
+                  },
+                  "host": {
+                    "type": "string"
+                  },
+                  "value": {
+                    "type": "string"
+                  },
+                  "verifiedAt": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "date-time"
+                  }
                 }
               }
             }

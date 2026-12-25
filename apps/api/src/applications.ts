@@ -157,7 +157,9 @@ export class ApplicationStore {
     } catch { throw new ClientRegistryUnavailable('Client registry unavailable'); }
   }
 
-  async request(personId: string, input: RequestInput, auth?: AuthenticatedSubject) {
+  /** `service` is set when a platform's own service files the request (PLT-001). It then keeps its own limit instead of the person's. */
+  async request(personId: string, input: RequestInput, auth?: AuthenticatedSubject,
+    service?: { before: (db: PoolClient) => Promise<void>; after: (db: PoolClient, id: string) => Promise<void> }) {
     const clientId = input?.clientId;
     const name = typeof input?.name === 'string' ? input.name.trim() : '';
     if (typeof clientId !== 'string' || clientId.length > 80 || !/^[a-z0-9_-]+$/.test(clientId) ||
@@ -180,6 +182,7 @@ export class ApplicationStore {
       // with lifecycle mutations. The unique constraint still guards new races.
       const taken = await db.query('SELECT id FROM applications WHERE client_id=$1', [clientId]);
       if (taken.rowCount) return fail(409, 'client_id_taken');
+      await service?.before(db);
       // Serialize a person's requests and bound pending review work.
       await db.query('SELECT id FROM persons WHERE id = $1 FOR UPDATE', [personId]);
       await this.ownerAuthentication(db, personId, auth);
@@ -190,7 +193,7 @@ export class ApplicationStore {
       }
       const pending = await db.query<{ count: string }>(
         "SELECT count(*) FROM applications WHERE owner_person_id = $1 AND status = 'requested'", [personId]);
-      if (Number(pending.rows[0]?.count ?? 0) >= 10) return fail(429, 'too_many_application_requests');
+      if (!service && Number(pending.rows[0]?.count ?? 0) >= 10) return fail(429, 'too_many_application_requests');
       const id = randomUUID();
       const challenge = randomBytes(32).toString('base64url');
       try {
@@ -208,6 +211,7 @@ export class ApplicationStore {
       // Describing an app never lists it publicly: that is a separate choice.
       if (description !== null) await db.query('INSERT INTO application_directory_entries(application_id,description,changed_by) VALUES($1,$2,$3)', [id, description, personId]);
       await this.event(db, id, personId, 'application.requested');
+      await service?.after(db, id);
       await this.ownerAuthentication(db, personId, auth);
       return { id, clientId, name, platform, visibility: input.visibility, admission: input.admission, status: 'requested', backchannelLogoutUri,
         ...(description === null ? {} : { description }),
