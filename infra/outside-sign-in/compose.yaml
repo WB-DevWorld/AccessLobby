@@ -11,11 +11,18 @@
 # domain (port 3002) in Dokploy's Domains tab. It publishes no host port.
 #
 # Run exactly one: its keys and its request limits belong to one process.
+
+# At most 30 MB of logs for each container. Docker has no limit by default (STO-001).
+x-logging: &logging
+  driver: json-file
+  options: {max-size: "10m", max-file: "3"}
+
 services:
   outside-sign-in:
     # The same digest as the API that this environment runs now.
     image: ${API_IMAGE:?pin the API image digest this environment runs}
     restart: unless-stopped
+    logging: *logging
     command: ["node", "dist/external-sign-in-service.js"]
     environment:
       OUTSIDE_APPS_ENABLED: ${OUTSIDE_APPS_ENABLED:-false}

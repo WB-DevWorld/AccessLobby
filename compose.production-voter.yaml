@@ -3,11 +3,18 @@
 # copy may call itself the main one, so a server that is cut off can never
 # become or stay a second main database. It holds no AccessLobby data.
 # No domains. Steps: docs/runbooks/three-server-production.md.
+
+# At most 30 MB of logs for each container. Docker has no limit by default (STO-001).
+x-logging: &logging
+  driver: json-file
+  options: {max-size: "10m", max-file: "3"}
+
 services:
   voter:
     # Not gcr.io, the project's first registry: it refuses OVH's addresses.
     image: quay.io/coreos/etcd:v3.6.18@sha256:e7cdad1d740f7bc56a7a7e74fcb25a69da77cf73794d9c196023c9d848fc084f
     restart: unless-stopped
+    logging: *logging
     environment:
       ETCD_NAME: ${NODE_NAME:?server-1, server-2 or server-3}
       ETCD_DATA_DIR: /var/lib/etcd
