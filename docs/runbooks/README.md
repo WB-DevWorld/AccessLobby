@@ -26,6 +26,7 @@ These are the working procedures for operating AccessLobby. Before using any of 
 | Go live on accesslobby.com (new staging, then production) | [Go-live runbook](go-live-accesslobby-com.md), with the manual `Promote audited production application` workflow |
 | Run production on three servers, or show a page during an install | [Three-server production](three-server-production.md), [holding page](holding-page.md) |
 | Update dependencies | [Dependency updates](dependency-updates.md) |
+| See which components are in a release, with proof | [Release components](release-components.md) |
 | Prepare or rebuild a host | [Deployment](deployment.md), [Dokploy staging preparation](dokploy-staging.md) |
 | Back up, restore and roll back | [Recovery](recovery.md), [production backup and monitoring jobs](production-operations.md), [off-host object inspection](offhost-object-inspection.md), [provider key diagnostic](provider-current-key-diagnostic.md) |
 | Keep a shared server from filling up, and recover after Docker stopped | [Storage and Docker on shared staging](storage-lifecycle.md) |

@@ -137,6 +137,7 @@ Run that inside `integrations/wordpress/`. The zip is a release artifact. Do not
 | `private-operator-tools.yml` | Changes to operator tools | Tests them |
 | `publish.yml`, `publish-iam.yml` | After a green main | Publish and scan images, write the release identity |
 | `promote-staging.yml` | After publishing | Backs up, installs on staging, reports |
+| `release-components.yml` | After publishing | [Lists and signs](../runbooks/release-components.md) the components of the five images |
 | `wordpress-download.yml` | After a staging install | Checks the plugin download |
 | `promote-production.yml` | By hand | Production, after the owner's yes |
 | `public-uptime.yml`, `sign-in-journey.yml` | On a schedule | [Outside checks](../runbooks/public-uptime.md) |

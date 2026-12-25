@@ -288,7 +288,7 @@ flowchart LR
 ```
 
 1. The [merge queue](DECISIONS_LOG.md#del-001) tests exactly the commit that becomes main. Main reuses that result ([DEL-003](decisions/DEL-003.md)).
-2. `publish.yml` builds the images, scans them, and writes a release identity with every digest.
+2. `publish.yml` builds the images, scans them, and writes a release identity with every digest. `release-components.yml` then signs a list of the components in each image; nothing waits for it ([REL-005](decisions/REL-005.md)).
 3. `promote-staging.yml` backs up both databases, installs, and reports what it proved ([how it works](../runbooks/staging-auto-promotion.md), [REL-002](DECISIONS_LOG.md#rel-002)). It interrupts sign-in for about a minute.
 4. Production is a manual step after the owner's yes ([GOV-001](DECISIONS_LOG.md#gov-001), [go-live runbook](../runbooks/go-live-accesslobby-com.md)).
 
