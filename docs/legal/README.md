@@ -21,8 +21,18 @@ Both drafts were written from the source code and design records on main at `5ca
 
 The links appear in the website footer, on the home page next to sign-in and account creation, on the privacy information page and in the signed-in sidebar. Two stable addresses, `/legal/privacy` and `/legal/terms` on the AccessLobby website, redirect to the current page. Connected apps read the same values from `GET /v1/legal-links` (see the [peer guide](../peers/README.md#14-legal-documents)).
 
+## Recording who agreed to which version
+
+Nobody is asked to agree to anything until an operator publishes a version ([LEG-003](../handoff/decisions/LEG-003.md)). Do this only with the reviewed text, after the steps above:
+
+1. Write the version and effective date on the page itself. Save a dated PDF of both pages in the owner's private storage: AccessLobby keeps the address, not the text.
+2. In **Legal links**, under **Terms people agree to**, enter the same version, one paragraph on what is new, and a change reference. A version cannot be changed or taken back. The form stays closed while either link leads to a draft in this repository.
+3. People see a notice when they open their account and agree at `/identity/terms`. The console shows how many agreed. Nobody is locked out.
+
+For a later version, give people the notice that the terms promise before you publish it: asking starts at once. If the text moves to a new address, save the address first.
+
 ## Sign-in pages (Keycloak theme)
 
-**Update, 13 December 2026 (SEC-001).** Every sign-in page now links to `/legal/terms` and `/legal/privacy` on the web origin through a `footer.ftl` override, using the reviewed `appLogoOrigin` property (ADR 030). Sign-up can require "I agree to the Terms of service" with `IAM_TERMS_ACCEPTANCE_REQUIRED=true`, which turns on the engine's registration "Terms and conditions" step; keep it `false` until the reviewed pages are hosted and saved at `/admin/legal`. The engine records the `REGISTER` event, kept 90 days, but no separate acceptance attribute. The paragraph below is the earlier state.
+**Update, 13 December 2026 (SEC-001).** Every sign-in page now links to `/legal/terms` and `/legal/privacy` on the web origin through a `footer.ftl` override, using the reviewed `appLogoOrigin` property (ADR 030). Sign-up can require "I agree to the Terms of service" with `IAM_TERMS_ACCEPTANCE_REQUIRED=true`, which turns on the engine's registration "Terms and conditions" step; keep it `false` until the reviewed pages are hosted and saved at `/admin/legal`. The engine records the `REGISTER` event, kept 90 days, but no version; the version is recorded separately, as above. The paragraph below is the earlier state.
 
 The Keycloak login theme does not show these links yet. The theme has no reviewed way to learn the web origin: the sign-in pages also serve peer apps, so the client's own address is not the AccessLobby website, and theme-property substitution from the environment has not been qualified in the theme CI. The smallest follow-up is to override the upstream `footer.ftl` macro, which `template.ftl` (added by PR 165) already calls as `<@loginFooter.content/>`. That override would link to `/legal/privacy` and `/legal/terms` on the web origin, with the origin supplied by a reviewed theme property, and would extend `infra/scripts/test_keycloak_theme.py` and the theme workflow's page checks. The stable addresses follow the operator setting, so the theme never needs the configured URL.

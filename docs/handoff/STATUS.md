@@ -84,7 +84,7 @@ Workstreams that span several pull requests, one bullet each, with a blank line 
 
 - Later, who provides ZeroTrust Verify ([VER-001](decisions/VER-001.md); the owner chose "Decide later" on 24 December). Without it, identity and business check results and recovery without an email address or a saved key cannot open.
 
-- Legal text for the terms box, the support address at `/admin/legal` (recovery also needs it), an authenticator for the owner's operator account, and a yes to search indexing on production.
+- Legal text for the terms box and for the first published version of the terms ([LEG-003](decisions/LEG-003.md)), the support address at `/admin/legal` (recovery also needs it), an authenticator for the owner's operator account, and a yes to search indexing on production.
 
 - The [second app study](../runbooks/second-app-study.md) with real people (EA-002), and a screen reader and phone pass (EA-003).
 

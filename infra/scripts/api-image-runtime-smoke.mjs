@@ -24,7 +24,8 @@ const cliRefusals = Object.freeze({
   'external-sign-in-service': 'Sign-in for outside apps is switched off\n',
   'provision-app': 'Usage: provision-app <application-uuid> --plan | --activate-first-party <review-reference>\n',
   'suspend-app': 'Usage: suspend-app <application-uuid> --suspend <reference>\n',
-  'invalidate-person-authentication-cli': 'person_authentication_invalidation_failed\n'
+  'invalidate-person-authentication-cli': 'person_authentication_invalidation_failed\n',
+  'restore-record-cli': 'restore_record_failed: invalid_restore_options\n'
 });
 const privateCli = Object.keys(cliRefusals);
 

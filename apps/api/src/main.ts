@@ -95,6 +95,7 @@ import { PersonAgentStore } from './person-agents.js';
 import { SharingRecordStore } from './sharing-record.js';
 import { standing } from './standing.js';
 import { LegalLinksStore } from './legal-links.js';
+import { TermsAcceptanceStore, TermsVersionsStore } from './terms-acceptance.js';
 import { AlertStatus, alertSettings } from './alert-status.js';
 
 const settings = config();
@@ -199,6 +200,8 @@ const companyChecks = new OutsideAppStore(pool, operators);
 const verifyMachine = machineTokenVerifier(settings.issuer, jwksUri);
 const adminMachineIdentities = new AdminMachineIdentityStore(pool, operators);
 const legalLinks = new LegalLinksStore(pool, operators);
+const termsAcceptance = new TermsAcceptanceStore(pool);
+const termsVersions = new TermsVersionsStore(pool, operators);
 const applicationDirectory = new ApplicationDirectoryStore(pool, process.env.DESCRIPTION_WRITER_ENABLED === 'true');
 const platformDirectory = new PlatformDirectoryStore(pool, operators);
 const platformAi = new PlatformAiStore(pool, operators);
@@ -536,6 +539,21 @@ class ApiController {
   @HttpCode(200)
   accountDeletionCancel(@Req() req: any, @Res() res: any, @Body() body: unknown) {
     return this.withPerson(req, res, (id, _requestId, actor) => accountDeletion.cancel(id, actor, body), true);
+  }
+
+  /** LEG-003: the newest published terms, and which versions this person accepted. */
+  @Get('v1/account/terms')
+  accountTerms(@Req() req: any, @Res() res: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => {
+      if (Object.keys(req.query).length) throw new OperatorError(400, 'invalid_terms_acceptance');
+      return termsAcceptance.status(id, actor);
+    }, true);
+  }
+
+  @Post('v1/account/terms')
+  @HttpCode(200)
+  acceptAccountTerms(@Req() req: any, @Res() res: any, @Body() body: unknown) {
+    return this.withPerson(req, res, (id, _requestId, actor) => termsAcceptance.accept(id, actor, body), true);
   }
 
   /** REC-001: the person's own recovery key and any request to recover their account. */
@@ -965,6 +983,20 @@ class ApiController {
   @HttpCode(200)
   operatorUpdateLegalLinks(@Req() req: any, @Res() res: any, @Body() body: any) {
     return this.withOperatorPerson(req, res, (id, _requestId, actor) => legalLinks.update(id, body, actor));
+  }
+
+  @Get('v1/admin/terms-versions')
+  operatorTermsVersions(@Req() req: any, @Res() res: any) {
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => {
+      if (Object.keys(req.query).length) throw new OperatorError(400, 'invalid_admin_query');
+      return termsVersions.list(id, actor);
+    });
+  }
+
+  @Post('v1/admin/terms-versions')
+  @HttpCode(200)
+  operatorPublishTermsVersion(@Req() req: any, @Res() res: any, @Body() body: any) {
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => termsVersions.publish(id, body, actor));
   }
 
   @Get('v1/admin/activation-jobs')

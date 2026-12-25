@@ -177,7 +177,7 @@ For both: type PostgreSQL, the destination in another region with **encryption o
 
 Dokploy runs `pg_dump` inside the container at `localhost`, without a password. `patroni.yml` allows that since 24 December 2026; an older database service answers "no password supplied". Deploy both database services once before setting this up (section 5).
 
-**Restore both databases.** They belong together, so always use two backups of the same time.
+**Restore both databases.** They belong together, so always use two backups of the same time. First take the [record of what people stopped](recovery.md#after-a-restore-repeat-what-people-stopped) from the damaged database, and apply it before visitors return: its steps 1 to 4 go around the ones below.
 
 1. Stop the application on **both** servers: every container except `database-route` and `sign-in-route`.
 2. Find the main copy: `patronictl list`, section 6. A restore works only there. The live copy follows by itself.
