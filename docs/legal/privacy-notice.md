@@ -27,6 +27,7 @@ AccessLobby lets you sign in once and use several independent apps (we call them
 | A lasting AccessLobby ID (a random identifier) and its status (active or suspended) | The AccessLobby identity database | So that you keep the same identity even if your email address changes. Your email address is never used as your ID. |
 | The link between your AccessLobby ID and your sign-in account (the issuer and the sign-in service's subject identifier) | The AccessLobby identity database | To connect each sign-in to the right AccessLobby ID. |
 | If you save a recovery key: a fingerprint of the key (never the key itself), when you made it, and any request to recover your account. The new email address in a request is kept only as a fingerprint and erased when the request ends | The AccessLobby identity database | To give your account back to you if you lose your email address, and to stop anyone else from taking it. |
+| The version of the terms you agreed to, and when | The AccessLobby identity database | To show which terms apply between us. Recorded only once we publish a version and ask you. |
 | Sign-in sessions: when you signed in, which app the session was for, and session identifiers | Sign-in service, identity database, and an encrypted cookie in your browser | To keep you signed in, let you see and end your sessions, and sign you out everywhere you choose. |
 | Sign-in events (for example successful and failed sign-ins) | Sign-in service | Security and abuse prevention. Kept for 90 days under the current configuration. |
 | Your recent session history (sessions you ended and related security events) | Identity database | So you can review your own recent activity. Shown to you for 30 days and removed after that. |
@@ -99,6 +100,7 @@ AccessLobby runs on servers in the European Union (Germany). Backups are encrypt
 | Sign-in service events | 90 days (current configuration) |
 | Your session history shown on your account | 30 days |
 | Session receipts given to apps | Until they expire or the session ends (minutes to hours) |
+| Which terms you agreed to | Kept with no automatic deletion. **[OWNER TO CONFIRM: retention limit.]** |
 | Administrative history (section 2.4) | Kept with no automatic deletion, for accountability and security. **[OWNER TO CONFIRM: retention limit.]** |
 | Encrypted backups | Rotated; the current operating standard keeps about 30 days and at least two copies. **[OWNER TO CONFIRM.]** |
 | Server and gateway logs | **[OWNER TO CONFIRM]** |
