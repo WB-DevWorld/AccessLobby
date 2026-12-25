@@ -48,7 +48,7 @@ export async function handleAppServiceAnswer(request: Request, origin: string, a
   });
 }
 
-/** POST /apps/agents/action: a person allows an AI agent to act for them in one app, or stops it. */
+/** POST /apps/agents/action: a person allows an AI agent to act for them in one app, answers one change it asked for, or stops it. */
 export async function handlePersonAgentAction(request: Request, origin: string, dependencies: Dependencies): Promise<Response> {
   return send(request, origin, personAgentsPage, dependencies, personAgentNotices, form => {
     const intent = form.get('intent'), agent = form.get('agentId'), permission = form.get('permissionId');
@@ -57,6 +57,10 @@ export async function handlePersonAgentAction(request: Request, origin: string, 
     if (intent === 'allow' && only(form, 'intent', 'agentId', 'clientId', 'access', 'days')) return { page, path: `/v1/account/agents/${agent}/permissions`,
       body: { clientId: form.get('clientId'), access: form.get('access'), days: Number(form.get('days')) },
       done: value => { const id = value.permissionId; return parsePersonAgent(value, agent)?.permissions.some(item => item.id === id && !item.endedAt) ? 'allowed' : null; } };
+    const change = form.get('changeId'), answer = form.get('answer');
+    if (intent === 'answer' && machineId(change) && (answer === 'allowed' || answer === 'refused') && only(form, 'intent', 'agentId', 'changeId', 'answer')) return { page,
+      path: `/v1/account/agent-changes/${change}/answer`, body: { answer },
+      done: value => value.contract === personAgentsContract && value.changeId === change && value.answer === answer ? value.changed === false ? 'change_unchanged' : `change_${answer}` : null };
     if (intent === 'stop' && machineId(permission) && only(form, 'intent', 'agentId', 'permissionId')) return { page, path: `/v1/account/agent-permissions/${permission}/stop`, body: { confirm: true },
       done: value => value.contract === personAgentsContract && value.permissionId === permission && value.stopped === true ? value.changed === false ? 'unchanged' : 'stopped' : null };
     return null;

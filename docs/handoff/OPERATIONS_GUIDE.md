@@ -25,7 +25,7 @@ How AccessLobby is run day to day, and what to do when something breaks. The ste
 
 A [public status page](../runbooks/status-page.md) built on the first of these is ready but not installed. Once it is, use its notice to tell people what is being done during a long outage.
 
-**Not watched yet:** whether a backup is missing, and whether the three-server database has lost its live copy. Look at both by hand each week. An alert for each is recommended.
+**Not watched yet:** whether a backup is missing, whether the change archive falls behind ([once it is on](../runbooks/three-server-production.md#go-back-to-a-chosen-minute)), and whether the three-server database has lost its live copy. Look at all three by hand each week. An alert for each is recommended.
 
 ## Logs
 

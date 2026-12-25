@@ -66,7 +66,8 @@ class PeerOpenApiTests(unittest.TestCase):
         routes = api_routes()
         self.assertTrue(routes, "no controller decorators found")
         for path, method, _ in operations(load_spec()):
-            self.assertTrue((method.upper(), path) in routes, f"{method.upper()} {path} is not a route in main.ts")
+            controller_path = re.sub(r"\{(\w+)\}", r":\1", path)
+            self.assertTrue((method.upper(), controller_path) in routes, f"{method.upper()} {path} is not a route in main.ts")
 
     def test_peer_surface_excludes_first_party_and_operator_routes(self):
         for path in load_spec()["paths"]:

@@ -75,4 +75,5 @@ export const migrationFiles = [
   '076_verification_results.sql',
   '077_outside_app_activation.sql',
   '078_terms_acceptance.sql',
+  '079_agent_change_requests.sql',
 ] as const;

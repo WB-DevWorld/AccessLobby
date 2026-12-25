@@ -22,7 +22,8 @@ This page lists every status code and `error` value that a peer app can receive 
 | 400 | `session_receipt_unavailable` | `/v1/me` with the receipt header | A receipt cannot be issued for this token: it has no `sid`, the issuer is wrong or the token has expired (`peer-sessions.ts:22-24`). | A configuration fault. Make sure your client's tokens carry `sid`. Refuse the sign-in and show "setup needs attention". |
 | 400 | `unsupported_memberships_contract` | `/v1/my-organizations` with `x-accesslobby-memberships-contract` | The header names a contract other than `accesslobby.memberships.v0.1`, `accesslobby.memberships.v0.2` or `accesslobby.memberships.v0.3` (`organization-profile.ts`, `membershipsContract`). The API never silently downgrades. | A client fault. Send exactly `accesslobby.memberships.v0.2` or `accesslobby.memberships.v0.3`, or omit the header for v0.1. Do not retry the same value. |
 | 400 | `invalid_access_check` | `POST /v1/my-organization-access/check` | The body is not exactly `installationId`, `capability` and an optional `expectedTermId`, or a value is not valid (`organization-access.ts`). | A client fault. Fix the request; do not retry it unchanged. |
-| 400 | `invalid_machine_pass` | `/v1/machine-passes` | The body is not `clientId` with an optional `permissionId` (`machine-passes.ts`). | A client fault. Fix the request. |
+| 400 | `invalid_machine_pass` | `/v1/machine-passes` | The body is not `clientId` with an optional `permissionId`, and with it an optional `changeId` (`machine-passes.ts`). | A client fault. Fix the request. |
+| 400 | `invalid_agent_change` | `POST /v1/machine-changes` | The body is not exactly `clientId`, `permissionId` and `summary`, or the summary is not one line of 10 to 300 characters (`agent-changes.ts`). | A client fault. Fix the request. |
 | 400 | `invalid_machine_entry_query` | `/v1/machine-entry` | The query is not exactly one valid `clientId`. | A client fault. Send your own client ID and nothing else. |
 | 400 | `invalid_standing_query` | `/v1/standing` | No questions, more than 100, an unknown field or something that is not an ID (`standing.ts`). | A client fault. Send 1 to 100 questions. |
 | 401 | `unauthorized` | Bearer routes | The `Authorization: Bearer` header is missing or malformed, or the token failed verification. Verification covers signature, issuer, audience, expiry, `azp` admission, `iat` and `sid` shape (`main.ts:167`, `:174`, `auth.ts:22-49`). For `POST /v1/session/end`, any request body also gives this code (`main.ts:119`, `:125`). | Do not retry with the same token. At sign-in, show "no access" (PR #148 classes it with access refusals). Later, end the local session and sign in again. |
@@ -38,9 +39,11 @@ This page lists every status code and `error` value that a peer app can receive 
 | 403 | `not_a_current_member` | `POST /v1/my-organization-access/check` | The person is not a current member of the company that confirmed this installation. | Refuse the change. Do not show the company's data to this person. |
 | 403 | `participation_ended` | `POST /v1/my-organization-access/check` | The person is the company's guest or supplier and their end date has passed. | Refuse the change. Say their access to this company has ended. |
 | 403 | `capability_not_assigned` | `POST /v1/my-organization-access/check` | The person holds no reason for this capability in this installation now: none given, ended, expired or lent and taken back. | Refuse the change. Say who decides: the company's owners and administrators. |
-| 403 | `machine_access_denied` | `/v1/machine-passes`, `/v1/machine-entry`, `/v1/standing` | The service or agent may not do this now. Every reason gives this one code, including an unknown, ended or wrong-app pass. | **App:** refuse the request.<br>**Service:** ask for a new pass once, then look at its page in developer tools. |
+| 403 | `machine_access_denied` | `/v1/machine-passes`, `/v1/machine-changes`, `/v1/machine-entry`, `/v1/standing` | The service or agent may not do this now. Every reason gives this one code, including an unknown, ended or wrong-app pass. | **App:** refuse the request.<br>**Service:** ask for a new pass once, then look at its page in developer tools. |
 | 404 | `installation_not_found` | `POST /v1/my-organization-access/check` | Not your app's confirmed installation for an active company, or it has ended. Nothing more is said. | Refuse the change. Check the installation ID you stored when the company confirmed. |
 | 409 | `term_changed` | `POST /v1/my-organization-access/check` | `expectedTermId` is not the person's current membership period in that company: they left and rejoined. | Treat them as a new member of that company: drop what you kept from the earlier period, then ask again without `expectedTermId`. |
+| 409 | `agent_change_not_needed` | `POST /v1/machine-changes` | The person's permission does not ask before changes. | Use the pass as it is. It says whether you may only read or also change things. |
+| 429 | `agent_change_limit` | `POST /v1/machine-changes` | 5 questions are open, or 50 were asked in the last day, for this permission. | Wait for answers. Do not split one change into many questions. |
 | 429 | `request_budget_exceeded` | All peer-facing `/v1` routes | A bounded request budget refused the call before any work. The limits are per server socket for authentication and capability attempts, and per verified person and client for private reads (`main.ts:96`, `:120`, `:149`, `:168`, `:185-186`). | Wait for `Retry-After`. Do not retry in a tight loop. For receipt status, this counts as an outage within the 90 s grace. |
 | 429 | `session_receipt_limit` | `/v1/me` with the receipt header | This browser session already has 64 live receipts for your client (`peer-sessions.ts:40-42`). | Usually a retry loop or many tabs. Do not request receipts repeatedly. Ask the person to close other tabs or sign out, then retry later. |
 | 503 | `identity_unavailable` | `/v1/me`, `/v1/application-entry`, `/v1/my-organizations`, `/v1/my-organization-access/check`, `/v1/machine-*`, `/v1/standing` | The client registry or the database is unavailable, or another unexpected server failure occurred (`main.ts:172`, `:205-206`). | Fail **new** sign-in closed. For existing sessions, apply your outage policy: with a receipt, the less-than-90-seconds grace applies. |
@@ -123,17 +126,18 @@ This page lists every status code and `error` value that a peer app can receive 
 | 429 | `request_budget_exceeded` |
 | 503 | `session_service_unavailable` |
 
-### POST /v1/machine-passes, GET /v1/machine-entry and POST /v1/standing
+### POST /v1/machine-passes, GET /v1/machine-entry, POST /v1/standing and /v1/machine-changes
 
-A service or AI agent calls the first and third with its own token. An app calls the second with the pass it received. A person's token gets `unauthorized`.
+An app calls `/v1/machine-entry` with the pass it received. A service or AI agent calls the others with its own token; only an AI agent acting for a person uses `/v1/machine-changes`. A person's token gets `unauthorized`.
 
 | Status | Codes |
 | --- | --- |
-| 200 | `accesslobby.machine-pass.v0.1`, `accesslobby.machine-entry.v0.1` or `accesslobby.standing.v0.1` |
-| 400 | `invalid_machine_pass`, `invalid_machine_entry_query` or `invalid_standing_query` |
+| 200 | `accesslobby.machine-pass.v0.1`, `accesslobby.machine-entry.v0.1`, `accesslobby.standing.v0.1` or `accesslobby.agent-change.v0.1` |
+| 400 | `invalid_machine_pass`, `invalid_machine_entry_query`, `invalid_standing_query` or `invalid_agent_change` |
 | 401 | `unauthorized` |
 | 403 | `machine_access_denied` |
-| 429 | `request_budget_exceeded` |
+| 409 | `agent_change_not_needed` |
+| 429 | `request_budget_exceeded` or `agent_change_limit` |
 | 503 | `identity_unavailable` |
 
 ### GET /v1/consumer-capabilities
