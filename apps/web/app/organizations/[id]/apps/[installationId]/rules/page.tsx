@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ActionForm } from '@/components/action-form';
 import { AppShell } from '@/components/app-shell';
+import { LocalTime } from '@/components/local-time';
 import { RetryButton } from '@/components/retry-button';
 import { AccountAccessState, AvailabilityPanel, SurfaceCard } from '@/components/ui';
 import { capabilities, capabilityLabels, companyAccessNotices, loadCompanyApps, loadInstallationAccess, type AssignmentGroup } from '@/lib/company-access';
@@ -11,7 +12,7 @@ import { workspacePath, workspaceUuid } from '@/lib/organization-workspace';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Job rules', robots: { index: false, follow: false } };
-const successNotices = ['rule_added', 'rule_retired'];
+const successNotices = ['rule_added', 'rule_retired', 'rule_renewed', 'rule_nothing_to_renew'];
 
 /** JOB-001: a job gets a group and what that group can do, for a set number of days. */
 function Rules({ action, rules, groups }: { action: string; rules: JobRule[]; groups: AssignmentGroup[] }) {
@@ -20,7 +21,13 @@ function Rules({ action, rules, groups }: { action: string; rules: JobRule[]; gr
     {rules.length === 0 ? <p>No rules yet. Without rules, people get access only when someone gives it or approves a request.</p> :
       <ul className="context-list">{rules.map(rule => <li key={rule.id}>
         <div><strong>{rule.job}</strong> → {names.get(rule.groupId) ?? 'a group'}<br />
-          {rule.capabilities.map(item => capabilityLabels[item]).join(', ')} · {rule.days} days · {rule.members} {rule.members === 1 ? 'person has' : 'people have'} this job</div>
+          {rule.capabilities.map(item => capabilityLabels[item]).join(', ')} · {rule.days} days · {rule.members} {rule.members === 1 ? 'person has' : 'people have'} this job
+          <br />{rule.renews ? 'Renews by itself a week before it ends, while the job still matches.' : 'Ends after its days unless someone renews it.'}
+          {rule.endingSoon > 0 && rule.firstEnd && <><br /><strong>{rule.endingSoon} {rule.endingSoon === 1 ? 'person’s' : 'people’s'} access ends within two weeks</strong>, the first on <LocalTime value={rule.firstEnd} />.</>}</div>
+        {!rule.renews && rule.endingSoon > 0 && <ActionForm action={action} method="post" pendingLabel="Renewing…">
+          <input type="hidden" name="intent" value="renew-rule" /><input type="hidden" name="ruleId" value={rule.id} />
+          <button className="button button-primary" type="submit">Renew for {rule.days} days</button>
+        </ActionForm>}
         <ActionForm action={action} method="post" pendingLabel="Retiring…">
           <input type="hidden" name="intent" value="retire-rule" /><input type="hidden" name="ruleId" value={rule.id} />
           <button className="button button-secondary" type="submit" data-confirm={`Retire the rule for ${rule.job}? What it gave ends now.`}>Retire</button>
@@ -48,6 +55,10 @@ function AddRule({ action, groups, groupsPage }: { action: string; groups: Assig
         </fieldset>
         <label htmlFor="rule-days">For how many days</label>
         <input id="rule-days" name="days" type="number" inputMode="numeric" required min={1} max={400} defaultValue={90} />
+        <fieldset className="choice-group">
+          <legend>When the days run out</legend>
+          <label><input type="checkbox" name="renews" value="yes" /> Renew by itself while the person still has the job</label>
+        </fieldset>
         <button className="button button-primary" type="submit">Add rule</button>
       </ActionForm>}
   </SurfaceCard>;

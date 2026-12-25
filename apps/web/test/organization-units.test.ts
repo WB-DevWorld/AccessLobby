@@ -104,17 +104,22 @@ test('a form from elsewhere, a changed form and an ended session change nothing'
 
 test('an app is given to or stopped for a whole team in one confirmed change (UNIT-002)', async () => {
   const apps = { contract: unitAppRulesContract, organizationId: org, unitId: uuid(5),
-    rules: [{ id: uuid(1), installationId: uuid(2), applicationName: 'Studio', capabilities: ['finance'], days: 90, createdAt: '2026-12-22T00:00:00.000Z' }],
+    rules: [{ id: uuid(1), installationId: uuid(2), applicationName: 'Studio', capabilities: ['finance'], days: 90, createdAt: '2026-12-22T00:00:00.000Z',
+      renews: true, endingSoon: 0, firstEnd: null }],
     available: [{ installationId: uuid(3), applicationName: 'Shop' }] };
-  assert.deepEqual(parseUnitApps(apps, org, uuid(5)), { rules: [{ id: uuid(1), applicationName: 'Studio', capabilities: ['finance'], days: 90 }], available: apps.available });
+  assert.deepEqual(parseUnitApps(apps, org, uuid(5)), { rules: [{ id: uuid(1), applicationName: 'Studio', capabilities: ['finance'], days: 90, renews: true,
+    endingSoon: 0, firstEnd: null }], available: apps.available });
   for (const bad of [{ ...apps, unitId: uuid(6) }, { ...apps, contract }, { ...apps, rules: [{ ...apps.rules[0], capabilities: ['root'] }] },
-    { ...apps, rules: [{ ...apps.rules[0], days: 0 }] }, { ...apps, available: null }]) assert.equal(parseUnitApps(bad, org, uuid(5)), null);
+    { ...apps, rules: [{ ...apps.rules[0], days: 0 }] }, { ...apps, available: null }, { ...apps, rules: [{ ...apps.rules[0], renews: 'yes' }] },
+    { ...apps, rules: [{ ...apps.rules[0], endingSoon: -1 }] }]) assert.equal(parseUnitApps(bad, org, uuid(5)), null);
 
   const here = `${page}/${uuid(5)}`, saved = (changed = true) => ({ contract: unitAppRulesContract, organizationId: org, unitId: uuid(5), id: uuid(1), changed });
   const give: [string, string][] = [['intent', 'give-app'], ['unitId', uuid(5)], ['installationId', uuid(3)], ['days', '90'], ['capability', 'finance'], ['capability', 'sales.read']];
   const given = await send(give, { status: 201, body: saved() });
   assert.deepEqual(given.sent, [{ path: `/v1/organizations/${org}/units/${uuid(5)}/app-rules`, method: 'POST',
-    body: { installationId: uuid(3), capabilities: ['finance', 'sales.read'], days: 90 } }]);
+    body: { installationId: uuid(3), capabilities: ['finance', 'sales.read'], days: 90, renews: false } }]);
+  assert.equal(((await send([...give, ['renews', 'yes']], { status: 201, body: saved() })).sent[0]!.body as { renews?: boolean }).renews, true);
+  assert.equal((await send([...give, ['renews', 'maybe']])).sent.length, 0);
   assert.equal(given.to, `${here}?notice=given`);
   assert.equal((await send(give, { status: 409, body: { error: 'unit_app_rule_exists' } })).to, `${here}?notice=unit_app_rule_exists`);
   assert.equal((await send(give, { body: result(1) })).to, `${here}?notice=unavailable`);
@@ -127,4 +132,11 @@ test('an app is given to or stopped for a whole team in one confirmed change (UN
   assert.equal(stopped.sent[0]!.path, `/v1/organizations/${org}/units/${uuid(5)}/app-rules/${uuid(1)}/retire`); assert.equal(stopped.to, `${here}?notice=stopped`);
   assert.equal((await send(stop, { body: saved(false) })).to, `${here}?notice=unchanged`);
   assert.equal((await send([...stop, ['capability', 'finance']])).sent.length, 0);
+  // RENEW-001: renewing answers with its own contract.
+  const renew: [string, string][] = [['intent', 'renew-app'], ['unitId', uuid(5)], ['ruleId', uuid(1)]];
+  const renewal = (changed: boolean) => ({ contract: 'accesslobby.rule-renewals.v0.1', kind: 'unit', ruleId: uuid(1), renewed: 1, people: 1, changed });
+  const renewed = await send(renew, { body: renewal(true) });
+  assert.equal(renewed.sent[0]!.path, `/v1/organizations/${org}/units/${uuid(5)}/app-rules/${uuid(1)}/renew`); assert.equal(renewed.to, `${here}?notice=renewed`);
+  assert.equal((await send(renew, { body: renewal(false) })).to, `${here}?notice=unchanged`);
+  assert.equal((await send(renew, { body: saved() })).to, `${here}?notice=unavailable`);
 });

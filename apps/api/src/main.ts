@@ -50,6 +50,8 @@ import { AccessReportStore } from './access-report.js';
 import { AccessReviewScheduler } from './access-review-scheduler.js';
 import { AccessReviewStore } from './access-reviews.js';
 import { JobRuleStore } from './job-rules.js';
+import { RuleRenewalScheduler, RuleRenewalStore } from './rule-renewals.js';
+import { OrganizationNoticeStore } from './organization-notices.js';
 import { ExternalParticipantStore } from './external-participants.js';
 import { DelegationStore } from './delegations.js';
 import { CompanyAppsPage } from './company-apps.js';
@@ -83,6 +85,7 @@ import type { PictureFile } from './application-pictures.js';
 import { ApplicationInsightsStore } from './application-insights.js';
 import { ApplicationConnectionStore, ConnectionSignals, type ConnectionSignal } from './application-connection.js';
 import { ApplicationKeyStore } from './application-keys.js';
+import { AuthorityNoticeEndpointStore, startAuthorityNoticeDelivery } from './authority-notice-delivery.js';
 import { ApplicationGroupStore } from './application-groups.js';
 import { ApplicationSupportStore } from './application-support.js';
 import { AdminMachineIdentityStore } from './machine-identities.js';
@@ -171,6 +174,9 @@ const accessReviews = new AccessReviewStore(pool);
 const accessReport = new AccessReportStore(pool);
 // AREV-002: reviews past their due date close, and scheduled reviews start, without anyone opening a page.
 new AccessReviewScheduler(pool).start();
+const ruleRenewals = new RuleRenewalStore(pool);
+const organizationNotices = new OrganizationNoticeStore(pool);
+new RuleRenewalScheduler(pool).start();
 const jobRules = new JobRuleStore(pool);
 const externalParticipants = new ExternalParticipantStore(pool);
 const delegations = new DelegationStore(pool);
@@ -192,6 +198,8 @@ const platformRegistration = new PlatformRegistrationStore(pool, operators);
 const applicationSignup = new ApplicationSignupStore(pool, operators);
 const applicationInsights = new ApplicationInsightsStore(pool);
 const applicationKeys = new ApplicationKeyStore(pool);
+const noticeEndpoints = new AuthorityNoticeEndpointStore(pool);
+startAuthorityNoticeDelivery(pool);
 const applicationSupport = new ApplicationSupportStore(pool);
 const applicationGroups = new ApplicationGroupStore(pool);
 const applicationConnection = new ApplicationConnectionStore(pool);
@@ -1186,6 +1194,20 @@ class ApiController {
     }, true);
   }
 
+  @Get('v1/applications/:applicationId/authority-notices')
+  myAuthorityNotices(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => {
+      if (Object.keys(req.query).length) throw new ApplicationError(400, 'invalid_notice_address_query');
+      return noticeEndpoints.detail(id, appId, actor);
+    });
+  }
+
+  @Post('v1/applications/:applicationId/authority-notices')
+  @HttpCode(200)
+  setAuthorityNoticeAddress(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string, @Body() body: unknown) {
+    return this.withPerson(req, res, (id, _requestId, actor) => noticeEndpoints.set(id, appId, actor, body), true);
+  }
+
   @Post('v1/applications/:applicationId/keys')
   @HttpCode(200)
   addApplicationKey(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string, @Body() body: unknown) {
@@ -1787,6 +1809,19 @@ class ApiController {
     return this.withPerson(req, res, (id, _requestId, actor) => jobRules.retireRule(id, installationId, ruleId, actor), true);
   }
 
+  // RENEW-001: renew by hand what a rule gives, before it ends.
+  @Post('v1/organization-installations/:installationId/job-rules/:ruleId/renew')
+  @HttpCode(200)
+  renewInstallationJobRule(@Req() req: any, @Res() res: any, @Param('installationId') installationId: string, @Param('ruleId') ruleId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => ruleRenewals.renewJobRule(id, installationId, ruleId, actor), true);
+  }
+
+  // NOTE-001: what needs this person's attention in one organization.
+  @Get('v1/organizations/:organizationId/notices')
+  organizationNoticeList(@Req() req: any, @Res() res: any, @Param('organizationId') organizationId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => organizationNotices.notices(id, organizationId, actor), true);
+  }
+
   // GUEST-001: guests and suppliers with a sponsor and an end date.
   @Get('v1/organizations/:organizationId/participants')
   organizationParticipants(@Req() req: any, @Res() res: any, @Param('organizationId') organizationId: string) {
@@ -2089,6 +2124,12 @@ class ApiController {
   @HttpCode(200)
   retireOrganizationUnitAppRule(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string, @Param('unitId') unitId: string, @Param('ruleId') ruleId: string) {
     return this.withPerson(req, res, (id, _requestId, actor) => unitAppRules.retireFromUnit(id, orgId, unitId, ruleId, actor), true);
+  }
+
+  @Post('v1/organizations/:organizationId/units/:unitId/app-rules/:ruleId/renew')
+  @HttpCode(200)
+  renewOrganizationUnitAppRule(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string, @Param('unitId') unitId: string, @Param('ruleId') ruleId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => ruleRenewals.renewUnitRule(id, orgId, unitId, ruleId, actor), true);
   }
 
   private id(value: string) {

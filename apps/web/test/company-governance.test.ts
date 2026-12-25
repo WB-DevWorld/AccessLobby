@@ -27,8 +27,12 @@ test('governance reads are bound to their contract and scope, and never read as 
   assert.equal(parseReviewDetail(detail, inst, item), null, 'another review');
   assert.equal(parseReviewDetail({ ...detail, items: [{ ...detail.items[0], decision: 'maybe' }] }, inst, review), null);
   const rules = { contract: jobRulesContract, installationId: inst, rules: [{ id: item, job: 'sales', groupId: other, capabilities: ['finance'], days: 90,
-    createdAt: '2026-12-22T00:00:00Z', members: 2 }] };
+    createdAt: '2026-12-22T00:00:00Z', members: 2, renews: false, endingSoon: 1, firstEnd: '2027-01-02T00:00:00Z' }] };
   assert.equal(parseJobRules(rules, inst)?.[0]?.members, 2);
+  assert.equal(parseJobRules(rules, inst)?.[0]?.endingSoon, 1);
+  for (const bad of [{ renews: 'no' }, { endingSoon: 1.5 }, { firstEnd: 'soon' }, { renews: undefined }]) {
+    assert.equal(parseJobRules({ ...rules, rules: [{ ...rules.rules[0], ...bad }] }, inst), null, 'renewal fields are checked (RENEW-001)');
+  }
   assert.equal(parseJobRules({ ...rules, rules: [{ ...rules.rules[0], capabilities: ['admin'] }] }, inst), null);
   assert.equal(parseMemberJobs({ contract: jobRulesContract, organizationId: org, jobs: [{ personId: person, termId: other, job: 'Sales', since: '2026-12-22T00:00:00Z' }] }, org)?.[0]?.job, 'Sales');
   assert.equal(parseMemberJobs({ contract: jobRulesContract, organizationId: org }, org), null);
@@ -50,6 +54,7 @@ test('reviews, rules and lending forward only checked fields, and show refusals 
     if (path.endsWith('/decision')) return json({ error: 'own_access_review' }, 403);
     if (path.endsWith('/close')) return json({ contract: accessReviewsContract, review: { ...summary, state: 'closed' } });
     if (path.endsWith('/job-rules')) return json({ contract: jobRulesContract, rule: { id: item }, changed: true });
+    if (path.endsWith('/renew')) return json({ contract: 'accesslobby.rule-renewals.v0.1', kind: 'job', ruleId: item, renewed: 2, people: 1, changed: true });
     if (path.includes('/delegations/') && path.endsWith('/end')) return json({ contract: delegationsContract, id: item, changed: true });
     if (path.endsWith('/delegations')) return json({ contract: delegationsContract, delegation: { id: item, delegatePersonId: other }, changed: true });
     return json({ error: 'nope' }, 500);
@@ -66,7 +71,16 @@ test('reviews, rules and lending forward only checked fields, and show refusals 
   response = await handleGovernanceAction(post(action, [['intent', 'add-rule'], ['job', 'Sales'], ['groupId', other], ['days', '90'], ['capability', 'finance'],
     ['capability', 'sales.read']]), origin, org, inst, deps);
   assert.equal(location(response), `${page}/rules?notice=rule_added`);
-  assert.deepEqual(calls.at(-1)?.body, { job: 'Sales', groupId: other, capabilities: ['finance', 'sales.read'], days: 90 });
+  assert.deepEqual(calls.at(-1)?.body, { job: 'Sales', groupId: other, capabilities: ['finance', 'sales.read'], days: 90, renews: false });
+  response = await handleGovernanceAction(post(action, [['intent', 'add-rule'], ['job', 'Sales'], ['groupId', other], ['days', '90'], ['capability', 'finance'],
+    ['renews', 'yes']]), origin, org, inst, deps);
+  assert.deepEqual(calls.at(-1)?.body, { job: 'Sales', groupId: other, capabilities: ['finance'], days: 90, renews: true });
+  response = await handleGovernanceAction(post(action, [['intent', 'add-rule'], ['job', 'Sales'], ['groupId', other], ['days', '90'], ['capability', 'finance'],
+    ['renews', 'always']]), origin, org, inst, deps);
+  assert.equal(location(response), `${page}/rules?notice=invalid`);
+  response = await handleGovernanceAction(post(action, [['intent', 'renew-rule'], ['ruleId', item]]), origin, org, inst, deps);
+  assert.equal(calls.at(-1)?.path, `/v1/organization-installations/${inst}/job-rules/${item}/renew`);
+  assert.equal(location(response), `${page}/rules?notice=rule_renewed`);
   const before = calls.length;
   response = await handleGovernanceAction(post(action, [['intent', 'add-rule'], ['job', 'Sales'], ['groupId', other], ['days', '90'], ['capability', 'admin']]), origin, org, inst, deps);
   assert.equal(location(response), `${page}/rules?notice=invalid`);

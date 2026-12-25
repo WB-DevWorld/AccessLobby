@@ -139,8 +139,15 @@ export class OrganizationStore {
   async list(personId: string, auth?: AuthenticatedSubject) {
     return this.transaction(auth, async db => {
       const { person } = await this.people(db, personId, auth);
-      const memberships = await db.query<{ id: string; name: string; role: OrganizationRole; created_at: Date } & OrganizationProfileRow>(
-        "SELECT o.id, o.name, m.role, o.created_at, o.organization_type, o.type_status, o.business_category FROM organization_memberships m JOIN organizations o ON o.id = m.organization_id WHERE m.person_id = $1 AND m.status = 'active' AND o.status = 'active' ORDER BY o.name, o.id",
+      // NOTE-001: a guest or supplier sees that, and until when, beside the organization.
+      const memberships = await db.query<{ id: string; name: string; role: OrganizationRole; created_at: Date; participant_kind: string | null;
+        participant_ends_at: Date | null } & OrganizationProfileRow>(
+        `SELECT o.id, o.name, m.role, o.created_at, o.organization_type, o.type_status, o.business_category, x.kind AS participant_kind,
+            x.ends_at AS participant_ends_at
+          FROM organization_memberships m JOIN organizations o ON o.id = m.organization_id
+          LEFT JOIN organization_membership_periods p ON p.organization_id = m.organization_id AND p.person_id = m.person_id AND p.ended_at IS NULL
+          LEFT JOIN organization_external_participants x ON x.term_id = p.id AND x.ended_at IS NULL
+          WHERE m.person_id = $1 AND m.status = 'active' AND o.status = 'active' ORDER BY o.name, o.id`,
         [personId]);
       // Invitations sent to this person's ID, and those sent to the verified
       // address of this sign-in (INV-001). Joined organizations are left out
@@ -161,7 +168,8 @@ export class OrganizationStore {
       // INV-002: what tells two organizations with the same name apart. Additive fields.
       const facts = (row: { created_at: Date } & OrganizationProfileRow) => ({ ...organizationProfile(row), createdAt: row.created_at.toISOString() });
       return { person: { id: personId }, contexts: [{ type: 'personal' as const },
-        ...memberships.rows.map(row => ({ type: 'organization' as const, id: row.id, name: row.name, role: row.role, ...facts(row) }))],
+        ...memberships.rows.map(row => ({ type: 'organization' as const, id: row.id, name: row.name, role: row.role, ...facts(row),
+          ...(row.participant_kind && row.participant_ends_at ? { participation: { kind: row.participant_kind, endsAt: row.participant_ends_at.toISOString() } } : {}) }))],
         invitations: invitations.rows.map(row => ({ id: row.id, organizationId: row.organizationId, organizationName: row.organizationName,
           role: row.role, expiresAt: row.expiresAt, inviterName: row.inviterName, organization: facts(row) })) };
     });
