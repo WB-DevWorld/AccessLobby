@@ -38,7 +38,8 @@ type Dependencies = { getAccess: () => Promise<Access>; api: (path: string, init
 const headers = { 'cache-control': 'private, no-store, max-age=0' };
 const error = (text: string, status: number) => actionFailurePage(text, status, headers);
 
-async function formBody(request: Request): Promise<FormData | null> {
+/** A form with one small image in it. Null when it is something else or far too large. */
+export async function imageFormBody(request: Request): Promise<FormData | null> {
   const type = request.headers.get('content-type') ?? '';
   if (!/^multipart\/form-data;/i.test(type) || !request.body) return null;
   const reader = request.body.getReader(), chunks: Uint8Array<ArrayBuffer>[] = []; let length = 0;
@@ -68,7 +69,7 @@ export async function handleApplicationLogo(request: Request, expectedOrigin: st
   if (access.state === 'forbidden') return error('Operator access required', 403);
   if (access.state !== 'ready') return error('Administration is unavailable', 503);
   if (access.access.capabilities.activateApplications !== true) return error('Application operator access required', 403);
-  const form = await formBody(request);
+  const form = await imageFormBody(request);
   if (!form) return done('invalid_application_logo');
   const removing = form.get('intent') === 'remove', keys = ['intent', 'expectedVersion', 'reference', ...(removing ? [] : ['logo'])];
   if (keys.some(key => form.getAll(key).length !== 1) || Array.from(form.keys()).some(key => !keys.includes(key)) ||

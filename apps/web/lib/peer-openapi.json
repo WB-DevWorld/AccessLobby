@@ -35,6 +35,10 @@
       "description": "Optional session receipts and shared sign-out."
     },
     {
+      "name": "machines",
+      "description": "Services and AI agents that sign in with their own key."
+    },
+    {
       "name": "discovery",
       "description": "Capabilities and health."
     }
@@ -632,6 +636,220 @@
         }
       }
     },
+    "/v1/my-organization-access/check": {
+      "post": {
+        "tags": [
+          "admission"
+        ],
+        "operationId": "checkOrganizationAccess",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Ask whether the signed-in person may use one capability for a company, now",
+        "description": "For an app a company has confirmed. The application comes from the token's verified `azp` and the person from the token; neither can be named. Anything but an eligible answer means no. The answer never lists groups, other members, other workspaces or profile data. It holds for one change until `validBefore` (at most 5 seconds).",
+        "parameters": [
+          {
+            "name": "x-request-id",
+            "in": "header",
+            "required": false,
+            "description": "Optional correlation ID, echoed if it matches the pattern; otherwise the API generates one.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9_-]{1,80}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrganizationAccessCheck"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Eligible.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControlNoStore"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganizationAccess"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The body is not exactly `installationId`, `capability` and an optional `expectedTermId`. Codes: `invalid_access_check`.",
+            "x-error-codes": [
+              "invalid_access_check"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControlNoStore"
+              }
+            }
+          },
+          "401": {
+            "description": "Bearer missing, invalid or ended. Codes: `unauthorized`, `session_ended`.",
+            "x-error-codes": [
+              "unauthorized",
+              "session_ended"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControlNoStore"
+              }
+            }
+          },
+          "403": {
+            "description": "The app is not active and first party, the person has not entered it or has no current grant, is not a current member of the company, is a guest or supplier past their date, or holds no reason for this capability now. Codes: `identity_suspended`, `application_unavailable`, `application_entry_required`, `application_entry_denied`, `not_a_current_member`, `participation_ended`, `capability_not_assigned`.",
+            "x-error-codes": [
+              "identity_suspended",
+              "application_unavailable",
+              "application_entry_required",
+              "application_entry_denied",
+              "not_a_current_member",
+              "participation_ended",
+              "capability_not_assigned"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControlNoStore"
+              }
+            }
+          },
+          "404": {
+            "description": "Not this app's confirmed installation for an active company. Codes: `installation_not_found`.",
+            "x-error-codes": [
+              "installation_not_found"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControlNoStore"
+              }
+            }
+          },
+          "409": {
+            "description": "`expectedTermId` is not the person's current membership period: they left and rejoined. Codes: `term_changed`.",
+            "x-error-codes": [
+              "term_changed"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControlNoStore"
+              }
+            }
+          },
+          "429": {
+            "description": "Request budget exhausted before any work. Codes: `request_budget_exceeded`.",
+            "x-error-codes": [
+              "request_budget_exceeded"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/RetryAfter"
+              },
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControlNoStore"
+              }
+            }
+          },
+          "503": {
+            "description": "Client registry or identity database unavailable. Codes: `identity_unavailable`.",
+            "x-error-codes": [
+              "identity_unavailable"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControlNoStore"
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/peer-sessions/status": {
       "post": {
         "tags": [
@@ -981,6 +1199,779 @@
         }
       }
     },
+    "/v1/machine-passes": {
+      "post": {
+        "tags": [
+          "machines"
+        ],
+        "operationId": "createMachinePass",
+        "security": [
+          {
+            "machineToken": []
+          }
+        ],
+        "summary": "Swap a service’s token for a pass to one app",
+        "description": "Called by the service or AI agent itself. The pass works in the named app only, for five minutes. Take the client ID from your own settings, never from the app. Send the pass to the app as `Authorization: Bearer`. The answer shows the pass once.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MachinePassRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "A new pass.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControlNoStore"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MachinePass"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is malformed. Codes: `invalid_machine_pass`.",
+            "x-error-codes": [
+              "invalid_machine_pass"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControlNoStore"
+              }
+            }
+          },
+          "401": {
+            "description": "Token missing, invalid or ended, or a person’s token. Codes: `unauthorized`.",
+            "x-error-codes": [
+              "unauthorized"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControlNoStore"
+              }
+            }
+          },
+          "403": {
+            "description": "This service or agent may not use this app now. No reason is given. Codes: `machine_access_denied`.",
+            "x-error-codes": [
+              "machine_access_denied"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControlNoStore"
+              }
+            }
+          },
+          "429": {
+            "description": "Request budget exhausted before any work. Codes: `request_budget_exceeded`.",
+            "x-error-codes": [
+              "request_budget_exceeded"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/RetryAfter"
+              },
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControlNoStore"
+              }
+            }
+          },
+          "503": {
+            "description": "AccessLobby cannot answer. Treat it as no. Codes: `identity_unavailable`.",
+            "x-error-codes": [
+              "identity_unavailable"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControlNoStore"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/machine-changes": {
+      "post": {
+        "tags": [
+          "machines"
+        ],
+        "operationId": "requestAgentChange",
+        "security": [
+          {
+            "machineToken": []
+          }
+        ],
+        "summary": "Ask a person to allow one change",
+        "description": "Called by an AI agent whose person wants to be asked before each change; the pass then says `asksBeforeChange`. Describe one change in plain words. The person reads exactly these words and answers on their agent page, `/apps/agents/{the agent’s ID}`, within 24 hours. Sending the same words again while the question is open gives the same question. A person can have 5 open questions from one permission, and 50 in a day.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentChangeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The question, and whether it is answered.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControlNoStore"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentChange"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is malformed, or the words are shorter than 10 or longer than 300 characters. Codes: `invalid_agent_change`.",
+            "x-error-codes": [
+              "invalid_agent_change"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControlNoStore"
+              }
+            }
+          },
+          "401": {
+            "description": "Token missing, invalid or ended, or a person’s token. Codes: `unauthorized`.",
+            "x-error-codes": [
+              "unauthorized"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControlNoStore"
+              }
+            }
+          },
+          "403": {
+            "description": "This agent may not act for this person in this app now. No reason is given. Codes: `machine_access_denied`.",
+            "x-error-codes": [
+              "machine_access_denied"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControlNoStore"
+              }
+            }
+          },
+          "409": {
+            "description": "The person’s permission does not ask before changes. Codes: `agent_change_not_needed`.",
+            "x-error-codes": [
+              "agent_change_not_needed"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControlNoStore"
+              }
+            }
+          },
+          "429": {
+            "description": "Request budget exhausted, or too many questions for this person. Codes: `agent_change_limit`, `request_budget_exceeded`.",
+            "x-error-codes": [
+              "agent_change_limit",
+              "request_budget_exceeded"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/RetryAfter"
+              },
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControlNoStore"
+              }
+            }
+          },
+          "503": {
+            "description": "AccessLobby cannot answer. Treat it as no. Codes: `identity_unavailable`.",
+            "x-error-codes": [
+              "identity_unavailable"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControlNoStore"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/machine-changes/{changeId}": {
+      "get": {
+        "tags": [
+          "machines"
+        ],
+        "operationId": "getAgentChange",
+        "security": [
+          {
+            "machineToken": []
+          }
+        ],
+        "summary": "See whether the person allowed the change",
+        "description": "Called by the AI agent that asked, no more than once a minute. When the state is `allowed`, ask for a pass with `changeId` before `useBy`. The yes gives one pass, for this one change.",
+        "parameters": [
+          {
+            "name": "changeId",
+            "in": "path",
+            "required": true,
+            "description": "The ID of the question.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Where the question stands now.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControlNoStore"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentChange"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token missing, invalid or ended, or a person’s token. Codes: `unauthorized`.",
+            "x-error-codes": [
+              "unauthorized"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControlNoStore"
+              }
+            }
+          },
+          "403": {
+            "description": "Unknown question, another agent’s question, or the permission has ended. No reason is given. Codes: `machine_access_denied`.",
+            "x-error-codes": [
+              "machine_access_denied"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControlNoStore"
+              }
+            }
+          },
+          "429": {
+            "description": "Request budget exhausted before any work. Codes: `request_budget_exceeded`.",
+            "x-error-codes": [
+              "request_budget_exceeded"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/RetryAfter"
+              },
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControlNoStore"
+              }
+            }
+          },
+          "503": {
+            "description": "AccessLobby cannot answer. Treat it as no. Codes: `identity_unavailable`.",
+            "x-error-codes": [
+              "identity_unavailable"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControlNoStore"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/machine-entry": {
+      "get": {
+        "tags": [
+          "machines"
+        ],
+        "operationId": "getMachineEntry",
+        "security": [
+          {
+            "machinePass": []
+          },
+          {
+            "machineToken": []
+          }
+        ],
+        "summary": "Ask what a service or agent may do in your app",
+        "description": "Called by the app that received the pass. Send the pass exactly as you got it, and your own client ID. The answer is read live. Ask for each new pass and keep the answer for at most a minute. An app with the same owner as the service may also accept the service’s token. With `person`, act only on that person’s data and only within what they may do in your app.",
+        "parameters": [
+          {
+            "name": "clientId",
+            "in": "query",
+            "required": true,
+            "description": "Your own registered client ID. No other query parameter is accepted.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9_-]{1,80}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The service or agent may act in your app now, within `application.access`.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControlNoStore"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MachineEntry"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The query is malformed. Codes: `invalid_machine_entry_query`.",
+            "x-error-codes": [
+              "invalid_machine_entry_query"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControlNoStore"
+              }
+            }
+          },
+          "401": {
+            "description": "Pass or token missing, invalid or ended, or a person’s token. Codes: `unauthorized`.",
+            "x-error-codes": [
+              "unauthorized"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControlNoStore"
+              }
+            }
+          },
+          "403": {
+            "description": "Refuse the request. This also covers a pass that is unknown, has ended or was made for another app. No reason is given. Codes: `machine_access_denied`.",
+            "x-error-codes": [
+              "machine_access_denied"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControlNoStore"
+              }
+            }
+          },
+          "429": {
+            "description": "Request budget exhausted before any work. Codes: `request_budget_exceeded`.",
+            "x-error-codes": [
+              "request_budget_exceeded"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/RetryAfter"
+              },
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControlNoStore"
+              }
+            }
+          },
+          "503": {
+            "description": "AccessLobby cannot answer. Treat it as no. Codes: `identity_unavailable`.",
+            "x-error-codes": [
+              "identity_unavailable"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControlNoStore"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/standing": {
+      "post": {
+        "tags": [
+          "machines"
+        ],
+        "operationId": "getStanding",
+        "security": [
+          {
+            "machineToken": []
+          }
+        ],
+        "summary": "Ask whether people you know still have an account",
+        "description": "Called by your app’s own service, for people who are not signed in. The service must have the same owner as the app; AI agents and passes are refused. Send 1 to 100 questions, people and memberships together. Answers come in the order asked. Delete nothing for `suspended` or `unknown`.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StandingQuestion"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "One answer for each question.",
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControlNoStore"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Standing"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The question is malformed, empty or longer than 100. Codes: `invalid_standing_query`.",
+            "x-error-codes": [
+              "invalid_standing_query"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControlNoStore"
+              }
+            }
+          },
+          "401": {
+            "description": "Token missing, invalid or ended, or a person’s token. Codes: `unauthorized`.",
+            "x-error-codes": [
+              "unauthorized"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControlNoStore"
+              }
+            }
+          },
+          "403": {
+            "description": "This service may not ask for this app. No reason is given. Codes: `machine_access_denied`.",
+            "x-error-codes": [
+              "machine_access_denied"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControlNoStore"
+              }
+            }
+          },
+          "429": {
+            "description": "Request budget exhausted before any work. Codes: `request_budget_exceeded`.",
+            "x-error-codes": [
+              "request_budget_exceeded"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "$ref": "#/components/headers/RetryAfter"
+              },
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControlNoStore"
+              }
+            }
+          },
+          "503": {
+            "description": "AccessLobby cannot answer. Treat it as no. Codes: `identity_unavailable`.",
+            "x-error-codes": [
+              "identity_unavailable"
+            ],
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "x-request-id": {
+                "$ref": "#/components/headers/RequestId"
+              },
+              "cache-control": {
+                "$ref": "#/components/headers/CacheControlNoStore"
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/legal-links": {
       "get": {
         "tags": [
@@ -1050,220 +2041,6 @@
           }
         }
       }
-    },
-    "/v1/my-organization-access/check": {
-      "post": {
-        "tags": [
-          "admission"
-        ],
-        "operationId": "checkOrganizationAccess",
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ],
-        "summary": "Ask whether the signed-in person may use one capability for a company, now",
-        "description": "For an app a company has confirmed. The application comes from the token's verified `azp` and the person from the token; neither can be named. Anything but an eligible answer means no. The answer never lists groups, other members, other workspaces or profile data. It holds for one change until `validBefore` (at most 5 seconds).",
-        "parameters": [
-          {
-            "name": "x-request-id",
-            "in": "header",
-            "required": false,
-            "description": "Optional correlation ID, echoed if it matches the pattern; otherwise the API generates one.",
-            "schema": {
-              "type": "string",
-              "pattern": "^[a-zA-Z0-9_-]{1,80}$"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/OrganizationAccessCheck"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Eligible.",
-            "headers": {
-              "x-request-id": {
-                "$ref": "#/components/headers/RequestId"
-              },
-              "cache-control": {
-                "$ref": "#/components/headers/CacheControlNoStore"
-              }
-            },
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/OrganizationAccess"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "The body is not exactly `installationId`, `capability` and an optional `expectedTermId`. Codes: `invalid_access_check`.",
-            "x-error-codes": [
-              "invalid_access_check"
-            ],
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "headers": {
-              "x-request-id": {
-                "$ref": "#/components/headers/RequestId"
-              },
-              "cache-control": {
-                "$ref": "#/components/headers/CacheControlNoStore"
-              }
-            }
-          },
-          "401": {
-            "description": "Bearer missing, invalid or ended. Codes: `unauthorized`, `session_ended`.",
-            "x-error-codes": [
-              "unauthorized",
-              "session_ended"
-            ],
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "headers": {
-              "x-request-id": {
-                "$ref": "#/components/headers/RequestId"
-              },
-              "cache-control": {
-                "$ref": "#/components/headers/CacheControlNoStore"
-              }
-            }
-          },
-          "403": {
-            "description": "The app is not active and first party, the person has not entered it or has no current grant, is not a current member of the company, is a guest or supplier past their date, or holds no reason for this capability now. Codes: `identity_suspended`, `application_unavailable`, `application_entry_required`, `application_entry_denied`, `not_a_current_member`, `participation_ended`, `capability_not_assigned`.",
-            "x-error-codes": [
-              "identity_suspended",
-              "application_unavailable",
-              "application_entry_required",
-              "application_entry_denied",
-              "not_a_current_member",
-              "participation_ended",
-              "capability_not_assigned"
-            ],
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "headers": {
-              "x-request-id": {
-                "$ref": "#/components/headers/RequestId"
-              },
-              "cache-control": {
-                "$ref": "#/components/headers/CacheControlNoStore"
-              }
-            }
-          },
-          "404": {
-            "description": "Not this app's confirmed installation for an active company. Codes: `installation_not_found`.",
-            "x-error-codes": [
-              "installation_not_found"
-            ],
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "headers": {
-              "x-request-id": {
-                "$ref": "#/components/headers/RequestId"
-              },
-              "cache-control": {
-                "$ref": "#/components/headers/CacheControlNoStore"
-              }
-            }
-          },
-          "409": {
-            "description": "`expectedTermId` is not the person's current membership period: they left and rejoined. Codes: `term_changed`.",
-            "x-error-codes": [
-              "term_changed"
-            ],
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "headers": {
-              "x-request-id": {
-                "$ref": "#/components/headers/RequestId"
-              },
-              "cache-control": {
-                "$ref": "#/components/headers/CacheControlNoStore"
-              }
-            }
-          },
-          "429": {
-            "description": "Request budget exhausted before any work. Codes: `request_budget_exceeded`.",
-            "x-error-codes": [
-              "request_budget_exceeded"
-            ],
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "headers": {
-              "Retry-After": {
-                "$ref": "#/components/headers/RetryAfter"
-              },
-              "x-request-id": {
-                "$ref": "#/components/headers/RequestId"
-              },
-              "cache-control": {
-                "$ref": "#/components/headers/CacheControlNoStore"
-              }
-            }
-          },
-          "503": {
-            "description": "Client registry or identity database unavailable. Codes: `identity_unavailable`.",
-            "x-error-codes": [
-              "identity_unavailable"
-            ],
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "headers": {
-              "x-request-id": {
-                "$ref": "#/components/headers/RequestId"
-              },
-              "cache-control": {
-                "$ref": "#/components/headers/CacheControlNoStore"
-              }
-            }
-          }
-        }
-      }
     }
   },
   "webhooks": {
@@ -1326,6 +2103,17 @@
         "in": "header",
         "name": "x-accesslobby-client-id",
         "description": "Your registered client ID (`^[a-z0-9_-]{1,80}$`). Must match the receipt's client."
+      },
+      "machineToken": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "A token a service or AI agent got from the sign-in service with its own key (`grant_type=client_credentials`, `private_key_jwt`). Its `aud` is `accesslobby-machine`, it lasts at most five minutes, and routes for people refuse it."
+      },
+      "machinePass": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "A pass from `/v1/machine-passes`, matching `^almp_[A-Za-z0-9_-]{43}$`. It works in one app, for at most five minutes. A secret."
       }
     },
     "headers": {
@@ -2077,6 +2865,415 @@
           },
           "requestId": {
             "type": "string"
+          }
+        }
+      },
+      "MachinePassRequest": {
+        "type": "object",
+        "required": [
+          "clientId"
+        ],
+        "properties": {
+          "clientId": {
+            "type": "string",
+            "pattern": "^[a-z0-9_-]{1,80}$",
+            "description": "The app the pass is for."
+          },
+          "permissionId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Only when an AI agent acts for a person: the permission number that person gave it."
+          },
+          "changeId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Only with `permissionId`, for a change the person allowed: the ID of that question. Works once."
+          }
+        },
+        "additionalProperties": false
+      },
+      "MachinePass": {
+        "type": "object",
+        "required": [
+          "contract",
+          "pass",
+          "expiresAt",
+          "application"
+        ],
+        "properties": {
+          "contract": {
+            "type": "string",
+            "const": "accesslobby.machine-pass.v0.1"
+          },
+          "pass": {
+            "type": "string",
+            "pattern": "^almp_[A-Za-z0-9_-]{43}$"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "application": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MachineApplication"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "asksBeforeChange": {
+                    "type": "boolean",
+                    "const": true,
+                    "description": "Present when the person wants to be asked before each change. This pass can only read; ask with `/v1/machine-changes`."
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      "AgentChangeRequest": {
+        "type": "object",
+        "required": [
+          "clientId",
+          "permissionId",
+          "summary"
+        ],
+        "properties": {
+          "clientId": {
+            "type": "string",
+            "pattern": "^[a-z0-9_-]{1,80}$",
+            "description": "The app the change is in."
+          },
+          "permissionId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The permission number the person gave the agent."
+          },
+          "summary": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 300,
+            "description": "One change, in plain words on one line. The person and the app both see it."
+          }
+        },
+        "additionalProperties": false
+      },
+      "AgentChange": {
+        "type": "object",
+        "required": [
+          "contract",
+          "change"
+        ],
+        "properties": {
+          "contract": {
+            "type": "string",
+            "const": "accesslobby.agent-change.v0.1"
+          },
+          "change": {
+            "type": "object",
+            "required": [
+              "id",
+              "summary",
+              "state",
+              "requestedAt",
+              "answerBy",
+              "useBy"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "summary": {
+                "type": "string"
+              },
+              "state": {
+                "type": "string",
+                "enum": [
+                  "waiting",
+                  "allowed",
+                  "refused",
+                  "used",
+                  "expired"
+                ],
+                "description": "`expired`: nobody answered in time, or the yes was not used in time."
+              },
+              "requestedAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "answerBy": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "useBy": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time",
+                "description": "After a yes: until when it can be used, 60 minutes."
+              }
+            }
+          }
+        }
+      },
+      "MachineApplication": {
+        "type": "object",
+        "required": [
+          "clientId",
+          "access"
+        ],
+        "properties": {
+          "clientId": {
+            "type": "string",
+            "pattern": "^[a-z0-9_-]{1,80}$"
+          },
+          "access": {
+            "type": "string",
+            "enum": [
+              "read",
+              "write"
+            ],
+            "description": "`read`, or `write` for reading and changing."
+          }
+        }
+      },
+      "MachineEntry": {
+        "type": "object",
+        "required": [
+          "contract",
+          "identity",
+          "application"
+        ],
+        "properties": {
+          "contract": {
+            "type": "string",
+            "const": "accesslobby.machine-entry.v0.1"
+          },
+          "identity": {
+            "type": "object",
+            "required": [
+              "id",
+              "kind",
+              "name",
+              "organizationId",
+              "expiresAt"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "service",
+                  "ai_agent"
+                ]
+              },
+              "name": {
+                "type": "string"
+              },
+              "organizationId": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "uuid",
+                "description": "The organization that owns it, or null when a person does."
+              },
+              "expiresAt": {
+                "type": "string",
+                "format": "date-time",
+                "description": "When its registration ends."
+              }
+            }
+          },
+          "application": {
+            "$ref": "#/components/schemas/MachineApplication"
+          },
+          "person": {
+            "type": "object",
+            "required": [
+              "id",
+              "expiresAt"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "description": "The same lasting ID as in `/v1/me`."
+              },
+              "expiresAt": {
+                "type": "string",
+                "format": "date-time",
+                "description": "When this person’s permission ends."
+              }
+            },
+            "description": "Present only when an AI agent acts for this person."
+          },
+          "change": {
+            "type": "object",
+            "required": [
+              "id",
+              "summary"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "summary": {
+                "type": "string"
+              }
+            },
+            "description": "Present when the person said yes to one change. Do only what the words say, and only once for each `id`."
+          }
+        }
+      },
+      "StandingQuestion": {
+        "type": "object",
+        "required": [
+          "clientId"
+        ],
+        "properties": {
+          "clientId": {
+            "type": "string",
+            "pattern": "^[a-z0-9_-]{1,80}$",
+            "description": "Your app."
+          },
+          "people": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "memberships": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "type": "object",
+              "required": [
+                "personId",
+                "organizationId"
+              ],
+              "properties": {
+                "personId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "organizationId": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "additionalProperties": false,
+        "description": "At least one question, and at most 100 in both lists together."
+      },
+      "Standing": {
+        "type": "object",
+        "required": [
+          "contract",
+          "clientId",
+          "checkedAt",
+          "people",
+          "memberships"
+        ],
+        "properties": {
+          "contract": {
+            "type": "string",
+            "const": "accesslobby.standing.v0.1"
+          },
+          "clientId": {
+            "type": "string",
+            "pattern": "^[a-z0-9_-]{1,80}$"
+          },
+          "checkedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "people": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "standing",
+                "closedAt"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "standing": {
+                  "type": "string",
+                  "enum": [
+                    "active",
+                    "suspended",
+                    "closed",
+                    "unknown"
+                  ],
+                  "description": "`closed`: the account was deleted. `unknown`: AccessLobby does not tell you about this ID, for example because the person disconnected your app."
+                },
+                "closedAt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time"
+                }
+              }
+            }
+          },
+          "memberships": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "personId",
+                "organizationId",
+                "standing",
+                "endedAt"
+              ],
+              "properties": {
+                "personId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "organizationId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "standing": {
+                  "type": "string",
+                  "enum": [
+                    "active",
+                    "suspended",
+                    "ended",
+                    "not_shared",
+                    "unknown"
+                  ],
+                  "description": "`not_shared`: the person now shares another organization with you, or none."
+                },
+                "endedAt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time",
+                  "description": "When known."
+                }
+              }
+            }
           }
         }
       }

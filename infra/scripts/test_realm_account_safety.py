@@ -9,7 +9,7 @@ from test_own_authentication_policy import run_reconciliation
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "infra/keycloak/reconcile-realm.sh"
 THEME = ROOT / "infra/keycloak/themes/accesslobby/login"
-POLICY = "length(12) and maxLength(128) and notUsername and notEmail"
+POLICY = "length(12) and maxLength(128) and notUsername and notEmail and maxAuthAge(0) and passwordBlacklist(common-passwords.txt)"
 
 
 def flow(requirement="DISABLED", priority=70, terms=True):
@@ -29,7 +29,8 @@ def flow(requirement="DISABLED", priority=70, terms=True):
 class RealmAccountSafetyTests(unittest.TestCase):
     def test_new_realms_import_the_password_rules_and_records(self):
         realm = json.loads((ROOT / "infra/keycloak/realm.template.json").read_text())
-        self.assertEqual(realm["passwordPolicy"], POLICY)
+        # The common-password list comes with the first reconciliation: some fixtures import this file into the stock image.
+        self.assertEqual(realm["passwordPolicy"], POLICY.partition(" and passwordBlacklist")[0])
         self.assertIs(realm["eventsEnabled"], True)
         self.assertEqual(realm["eventsExpiration"], 90 * 86400)
         self.assertIs(realm["adminEventsEnabled"], True)
@@ -46,8 +47,18 @@ class RealmAccountSafetyTests(unittest.TestCase):
         self.assertIn("password_policy=set events_days=90 admin_events=true", result.stdout)
         self.assertIn("terms_required=false", result.stdout)
 
-    def test_the_template_and_reconciler_name_the_same_policy(self):
+    def test_the_reconciler_names_the_policy(self):
         self.assertIn(f"password_policy='{POLICY}'", SCRIPT.read_text())
+
+    def test_the_image_carries_the_common_password_list(self):
+        raw = (ROOT / "infra/keycloak/common-passwords.txt").read_bytes()
+        words = raw.decode().splitlines()
+        self.assertNotIn(b"\r", raw)
+        self.assertEqual(len(set(words)), 10_000)
+        self.assertEqual([word for word in words if not 12 <= len(word) <= 128 or word != word.lower() or word != word.strip()], [])
+        self.assertIn("COPY --chown=1000:0 infra/keycloak/common-passwords.txt "
+                      "/opt/keycloak/data/password-blacklists/common-passwords.txt",
+                      (ROOT / "infra/keycloak/Dockerfile").read_text())
 
     def test_readback_that_lost_a_rule_fails(self):
         for override in ({"passwordPolicy": "length(8)"}, {"passwordPolicy": None},
@@ -91,7 +102,8 @@ class RealmAccountSafetyTests(unittest.TestCase):
         clients = kept + [client("notes-app"), client("ready-app", full=False), client("job-only", flow=False), client("shop-app")]
         result, calls = run_reconciliation(self, clients=clients)
         self.assertEqual(result.returncode, 0, result.stderr)
-        written = {call["path"]: call["sets"] for call in calls if call["command"] == "client-update"}
+        written = {call["path"]: call["sets"] for call in calls
+                   if call["command"] == "client-update" and call["sets"] == ["fullScopeAllowed=false"]}
         self.assertEqual(written, {"clients/id-notes-app": ["fullScopeAllowed=false"],
                                    "clients/id-shop-app": ["fullScopeAllowed=false"]})
         self.assertIn("app_tokens=limited apps_changed=2", result.stdout)
@@ -100,6 +112,30 @@ class RealmAccountSafetyTests(unittest.TestCase):
                 result, _ = run_reconciliation(self, clients=clients, **state)
                 self.assertNotEqual(result.returncode, 0)
                 self.assertNotIn("Realm reconciled:", result.stdout)
+
+    def test_the_engines_own_apps_return_to_exact_addresses(self):
+        page = "/realms/accesslobby-first-party/account"
+        exact = [page, page + "/"] + [page + "/" + name for name in (
+            "account-security/device-activity", "account-security/linked-accounts", "account-security/signing-in",
+            "applications", "groups", "organizations")]
+        def client(name, addresses):
+            return {"id": "id-" + name, "clientId": name, "standardFlowEnabled": False, "fullScopeAllowed": False,
+                    "redirectUris": addresses}
+        made = [client("account", [page + "/*"]), client("account-console", [page + "/*"]),
+                client("security-admin-console", ["/admin/accesslobby-first-party/console/*"]), client("notes-app", ["https://notes.example.test/*"])]
+        result, calls = run_reconciliation(self, clients=made)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        written = {call["path"]: json.loads(call["sets"][0].removeprefix("redirectUris="))
+                   for call in calls if call["command"] == "client-update"}
+        self.assertEqual(written, {"clients/id-account": [page + "/"], "clients/id-account-console": exact,
+                                   "clients/id-security-admin-console": []})
+        # Already exact, in another order: nothing is written.
+        result, calls = run_reconciliation(self, clients=[client("account", [page + "/"]), client("account-console", exact[::-1])])
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual([call for call in calls if call["command"] == "client-update"], [])
+        result, _ = run_reconciliation(self, clients=made, clientUpdateIgnored=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("mismatch for the exact addresses of account", result.stderr)
 
     def test_apps_learn_how_a_person_signed_in(self):
         # ADR 035: pwd, otp and hwk references on the sign-in steps, and the amr

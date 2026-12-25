@@ -29,7 +29,7 @@ The website shows seven product families with their real state ([PRD-002](decisi
 | Organizations | Invitations, roles, contacts, branches and teams | Partly |
 | Identity Infrastructure | Connect an app: review, keys, checks, guide, code kits for Node.js, PHP and Python, WordPress plugin (beta) | Partly |
 | Trust and Governance | See and end access, deletion requests, a public trust page | Partly |
-| Discovery | Directory of apps and organizations with one search, favourites | Available |
+| Discovery | Directory of apps and organizations with one search, app categories, pictures and related apps, favourites | Available |
 | Intelligence | Private totals for app owners and organizations, and how often their directory listing is seen | Available |
 | Machine Identity | Services and AI agents with an owner, an end date and their own key | Partly |
 

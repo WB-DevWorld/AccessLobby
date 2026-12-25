@@ -7,7 +7,7 @@ export function invitationLoginReturn(value: unknown): string | null {
 
 /** Account continuation is a finite set of read-only pages, never a command or URL. */
 const accountPages = new Map<string, string>([
-  ['/account', 'your account'], ['/identity', 'your identity details'], ['/identity/responsibilities', 'your responsibilities'],
+  ['/account', 'your account'], ['/identity', 'your identity details'], ['/identity/responsibilities', 'your responsibilities'], ['/identity/terms', 'the terms of service'],
   ['/contexts', 'your personal and organization choices'], ['/apps', 'your apps'], ['/directory', 'the directory'],
   ['/apps/access', 'your app access'], ['/apps/connected', 'your connected apps'], ['/apps/manage', 'developer tools'],
   ['/apps/manage/agents', 'your services and AI agents'],
@@ -89,12 +89,12 @@ export function accountLoginHref(value?: unknown, switchPerson = false): string 
 export function operatorLoginReturn(value: unknown): string | null {
   if (typeof value !== 'string' || value.length > 160) return null;
   if (/^\/admin(?:\/(?:people|operators|organizations|applications|activations|audit|registration|directory|ai|legal|approvals|deletion-requests|recovery-requests|invitation-reports|agents|outside-companies))?$/.test(value)) return value;
-  const match = /^\/admin\/(people|organizations|applications|activations)\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\/(sessions|relationships|roles|readiness|launch|logo|signup|suspension|staff-import))?$/i.exec(value);
+  const match = /^\/admin\/(people|organizations|applications|activations)\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\/(sessions|relationships|roles|readiness|launch|logo|pictures|signup|suspension|staff-import))?$/i.exec(value);
   if (!match) return null;
   const [, section, id, child] = match.map(part => part?.toLowerCase());
   if (child && !(section === 'people' && ['sessions', 'relationships', 'roles'].includes(child)) &&
       !(section === 'organizations' && child === 'staff-import') &&
-      !(section === 'applications' && ['readiness', 'launch', 'logo', 'signup', 'suspension'].includes(child))) return null;
+      !(section === 'applications' && ['readiness', 'launch', 'logo', 'pictures', 'signup', 'suspension'].includes(child))) return null;
   return `/admin/${section}/${id}${child ? `/${child}` : ''}`;
 }
 

@@ -3,17 +3,19 @@ import test from 'node:test';
 import { directoryHref, directoryQuery, getDirectory, getDirectoryOrganization, parseDirectory } from '../lib/directory';
 
 const id = '11111111-1111-4111-8111-111111111111', description = 'Order lunch from places near you.';
-const app = { clientId: 'lunch', name: 'Lunch', description, signupOpen: true, logo: false, launchUrl: 'https://lunch.example.org/', organization: { id, name: 'Kitchen company' } };
+const app = { clientId: 'lunch', name: 'Lunch', description, category: 'food', signupOpen: true, logo: false, launchUrl: 'https://lunch.example.org/', organization: { id, name: 'Kitchen company' } };
 const organization = { id, name: 'Kitchen company', description: 'We cook lunch for offices.', organizationType: 'business', businessCategory: 'Catering' };
 const group = (items: unknown[], nextCursor: string | null = null) => ({ items, nextCursor });
-const answer = (change = {}) => ({ contract: 'accesslobby.directory.v0.1', query: '', kind: null, applications: group([app]), organizations: group([organization]), ...change });
-const all = { q: '', kind: null, after: null } as const;
+const answer = (change = {}) => ({ contract: 'accesslobby.directory.v0.1', query: '', kind: null, category: null, applications: group([app]), organizations: group([organization]), ...change });
+const all = { q: '', kind: null, category: null, after: null } as const;
 
 test('the directory accepts only complete public entries for the search it asked for', () => {
   assert.deepEqual(parseDirectory(answer(), all), { applications: group([app]), organizations: group([organization]) });
   assert.equal(parseDirectory(answer({ query: 'other' }), all), null);
   assert.equal(parseDirectory(answer({ kind: 'apps' }), all), null);
-  assert.deepEqual(parseDirectory(answer({ kind: 'apps', organizations: null }), { q: '', kind: 'apps' }), { applications: group([app]), organizations: null });
+  assert.deepEqual(parseDirectory(answer({ kind: 'apps', organizations: null }), { q: '', kind: 'apps', category: null }), { applications: group([app]), organizations: null });
+  assert.equal(parseDirectory(answer({ category: 'food' }), all), null, 'the answer must be for the category asked about');
+  assert.equal(parseDirectory(answer({ applications: group([{ ...app, category: 'new-one' }]) }), all)?.applications?.items[0]!.category, null, 'an unknown category does not hide the app');
   for (const bad of [{ ...app, description: 'short' }, { ...app, name: '' }, { ...app, clientId: '../x' }, { ...app, signupOpen: 1 }, { ...app, organization: { id: 'x', name: 'Kitchen' } }]) {
     assert.equal(parseDirectory(answer({ applications: group([bad]) }), all), null);
   }
@@ -26,9 +28,12 @@ test('the directory accepts only complete public entries for the search it asked
 });
 
 test('search links are bounded, and a later page belongs to one kind', () => {
-  assert.deepEqual(directoryQuery({ q: ' lunch ' }), { q: 'lunch', kind: null, after: null });
-  for (const bad of [{ q: ['a', 'b'] }, { q: 'x'.repeat(81) }, { kind: 'people' }, { kind: ['apps'] }, { after: 'abc' }, { kind: 'apps', after: 'a b' }]) assert.equal(directoryQuery(bad), null);
-  assert.equal(directoryHref({ q: 'a&b', kind: 'organizations', after: 'abc' }), '/directory?q=a%26b&kind=organizations&after=abc');
+  assert.deepEqual(directoryQuery({ q: ' lunch ' }), { q: 'lunch', kind: null, category: null, after: null });
+  // Only apps have a category, so choosing one shows apps.
+  assert.deepEqual(directoryQuery({ q: '', category: 'food' }), { q: '', kind: 'apps', category: 'food', after: null });
+  assert.equal(directoryHref({ q: '', kind: 'apps', category: 'food', after: null }), '/directory?kind=apps&category=food');
+  for (const bad of [{ q: ['a', 'b'] }, { q: 'x'.repeat(81) }, { kind: 'people' }, { kind: ['apps'] }, { category: 'nonsense' }, { category: ['food'] }, { kind: 'organizations', category: 'food' }, { after: 'abc' }, { kind: 'apps', after: 'a b' }]) assert.equal(directoryQuery(bad), null);
+  assert.equal(directoryHref({ q: 'a&b', kind: 'organizations', category: null, after: 'abc' }), '/directory?q=a%26b&kind=organizations&after=abc');
   assert.equal(directoryHref(all), '/directory');
 });
 

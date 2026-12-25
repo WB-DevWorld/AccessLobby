@@ -42,6 +42,9 @@ NODES = {"app1": "10.77.0.11", "app2": "10.77.0.12", "db": "10.77.0.13"}
 SERVERS = {"app1": "server-1", "app2": "server-2", "db": "server-3"}
 SERVICES = {"iam-db": ("keycloak", "keycloak"), "identity-db": ("accesslobby", "accesslobby")}
 BALANCER = "10.77.0.20"
+# Stands in for the storage in another region, for the database archive.
+STORAGE = "10.77.0.21"
+STORAGE_IMAGE = "rclone/rclone:1.76.1@sha256:62dae32d3bf7a5d665b6bdb184ae8a154f94a4ef3481de0172d9f25768166134"
 # The version Dokploy 0.31.13 puts on each server.
 TRAEFIK = "traefik:v3.8.0"
 APP, ACCOUNTS, API = "app.accesslobby.test", "accounts.accesslobby.test", "api.accesslobby.test"
@@ -145,6 +148,11 @@ def traefik(name):
     node(name, "docker", "run", "-d", "--name", "traefik", "--restart", "always", "-p", "443:443", "-v", "/srv/traefik:/etc/traefik:ro", TRAEFIK)
 
 
+def storage(saved):
+    run("docker", "run", "-d", "--name", f"{PREFIX}-storage", "--network", NETWORK, "--ip", STORAGE, "--entrypoint", "sh", STORAGE_IMAGE, "-c",
+        f"mkdir -p /data/archive && exec rclone serve s3 /data --addr :9000 --auth-key {saved['ARCHIVE_S3_KEY_ID']},{saved['ARCHIVE_S3_SECRET']}")
+
+
 def start_nodes(images, databases_only):
     run("docker", "network", "create", "--subnet", SUBNET, NETWORK)
     for name, address in NODES.items():
@@ -201,9 +209,13 @@ def up(databases_only):
              "OIDC_ISSUER": ISSUER, "ALLOWED_CLIENT_IDS": "accesslobby-web", "IAM_ADMIN_USERNAME": "rehearsal-admin",
              **{key: secrets.token_hex(32) for key in ("IAM_DB_PASSWORD", "IDENTITY_DB_PASSWORD", "IAM_ADMIN_PASSWORD",
                 "API_DATABASE_PASSWORD", "ACTIVATION_WORKER_SECRET", "REPLICATION_PASSWORD")},
-             "SESSION_SECRET": secrets.token_urlsafe(32)}
+             "SESSION_SECRET": secrets.token_urlsafe(32),
+             "ARCHIVE_S3_PREFIX": "archive/rehearsal", "ARCHIVE_S3_ENDPOINT": f"http://{STORAGE}:9000", "ARCHIVE_S3_REGION": "rehearsal",
+             "ARCHIVE_CHECK_SECONDS": 5, **{key: secrets.token_hex(size) for key, size in (
+                 ("ARCHIVE_S3_KEY_ID", 10), ("ARCHIVE_S3_SECRET", 20), ("ARCHIVE_ENCRYPTION_KEY", 32))}}
     (STATE / "saved.json").write_text(json.dumps(saved))
     start_nodes(images, databases_only)
+    storage(saved)
     (STATE / "haproxy.cfg").write_text(haproxy())
     run("docker", "create", "--name", f"{PREFIX}-balancer", "--user", "0", "--network", NETWORK, "--ip", BALANCER,
         "haproxy:3.2-alpine")
@@ -446,6 +458,164 @@ def test_backup(results):
            all_seconds=round(time.monotonic() - started))
 
 
+def archive(name, service, *arguments, check=True, **environment):
+    """The archive's own command, as a person runs it in the container. Gives the exit code and all it said."""
+    options = [part for key, value in environment.items() for part in ("-e", f"{key}={value}")]
+    result = subprocess.run(["docker", "exec", f"{PREFIX}-{name}", "docker", "exec", *options, f"database-{service}-1",
+                             "bash", "/opt/accesslobby/archive.sh", *arguments], capture_output=True, text=True, timeout=600)
+    said = result.stdout + result.stderr
+    if check and result.returncode:
+        raise SystemExit(f"archive {arguments} for {service} on {name}: {said[-2000:]}")
+    return result.returncode, said
+
+
+def minute(at):
+    return time.strftime("%Y-%m-%d %H:%M:%S UTC", time.gmtime(at))
+
+
+def second_database(service, at):
+    return f"{SERVICES[service][1]}_at_" + ("latest" if at == "latest" else time.strftime("%Y%m%d%H%M%S", time.gmtime(at)))
+
+
+def rows_in(name, database):
+    answer = compose(name, "database", "exec", "-T", "identity-db", "psql", "-U", "accesslobby", "-d", database, "-qAtc", "SELECT run, n FROM rehearsal")
+    return {tuple(line.split("|")) for line in answer.split()}
+
+
+def test_archive(results):
+    """Go back to chosen minutes on both sides of a takeover, use one, and undo that."""
+    sql("db", "identity-db", "CREATE TABLE IF NOT EXISTS rehearsal (run text, n int, PRIMARY KEY (run, n)); CREATE TABLE a_second (n int)")
+    for service in SERVICES:
+        wait(lambda: "full copies: 0" not in archive("db", service, "status")[1], 120, f"the first full copy of {service}")
+    record(results, "each database makes its first full copy by itself", True)
+
+    with Writer("app1", "app2") as writer:
+        time.sleep(12)
+        before = int(time.time())
+        time.sleep(5)
+        run("docker", "kill", f"{PREFIX}-db")
+        wait(lambda: all(sql("app2", service, "SELECT pg_is_in_recovery()") == "f" for service in SERVICES), 90, "the takeover")
+        time.sleep(15)
+        after = int(time.time())
+        time.sleep(5)
+    run("docker", "start", f"{PREFIX}-db")
+    wait(lambda: settled("app2", "db"), 180, "server 3 as the live copy")
+    everything = rows_in("app2", "accesslobby")
+    sql("app2", "identity-db", "DELETE FROM rehearsal WHERE n % 2 = 0; CREATE TABLE made_later (n int)")
+    damaged = rows_in("app2", "accesslobby")
+
+    for name, at in (("before a takeover", before), ("after a takeover", after)):
+        started = time.monotonic()
+        said = {service: archive("app2", service, "back", minute(at))[1] for service in SERVICES}
+        took = round(time.monotonic() - started, 1)
+        found = rows_in("app2", second_database("identity-db", at))
+        told = [(run_name, str(n), begin, end) for run_name, rows in writer.told.items() for n, begin, end in rows]
+        lost = sum((run_name, n) not in found for run_name, n, _, end in told if end < at)
+        later = sum((run_name, n) in found for run_name, n, begin, _ in told if begin >= at)
+        record(results, f"both databases go back to a second {name}, beside the live ones", not lost and not later and len(found) > 50
+               and rows_in("app2", "accesslobby") == damaged and "rehearsal" in said["identity-db"], rows=len(found), missing=lost, too_new=later, seconds_for_both=took)
+
+    chosen = second_database("identity-db", after)
+    expected = rows_in("app2", chosen)
+    user = threading.Thread(target=sql, args=("app2", "identity-db", "SELECT pg_sleep(8)"))
+    user.start()
+    time.sleep(3)
+    busy = archive("app2", "identity-db", "use", chosen, check=False)[0]
+    user.join()
+    old = archive("app2", "identity-db", "use", chosen)[1].split(" is kept as ")[1].split(":")[0]
+    wait(lambda: rows_in("db", "accesslobby") == expected, 30, "the live copy")
+    switched = rows_in("app2", "accesslobby") == expected and not sql("app2", "identity-db", "SELECT to_regclass('made_later')")
+    newer = archive("app2", "identity-db", "use", old)[1].split(" is kept as ")[1].split(":")[0]
+    undone = damaged <= rows_in("app2", "accesslobby") and sql("app2", "identity-db", "SELECT to_regclass('made_later')") == "made_later"
+    archive("app2", "identity-db", "drop", newer)
+    record(results, "it becomes the live database on both servers, not while the application uses it, and that can be undone", busy and switched and undone)
+
+
+def test_archive_in_trouble(results):
+    """Wrong orders, storage that is away for a while or for too long, and the loss of every server."""
+    refused = []
+    for reason, arguments, environment in (
+            ("not happened yet", ("back", minute(time.time() + 3600)), {}),
+            ("no full copy is older", ("back", minute(time.time() - 86400)), {}),
+            ("write the minute as", ("back", "2026-12-24 21:05"), {}),
+            ("Is the encryption key", ("back", "latest"), {"ARCHIVE_ENCRYPTION_KEY": "0" * 64}),
+            ("only databases made here", ("drop", "accesslobby"), {})):
+        code, said = archive("app2", "identity-db", *arguments, check=False, **environment)
+        refused.append(code and reason in said)
+    wrong_server = archive("db", "identity-db", "back", "latest", check=False)[0]
+    left = sql("app2", "identity-db", "SELECT count(*) FROM pg_database WHERE datname LIKE '%latest'")
+    record(results, "a wrong minute, key, server or name is refused and leaves nothing behind", all(refused) and wrong_server and left == "0")
+
+    # The storage is away: saving goes on, and everything is sent once it is back.
+    with Writer("app1", "app2") as writer:
+        run("docker", "stop", f"{PREFIX}-storage")
+        for _ in range(3):
+            sql("app2", "identity-db", "SELECT pg_switch_wal()")
+            time.sleep(4)
+        said = archive("app2", "identity-db", "status")[1]
+        waiting = "waiting: 0" not in said and "THE STORAGE DOES NOT ANSWER" in said
+        run("docker", "start", f"{PREFIX}-storage")
+    wait(lambda: "waiting: 0" in archive("app2", "identity-db", "status")[1], 180, "the storage to catch up")
+    facts = writer.report("app2")
+    record(results, "the storage is away: saving goes on and the storage catches up", waiting and not facts["lost"], **facts)
+
+    # Too long away: rather a hole than a full disk, and a new full copy ends the hole.
+    copies = archive("app2", "identity-db", "status")[1].split("|")[0]
+    archive("app2", "identity-db", "push", "pg_wal/000000010000000000000099", ARCHIVE_MOST_WAITING="-1", ARCHIVE_S3_ENDPOINT="http://127.0.0.1:1")
+    wait(lambda: "HOLE" not in (said := archive("app2", "identity-db", "status")[1]) and said.split("|")[0] != copies, 120, "a new full copy")
+    record(results, "storage away for too long: the database goes on, and a new full copy closes the hole", True)
+
+    # Everything is lost. New databases, and the last stored change of the old ones.
+    for service in SERVICES:
+        sql("app2", service, "SELECT pg_switch_wal()")
+    last = rows_in("app2", "accesslobby")
+    for service in SERVICES:
+        wait(lambda: "waiting: 0" in archive("app2", service, "status")[1], 60, "the last change to be stored")
+    number = {service: compose("app2", "database", "exec", "-T", "-u", "postgres", service, "sh", "-c",
+              "pg_controldata -D /var/lib/postgresql/data/main | sed -n 's/^Database system identifier: *//p'").strip() for service in SERVICES}
+    for name, kinds in (("app2", ("database", "voter")), ("db", ("database", "voter")), ("app1", ("voter",))):
+        for kind in kinds:
+            compose(name, kind, "down", "-v")
+    together(*(lambda name=name: compose(name, "voter", "up", "-d", "--wait") for name in NODES))
+    for name in ("db", "app2"):
+        compose(name, "database", "up", "-d", "--wait")
+    wait(lambda: settled("db", "app2"), 60, "both new copies")
+    started = time.monotonic()
+    for service in SERVICES:
+        archive("db", service, "back", "latest", ARCHIVE_CLUSTER=number[service])
+        archive("db", service, "use", second_database(service, "latest"))
+    record(results, "every server is lost: new databases take over the last stored change of the old ones", rows_in("db", "accesslobby") == last
+           and sql("db", "iam-db", "SELECT current_database()") == "keycloak", rows=len(last), seconds=round(time.monotonic() - started, 1))
+
+
+def test_go_back(results):
+    """A person's account is deleted by mistake, and both databases go back to the second before it."""
+    for service in SERVICES:
+        wait(lambda: "full copies: 0" not in archive("db", service, "status")[1], 120, f"the first full copy of {service}")
+    time.sleep(2)
+    good = int(time.time())
+    time.sleep(2)
+    password = f"FROM credential WHERE user_id IN (SELECT id FROM user_entity WHERE username = '{USER}')"
+    sql("db", "iam-db", "DELETE " + password)
+    sql("db", "identity-db", "CREATE TABLE made_later (n int)")
+    broken = sql("db", "iam-db", "SELECT count(*) " + password) == "0"
+    started = time.monotonic()
+    for service in SERVICES:
+        archive("db", service, "back", minute(good))
+    made = round(time.monotonic() - started, 1)
+    for name in ("app1", "app2"):
+        compose(name, "app", "stop", *APPLICATIONS)
+    for service in SERVICES:
+        archive("db", service, "use", second_database(service, good))
+    for name in ("app1", "app2"):
+        compose(name, "app", "up", "-d", "--force-recreate", timeout=900)
+        wait(lambda: healthy(name), 240, f"{name} after going back")
+    time.sleep(12)
+    record(results, "an account is damaged and both databases go back to the second before: the person signs in again", broken
+           and settled("db", "app2") and still_signed_in(sign_in()) and not sql("db", "identity-db", "SELECT to_regclass('made_later')"),
+           seconds_to_make=made, all_seconds=round(time.monotonic() - started))
+
+
 def test_sign_in_during_takeover(results):
     """Server 3 is lost while one person has the sign-in form open and another starts from nothing."""
     waiting, action = open_sign_in()
@@ -572,6 +742,8 @@ for url, data in (("https://%s:2379/v3/kv/range", b'{"key":"Lw=="}'), ("https://
 def test(databases_only):
     results = []
     if databases_only:
+        test_archive(results)
+        test_archive_in_trouble(results)
         test_databases(results, None)
     else:
         test_applications(results)
@@ -610,11 +782,12 @@ def test_applications(results):
     record(results, "each server's Traefik sees the visitor's address, not the balancer's", visitors_seen() == {"app1", "app2"})
     test_sign_in_during_takeover(results)
     test_backup(results)
+    test_go_back(results)
     test_databases(results, sign_in())
 
 
 def down():
-    for name in (*NODES, "balancer"):
+    for name in (*NODES, "balancer", "storage"):
         run("docker", "rm", "-f", "-v", f"{PREFIX}-{name}", check=False)
         run("docker", "volume", "rm", f"{PREFIX}-{name}", check=False)
     run("docker", "network", "rm", NETWORK, check=False)

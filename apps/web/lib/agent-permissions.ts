@@ -12,6 +12,10 @@ const when = (value: unknown): value is string => typeof value === 'string' && v
 const access = (value: unknown): value is Access => value === 'read' || value === 'write';
 const client = (value: unknown): value is string => typeof value === 'string' && /^[a-z0-9_-]{1,80}$/.test(value);
 export type Access = 'read' | 'write';
+/** `ask`: read, and change only what the person says yes to each time (MID-005). */
+export type AgentAccess = Access | 'ask';
+export const agentAccess = (value: unknown): value is AgentAccess => access(value) || value === 'ask';
+export const agentAccessLabel: Record<AgentAccess, string> = { read: 'Read only', ask: 'Read, and ask you before each change', write: 'Read and change' };
 
 export const otherAppLabel: Record<OtherAppState, string> = { requested: 'Waiting for its owner', allowed: 'Allowed', paused: 'Paused', expired: 'Ended', refused: 'Not allowed', ended: 'Ended' };
 
@@ -47,12 +51,12 @@ export const appServiceNotices: Record<string, { text: string; good?: true }> = 
 
 const endReasons = ['stopped', 'replaced', 'disconnected', 'lapsed'] as const;
 const permissionStates = ['allowed', 'paused', 'expired', 'ended'] as const;
-export type AgentPermission = { id: string; agent: { id: string; name: string; organizationName: string | null }; application: { clientId: string; name: string }; access: Access;
+export type AgentPermission = { id: string; agent: { id: string; name: string; organizationName: string | null }; application: { clientId: string; name: string }; access: AgentAccess;
   allowedAt: string; expiresAt: string; endedAt: string | null; endReason: typeof endReasons[number] | null; state: typeof permissionStates[number] };
 function parsePermission(value: unknown): AgentPermission | null {
   if (!record(value) || !machineId(value.id) || !record(value.agent) || !machineId(value.agent.id) || !words(value.agent.name, 80) ||
       !(value.agent.organizationName === null || words(value.agent.organizationName, 120)) || !record(value.application) || !client(value.application.clientId) ||
-      !words(value.application.name, 120) || !access(value.access) || !when(value.allowedAt) || !when(value.expiresAt) || !(value.endedAt === null || when(value.endedAt)) ||
+      !words(value.application.name, 120) || !agentAccess(value.access) || !when(value.allowedAt) || !when(value.expiresAt) || !(value.endedAt === null || when(value.endedAt)) ||
       !(value.endReason === null || (endReasons as readonly unknown[]).includes(value.endReason)) || !(permissionStates as readonly unknown[]).includes(value.state) ||
       (value.state === 'ended') !== (value.endedAt !== null)) return null;
   return { id: value.id, agent: { id: value.agent.id, name: value.agent.name, organizationName: value.agent.organizationName },
@@ -64,23 +68,37 @@ const permissions = (value: unknown): AgentPermission[] | null => {
   const found = value.map(parsePermission);
   return found.every(item => item !== null) ? found : null;
 };
-export function parsePersonAgents(value: unknown): { permissions: AgentPermission[]; truncated: boolean } | null {
-  const found = record(value) && value.contract === personAgentsContract && typeof value.truncated === 'boolean' ? permissions(value.permissions) : null;
-  return found && { permissions: found, truncated: (value as { truncated: boolean }).truncated };
+const changeStates = ['waiting', 'allowed', 'refused', 'used', 'expired'] as const;
+export type AgentChange = { id: string; agent: { id: string; name: string }; application: { name: string }; summary: string; requestedAt: string; answerBy: string; useBy: string | null; state: typeof changeStates[number] };
+const changes = (value: unknown): AgentChange[] | null => {
+  if (!Array.isArray(value) || value.length > 50) return null;
+  const found: AgentChange[] = [];
+  for (const item of value) {
+    if (!record(item) || !machineId(item.id) || !record(item.agent) || !machineId(item.agent.id) || !words(item.agent.name, 80) || !record(item.application) || !words(item.application.name, 120) ||
+        !words(item.summary, 300) || !when(item.requestedAt) || !when(item.answerBy) || !(item.useBy === null || when(item.useBy)) || !(changeStates as readonly unknown[]).includes(item.state)) return null;
+    found.push({ id: item.id, agent: { id: item.agent.id, name: item.agent.name }, application: { name: item.application.name }, summary: item.summary, requestedAt: item.requestedAt,
+      answerBy: item.answerBy, useBy: item.useBy, state: item.state as AgentChange['state'] });
+  }
+  return found;
+};
+export const agentChangeLabel: Record<AgentChange['state'], string> = { waiting: 'Waiting for you', allowed: 'You said yes, not used yet', refused: 'You said no', used: 'You said yes', expired: 'Ran out' };
+export function parsePersonAgents(value: unknown): { permissions: AgentPermission[]; changes: AgentChange[]; truncated: boolean } | null {
+  const waiting = record(value) ? changes(value.changes) : null, found = record(value) && value.contract === personAgentsContract && typeof value.truncated === 'boolean' ? permissions(value.permissions) : null;
+  return found && waiting && { permissions: found, changes: waiting, truncated: (value as { truncated: boolean }).truncated };
 }
 export type PersonAgent = { agent: { id: string; name: string; purpose: string; organizationName: string | null; mine: boolean; expiresAt: string; working: boolean };
-  applications: { clientId: string; name: string; access: Access }[]; permissions: AgentPermission[] };
+  applications: { clientId: string; name: string; access: Access }[]; permissions: AgentPermission[]; changes: AgentChange[] };
 export function parsePersonAgent(value: unknown, id: string): PersonAgent | null {
   if (!record(value) || value.contract !== personAgentsContract || !record(value.agent) || value.agent.id !== id || !words(value.agent.name, 80) || !words(value.agent.purpose, 500) ||
       !(value.agent.organizationName === null || words(value.agent.organizationName, 120)) || typeof value.agent.mine !== 'boolean' || !when(value.agent.expiresAt) ||
       typeof value.agent.working !== 'boolean' || !Array.isArray(value.applications) || value.applications.length > 100) return null;
-  const found = permissions(value.permissions), applications: PersonAgent['applications'] = [];
+  const found = permissions(value.permissions), asked = changes(value.changes), applications: PersonAgent['applications'] = [];
   for (const item of value.applications) {
     if (!record(item) || !client(item.clientId) || !words(item.name, 120) || !access(item.access)) return null;
     applications.push({ clientId: item.clientId, name: item.name, access: item.access });
   }
-  return found && { agent: { id, name: value.agent.name, purpose: value.agent.purpose, organizationName: value.agent.organizationName, mine: value.agent.mine,
-    expiresAt: value.agent.expiresAt, working: value.agent.working }, applications, permissions: found };
+  return found && asked && { agent: { id, name: value.agent.name, purpose: value.agent.purpose, organizationName: value.agent.organizationName, mine: value.agent.mine,
+    expiresAt: value.agent.expiresAt, working: value.agent.working }, applications, permissions: found, changes: asked };
 }
 /** What the state of a permission means to the person who gave it. */
 export function agentPermissionStatus(item: AgentPermission): { label: string; tone: 'success' | 'neutral' | 'warning'; text: string } {
@@ -95,6 +113,13 @@ export const personAgentNotices: Record<string, { text: string; good?: true }> =
   allowed: { good: true, text: 'Allowed. Give the agent the permission number below so that it can act for you.' },
   stopped: { good: true, text: 'Stopped. It can no longer act for you there.' },
   unchanged: { good: true, text: 'It was already stopped.' },
+  change_allowed: { good: true, text: 'You said yes to this one change. The agent can make it within the next hour.' },
+  change_refused: { good: true, text: 'You said no. The agent cannot make this change.' },
+  change_unchanged: { good: true, text: 'That was already your answer.' },
+  agent_change_answered: { text: 'Not saved. You already gave another answer to this change. See it below.' },
+  agent_change_expired: { text: 'Not saved. The time to answer has passed. The agent can ask again.' },
+  agent_change_unavailable: { text: 'Not saved. The agent cannot act for you in that app now.' },
+  agent_change_not_found: { text: 'That request was not found.' },
   invalid_agent_permission: { text: 'Not saved. Choose an app, what the agent may do and an end date.' },
   agent_app_unavailable: { text: 'Not saved. The agent cannot use that app now, or you no longer use it.' },
   agent_access_too_high: { text: 'Not saved. The agent itself may only read in that app.' },

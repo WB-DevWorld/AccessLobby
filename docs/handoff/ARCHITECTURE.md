@@ -35,7 +35,7 @@ flowchart TB
 | `iam-config` | Runs once per install: applies and reads back the realm settings | Keycloak |
 | `migrate` | Runs once per install: applies database migrations and makes the API's limited database account | Identity database |
 | `activation-worker` | Registers approved apps in Keycloak with a narrow account ([ADR 034](../adr/034-activation-from-the-operator-console.md)) | Identity database, Keycloak, DNS |
-| `mail-worker` | Sends queued invitation emails ([ADR 037](../adr/037-private-mail-worker.md)). Idle without the `MAIL_*` settings | Identity database, mail provider |
+| `mail-worker` | Sends queued invitation emails ([ADR 037](../adr/037-private-mail-worker.md)). Without the `MAIL_*` settings it sends nothing. Also removes old addresses, and once an hour sharing records that ended 3 years ago ([CNS-007](decisions/CNS-007.md)) | Identity database, mail provider |
 | `description-writer` | Writes long app descriptions within a spending limit ([DIR-002](decisions/DIR-002.md)). Idle without a provider key | Identity database, AI provider |
 | `iam-db`, `identity-db` | Two separate PostgreSQL 17 databases with separate accounts | Nothing |
 
@@ -49,8 +49,9 @@ The gateway refuses an account creation unless the API says that sign-up is open
 | --- | --- | --- |
 | Your computer | Two databases and Keycloak in Compose; API and website run on the host | [`infra/compose.local.yaml`](../../infra/compose.local.yaml) |
 | Staging and today's production | One server each, all services above | [`compose.dokploy.yaml`](../../compose.dokploy.yaml) |
-| Next production, no visitors yet | Three servers: two run the application, two hold the databases, and each has a voter for automatic takeover | [`compose.production-app.yaml`](../../compose.production-app.yaml), [`-database`](../../compose.production-database.yaml), [`-voter`](../../compose.production-voter.yaml), [ADR 038](../adr/038-three-server-production.md) |
+| Next production, no visitors yet | Three servers: two run the application, two hold the databases, and each has a voter for automatic takeover. Every database change can also go, encrypted, to storage in another region ([HOST-004](decisions/HOST-004.md)), switched off | [`compose.production-app.yaml`](../../compose.production-app.yaml), [`-database`](../../compose.production-database.yaml), [`-voter`](../../compose.production-voter.yaml), [ADR 038](../adr/038-three-server-production.md) |
 | During an install | A small separate page that says AccessLobby will be back | [`infra/holding-page`](../../infra/holding-page), [runbook](../runbooks/holding-page.md) |
+| On the monitoring server, not installed yet | A public status page that reads the checks made there, so it does not depend on AccessLobby | [`infra/status-page`](../../infra/status-page), [runbook](../runbooks/status-page.md) |
 
 [`infra/compose.production.yaml`](../../infra/compose.production.yaml) is an early baseline that no environment uses; tests still read it.
 
@@ -65,7 +66,7 @@ The gateway refuses an account creation unless the API says that sign-up is open
 | `examples/reference-consumer/` | A sample connected app. It imports nothing from the API |
 | `design/` | Colour and size tokens that generate the styles of the website, sign-in pages and emails |
 | `infra/keycloak/` | Image, realm template, realm reconciliation, themes. `runtime/` and `source-build/` guard an archived own build |
-| `infra/iam-gateway/`, `infra/holding-page/` | The restricted entrance to sign-in; the page shown during an install |
+| `infra/iam-gateway/`, `infra/holding-page/`, `infra/status-page/` | The restricted entrance to sign-in; the page shown during an install; the public status page |
 | `infra/production/` | Database takeover, routing and health files for three servers |
 | `infra/private-iam/` | Private access to Keycloak's own console |
 | `infra/operations/` | Installing, backup, monitoring, inspection and release checks |
@@ -99,13 +100,13 @@ List all of them with `grep -nE "@(Get|Post|Put|Patch|Delete)\(" apps/api/src/ma
 | Who is this? | `v1/me`, `v1/consumer-capabilities` | `auth.ts`, `identity.ts` |
 | Sessions of connected apps | `v1/peer-sessions/*`, `v1/session/end`, `v1/backchannel-logout` | `peer-sessions.ts`, `logout.ts` |
 | May this person enter? | `v1/application-entry`, `v1/my-organizations`, `v1/my-organization-access/check` | `application-grants.ts`, `organization-access.ts` |
-| Own account | `v1/account/*`: sessions, devices, connections, responsibilities, export, deletion, recovery, history, identity check result | `account-*.ts`, `verification-results.ts` |
+| Own account | `v1/account/*`: sessions, devices, connections, responsibilities, export, deletion, terms, recovery, history, identity check result | `account-*.ts`, `verification-results.ts` |
 | Organizations | `v1/organizations/*`, `v1/contexts`, `v1/invitations/*` | `organizations.ts`, `organization-*.ts`, `email-invitations.ts` |
 | Company apps and access | `v1/organization-installations/*`, `v1/application-transfers/*`: groups, reasons, requests, reviews and their schedule, jobs, guests, lending, rule renewals ([RENEW-001](decisions/RENEW-001.md)); `v1/organizations/:id/access-report`; `v1/organizations/:id/notices` ([NOTE-001](decisions/NOTE-001.md)) ([RPT-001](decisions/RPT-001.md)) | `company-apps.ts`, `access-*.ts`, `access-review-scheduler.ts`, `rule-renewals.ts`, `organization-notices.ts`, `job-rules.ts`, `delegations.ts` |
 | Apps and their owners | `v1/applications/*`, `v1/application-groups/*` | `applications.ts`, `application-*.ts` |
 | Public, without sign-in | `v1/public/*`, `v1/legal-links`, `v1/app-logos/*`, `v1/app-support/*` | `application-directory.ts`, `platform-registration.ts` |
-| Shared directory of apps and organizations ([DIR-004](decisions/DIR-004.md)) | `v1/directory/*`, `v1/public/directory/*`, and `listing` under an organization | `organization-directory.ts`, `application-directory.ts` |
-| Services and AI agents | `v1/machine-identities/*`, `v1/machine-entry`, `v1/machine-passes`, `v1/standing`, `v1/account/agents` | `machine-identities.ts`, `machine-sign-in.ts`, `machine-app-permissions.ts`, `machine-passes.ts`, `standing.ts`, `person-agents.ts` |
+| Shared directory of apps and organizations ([DIR-004](decisions/DIR-004.md)) | `v1/directory/*`, `v1/public/directory/*`, and `listing` under an organization | `organization-directory.ts`, `application-directory.ts`; pictures and categories ([DIR-005](decisions/DIR-005.md)) in `application-picture-store.ts`, `application-pictures.ts`, `application-categories.ts` |
+| Services and AI agents | `v1/machine-identities/*`, `v1/machine-entry`, `v1/machine-passes`, `v1/machine-changes`, `v1/standing`, `v1/account/agents` | `machine-identities.ts`, `machine-sign-in.ts`, `machine-app-permissions.ts`, `machine-passes.ts`, `agent-changes.ts`, `standing.ts`, `person-agents.ts` |
 | Results of identity and business checks (off) | `v1/verification-results`. It answers "not found" while `VERIFICATION_SERVICE_ID` is empty ([VER-001](decisions/VER-001.md)) | `verification-results.ts` |
 | Telling apps that access changed (sending off) | `v1/applications/:id/authority-notices`: an app's managers set or clear the https address its notices go to ([DLV-001](decisions/DLV-001.md)) | `authority-notice-delivery.ts`, `authority-events.ts` |
 | Outside companies (off) | `v1/sharing-permissions/*` and parts of the organization routes. They answer "not found" unless `OUTSIDE_APPS_ENABLED` is `true` | `sharing-*.ts`, `company-checks.ts`, `external-*.ts` |
@@ -115,7 +116,7 @@ The API counts how often directory listings are shown and opened ([INS-003](deci
 
 The API also runs a timer, `access-review-scheduler.ts`, 30 seconds after start and then every 5 minutes: it closes access reviews past their due date and starts the reviews of due schedules ([AREV-002](decisions/AREV-002.md)). Several API instances can run it together; each skips the rows another holds. A second timer in `rule-renewals.ts` renews, a week before it ends, the access of job and team rules set to renew by themselves ([RENEW-001](decisions/RENEW-001.md)). A third, in `authority-notice-delivery.ts`, sends recorded access changes to apps every 15 seconds, and starts only when `AUTHORITY_NOTICES_ENABLED` is `true`, which no deployment sets ([DLV-001](decisions/DLV-001.md)).
 
-Private commands run inside the API image: `migrate.ts`, `manage-operator.ts` (the first owner), `provision-app.ts`, `suspend-app.ts`, `apply-registration.ts` and `invalidate-person-authentication-cli.ts`.
+Private commands run inside the API image: `migrate.ts`, `manage-operator.ts` (the first owner), `provision-app.ts`, `suspend-app.ts`, `apply-registration.ts`, `invalidate-person-authentication-cli.ts` and `restore-record-cli.ts` ([RST-002](decisions/RST-002.md)).
 
 Request budgets can return 429 `request_budget_exceeded` before protected work. The subject is the verified person/client or the socket. Forwarding headers cannot select the subject. A past CI failure expected 403 from `/v1/admin/access` and received 429 because the fixture shared a small budget. Only the fixture budget was raised. Production defaults were preserved. LEDGER in [CURRENT-WORK.md](../../CURRENT-WORK.md), 2 December 2026. Do not "fix" a 429 by raising production budgets.
 
@@ -240,6 +241,10 @@ A simplified picture; the SQL decides. Migrations are applied in the order in [`
 | `074_agent_permissions` | What a service or AI agent may do beyond its owner's apps: `machine_app_permissions`, another owner's yes with an end date ([MID-003](decisions/MID-003.md)); `person_agent_permissions`, what a person lets an AI agent do for them in one app ([MID-004](decisions/MID-004.md)); and `machine_passes`, five-minute passes for one app, as hashes. |
 | `075_access_review_schedules` | Regular access reviews (AREV-002): `access_review_schedules`, one active per installation, which only moves forward or ends once, and `access_reviews.schedule_id` for the reviews it started. |
 | `076_verification_results` | Outcomes that ZeroTrust Verify sends about a person's identity or an organization's type (VER-001): outcome, time and opaque references, never evidence. Never edited; a person's go when their account is deleted. Unused while `VERIFICATION_SERVICE_ID` is empty. |
+| `078_terms_acceptance` | `terms_versions`, each published version of the terms with its page addresses, and `person_terms_acceptances`, who agreed to which and when ([LEG-003](decisions/LEG-003.md)). Both append-only. Empty until an operator publishes. |
+| `079_agent_change_requests` | `agent_change_requests`: each change an AI agent asked a person for, and the answer ([MID-005](decisions/MID-005.md)). `person_agent_permissions.asks_before_change` marks a permission that asks; `machine_passes.change_request_id` ties a pass to one change. |
+| `080_ended_sharing_records` | `member_stop_deletions`: what a company says it deleted after a member left or a guest's end date passed. Sharing decisions, organization answers and the statements about them may be deleted only 3 years after they ended; `remove_ended_sharing_records()` does it with the owner's rights, so the API role still cannot ([CNS-007](decisions/CNS-007.md)). |
+| `081_application_pictures` | Pictures, category and related apps ([DIR-005](decisions/DIR-005.md)): a nullable `category` on `application_directory_entries`; `application_pictures`, up to four checked pictures of an app with a description each; `application_picture_decisions`, whether an operator took them down. |
 | `082_rule_renewals` | Renewing access from job and team rules (RENEW-001): `renews` on both rule tables, and `organization_rule_renewals`, which reason replaced which and who renewed it. Never changed. |
 | `083_authority_notice_endpoints` | Where an app's notices go (DLV-001): one open https address per app, set and ended by its managers. An address only ends; nothing is deleted. |
 

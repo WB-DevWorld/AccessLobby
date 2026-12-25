@@ -12,7 +12,8 @@ import test from 'node:test';
 const readerPath = fileURLToPath(new URL('../inspect-runtime.mjs', import.meta.url));
 const forbidden = 'owned-private-diagnostic-marker';
 
-test('actual Node TLS reader bounds native public endpoints and categorical output', { timeout: 45000 }, async t => {
+// Starts about 30 Node processes one after another; a busy machine needs over 45 seconds. Each check below has its own time limit.
+test('actual Node TLS reader bounds native public endpoints and categorical output', { timeout: 120000 }, async t => {
   const directory = await mkdtemp(join(tmpdir(), 'al-consumer-reader-'));
   const keyPath = join(directory, 'key.pem'), certPath = join(directory, 'cert.pem');
   execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-noenc', '-sha256', '-days', '1',

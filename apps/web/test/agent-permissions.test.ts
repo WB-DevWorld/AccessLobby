@@ -13,8 +13,9 @@ const service = { id: permission, kind: 'service', name: 'Order sync', purpose: 
 const access = (over = {}) => ({ contract: 'accesslobby.application-machine-access.v0.1', application: { id: app, name: 'Shop' }, truncated: false, services: [{ ...service, ...over }] });
 const allowed = { access: 'read', state: 'allowed', expiresAt: later };
 const own = { id: permission, agent: { id, name: 'Report writer', organizationName: null }, application: { clientId: 'shop', name: 'Shop' }, access: 'read', allowedAt: at, expiresAt: later, endedAt: null, endReason: null, state: 'allowed' };
+const asked = { id: app, agent: { id, name: 'Report writer' }, application: { name: 'Shop' }, summary: 'Cancel order 1042.', requestedAt: at, answerBy: later, useBy: null, state: 'waiting' };
 const agent = (over = {}) => ({ contract: 'accesslobby.person-agents.v0.1', agent: { id, name: 'Report writer', purpose: 'Writes the weekly report.', organizationName: null, mine: false, expiresAt: later, working: true },
-  applications: [{ id: app, clientId: 'shop', name: 'Shop', access: 'write' }], permissions: [own], ...over });
+  applications: [{ id: app, clientId: 'shop', name: 'Shop', access: 'write' }], permissions: [own], changes: [asked], ...over });
 const post = (form: Record<string, string>, from = origin) => new Request(`${origin}/x/action`, { method: 'POST', headers: { origin: from, 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(form) });
 const location = (response: Response) => response.headers.get('location')?.replace(origin, '');
 
@@ -24,7 +25,9 @@ test('agent permission answers are checked before anything is shown', () => {
   assert.equal(parseApplicationMachineAccess(access({ state: 'allowed' }), app), null, 'A yes without its limits is refused');
   assert.equal(parsePersonAgent(agent(), id)?.applications.length, 1);
   assert.equal(parsePersonAgent(agent(), app), null);
-  assert.equal(parsePersonAgents({ contract: 'accesslobby.person-agents.v0.1', truncated: false, permissions: [{ ...own, state: 'ended' }] }), null, 'An end needs its time');
+  assert.equal(parsePersonAgents({ contract: 'accesslobby.person-agents.v0.1', truncated: false, changes: [], permissions: [{ ...own, state: 'ended' }] }), null, 'An end needs its time');
+  assert.equal(parsePersonAgents({ contract: 'accesslobby.person-agents.v0.1', truncated: false, changes: [asked], permissions: [{ ...own, access: 'ask' }] })?.changes[0]!.summary, 'Cancel order 1042.');
+  for (const bad of [undefined, [{ ...asked, summary: '' }], [{ ...asked, state: 'done' }]]) assert.equal(parsePersonAgent(agent({ changes: bad }), id), null, 'A question that cannot be read is an outage, not "none"');
   assert.equal(agentPermissionStatus({ ...own, state: 'ended', endReason: 'disconnected' } as never).text, 'You disconnected the app.');
 });
 
@@ -55,6 +58,12 @@ test('a person allows and stops an agent, and the agent\'s owner asks for an app
   assert.equal(location(await run(allow, () => Response.json({ ...agent(), permissionId: app }))), `${page}?notice=unavailable`);
   assert.equal(location(await run(stop, () => Response.json({ contract: 'accesslobby.person-agents.v0.1', permissionId: permission, stopped: true, changed: true }))), `${page}?notice=stopped`);
   assert.equal(location(await run(stop, () => Response.json({}))), `${page}?notice=unavailable`, 'A stop is claimed only when the answer says so');
+  const reply = { intent: 'answer', agentId: id, changeId: app, answer: 'allowed' }, saved = (over = {}) => () => Response.json({ contract: 'accesslobby.person-agents.v0.1', changeId: app, answer: 'allowed', changed: true, ...over });
+  assert.equal(location(await run(reply, saved())), `${page}?notice=change_allowed`);
+  assert.deepEqual(sent.at(-1), [`/v1/account/agent-changes/${app}/answer`, { answer: 'allowed' }]);
+  assert.equal(location(await run(reply, saved({ answer: 'refused' }))), `${page}?notice=unavailable`, 'Another answer than the one sent is not claimed');
+  assert.equal(location(await run({ ...reply, answer: 'refused' }, () => Response.json({ error: 'agent_change_expired' }, { status: 409 }))), `${page}?notice=agent_change_expired`);
+  for (const bad of [{ ...reply, answer: 'maybe' }, { ...reply, changeId: 'x' }]) assert.equal((await run(bad, saved())).status, 400);
   for (const bad of [{ ...stop, permissionId: 'x' }, { ...allow, extra: '1' }, { ...allow, agentId: '../me' }]) assert.equal((await run(bad, () => Response.json({}))).status, 400);
   const asked = await handleMachineIdentityAction(post({ intent: 'ask-app', id, clientId: ' shop ', access: 'read' }), origin, dependencies(() => Response.json({ error: 'machine_app_not_found' }, { status: 404 })));
   assert.deepEqual(sent.at(-1), [`/v1/machine-identities/${id}/app-requests`, { clientId: 'shop', access: 'read' }]);

@@ -4,6 +4,40 @@ Back up **both** Keycloak and AccessLobby PostgreSQL independently with encrypte
 
 Restore drill: create isolated empty staging databases; restore each dump with `pg_restore --clean --if-exists --no-owner` to its corresponding store; launch the pinned IAM and API versions against these isolated copies without public routing; verify person/link counts, issuer mapping and login with a test account. Never restore production dumps into a public test endpoint. Record date, source backup ID, checksum, versions, test results and elapsed recovery time.
 
+## After a restore, repeat what people stopped
+
+A backup also brings back permissions that people withdrew, and accounts they asked to delete, after it was taken ([RST-002](../handoff/decisions/RST-002.md)). These steps belong to every restore of the AccessLobby database that people use. A drill in an isolated copy can leave them out.
+
+1. **Close the door, keep the API running.** Stop `web` and `iam-gateway`, on both servers if there are two. Nobody can change anything now.
+2. **Take the record from the damaged database**, before anything replaces it. On the server, as an administrator:
+
+   ```sh
+   umask 077
+   docker exec <api container> node /app/apps/api/dist/restore-record-cli.js take > restore-record.json
+   ```
+
+   It only reads. If it fails, try the live copy, or a server that still has the data. With no readable copy there is no record: go on without it, and follow the last paragraph of this section.
+3. **Restore**, as in the runbook of that installation. Deploy with `OUTSIDE_APPS_ENABLED=false`, whatever it was. Stop `web` and `iam-gateway` again as soon as the deployment ends.
+4. **Look first, then apply.** `<ID>` is the AccessLobby ID of an active identity operator, `<ticket>` the reference of this restore:
+
+   ```sh
+   docker exec -i <api container> node /app/apps/api/dist/restore-record-cli.js check --operator <ID> --reference <ticket> < restore-record.json
+   docker exec -i <api container> node /app/apps/api/dist/restore-record-cli.js apply --operator <ID> --reference <ticket> < restore-record.json
+   ```
+
+   `check` changes nothing. `apply` does everything or nothing, and can be repeated.
+5. **Decide what is listed under `needsAttention`.** `current_operator`: the backup gave this person an operator role back. Check whether it was taken away, revoke it, then run `apply` again. `other_open_request`: the person has another open deletion request; handle that one.
+6. **Compare the operator roles by hand** at `/admin/operators` with what they should be. The record does not repeat changes to roles, memberships, app keys or app permissions, and it does not reactivate an account that was suspended in the backup.
+7. Start `iam-gateway` and `web`, check one sign-in, and put `OUTSIDE_APPS_ENABLED` back with the next deployment if the owner had opened it.
+8. **Remove the sign-in accounts again.** The restored sign-in service holds them once more. They wait at `/admin/deletion-requests`, under removals that are not confirmed ([steps](account-deletion.md)).
+9. Delete `restore-record.json`. It holds IDs and dates, no names.
+
+**Without a record**, keep outside apps switched off until the owner decides, and go through the deletion and suspension tickets since the time of the backup.
+
+Rehearse: `node --import tsx --test test/restore-record.integration.test.ts` in `apps/api`, with `TEST_DATABASE_URL`. Add `RESTORE_REHEARSAL_TOOLS=pg_dump` to use the real backup tools.
+
+## Rollback
+
 Rollback: retain previous image digests and versioned migrations. Confirm compatibility of the previous binary with new schema before rolling back. No destructive migration is allowed without a rehearsed restoration and owner decision. If identity service fails, isolate ingress, retain audit/log evidence, restore from out-of-band access and requalify login and peer authorization before traffic returns.
 
 ## Existing Dokploy producer-log association

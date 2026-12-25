@@ -13,6 +13,9 @@ export const developerPages = [
   { href: '/developers/kits/php', label: 'PHP kit' },
   { href: '/developers/kits/python', label: 'Python kit' },
   { href: '/developers/wordpress', label: 'WordPress' },
+  { href: '/developers/services', label: 'Services and agents' },
+  { href: '/developers/moving', label: 'Move your users in' },
+  { href: '/developers/outages', label: 'Outages' },
   { href: '/developers/api', label: 'API and errors' },
 ] as const;
 
@@ -65,6 +68,14 @@ export const errorHelp: Record<string, ErrorHelp> = {
   application_signup_closed: { meaning: 'Sign-up for your app is closed and this person has never entered it.',
     action: 'Say the app is not taking new members. Create no account.' },
   application_unavailable: { meaning: 'Your app is not active in AccessLobby.', action: 'Refuse entry and check your app in developer tools.' },
+  invalid_machine_pass: { meaning: 'The request for a pass is malformed.', action: 'Send clientId, permissionId only when an agent acts for a person, and changeId only for a change that person allowed.' },
+  invalid_agent_change: { meaning: 'The question to the person is malformed.', action: 'Send clientId, permissionId and a summary of 10 to 300 characters on one line.' },
+  agent_change_not_needed: { meaning: 'This person did not ask to be asked before changes.', action: 'Use the pass as it is. It says what the agent may do.' },
+  agent_change_limit: { meaning: 'The person already has 5 open questions from this agent, or got 50 in a day.', action: 'Wait for answers. Never split one change into many questions.' },
+  invalid_machine_entry_query: { meaning: 'The question does not name exactly one app.', action: 'Send your own client ID as clientId and nothing else.' },
+  machine_access_denied: { meaning: 'This service or agent may not do this now. The reason is never given.',
+    action: 'As the app: refuse the request. As the service: ask for a new pass once, then check its page in developer tools.' },
+  invalid_standing_query: { meaning: 'The list is empty, longer than 100, or holds something that is not an ID.', action: 'Send 1 to 100 questions at a time.' },
   request_budget_exceeded: { meaning: 'Too many requests in a short time.', action: 'Wait for the seconds in Retry-After. Never retry in a tight loop.' },
   identity_unavailable: { meaning: 'AccessLobby could not answer.', action: 'Refuse new sign-ins. Keep a checked session for less than 90 seconds.' },
   session_service_unavailable: { meaning: 'Session checks are unavailable.',
@@ -74,16 +85,17 @@ export const errorHelp: Record<string, ErrorHelp> = {
 
 type Operation = { summary: string; description?: string; security?: Record<string, unknown>[]; responses: Record<string, { 'x-error-codes'?: string[] }> };
 export type Endpoint = { id: string; method: string; path: string; summary: string; description: string;
-  credential: 'Access token' | 'Session receipt' | 'None'; errors: { status: string; codes: string[] }[] };
+  credential: 'Access token' | 'Session receipt' | 'Service token' | 'Pass, or service token' | 'None'; errors: { status: string; codes: string[] }[] };
 
 function credential(security: Record<string, unknown>[]): Endpoint['credential'] {
   const names = security.flatMap(item => Object.keys(item));
-  return names.includes('bearerAuth') ? 'Access token' : names.includes('peerSessionReceipt') ? 'Session receipt' : 'None';
+  return names.includes('bearerAuth') ? 'Access token' : names.includes('peerSessionReceipt') ? 'Session receipt'
+    : names.includes('machinePass') ? 'Pass, or service token' : names.includes('machineToken') ? 'Service token' : 'None';
 }
 
 export const endpoints: Endpoint[] = Object.entries(contract.paths as unknown as Record<string, Record<string, Operation>>)
   .flatMap(([path, methods]) => Object.entries(methods).map(([method, operation]) => ({
-    id: path.slice(1).replaceAll('/', '-'), method: method.toUpperCase(), path, summary: operation.summary, description: operation.description ?? '',
+    id: path.slice(1).replace(/[{}]/g, '').replaceAll('/', '-'), method: method.toUpperCase(), path, summary: operation.summary, description: operation.description ?? '',
     credential: credential(operation.security ?? (contract as { security?: Record<string, unknown>[] }).security ?? []),
     errors: Object.entries(operation.responses).flatMap(([status, response]) =>
       response['x-error-codes']?.length ? [{ status, codes: response['x-error-codes'] }] : []),

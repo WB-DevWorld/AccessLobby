@@ -34,8 +34,8 @@ async function listedApp(pool: Pool, owner: string, name: string, text: string, 
 
 test('combined directory input is bounded, and a cursor belongs to one kind', () => {
   const cursor = (value: unknown) => Buffer.from(JSON.stringify(value)).toString('base64url'), id = randomUUID();
-  assert.deepEqual(parseCombinedDirectoryQuery({ q: ' lunch ' }), { q: 'lunch', kind: null, after: null });
-  assert.deepEqual(parseCombinedDirectoryQuery({ kind: 'apps', after: cursor([1, 'a', id]) }), { q: '', kind: 'apps', after: { rank: 1, key: 'a', id } });
+  assert.deepEqual(parseCombinedDirectoryQuery({ q: ' lunch ' }), { q: 'lunch', kind: null, category: null, after: null });
+  assert.deepEqual(parseCombinedDirectoryQuery({ kind: 'apps', after: cursor([1, 'a', id]) }), { q: '', kind: 'apps', category: null, after: { rank: 1, key: 'a', id } });
   for (const bad of [null, [], { q: ['a'] }, { q: 'x'.repeat(81) }, { q: 'a\nb' }, { q: '\ud800' }, { kind: 'people' }, { kind: ['apps'] }, { after: cursor([0, 'a', id]) },
     { kind: 'apps', after: 'bad' }, { kind: 'apps', after: cursor(['a', id]) }, { kind: 'apps', after: cursor([2, 'a', id]) }, { kind: 'apps', after: cursor([0, 'a\0', id]) }, { status: 'x' }]) {
     assert.throws(() => parseCombinedDirectoryQuery(bad), refused(400, 'invalid_directory_query'), JSON.stringify(bad));

@@ -83,6 +83,8 @@ export default async function OutsideCompanies({ searchParams }: { searchParams:
       <ul className="context-list">{data.apps.map(app => <AppStep key={app.id} app={app} may={{ review: canReview, activate: context.access.capabilities.activateApplications === true }} />)}</ul></SurfaceCard>}
     {!!data?.overdue.length && <SurfaceCard title="Late deletions"><p>These companies have not confirmed deleting details of people who stopped sharing. Contact them. If they do not answer, suspend their apps.</p>
       <ul className="context-list">{data.overdue.map(item => <li key={item.organization.id}>{organization(item.organization)}<p>{item.waiting} late, the oldest since <AdminDate value={item.oldestDeleteBy} /></p></li>)}</ul></SurfaceCard>}
+    {!!data?.ending.length && <SurfaceCard title="Yearly checks that end soon"><p>These companies have not sent their details again. Their apps receive nothing after the day shown.</p>
+      <ul className="context-list">{data.ending.map(item => <li key={item.organization.id}>{organization(item.organization)}<p>Ends <AdminDate value={item.confirmBy} /></p></li>)}</ul></SurfaceCard>}
     {data?.truncated && <p>Showing the first 50 of each. Decide these to see more.</p>}
   </AdminFrame>;
 }

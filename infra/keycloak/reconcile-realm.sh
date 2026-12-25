@@ -42,7 +42,11 @@ setup_step_lifespan=1800
 # Rules for every new or changed password (A3 in the 13 December launch review).
 # Existing passwords keep working; the rules apply when one is set. Keep equal to
 # realm.template.json and to the hint in the login theme's messages.
-password_policy='length(12) and maxLength(128) and notUsername and notEmail'
+# maxAuthAge(0): changing a password always asks for the current one first.
+# The list is in the image (infra/keycloak/Dockerfile). Keycloak does not start when
+# the rules name a list its image lacks: before going back to a release older than
+# the list, set the rules without it.
+password_policy='length(12) and maxLength(128) and notUsername and notEmail and maxAuthAge(0) and passwordBlacklist(common-passwords.txt)'
 # Sign-in events are kept 90 days and administrator changes are recorded, without
 # their full request bodies, for investigations. Keep equal to realm.template.json.
 events_expiration=7776000
@@ -1193,6 +1197,67 @@ limit_app_tokens() {
 }
 
 limit_app_tokens
+
+# The engine's own apps return people to exact addresses only. It makes them with
+# "/*" at the end. These are the account pages it has; the last app is its
+# administration page, which administrators use in their own realm, not here.
+account_page="/realms/$realm/account"
+own_app_addresses() {
+  case "$1" in
+    account) printf '["%s/"]' "$account_page" ;;
+    account-console) printf '["%s","%s/"' "$account_page" "$account_page"
+      printf ',"%s/%s"' "$account_page" account-security/device-activity "$account_page" account-security/linked-accounts \
+        "$account_page" account-security/signing-in "$account_page" applications "$account_page" groups "$account_page" organizations
+      printf ']' ;;
+    security-admin-console) printf '[]' ;;
+  esac
+}
+
+# Prints "same", "missing" or the app's ID when its addresses differ. The engine
+# keeps no order, so this compares the number of addresses and then each one.
+own_app_state() {
+  local rows=$1 wanted=$2 app=$3 found address
+  if [[ "$rows" != *"\"clientId\":\"$app\""* ]]; then echo missing; return; fi
+  if [[ ! "$rows" =~ \"id\":\"([A-Za-z0-9-]+)\",\"clientId\":\"$app\",\"redirectUris\":\[([^]]*)\] ]]; then echo unreadable; return; fi
+  local id="${BASH_REMATCH[1]}"; found="${BASH_REMATCH[2]}"
+  wanted=${wanted#[}; wanted=${wanted%]}
+  if (( ${#found} == ${#wanted} )); then
+    local IFS=,
+    for address in $wanted; do [[ ",$found," == *",$address,"* ]] || { echo "$id"; return; }; done
+    echo same; return
+  fi
+  echo "$id"
+}
+
+require_exact_addresses() {
+  local rows app state wanted changed=false
+  if ! rows=$(kcadm_run get clients -r "$realm" --fields id,clientId,redirectUris 2>/dev/null); then
+    echo 'Could not read the registered apps' >&2
+    exit 1
+  fi
+  rows=${rows//[[:space:]]/}
+  for app in account account-console security-admin-console; do
+    wanted=$(own_app_addresses "$app"); state=$(own_app_state "$rows" "$wanted" "$app")
+    case "$state" in
+      same|missing) continue ;;
+      unreadable) echo "Could not read the addresses of $app" >&2; exit 1 ;;
+    esac
+    kcadm_run update "clients/$state" -r "$realm" -s "redirectUris=$wanted" >/dev/null
+    changed=true
+  done
+  if [[ "$changed" == false ]]; then return 0; fi
+  rows=$(kcadm_run get clients -r "$realm" --fields id,clientId,redirectUris 2>/dev/null) || rows=""
+  rows=${rows//[[:space:]]/}
+  for app in account account-console security-admin-console; do
+    state=$(own_app_state "$rows" "$(own_app_addresses "$app")" "$app")
+    if [[ "$state" != same && ! ( "$state" == missing && -n "$rows" ) ]]; then
+      echo "Realm reconciliation mismatch for the exact addresses of $app" >&2
+      exit 1
+    fi
+  done
+}
+
+require_exact_addresses
 
 # Sign-in methods for connected apps (ADR 035 part 2). Each app's tokens carry the
 # standard "amr" claim (RFC 8176): "pwd" after the password, "otp" after an
