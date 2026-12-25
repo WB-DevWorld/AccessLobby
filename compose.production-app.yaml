@@ -245,6 +245,8 @@ services:
       NODE_EXTRA_CA_CERTS: /opt/accesslobby/private-ca.crt
       ALLOWED_CLIENT_IDS: ${ALLOWED_CLIENT_IDS:?}
       OPERATOR_MFA_REQUIRED: ${OPERATOR_MFA_REQUIRED:-false}
+      # Two app servers answer beside each other; each takes half of every request limit.
+      API_COPIES: ${API_COPIES:-2}
       # Only whether the description writer has its key, never the key (DIR-002).
       DESCRIPTION_WRITER_ENABLED: ${ANTHROPIC_API_KEY:+true}
       # Same value as iam-config's: the registration answer never exceeds the realm (ADR 031/033).

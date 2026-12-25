@@ -82,4 +82,7 @@ export const migrationFiles = [
   '083_authority_notice_endpoints.sql',
   '084_organization_member_names.sql',
   '086_person_email_lookup.sql',
+  '087_organization_departures.sql',
+  '088_directory_search_text.sql',
+  '089_company_separation.sql',
 ] as const;

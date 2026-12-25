@@ -16,14 +16,14 @@ const safeApplicationName = (value: string | null) => typeof value === 'string' 
 interface ReceiptMetadata { handle: string; createdAt: string; expiresAt: string }
 interface GroupRow {
   handle: string; client_id: string; application_name: string | null; created_at: Date; expires_at: Date;
-  receipt_count: number; receipts: ReceiptMetadata[]; current_browser: boolean;
+  receipt_count: number; sid: string; receipts: ReceiptMetadata[]; current_browser: boolean;
 }
 const snapshot = (rows: ReceiptMetadata[]) => createHash('sha256').update(JSON.stringify(rows
   .map(row => [row.handle, new Date(row.createdAt).toISOString(), new Date(row.expiresAt).toISOString()])
   .sort((a, b) => a[0]!.localeCompare(b[0]!)))).digest('hex');
 
 const associations = `WITH associations AS (
-  SELECT min(r.console_handle::text)::uuid AS handle,r.client_id,min(r.created_at) AS created_at,
+  SELECT min(r.console_handle::text)::uuid AS handle,r.client_id,r.sid,min(r.created_at) AS created_at,
     max(r.expires_at) AS expires_at,count(*)::int AS receipt_count,
     bool_and(r.issuer=$2 AND r.sid=$3) AS current_browser,
     json_agg(json_build_object('handle',r.console_handle,'createdAt',r.created_at,'expiresAt',r.expires_at)) AS receipts
@@ -99,7 +99,8 @@ export class AccountSessionsStore {
       if (actor.expiresAt! <= Math.floor(Date.now() / 1000)) return fail(401, 'account_session_unauthorized');
       return { contract: accountSessionsContract, sessions: rows.map(row => ({ handle: row.handle, clientId: row.client_id,
         applicationName: safeApplicationName(row.application_name), createdAt: row.created_at.toISOString(), expiresAt: row.expires_at.toISOString(),
-        receiptCount: row.receipt_count, expectedState: snapshot(row.receipts), currentBrowser: row.current_browser })),
+        receiptCount: row.receipt_count, expectedState: snapshot(row.receipts), currentBrowser: row.current_browser,
+        signIn: createHash('sha256').update(row.sid).digest('hex') })),
       nextCursor: result.rows.length > pageSize ? rows.at(-1)!.handle : null };
     } catch (error) { await db.query('ROLLBACK'); throw error; }
     finally { db.release(); }

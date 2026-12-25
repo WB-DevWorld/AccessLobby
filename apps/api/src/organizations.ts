@@ -6,6 +6,8 @@ import { lockRequestClientAuthentication, RequestAuthenticationError } from './r
 import { choiceAppliesTo, chosenMemberships, latestOrganizationChoice, organizationChoicePath } from './organization-choice-rules.js';
 import { organizationProfile, organizationProfileColumns, type OrganizationProfileChange, type OrganizationProfileInput,
   type OrganizationProfileRow } from './organization-profile.js';
+import { limitToOrganization } from './company-scope.js';
+import { recordDeparture } from './organization-departures.js';
 import { saveMemberName, type MemberListVisibility } from './organization-member-names.js';
 
 export type OrganizationRole = 'owner' | 'administrator' | 'member';
@@ -129,6 +131,8 @@ export class OrganizationStore {
       [orgId, personId]
     );
     if (!member.rows[0]) return fail(404, 'organization_not_found');
+    // SEC-008: from here to the end of the transaction the database shows only this organization.
+    await limitToOrganization(db, orgId);
     return member.rows[0].role;
   }
 
@@ -384,6 +388,7 @@ export class OrganizationStore {
     await db.query("UPDATE organization_memberships SET status = 'removed', ended_at = now() WHERE organization_id = $1 AND person_id = $2", [orgId, target]);
     await this.event(db, orgId, keyOwner, 'membership.removed', target);
     await this.event(db, orgId, keyOwner, 'staff_import.removed', target);
+    await recordDeparture(db, orgId, keyOwner, target, 'removed');
     await this.revokeIssuedInvitations(db, orgId, keyOwner, target, ['administrator', 'member']);
     return 'removed';
   }
@@ -402,6 +407,7 @@ export class OrganizationStore {
       const status = actor.toLowerCase() === target.toLowerCase() ? 'left' : 'removed';
       await db.query('UPDATE organization_memberships SET status = $3, ended_at = now() WHERE organization_id = $1 AND person_id = $2', [orgId, target, status]);
       await this.event(db, orgId, actor, `membership.${status}`, target);
+      await recordDeparture(db, orgId, actor, target, status);
       await this.revokeIssuedInvitations(db, orgId, actor, target, ['administrator', 'member']);
       await this.current(db, person, auth);
       return { personId: target, status };

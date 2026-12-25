@@ -4,7 +4,7 @@ import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { createDatabasePool } from './database.js';
 import { lockRequestAuthentication, RequestAuthenticationError } from './request-authentication.js';
-import { RequestBudgets, loadRequestBudgetConfig, type PrivateBudgetClass, type RequestBudgetDecision } from './request-budget.js';
+import { RequestBudgets, loadRequestBudgetConfig, shareRequestBudget, type PrivateBudgetClass, type RequestBudgetDecision } from './request-budget.js';
 import { attemptCapability, authenticateBearer, budgetRejection, failedCredential, sendRejection } from './request-budget-gate.js';
 import { createHash, randomUUID } from 'node:crypto';
 import { config } from './config.js';
@@ -70,6 +70,7 @@ import { AdminStaffImportStore, StaffImportStore, staffImportSettings } from './
 import { StaffDirectory, staffImportHandler } from './staff-import-scim.js';
 import { OrganizationMemberNamesStore, parseMemberName } from './organization-member-names.js';
 import { OrganizationContactsStore } from './organization-contacts.js';
+import { OrganizationDepartureStore } from './organization-departures.js';
 import { MemberChangesStore, parseMemberChangeQuery } from './member-changes.js';
 import { InvitationReportsStore } from './invitation-reports.js';
 import { parseInviterName } from './inviter-name.js';
@@ -107,12 +108,12 @@ import { TermsAcceptanceStore, TermsVersionsStore } from './terms-acceptance.js'
 import { AlertStatus, alertSettings } from './alert-status.js';
 
 const settings = config();
-const requestBudgets = new RequestBudgets(loadRequestBudgetConfig());
+const requestBudgets = new RequestBudgets(shareRequestBudget(loadRequestBudgetConfig()));
 // Same limits, own counters: people browsing the public directory cannot use up
 // the anonymous allowance of the capability document and the legal links.
-const directoryBudgets = new RequestBudgets(loadRequestBudgetConfig());
+const directoryBudgets = new RequestBudgets(shareRequestBudget(loadRequestBudgetConfig()));
 // One page shows up to four pictures, so they are counted apart from the pages.
-const pictureBudgets = new RequestBudgets(loadRequestBudgetConfig());
+const pictureBudgets = new RequestBudgets(shareRequestBudget(loadRequestBudgetConfig()));
 const pool = createDatabasePool(settings.databaseUrl, event => console.error(JSON.stringify(event)));
 const jwksUri = await awaitDiscovery(settings.issuer, {
   waitMs: (settings.discoveryWaitSeconds ?? 180) * 1000, log: event => console.error(JSON.stringify(event))
@@ -140,6 +141,7 @@ const staffImport = new StaffImportStore(organizations, staffImportOn);
 const organizationContacts = new OrganizationContactsStore(organizations);
 const organizationMemberNames = new OrganizationMemberNamesStore(organizations);
 const memberChanges = new MemberChangesStore(organizations);
+const departures = new OrganizationDepartureStore(organizations);
 const unitAppRules = new UnitAppRuleStore(pool);
 const operators = new OperatorStore(pool);
 const adminStaffImport = new AdminStaffImportStore(pool, operators, staffImportOn);
@@ -2088,6 +2090,12 @@ class ApiController {
   @HttpCode(200)
   applyMemberChanges(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string, @Body() body: unknown) {
     return this.withPerson(req, res, (id, _requestId, actor) => memberChanges.apply(id, this.id(orgId), body, actor), true);
+  }
+
+  /** LEAVE-001: who left, and for each app whether it is closed, waiting or cannot be confirmed. */
+  @Get('v1/organizations/:organizationId/departures')
+  organizationDepartures(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => departures.list(id, this.id(orgId), req.query, actor), true);
   }
 
   @Delete('v1/organizations/:organizationId/email-invitations/:invitationId')

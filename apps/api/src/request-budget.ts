@@ -115,6 +115,22 @@ export function loadRequestBudgetConfig(
     idleTtlSeconds: read(`${PREFIX}IDLE_TTL_SECONDS`, 900), limits });
 }
 
+/**
+ * Counters live in each API copy, so with several copies each keeps its share
+ * and together they never allow more than the one limit. API_COPIES says how
+ * many run beside each other; every limit keeps at least one request.
+ */
+export function shareRequestBudget(config: RequestBudgetConfig, copies: string | undefined = process.env.API_COPIES): RequestBudgetConfig {
+  if (!copies) return config;
+  if (!/^[1-9]$/.test(copies)) throw new RequestBudgetConfigurationError();
+  const share = (value: number) => Math.max(1, Math.floor(value / Number(copies)));
+  const limits = {} as Record<RequestBudgetClass, RequestBudgetLimit>;
+  for (const name of REQUEST_BUDGET_CLASSES) {
+    limits[name] = { capacity: share(config.limits[name].capacity), refillPerMinute: share(config.limits[name].refillPerMinute) };
+  }
+  return configuration({ ...config, limits });
+}
+
 /** Accept a server-established socket address, never a forwarding header or req.ip. */
 function remoteIdentity(value: string | undefined): string {
   if (typeof value !== 'string' || value.length > 128) return 'unknown';
@@ -156,7 +172,7 @@ function verifiedSubject(subject: VerifiedBudgetSubject): boolean {
 }
 
 /**
- * In-memory and per instance. No global quota, durable ban, authorization decision,
+ * In-memory and per instance: see shareRequestBudget for several copies. No global quota, durable ban, authorization decision,
  * subject logging or background timer. Call once per attempted classified operation.
  */
 export class RequestBudgets {
