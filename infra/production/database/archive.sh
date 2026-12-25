@@ -215,6 +215,11 @@ use() {
   leading || fail 'this is not the main copy: run it on the other server'
   [[ -n $(ask "SELECT 1 FROM pg_database WHERE datname = '$1'") ]] || fail "$1 does not exist"
   local old; old="${name}_before_$(date -u +%Y%m%d%H%M%S)"
+  # Undone within the same second, the name would still be taken.
+  while [[ -n $(ask "SELECT 1 FROM pg_database WHERE datname = '$old'") ]]; do
+    sleep 1
+    old="${name}_before_$(date -u +%Y%m%d%H%M%S)"
+  done
   [[ $(ask "SELECT count(*) FROM pg_stat_activity WHERE datname IN ('$name', '$1')") == 0 ]] || fail 'the application still uses the database: stop it on both servers first'
   # Both names change together, or neither.
   ask "BEGIN; ALTER DATABASE \"$name\" RENAME TO \"$old\"; ALTER DATABASE \"$1\" RENAME TO \"$name\"; COMMIT"
