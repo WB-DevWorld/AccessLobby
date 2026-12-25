@@ -70,6 +70,7 @@ import { AdminStaffImportStore, StaffImportStore, staffImportSettings } from './
 import { StaffDirectory, staffImportHandler } from './staff-import-scim.js';
 import { OrganizationMemberNamesStore, parseMemberName } from './organization-member-names.js';
 import { OrganizationContactsStore } from './organization-contacts.js';
+import { TestApplicationStore } from './test-applications.js';
 import { OrganizationDepartureStore } from './organization-departures.js';
 import { MemberChangesStore, parseMemberChangeQuery } from './member-changes.js';
 import { InvitationReportsStore } from './invitation-reports.js';
@@ -142,6 +143,7 @@ const organizationContacts = new OrganizationContactsStore(organizations);
 const organizationMemberNames = new OrganizationMemberNamesStore(organizations);
 const memberChanges = new MemberChangesStore(organizations);
 const departures = new OrganizationDepartureStore(organizations);
+const testApplications = new TestApplicationStore(pool);
 const unitAppRules = new UnitAppRuleStore(pool);
 const operators = new OperatorStore(pool);
 const adminStaffImport = new AdminStaffImportStore(pool, operators, staffImportOn);
@@ -1106,6 +1108,22 @@ class ApiController {
   @Post('v1/applications')
   requestApplication(@Req() req: any, @Res() res: any, @Body() body: any) {
     return this.withPerson(req, res, (id, _requestId, actor) => applications.request(id, body, actor), true, undefined, 'app-registration-write');
+  }
+
+  /** TST-001: test apps, which work without a domain proof or a review and only on the maker's own computer. */
+  @Get('v1/application-tests')
+  testApplications(@Req() req: any, @Res() res: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => testApplications.list(id, actor), true);
+  }
+
+  @Post('v1/application-tests')
+  createTestApplication(@Req() req: any, @Res() res: any, @Body() body: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => testApplications.create(id, body, actor), true, undefined, 'app-registration-write');
+  }
+
+  @Post('v1/application-tests/:applicationId/end')
+  endTestApplication(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => testApplications.end(id, this.id(appId), actor), true, undefined, 'app-registration-write');
   }
 
   @Get('v1/applications/mine')

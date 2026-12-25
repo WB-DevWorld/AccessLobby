@@ -104,7 +104,7 @@ List all of them with `grep -nE "@(Get|Post|Put|Patch|Delete)\(" apps/api/src/ma
 | Own account | `v1/account/*`: sessions, devices, connections, responsibilities, export, deletion, terms, recovery, history, identity check result | `account-*.ts`, `verification-results.ts` |
 | Organizations | `v1/organizations/*`, `v1/contexts`, `v1/invitations/*` | `organizations.ts`, `organization-*.ts`, `email-invitations.ts` |
 | Company apps and access | `v1/organization-installations/*`, `v1/application-transfers/*`: groups, reasons, requests, reviews and their schedule, jobs, guests, lending, rule renewals ([RENEW-001](decisions/RENEW-001.md)); `v1/organizations/:id/access-report`; `v1/organizations/:id/notices` ([NOTE-001](decisions/NOTE-001.md)) ([RPT-001](decisions/RPT-001.md)) | `company-apps.ts`, `access-*.ts`, `access-review-scheduler.ts`, `rule-renewals.ts`, `organization-notices.ts`, `job-rules.ts`, `delegations.ts` |
-| Apps and their owners | `v1/applications/*`, `v1/application-groups/*` | `applications.ts`, `application-*.ts` |
+| Apps and their owners | `v1/applications/*`, `v1/application-groups/*`; test apps ([TST-001](decisions/TST-001.md)) under `v1/application-tests` | `applications.ts`, `application-*.ts`, `test-applications.ts` |
 | Public, without sign-in | `v1/public/*`, `v1/legal-links`, `v1/app-logos/*`, `v1/app-support/*` | `application-directory.ts`, `platform-registration.ts` |
 | Shared directory of apps and organizations ([DIR-004](decisions/DIR-004.md)) | `v1/directory/*`, `v1/public/directory/*`, and `listing` under an organization | `organization-directory.ts`, `application-directory.ts`; pictures and categories ([DIR-005](decisions/DIR-005.md)) in `application-picture-store.ts`, `application-pictures.ts`, `application-categories.ts` |
 | Services and AI agents | `v1/machine-identities/*`, `v1/machine-entry`, `v1/machine-passes`, `v1/machine-changes`, `v1/standing`, `v1/account/agents` | `machine-identities.ts`, `machine-sign-in.ts`, `machine-app-permissions.ts`, `machine-passes.ts`, `agent-changes.ts`, `standing.ts`, `person-agents.ts` |
@@ -255,6 +255,7 @@ A simplified picture; the SQL decides. Migrations are applied in the order in [`
 | `087_organization_departures` | What happened when someone left an organization ([LEAVE-001](decisions/LEAVE-001.md)): `organization_departures`, one row per person who left, and `organization_departure_apps`, each app it concerned. Never changed. |
 | `088_directory_search_text` | The searched words of each directory listing, kept by triggers, and their indexes ([DIR-006](decisions/DIR-006.md)). Uses `pg_trgm` where it may be added. |
 | `089_company_separation` | Row-level security on nine organization tables ([SEC-008](decisions/SEC-008.md)): once the API names an organization in a transaction, the database shows only that one's rows. |
+| `090_test_applications` | Test apps ([TST-001](decisions/TST-001.md)): `applications.test_only`, with checks that keep such an app on the maker's own computer, and `test_applications`, what the private worker still has to do. |
 
 Person status is `active` or `suspended`. Rows are not deleted to suspend someone. IAM and identity use different databases. Do not add a foreign key from one product database to another.
 

@@ -133,7 +133,7 @@ export class ApplicationReviewStore {
       await currentOperatorAuthentication(db, actor, auth);
       const owner = await db.query<{ status: string }>('SELECT status FROM persons WHERE id=$1', [app.owner_person_id]);
       if (app.owner_person_id === actor) throw new OperatorError(403, 'independent_reviewer_required');
-      if (app.status !== 'requested' || app.trust_class !== 'unreviewed' || owner.rows[0]?.status !== 'active') {
+      if ((app as { test_only?: boolean }).test_only || app.status !== 'requested' || app.trust_class !== 'unreviewed' || owner.rows[0]?.status !== 'active') {
         throw new OperatorError(409, 'application_review_unavailable');
       }
       const fingerprint = applicationConfigurationHash(app);

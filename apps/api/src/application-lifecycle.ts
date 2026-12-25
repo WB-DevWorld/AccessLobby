@@ -121,7 +121,7 @@ export class ApplicationLifecycleStore {
         return result(app, false);
       }
       if (applicationConfigurationHash(app) !== body.expectedConfigurationHash) return fail(409, 'stale_application_mutation');
-      if (app.trust_class !== 'unreviewed' || !['requested', 'cancelled'].includes(app.status) ||
+      if ((app as { test_only?: boolean }).test_only || app.trust_class !== 'unreviewed' || !['requested', 'cancelled'].includes(app.status) ||
           (action === 'cancel' && app.status !== 'requested') || (action === 'resubmit' && app.status !== 'cancelled')) {
         return fail(409, 'application_lifecycle_unavailable');
       }

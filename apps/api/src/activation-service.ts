@@ -25,6 +25,7 @@ import { databaseUrl } from './database-url.js';
 import { workerSecret } from './worker-secret.js';
 import { applicationKeysTick } from './application-keys-worker.js';
 import { machineSignInTick } from './machine-sign-in-worker.js';
+import { testApplicationsTick } from './test-applications.js';
 import { workerReportSeconds, type WorkerState } from './activation-automation.js';
 
 export const workerClientId = 'accesslobby-activation-worker';
@@ -167,6 +168,9 @@ async function main() {
         // MID-002: and services and AI agents.
         const machine = await machineSignInTick(config, () => workerToken(config));
         if (machine.machine !== 'idle') { console.info(JSON.stringify(machine)); delay = 1000; }
+        // TST-001: and test apps, which need no review.
+        const test = await testApplicationsTick(config, () => workerToken(config));
+        if (test.test !== 'idle') { console.info(JSON.stringify(test)); delay = 1000; }
       }
     } catch {
       console.error(JSON.stringify({ state: 'database_unavailable' }));
