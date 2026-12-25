@@ -7,6 +7,7 @@
 #   archive.sh status                          what is kept, and whether it is up to date
 #   archive.sh back '2026-12-24 21:05 UTC'     that minute as a second database beside the live one
 #   archive.sh back latest                     the last kept change, after losing every server
+#   archive.sh compare DATABASE                tables with another number of rows there than in the live one
 #   archive.sh use DATABASE                    make it the live one; the old one stays under another name
 #   archive.sh drop DATABASE                   delete a second database
 #
@@ -197,18 +198,25 @@ CONF
     fail 'could not put it beside the live database'
   fi
   # Compared with the recovered server itself, then shown against the live database.
-  local then_rows made_rows now_rows
+  local then_rows made_rows
   if ! then_rows=$(rows "$work/socket" "$name") || ! made_rows=$(rows /var/run/postgresql "$made") || [[ "$then_rows" != "$made_rows" ]]; then
     ask "DROP DATABASE \"$made\"" || true
     fail 'the second database is not complete'
   fi
-  echo "Tables with another number of rows, then and now:"
-  now_rows=$(rows /var/run/postgresql "$name")
-  LC_ALL=C join -a 1 -a 2 -e none -o 0,1.2,2.2 <(echo "$made_rows") <(echo "$now_rows") | awk '$2 != $3'
+  compare "$made"
   echo "Ready: $made. Nothing in use has changed."
 }
 
 ours() { [[ "$1" =~ ^${name}_(at|before)_([0-9]+|latest)$ ]] || fail "only databases made here: ${name}_at_… or ${name}_before_…"; }
+
+compare() {
+  ours "$1"
+  local then_rows now_rows
+  then_rows=$(rows /var/run/postgresql "$1")
+  now_rows=$(rows /var/run/postgresql "$name")
+  echo "Tables with another number of rows, then and now:"
+  LC_ALL=C join -a 1 -a 2 -e none -o 0,1.2,2.2 <(echo "$then_rows") <(echo "$now_rows") | awk '$2 != $3'
+}
 
 use() {
   ours "$1"
@@ -237,6 +245,6 @@ case "$command" in
   check | keep | status) "$command" ;;
   push) push "${2:?}" ;;
   fetch) storage; exec wal-g wal-fetch "${2:?}" "${3:?}" ;;
-  back | use | drop) "$command" "${2:?see the top of this file}" ;;
+  back | compare | use | drop) "$command" "${2:?see the top of this file}" ;;
   *) sed -n '2,/^#   archive.sh drop/s/^# \{0,1\}//p' "$0"; exit 2 ;;
 esac
