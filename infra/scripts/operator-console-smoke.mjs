@@ -380,12 +380,12 @@ try {
       await operatorPage.goto(`${origin}/admin/applications/${app.id}`); await operatorPage.getByRole('link', { name: 'App pictures', exact: true }).click();
       await operatorPage.waitForURL('**/pictures');
       await operatorPage.waitForFunction(() => [...document.querySelectorAll('.picture-list img')].some(image => image.complete && image.naturalWidth === 640));
-      await operatorPage.getByLabel('Change reference').fill(`console-pictures-${action}`);
+      await operatorPage.getByLabel('Change reference').filter({ visible: true }).fill(`console-pictures-${action}`);
       await axe(operatorPage, 'app picture decision');
       await operatorPage.getByRole('button', { name: button, exact: true }).click();
       if (action === 'blocked') await confirm(operatorPage);
       await operatorPage.waitForURL(`**notice=${action}**`);
-      await operatorPage.getByText(state, { exact: true }).waitFor();
+      await operatorPage.getByText(state, { exact: true }).filter({ visible: true }).waitFor();
       await operatorPage.screenshot({ path: resolve(artifacts, `app-pictures-${action}.png`), fullPage: true });
     }
     await page.goto(`${origin}/admin/directory`); await page.getByText('Only a platform owner, platform administrator or application operator can change this.').waitFor();

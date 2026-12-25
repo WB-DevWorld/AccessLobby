@@ -649,10 +649,10 @@ try {
     assert.equal(await page.getByText('Lunch finder').count(), 0);
     // A category shows only apps, and an organization search does not offer it.
     assert.equal(await page.getByLabel('App category', { exact: true }).count(), 0);
-    await page.goto(`${origin}/directory`); await page.getByLabel('App category', { exact: true }).selectOption({ label: 'Food and drink' });
-    await page.getByRole('button', { name: 'Search', exact: true }).click(); await page.getByText('Apps in Food and drink.', { exact: false }).waitFor();
-    assert.equal(await page.locator('.directory-list li').count(), 1); assert.equal(await page.getByRole('heading', { name: 'Organizations', exact: true }).count(), 0);
-    await page.goto(`${origin}/directory?q=ledger&category=food`); await page.getByText('No listed apps match “ledger” in Food and drink.', { exact: true }).waitFor();
+    await page.goto(`${origin}/directory`); await page.getByLabel('App category', { exact: true }).filter({ visible: true }).selectOption({ label: 'Food and drink' });
+    await page.getByRole('button', { name: 'Search', exact: true }).click(); await page.getByText('Apps in Food and drink.', { exact: false }).filter({ visible: true }).waitFor();
+    assert.equal(await page.locator('.directory-list li').filter({ visible: true }).count(), 1); assert.equal(await page.getByRole('heading', { name: 'Organizations', exact: true }).count(), 0);
+    await page.goto(`${origin}/directory?q=ledger&category=food`); await page.getByText('No listed apps match “ledger” in Food and drink.', { exact: true }).filter({ visible: true }).waitFor();
     await page.goto(`${origin}/directory?kind=apps&after=not%20a%20cursor`); await page.getByText('This directory link is not valid.').waitFor();
     empty = true; await page.goto(`${origin}/directory`); await page.getByRole('heading', { name: 'Nothing is listed yet', exact: true }).waitFor(); empty = false;
     unavailable = true;
@@ -1563,7 +1563,7 @@ try {
     await page.getByText('Not listed', { exact: true }).filter({ visible: true }).waitFor();
     assert.equal(await page.getByLabel('Public directory', { exact: true }).inputValue(), 'false');
     await page.getByLabel('Short description', { exact: true }).fill('Keeps sample records for a sample team.');
-    await page.getByLabel('Category', { exact: true }).selectOption({ label: 'Business and accounting' });
+    await page.getByLabel('Category', { exact: true }).filter({ visible: true }).selectOption({ label: 'Business and accounting' });
     await page.getByLabel('Public directory', { exact: true }).selectOption('true');
     await page.screenshot({ path: resolve(artifacts, 'listing-form.png'), fullPage: true });
     const count = mutations.length;
@@ -1578,6 +1578,7 @@ try {
   });
   await check('an app owner adds a large photo, which the browser makes small, and removes it again', async () => {
     await page.goto(`${origin}/apps/manage/${appId}/listing`);
+    // A streamed page is briefly in the document twice, once hidden: text and labels are found only when shown.
     // Noise is the hardest thing to make small.
     const photo = Buffer.from(await page.evaluate(async () => {
       const canvas = document.createElement('canvas'); canvas.width = 3000; canvas.height = 2000;
@@ -1586,7 +1587,7 @@ try {
       pen.putImageData(dots, 0, 0); return canvas.toDataURL('image/jpeg', .9).split(',')[1];
     }), 'base64');
     assert(photo.length > 1_000_000);
-    const field = page.getByLabel('Picture', { exact: true }), words = page.getByLabel('What does this picture show?', { exact: true });
+    const field = page.getByLabel('Picture', { exact: true }).filter({ visible: true }), words = page.getByLabel('What does this picture show?', { exact: true }).filter({ visible: true });
     await field.setInputFiles({ name: 'narrow.png', mimeType: 'image/png', buffer: drawnPng(1000, 200, [90, 90, 90]) });
     await page.getByRole('status').filter({ hasText: 'at least 320 pixels' }).waitFor();
     await words.fill('A page of sample records on a laptop'); const count = mutations.length;
@@ -1605,7 +1606,7 @@ try {
     await page.getByRole('button', { name: 'Remove picture 1', exact: true }).click(); await page.getByRole('button', { name: 'Confirm change', exact: true }).filter({ visible: true }).click();
     await page.waitForURL('**/listing?notice=picture_removed'); assert.equal(mutations.at(-1).method, 'DELETE'); assert.equal(await page.locator('.picture-list li').count(), 0);
     ownPictures.blocked = true;
-    try { await page.reload(); await page.getByText(/^AccessLobby took this app’s pictures down/).waitFor(); assert.equal(await field.count(), 0); }
+    try { await page.reload(); await page.getByText(/^AccessLobby took this app’s pictures down/).filter({ visible: true }).waitFor(); assert.equal(await field.count(), 0); }
     finally { ownPictures.blocked = false; }
   });
   await check('a directory page that a person opens is counted once; robots, links and other pages are not', async () => {
