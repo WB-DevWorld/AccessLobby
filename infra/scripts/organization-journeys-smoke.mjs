@@ -69,7 +69,7 @@ export async function runOrganizationJourneysSmoke({ browser, pool, issuer, apiO
       tokens[name] = await mint(actor); secrets.add(tokens[name]);
       // These fresh owned legacy envelopes intentionally exercise native forms
       // with scripts disabled. Genuine Code+PKCE is qualified separately.
-      const context = await contextFor(tokens[name], { javaScriptEnabled: false, serviceWorkers: 'block' }); contexts.push(context);
+      const context = await contextFor(tokens[name], { javaScriptEnabled: false, serviceWorkers: 'block', reducedMotion: 'reduce' }); contexts.push(context);
       pages[name] = await context.newPage(); pages[name].setDefaultTimeout(15000); pages[name].on('pageerror', () => runtimeErrors++);
     }
     await check('organization journey creates through a native form and rejects a final-owner departure', async () => {
@@ -210,7 +210,7 @@ export async function runOrganizationJourneysSmoke({ browser, pool, issuer, apiO
       for (const [name, claims] of Object.entries(newcomers)) {
         const actor = { subject: randomUUID(), sid: randomUUID() }; secrets.add(actor.subject); secrets.add(actor.sid);
         tokens[name] = await mint(actor, 'accesslobby-web', claims); secrets.add(tokens[name]);
-        const context = await contextFor(tokens[name], { javaScriptEnabled: false, serviceWorkers: 'block' }); contexts.push(context);
+        const context = await contextFor(tokens[name], { javaScriptEnabled: false, serviceWorkers: 'block', reducedMotion: 'reduce' }); contexts.push(context);
         pages[name] = await context.newPage(); pages[name].setDefaultTimeout(15000); pages[name].on('pageerror', () => runtimeErrors++);
       }
       for (const name of ['stranger', 'unconfirmed', 'outside']) {

@@ -78,7 +78,7 @@ export async function runRound14OrganizationWorkspaceSmoke({ pool, issuer, apiOr
       await page.getByRole('button', { name: 'Find members', exact: true }).click();
       await page.waitForURL(url => url.searchParams.get('role') === 'administrator' && !url.searchParams.has('after'));
       assert.equal(await membersCard(page).locator('li').count(), 1);
-      assert((await membersCard(page).textContent()).includes(actors.admin.id));
+      assert.deepEqual(await membersCard(page).locator('li > div [title]').evaluateAll(items => items.map(item => item.title)), [actors.admin.id]);
       await page.getByRole('link', { name: 'Reset member filters', exact: true }).click();
       await page.waitForURL(url => url.searchParams.get('section') === 'members' && !url.searchParams.has('role'));
       assert.equal(await membersCard(page).locator('li').count(), 25); privateAbsent(await page.content());
