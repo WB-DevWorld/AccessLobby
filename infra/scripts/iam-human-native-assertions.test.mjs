@@ -114,7 +114,7 @@ test('original native reset binding uses the realm-path cookies and signed-cooki
     // engine-issued domain/path cookies.
     const original = await page.context().cookies();
     await page.context().clearCookies();
-    await page.context().addCookies(original.map(cookie => ({ ...cookie, secure: true })));
+    await page.context().addCookies(original.map(cookie => ({ ...cookie, name: '__Secure-' + cookie.name, secure: true })));
     assert.equal((await page.context().cookies(page.url())).length, 2);
     const context = page.context(), readCookies = context.cookies.bind(context);
     for (const applicable of [true, false]) {
@@ -129,7 +129,7 @@ test('original native reset binding uses the realm-path cookies and signed-cooki
       assert.equal(secureFacts[0].authSessionCookieSecure, true);
       assert.equal(secureFacts[0].authSessionHashCookieSecure, true);
     }
-    const hashCookie = (await page.context().cookies()).find(cookie => cookie.name === 'KC_AUTH_SESSION_HASH');
+    const hashCookie = (await page.context().cookies()).find(cookie => cookie.name === '__Secure-KC_AUTH_SESSION_HASH');
     const quotedFacts = [];
     await page.context().addCookies([{ ...hashCookie, value: '"' + rootSessionHash + '"' }]);
     assert.deepEqual(await nativeResetSessionBinding(page, response, issuer, clientId, value => quotedFacts.push(value)), { rootSessionHash, tabId });
