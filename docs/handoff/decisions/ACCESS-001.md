@@ -12,3 +12,4 @@
 - **Unchanged.** `GET /v1/my-organizations` v0.1 and opt-in v0.2, `GET /v1/application-entry` and every other contract. An unknown memberships version is still refused.
 - **Differences from the audit text.** There is no separate refusal body (`decision:"refused"`); refusals use the existing `{ error, requestId }` shape, which every peer already handles.
 - **Risks and reversal.** No app calls it yet. Reverse by removing the route; nothing is stored.
+- **When the database hangs** (24 December 2026). `organization-access-hanging.integration.test.ts` runs the check with the API's own connection settings. If the database goes silent, every caller is refused within 11 seconds (5 for a connection, 6 for an answer), the silent connection is dropped and the next check works again. A check that waits behind another change is refused after about 3 seconds. Measured on local PostgreSQL 16, without the network or the web server in between.
