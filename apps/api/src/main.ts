@@ -23,6 +23,7 @@ import { OperatorError, OperatorStore } from './operators.js';
 import { OperatorWaitingStore } from './operator-waiting.js';
 import { assertOperatorAssurance, operatorAssuranceCapability } from './operator-assurance.js';
 import { ApplicationReviewStore } from './application-reviews.js';
+import { PersonEmailLookupStore } from './person-email-lookup.js';
 import { PersonControlStore } from './person-controls.js';
 import { ApplicationLifecycleStore } from './application-lifecycle.js';
 import { ActivationJobStore } from './activation-jobs.js';
@@ -145,6 +146,7 @@ const adminStaffImport = new AdminStaffImportStore(pool, operators, staffImportO
 const staffScim = staffImportHandler(staffImportOn && new StaffDirectory(pool, organizations, staffImportOn), staffImportOn, requestBudgets);
 const applicationReviews = new ApplicationReviewStore(pool, operators);
 const personControls = new PersonControlStore(pool, operators);
+const personEmailLookup = new PersonEmailLookupStore(pool, operators);
 const adminDeletionRequests = new AdminDeletionRequestsStore(pool, operators);
 const invitationReports = new InvitationReportsStore(pool, operators);
 const applicationLifecycle = new ApplicationLifecycleStore(pool);
@@ -321,6 +323,9 @@ class ApiController {
       // ADR 032: remember which apps this person uses. Never blocks sign-in.
       try { await accountConnections.record(id, actor); }
       catch { console.warn(JSON.stringify({ event: 'account.connection_record_failed', requestId })); }
+      // PPL-001: so an operator can find this account by its address. Never blocks sign-in either.
+      try { await personEmailLookup.record(id, actor); }
+      catch { console.warn(JSON.stringify({ event: 'person.email_lookup_record_failed', requestId })); }
       connectionSignals.accepted(actor.client, 'identity');
       return {
       contract: 'accesslobby.identity.v0.1', person: { id, status: 'active' }, requestId,
@@ -681,6 +686,13 @@ class ApiController {
       const query = parseAdminDirectoryQuery(req.query, 'people');
       return operators.people(id, query.q, query.after, query.status, actor);
     });
+  }
+
+  /** PPL-001: the account that belongs to one whole email address, which stays out of the address and the log. */
+  @Post('v1/admin/people/email-lookup')
+  @HttpCode(200)
+  operatorPersonByEmail(@Req() req: any, @Res() res: any, @Body() body: unknown) {
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => personEmailLookup.find(id, body, actor));
   }
 
   @Get('v1/admin/operators')
