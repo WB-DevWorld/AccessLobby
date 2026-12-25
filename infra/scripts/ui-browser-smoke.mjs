@@ -1135,9 +1135,11 @@ try {
     speedVisits.length = 0;
     await page.goto(`${origin}/organizations/${organizationId}`); await page.getByRole('heading', { level: 1 }).first().waitFor(); await page.mouse.click(5, 5);
     await page.goto(`${origin}/help`);
-    for (let wait = 0; wait < 50 && !speedVisits.length; wait++) await new Promise(resolve => setTimeout(resolve, 100));
-    assert.equal(speedVisits.length, 1); const [{ body, headers }] = speedVisits;
-    assert.equal(body.page, '/organizations/:id'); assert.equal(body.device, 'computer'); assert(body.load > 0, JSON.stringify(body));
+    // The page that was open before this check may report in as well.
+    const visits = () => speedVisits.filter(visit => visit.body.page === '/organizations/:id');
+    for (let wait = 0; wait < 50 && !visits().length; wait++) await new Promise(resolve => setTimeout(resolve, 100));
+    assert.equal(visits().length, 1, JSON.stringify(speedVisits)); const [{ body, headers }] = visits();
+    assert.equal(body.device, 'computer'); assert(body.load > 0, JSON.stringify(body));
     assert(!JSON.stringify(body).includes(organizationId)); assert(!headers.some(name => ['cookie', 'authorization', 'referer', 'x-forwarded-for'].includes(name)), headers.join(' '));
     for (const width of [390, 1366]) {
       await page.setViewportSize({ width, height: 900 }); await page.goto(`${origin}/admin/speed`); await page.getByText('Too few visits', { exact: true }).waitFor();
