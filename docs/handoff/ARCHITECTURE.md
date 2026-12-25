@@ -100,6 +100,7 @@ List all of them with `grep -nE "@(Get|Post|Put|Patch|Delete)\(" apps/api/src/ma
 | Who is this? | `v1/me`, `v1/consumer-capabilities` | `auth.ts`, `identity.ts` |
 | Sessions of connected apps | `v1/peer-sessions/*`, `v1/session/end`, `v1/backchannel-logout` | `peer-sessions.ts`, `logout.ts` |
 | May this person enter? | `v1/application-entry`, `v1/my-organizations`, `v1/my-organization-access/check` | `application-grants.ts`, `organization-access.ts` |
+| Who left an organization | `v1/organizations/:id/departures` ([LEAVE-001](decisions/LEAVE-001.md)) | `organization-departures.ts` |
 | Own account | `v1/account/*`: sessions, devices, connections, responsibilities, export, deletion, terms, recovery, history, identity check result | `account-*.ts`, `verification-results.ts` |
 | Organizations | `v1/organizations/*`, `v1/contexts`, `v1/invitations/*` | `organizations.ts`, `organization-*.ts`, `email-invitations.ts` |
 | Company apps and access | `v1/organization-installations/*`, `v1/application-transfers/*`: groups, reasons, requests, reviews and their schedule, jobs, guests, lending, rule renewals ([RENEW-001](decisions/RENEW-001.md)); `v1/organizations/:id/access-report`; `v1/organizations/:id/notices` ([NOTE-001](decisions/NOTE-001.md)) ([RPT-001](decisions/RPT-001.md)) | `company-apps.ts`, `access-*.ts`, `access-review-scheduler.ts`, `rule-renewals.ts`, `organization-notices.ts`, `job-rules.ts`, `delegations.ts` |
@@ -126,13 +127,15 @@ Pages are under `apps/web/app/`, server-only code under `apps/web/lib/`, shared 
 
 | Area | Pages |
 | --- | --- |
-| Public | `/`, `/products`, `/directory`, `/developers`, `/trust`, `/privacy`, `/help`, `/recovery` |
+| Public | `/`, `/business`, `/products`, `/directory`, `/developers`, `/trust`, `/privacy`, `/help`, `/recovery` |
 | Own account | `/account`, `/identity`, `/security`, `/contexts`, `/switch`, `/two-step`, `/invitations` |
 | Apps | `/apps`, `/apps/connected`, `/apps/access`, `/apps/agents` (limits a person sets on an AI agent), `/apps/record` (what they agreed to share), and `/apps/manage` for app owners |
-| Organizations | `/organizations/[id]` with members, structure, apps, access requests, reviews and jobs |
+| Organizations | `/organizations/[id]` with members, people who left (`leavers`), structure, apps, access requests, reviews and jobs |
 | Operators | `/admin` |
 
 The website calls the API with an access token that stays on its server. `apps/web/lib/admin.ts` asks the API again for every admin page and action: a layout, cookie or token role is never authority. Security headers and the content policy are in [`security-headers.ts`](../../apps/web/lib/security-headers.ts).
+
+Public pages that are the same for everybody may be kept by Cloudflare for five minutes. `proxy.ts` marks only plain visits: no cookie, no question in the address ([PERF-001](decisions/PERF-001.md)). Nothing is kept until the owner adds the [cache rule](../runbooks/public-page-cache.md).
 
 ### Auth cookies in `apps/web/lib/oidc.ts`
 
@@ -249,6 +252,9 @@ A simplified picture; the SQL decides. Migrations are applied in the order in [`
 | `083_authority_notice_endpoints` | Where an app's notices go (DLV-001): one open https address per app, set and ended by its managers. An address only ends; nothing is deleted. |
 | `084_organization_member_names` | Names in teams (NAM-001): the name a person shows to one organization, removed by a trigger when the membership ends, and `organizations.member_list_visibility`. |
 | `086_person_email_lookup` | Finding a person by email address (PPL-001): a keyed fingerprint of the verified address, and its key. No address. |
+| `087_organization_departures` | What happened when someone left an organization ([LEAVE-001](decisions/LEAVE-001.md)): `organization_departures`, one row per person who left, and `organization_departure_apps`, each app it concerned. Never changed. |
+| `088_directory_search_text` | The searched words of each directory listing, kept by triggers, and their indexes ([DIR-006](decisions/DIR-006.md)). Uses `pg_trgm` where it may be added. |
+| `089_company_separation` | Row-level security on nine organization tables ([SEC-008](decisions/SEC-008.md)): once the API names an organization in a transaction, the database shows only that one's rows. |
 
 Person status is `active` or `suspended`. Rows are not deleted to suspend someone. IAM and identity use different databases. Do not add a foreign key from one product database to another.
 

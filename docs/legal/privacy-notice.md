@@ -23,7 +23,7 @@ AccessLobby lets you sign in once and use several independent apps (we call them
 
 | What | Where it is kept | Why |
 | --- | --- | --- |
-| Email address, username, first and last name, a password (stored only as a secure hash), and any two-step sign-in or passkey settings you add | Our sign-in service (Keycloak), in its own database | To create your account, let you sign in, send account emails (verification and password reset) and protect your account. |
+| Email address (also used as your username; older accounts may have a separate one), the name you give, if any, a password (stored only as a secure hash), and any two-step sign-in or passkey settings you add | Our sign-in service (Keycloak), in its own database | To create your account, let you sign in, send account emails (verification and password reset) and protect your account. |
 | A lasting AccessLobby ID (a random identifier) and its status (active or suspended) | The AccessLobby identity database | So that you keep the same identity even if your email address changes. Your email address is never used as your ID. |
 | The link between your AccessLobby ID and your sign-in account (the issuer and the sign-in service's subject identifier) | The AccessLobby identity database | To connect each sign-in to the right AccessLobby ID. |
 | If you save a recovery key: a fingerprint of the key (never the key itself), when you made it, and any request to recover your account. The new email address in a request is kept only as a fingerprint and erased when the request ends | The AccessLobby identity database | To give your account back to you if you lose your email address, and to stop anyone else from taking it. |

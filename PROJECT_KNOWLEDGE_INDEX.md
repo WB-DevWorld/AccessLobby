@@ -62,6 +62,7 @@
 | How is it run day to day, and what if it breaks? | [Operations guide](docs/handoff/OPERATIONS_GUIDE.md) |
 | How is it installed and released? | [Deployment](docs/runbooks/deployment.md), [automatic staging](docs/runbooks/staging-auto-promotion.md), [go-live and production](docs/runbooks/go-live-accesslobby-com.md), [three servers](docs/runbooks/three-server-production.md) |
 | How is it watched? | [Uptime, alerts and the sign-in journey](docs/runbooks/public-uptime.md), [public status page](docs/runbooks/status-page.md) |
+| How do public pages stay fast, and which Cloudflare rule keeps them? | [Public page cache](docs/runbooks/public-page-cache.md) (not switched on yet) |
 | How is it backed up and restored? | [Recovery](docs/runbooks/recovery.md), [backup and monitoring jobs](docs/runbooks/production-operations.md) |
 | How do teams share the staging server's disk and Docker? | [Storage and Docker on shared staging](docs/runbooks/storage-lifecycle.md) |
 | Every other procedure | [Runbooks by job](docs/runbooks/README.md) |
