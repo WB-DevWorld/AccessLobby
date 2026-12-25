@@ -195,8 +195,11 @@ kcadm_config_dir=$(mktemp -d /tmp/accesslobby-kcadm.XXXXXX)
 trap 'rm -rf -- "$kcadm_config_dir"' EXIT
 kcadm_read_cache="$kcadm_config_dir/reads"
 mkdir "$kcadm_read_cache"
-# Every kcadm call starts its own JVM, and a deploy waits for this script. Two
-# start-up savings, neither of which changes what any command does:
+# Every kcadm call starts its own JVM, and a deploy waits for this script. Three
+# start-up savings, none of which changes what any command does:
+# - One JVM: the image's helper (infra/keycloak/admin-session) runs kcadm's own
+#   commands one after another in the same process. Without the helper, or if it
+#   stops, every command starts kcadm itself, with the settings below.
 # - JVM: quick compiler tier, serial collector, and a class archive the first
 #   call writes into this run's private directory for the later calls. JVM
 #   messages go to stderr only, never into the output this script parses.
@@ -206,9 +209,36 @@ mkdir "$kcadm_read_cache"
 #   storage guard always reads the engine (kcadm_live): its second run looks
 #   for providers added while this script was working.
 kcadm_jvm_options="-XX:TieredStopAtLevel=1 -XX:+UseSerialGC -XX:+AutoCreateSharedArchive -XX:SharedArchiveFile=$kcadm_config_dir/kcadm.jsa -Xlog:disable -Xlog:all=warning:stderr"
+kcadm_session="$kcadm_config_dir/session"
+kcadm_start_session() {
+  local client="${kcadm%/*}/client" cli
+  cli=$(printf '%s:' "$client"/keycloak-admin-cli-[0-9]*.jar)
+  [[ -f "$client/accesslobby-admin-session.jar" ]] || return 0
+  mkdir "$kcadm_session"
+  mkfifo "$kcadm_session/ask" "$kcadm_session/answer"
+  "${JAVA_HOME:+$JAVA_HOME/bin/}java" -XX:TieredStopAtLevel=1 -XX:+UseSerialGC -Xlog:disable -Xlog:all=warning:stderr \
+    --add-opens=java.base/java.security=ALL-UNNAMED --enable-native-access=ALL-UNNAMED "-Dkc.lib.dir=$client/lib" \
+    -cp "$cli$client/accesslobby-admin-session.jar" AdminSession "$kcadm_session" \
+    <"$kcadm_session/ask" >"$kcadm_session/answer" &
+  # Open for reading too, so that asking a session that stopped never ends this script.
+  exec {kcadm_ask}<>"$kcadm_session/ask" {kcadm_answer}<"$kcadm_session/answer"
+  : >"$kcadm_session/on"
+}
 kcadm_live() {
+  local status
+  if [[ -f "$kcadm_session/on" ]]; then
+    printf '%s\0' "$(($# + 2))" "$@" --config "$kcadm_config_dir/config" >&"$kcadm_ask"
+    if IFS= read -r status <&"$kcadm_answer"; then
+      cat -- "$kcadm_session/err" >&2
+      cat -- "$kcadm_session/out"
+      return "$status"
+    fi
+    rm -f -- "$kcadm_session/on"
+    echo 'The shared admin session stopped; each command now starts its own' >&2
+  fi
   KC_OPTS="$kcadm_jvm_options" "$kcadm" "$@" --config "$kcadm_config_dir/config"
 }
+kcadm_start_session
 kcadm_cache_key() {
   local key
   key=$(printf '%s\0' "$@" | sha256sum)
@@ -938,8 +968,13 @@ reconcile_company_sign_in() {
   if [[ "$operator_mfa" == true ]]; then ensure_company_redirector accesslobby-step-up; fi
 }
 
+# The sign-in service may still be starting. Asking again costs a shared session
+# almost nothing, so it asks more often than when each try starts Java.
 ready=false
-for _ in $(seq 1 60); do
+ready_wait=2
+if [[ -f "$kcadm_session/on" ]]; then ready_wait=0.5; fi
+ready_deadline=$((SECONDS + 240))
+while (( SECONDS < ready_deadline )); do
   if kcadm_run config credentials \
       --server "$server" \
       --realm master \
@@ -949,7 +984,7 @@ for _ in $(seq 1 60); do
     ready=true
     break
   fi
-  sleep 2
+  sleep "$ready_wait"
 done
 
 if [[ "$ready" != true ]]; then

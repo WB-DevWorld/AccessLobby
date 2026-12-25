@@ -166,9 +166,9 @@ services:
     volumes:
       - "./infra/keycloak/reconcile-realm.sh:/opt/accesslobby/reconcile-realm.sh:ro"
       - "activation_worker_secret:/var/lib/accesslobby/activation-worker:ro"
-    # One-shot kcadm (JVM) job; exits after reconciling the realm. Every kcadm
-    # call is a JVM start that uses about two cores; with one, each call took a
-    # third longer, and the gateway, API and website wait for this job.
+    # One-shot job; exits after reconciling the realm. One Java process runs all
+    # its kcadm commands (DEL-005). Java starts on about two cores, and the
+    # gateway, API and website wait for this job.
     mem_limit: 512m
     memswap_limit: 512m
     cpus: 2.0
