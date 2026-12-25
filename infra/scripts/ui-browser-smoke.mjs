@@ -61,12 +61,13 @@ const sharingItem = { applicationId: sharingApp, app: 'Outside sample shop', com
 const companyUrl = `/organizations/${organizationId}/outside-apps`, companyContract = 'accesslobby.company-checks.v0.1';
 const companyCheck = { id: otherId, legalName: 'Outside Shop Ltd', website: 'shop.example.test', websiteProven: true, privacyNoticeUrl: 'https://shop.example.test/privacy', privacyContact: 'privacy@shop.example.test', submittedAt: '2026-12-01T10:00:00.000Z' };
 const appRequest = { id: otherId, purposeCode: 'orders', version: 1, purpose: 'Send you news about your own orders.', name: 'optional', email: 'needed', work: 'optional' };
-const stoppedUrl = `${companyUrl}/stopped`, stopsContract = 'accesslobby.sharing-stops.v0.2', stop = { applicationId: sharingApp, app: 'Outside sample shop', purposeCode: 'orders', version: 1, organizationAnswer: 0, subject: `alx_${'a'.repeat(43)}`,
+const stoppedUrl = `${companyUrl}/stopped`, stopsContract = 'accesslobby.sharing-stops.v0.3', stop = { applicationId: sharingApp, app: 'Outside sample shop', purposeCode: 'orders', version: 1, organizationAnswer: 0, stay: null, subject: `alx_${'a'.repeat(43)}`,
   stoppedAt: '2026-11-01T10:00:00.000Z', deleteBy: '2026-12-01T10:00:00.000Z', overdue: true, everything: true, name: false, email: true, work: false };
 const workUrl = `/organizations/${organizationId}/work-apps`, workContract = 'accesslobby.organization-sharing.v0.1', workApp = { installationId: agentId, revision: '2', state: 'confirmed', applicationId: sharingApp, app: 'Outside sample shop', company: 'Outside Shop Ltd',
   privacyNoticeUrl: 'https://shop.example.test/privacy', companyChecked: true, offerEndsAt: null, requests: [{ requestId: otherId, purposeCode: 'orders', wording: 'Outside Shop Ltd asks Sample organization to allow Outside sample shop to receive work details.\nYou can stop this at any time.', wordingHash: 'b'.repeat(64), choice: 'not_asked' }] };
-const companyPage = started => ({ contract: companyContract, stops: { open: started ? 2 : 0, overdue: started ? 1 : 0 }, organization: { id: organizationId, name: 'Sample organization' }, state: started ? 'complete' : 'not_started', latest: started ? { ...companyCheck, status: 'approved', confirmBy: '2027-12-01T10:00:00.000Z' } : null,
-  approved: started ? { ...companyCheck, status: 'approved', confirmBy: '2027-12-01T10:00:00.000Z' } : null, terms: { version: 'draft-1', lines: ['We use what AccessLobby gives us only for the purpose each person allowed.', 'We report a data breach to AccessLobby within 24 hours.'] },
+let checkEnds = '2099-12-01T10:00:00.000Z';
+const companyPage = started => ({ contract: companyContract, stops: { open: started ? 2 : 0, overdue: started ? 1 : 0 }, organization: { id: organizationId, name: 'Sample organization' }, state: started ? 'complete' : 'not_started', latest: started ? { ...companyCheck, status: 'approved', confirmBy: checkEnds } : null,
+  approved: started ? { ...companyCheck, status: 'approved', confirmBy: checkEnds } : null, terms: { version: 'draft-1', lines: ['We use what AccessLobby gives us only for the purpose each person allowed.', 'We report a data breach to AccessLobby within 24 hours.'] },
   applications: started ? [{ id: sharingApp, name: 'Outside sample shop', provenHost: 'shop.example.test', requests: [{ ...appRequest, status: 'requested' }] }] : [] });
 const outsideApps = [['offered', []], ['accepted', []], ['accepted', ['company_check', 'domain_proof']], ['active', []]].map(([state, missing], n) => ({ id: `${sharingApp.slice(0, -1)}${n}`, name: `Sample app ${n + 1}`, version: '3',
   organization: { id: organizationId, name: 'Sample organization' }, state, reviewed: true, missing }));
@@ -268,7 +269,7 @@ const api = createServer(async (req, res) => {
   await new Promise(resolve => setTimeout(resolve, req.url === '/v1/me' ? identityDelay : sectionDelay));
   if (operatorAgents && req.url === '/v1/admin/access') return json({ contract: 'accesslobby.admin.v0.1', roles: ['application_reviewer', ...(operatorOpens ? ['application_operator'] : [])],
     capabilities: { read: true, reviewApplications: true, activateApplications: operatorOpens, manageRegistration: operatorOpens } });
-  if (operatorAgents && req.url === '/v1/admin/company-checks') return json({ contract: companyContract, truncated: false, apps: outsideApps, overdue: [{ organization: { id: organizationId, name: 'Sample organization' }, waiting: 1, oldestDeleteBy: stop.deleteBy }],
+  if (operatorAgents && req.url === '/v1/admin/company-checks') return json({ contract: companyContract, truncated: false, apps: outsideApps, overdue: [{ organization: { id: organizationId, name: 'Sample organization' }, waiting: 1, oldestDeleteBy: stop.deleteBy }], ending: [{ organization: { id: otherId, name: 'Second sample company' }, confirmBy: '2027-01-15T10:00:00.000Z' }],
     checks: [{ ...companyCheck, status: 'requested', confirmBy: null, organization: { id: organizationId, name: 'Sample organization' } }],
     requests: [{ ...appRequest, application: { id: sharingApp, name: 'Outside sample shop' }, organization: { id: organizationId, name: 'Sample organization' }, neededReason: 'We send the news by email.', companyChecked: false }] });
   if (operatorAgents && requestUrl.pathname === '/v1/admin/machine-identities') return json({ contract: 'accesslobby.admin-machine-identities.v0.1', status: 'requested', nextCursor: null,
@@ -499,7 +500,8 @@ const api = createServer(async (req, res) => {
   if (req.url === `/v1/organizations/${organizationId}/outside-apps`) return json({ contract: workContract, organization: { id: organizationId, name: 'Sample organization' },
     applications: empty ? [] : [{ ...workApp, installationId: otherId, revision: '1', state: 'offered', applicationId: appId, app: 'Offered sample app', offerEndsAt: '2027-01-01T10:00:00.000Z', requests: [] }, workApp] });
   if (req.url === `/v1/organizations/${organizationId}/sharing-stops`) return json({ contract: stopsContract, organization: { id: organizationId, name: 'Sample organization' }, deletionDays: 30, truncated: false,
-    stops: empty ? [] : [stop, { ...stop, version: 3, subject: `alx_${'b'.repeat(43)}`, stoppedAt: '2026-12-20T10:00:00.000Z', deleteBy: '2027-01-19T10:00:00.000Z', overdue: false, everything: false }, { ...stop, version: 4, organizationAnswer: 2, subject: `alx_${'c'.repeat(43)}`, stoppedAt: '2026-12-21T10:00:00.000Z', deleteBy: '2027-01-20T10:00:00.000Z', overdue: false, everything: false, email: false, work: true }] });
+    stops: empty ? [] : [stop, { ...stop, version: 3, subject: `alx_${'b'.repeat(43)}`, stoppedAt: '2026-12-20T10:00:00.000Z', deleteBy: '2027-01-19T10:00:00.000Z', overdue: false, everything: false }, { ...stop, version: 4, organizationAnswer: 2, subject: `alx_${'c'.repeat(43)}`, stoppedAt: '2026-12-21T10:00:00.000Z', deleteBy: '2027-01-20T10:00:00.000Z', overdue: false, everything: false, email: false, work: true },
+      { ...stop, version: 5, stay: 'd'.repeat(32), subject: `alx_${'d'.repeat(43)}`, stoppedAt: '2026-12-22T10:00:00.000Z', deleteBy: '2027-01-21T10:00:00.000Z', overdue: false, everything: false, email: false, work: true }] });
   if (req.url === '/v1/sharing-permissions') return json({ contract: sharingContract, truncated: false, permissions: empty ? [] : [sharingItem, { ...sharingItem, purposeCode: 'invoices', state: 'confirm_again' }] });
   if (req.url === `/v1/sharing-permissions/${sharingApp}/orders`) return json(sharingScreen);
   if (req.url === `/v1/machine-identities/${agentId}`) return json({ contract: 'accesslobby.machine-identities.v0.1', identity: currentAgent(), history: [
@@ -1033,7 +1035,12 @@ try {
       empty = false; await page.setViewportSize({ width: 390, height: 844 }); await page.goto(origin + companyUrl);
       await page.getByRole('heading', { name: 'What Outside sample shop asks for' }).waitFor(); await page.getByText('Ask for something new, or change a request').click();
       await page.screenshot({ path: resolve(artifacts, 'company-phone.png'), fullPage: true }); await page.setViewportSize({ width: 1366, height: 900 });
+      // In the last 60 days of the year the form is open and says by when.
+      checkEnds = new Date(Date.now() + 20 * 86_400_000).toISOString(); await page.goto(origin + companyUrl);
+      await page.getByText('After that day your apps receive nothing.').waitFor(); await page.getByRole('button', { name: 'Accept and send for review' }).waitFor();
+      await page.screenshot({ path: resolve(artifacts, 'company-reminder.png'), fullPage: true });
       operatorAgents = operatorOpens = true; await page.goto(`${origin}/admin/outside-companies`);
+      await page.getByRole('heading', { name: 'Yearly checks that end soon' }).waitFor();
       await page.getByRole('link', { name: 'Outside companies', exact: true }).waitFor(); await page.getByText('Decide', { exact: true }).first().click();
       await page.getByLabel('Change reference').first().fill('ticket:123'); await page.screenshot({ path: resolve(artifacts, 'company-review.png'), fullPage: true });
       const before = mutations.length; await page.getByRole('button', { name: 'Approve', exact: true }).first().click(); assert.equal(mutations.length, before, 'Approving asks first');
@@ -1053,10 +1060,11 @@ try {
     try {
       empty = true; await page.goto(origin + stoppedUrl); await page.getByRole('heading', { name: 'Nothing to delete' }).waitFor(); empty = false;
       await page.goto(origin + companyUrl); await page.getByText('2 deletions to confirm. 1 late.').waitFor(); await page.getByRole('link', { name: 'See who stopped and what to delete' }).click(); await page.waitForURL(`**${stoppedUrl}`);
-      await page.getByRole('checkbox', { name: /^alx_a/ }).check();
+      await page.getByRole('checkbox', { name: /^alx_a/ }).check(); await page.getByRole('checkbox', { name: /^alx_d/ }).check();
       await page.screenshot({ path: resolve(artifacts, 'stopped-desktop.png'), fullPage: true });
       await page.getByRole('button', { name: 'We deleted the chosen ones' }).click(); await page.getByRole('button', { name: 'Confirm change' }).click(); await page.waitForURL(`**${stoppedUrl}?notice=confirmed`);
-      assert.deepEqual(mutations.at(-1).body, { stops: [{ applicationId: sharingApp, purposeCode: 'orders', version: 1, organizationAnswer: 0, subject: stop.subject }] });
+      assert.deepEqual(mutations.at(-1).body, { stops: [{ applicationId: sharingApp, purposeCode: 'orders', version: 1, organizationAnswer: 0, stay: null, subject: stop.subject },
+        { applicationId: sharingApp, purposeCode: 'orders', version: 5, organizationAnswer: 0, stay: 'd'.repeat(32), subject: `alx_${'d'.repeat(43)}` }] });
     } finally { empty = false; mutations.length = 0; }
   });
   await check('an organization accepts an outside app, then separately allows or refuses work details', async () => {

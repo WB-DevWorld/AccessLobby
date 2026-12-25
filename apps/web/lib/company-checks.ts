@@ -58,10 +58,10 @@ export const appMissing = { company_check: 'a completed company check', sign_in_
 export type OutsideApp = Named & { version: string; organization: Named; state: typeof appStates[number]; reviewed: boolean; missing: (keyof typeof appMissing)[] };
 export const appDecisions = ['accept', 'return', 'activate'] as const;
 export const appVersion = (value: unknown): value is string => typeof value === 'string' && /^(0|[1-9]\d{0,17})$/.test(value);
-export type CompanyQueue = { truncated: boolean; apps: OutsideApp[]; overdue: { organization: Named; waiting: number; oldestDeleteBy: string }[]; checks: (CompanyCheck & { organization: Named })[];
+export type CompanyQueue = { truncated: boolean; apps: OutsideApp[]; overdue: { organization: Named; waiting: number; oldestDeleteBy: string }[]; ending: { organization: Named; confirmBy: string }[]; checks: (CompanyCheck & { organization: Named })[];
   requests: (Omit<AppRequest, 'status'> & { application: Named; organization: Named; neededReason: string | null; companyChecked: boolean })[] };
 export function parseCompanyQueue(value: unknown): CompanyQueue | null {
-  if (!record(value) || value.contract !== companyChecksContract || typeof value.truncated !== 'boolean' || !Array.isArray(value.checks) || !Array.isArray(value.requests) || !Array.isArray(value.overdue) || !Array.isArray(value.apps)) return null;
+  if (!record(value) || value.contract !== companyChecksContract || typeof value.truncated !== 'boolean' || !Array.isArray(value.checks) || !Array.isArray(value.requests) || !Array.isArray(value.overdue) || !Array.isArray(value.ending) || !Array.isArray(value.apps)) return null;
   const checks: CompanyQueue['checks'] = [], requests: CompanyQueue['requests'] = [];
   for (const item of value.checks) {
     const check = parseCheck(item);
@@ -78,6 +78,11 @@ export function parseCompanyQueue(value: unknown): CompanyQueue | null {
     if (!record(item) || !named(item.organization) || !count(item.waiting) || !when(item.oldestDeleteBy)) return null;
     overdue.push({ organization: { id: item.organization.id, name: item.organization.name }, waiting: item.waiting, oldestDeleteBy: item.oldestDeleteBy });
   }
+  const ending: CompanyQueue['ending'] = [];
+  for (const item of value.ending) {
+    if (!record(item) || !named(item.organization) || !when(item.confirmBy)) return null;
+    ending.push({ organization: { id: item.organization.id, name: item.organization.name }, confirmBy: item.confirmBy });
+  }
   const apps: OutsideApp[] = [];
   for (const item of value.apps) {
     if (!record(item) || !named(item) || !named(item.organization) || !appVersion(item.version) || !oneOf(item.state, appStates) || typeof item.reviewed !== 'boolean' ||
@@ -85,7 +90,7 @@ export function parseCompanyQueue(value: unknown): CompanyQueue | null {
     apps.push({ id: item.id as string, name: item.name as string, version: item.version, organization: { id: item.organization.id, name: item.organization.name }, state: item.state, reviewed: item.reviewed,
       missing: item.missing as OutsideApp['missing'] });
   }
-  return { truncated: value.truncated, overdue, checks, requests, apps };
+  return { truncated: value.truncated, overdue, ending, checks, requests, apps };
 }
 
 export function companyStatus(state: CompanyState): { label: string; tone: 'success' | 'neutral' | 'warning'; detail: string } {
@@ -98,6 +103,11 @@ export function companyStatus(state: CompanyState): { label: string; tone: 'succ
     case 'website_unproven': return { label: 'Website not proven', tone: 'warning', detail: 'None of your apps currently proves this website. Prove it from the app’s page in developer tools.' };
     case 'not_started': return { label: 'Not started', tone: 'neutral', detail: 'Send your company’s details. Your apps cannot ask people for anything until a reviewer approves them.' };
   }
+}
+/** The day the approved check ends, once it is at most 60 days away and nothing newer waits for review (CNS-007). */
+export function confirmSoon({ state, latest, approved }: Pick<Company, 'state' | 'latest' | 'approved'>, now = Date.now()): string | null {
+  if (state !== 'complete' || latest?.status === 'requested' || !approved?.confirmBy) return null;
+  return Date.parse(approved.confirmBy) - now <= 60 * 86_400_000 ? approved.confirmBy : null;
 }
 export const needLabel: Record<Need, string> = { none: 'Not asked', optional: 'Optional', needed: 'Needed' };
 export const requestLabel = { requested: 'Waiting for review', approved: 'Approved', rejected: 'Not approved' } as const;

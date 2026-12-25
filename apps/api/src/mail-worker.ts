@@ -5,7 +5,8 @@
  * holds AccessLobby's mail account. It sends the organization invitations that
  * the API queued (INV-001) and removes invited addresses that are no longer
  * needed. Without a mail account it still runs, reports `not_set_up` and does
- * that clean-up.
+ * that clean-up. Once an hour it also removes sharing records that ended 3
+ * years ago (CNS-007).
  */
 import { writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -14,6 +15,7 @@ import { Pool } from 'pg';
 import { databaseUrl } from './database-url.js';
 import { invitationMail } from './invitation-mail.js';
 import { removeOldStaffRecords } from './staff-import.js';
+import { hourlySharingRemoval } from './sharing-retention.js';
 import { mailConfig, smtpSender, type SendMail } from './mail-sender.js';
 
 /** In the unprivileged user's own home, not a shared temporary directory. The health check reads it. */
@@ -119,11 +121,14 @@ async function main() {
   process.on('SIGTERM', stop); process.on('SIGINT', stop);
   console.info(JSON.stringify({ worker: 'accesslobby-mail-worker', started: true, account: mail ? 'set' : 'not_set_up', hourlyLimit: config.hourlyLimit }));
   let last = '';
+  const removeEnded = hourlySharingRemoval();
   while (!stopping) {
     let delay = passSeconds * 1000;
     try {
       const result = await mailTick(config);
       writeFileSync(aliveFile, String(Date.now()), { mode: 0o600 });
+      const removed = await removeEnded(config.pool);
+      if (removed) console.info(JSON.stringify({ endedSharingRecordsRemoved: removed }));
       // State changes and outcomes only: never an address, a link, a host or exception text.
       const line = JSON.stringify(result);
       if (result.invitationId || line !== last) console.info(line);

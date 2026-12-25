@@ -103,5 +103,12 @@ test('an approval lasts a year, and stops counting when the website or the terms
     assert.equal(await f.state(), 'confirm_again');
     await submit(); await decide('approved');
     assert.equal(await f.state(), 'complete');
+    // Reviewers see it in its last 60 days, until the company sends its details again (CNS-007).
+    const ending = async () => (await f.store.queue(f.reviewer.id, f.reviewer.actor)).ending;
+    const endsIn = (days: number) => f.pool.query("UPDATE company_checks SET decided_at=now()+make_interval(days=>$1::int-365),confirm_by=now()+make_interval(days=>$1::int) WHERE status='approved' AND version=(SELECT max(version) FROM company_checks)", [days]);
+    assert.deepEqual(await ending(), []);
+    await endsIn(61); assert.deepEqual(await ending(), []);
+    await endsIn(59); assert.deepEqual((await ending()).map(item => item.organization), [{ id: f.company.id, name: 'Outside Shop' }]);
+    await submit(); assert.deepEqual(await ending(), []);
   } finally { await f.close(); }
 });
