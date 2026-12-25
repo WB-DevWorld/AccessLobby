@@ -25,6 +25,14 @@ x-settings: &settings
   PATRONI_REPLICATION_SSLROOTCERT: /etc/accesslobby/ca.crt
   PATRONI_SUPERUSER_SSLMODE: verify-full
   PATRONI_SUPERUSER_SSLROOTCERT: /etc/accesslobby/ca.crt
+  # Storage in another region for every change (HOST-004). Off while the first is empty; then the next five are needed too.
+  ARCHIVE_S3_PREFIX: ${ARCHIVE_S3_PREFIX:-}
+  ARCHIVE_S3_ENDPOINT: ${ARCHIVE_S3_ENDPOINT:-}
+  ARCHIVE_S3_REGION: ${ARCHIVE_S3_REGION:-}
+  ARCHIVE_S3_KEY_ID: ${ARCHIVE_S3_KEY_ID:-}
+  ARCHIVE_S3_SECRET: ${ARCHIVE_S3_SECRET:-}
+  ARCHIVE_ENCRYPTION_KEY: ${ARCHIVE_ENCRYPTION_KEY:-}
+  ARCHIVE_CHECK_SECONDS: ${ARCHIVE_CHECK_SECONDS:-600}
 
 services:
   iam-db:
@@ -33,6 +41,8 @@ services:
       <<: *settings
       DATABASE_NAME: keycloak
       PATRONI_SCOPE: iam-db
+      ARCHIVE_FOLDER: iam-db
+      ARCHIVE_USER: keycloak
       PATRONI_SUPERUSER_USERNAME: keycloak
       PATRONI_SUPERUSER_PASSWORD: ${IAM_DB_PASSWORD:?}
       PATRONI_POSTGRESQL_CONNECT_ADDRESS: ${NODE_NAME:?}:5432
@@ -60,6 +70,8 @@ services:
       <<: *settings
       DATABASE_NAME: accesslobby
       PATRONI_SCOPE: identity-db
+      ARCHIVE_FOLDER: identity-db
+      ARCHIVE_USER: accesslobby
       PATRONI_SUPERUSER_USERNAME: accesslobby
       PATRONI_SUPERUSER_PASSWORD: ${IDENTITY_DB_PASSWORD:?}
       PATRONI_POSTGRESQL_CONNECT_ADDRESS: ${NODE_NAME:?}:5433

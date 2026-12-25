@@ -189,6 +189,44 @@ Dokploy runs `pg_dump` inside the container at `localhost`, without a password. 
 
 **Rehearsed on 24 December 2026** on simulated servers, with the exact commands of Dokploy 0.31.13: a backup taken on the live copy, both databases then damaged, and put back. The restore took 2 seconds with test data and 2 minutes 21 seconds until both servers served again. The live copy was complete, and a person signed in. On the real servers, Dokploy's backup command works on all four databases, and a dump of each was restored into a trial database without a difference. **Not proven yet:** the transfer to and from the storage, a full restore on the real servers, and the time with real data.
 
+## Go back to a chosen minute
+
+The backups above lose up to 6 hours. With this, both databases can be put back as they were at any second of the last 7 days ([HOST-004](../handoff/decisions/HOST-004.md)). **Built and rehearsed on simulated servers, not switched on anywhere.**
+
+**Switch it on.** The owner makes a private bucket in another region with a key that can use only that bucket, and one encryption key with `openssl rand -hex 32`. Keep the encryption key in the password manager: without it nothing can be read back. Add the same lines to the Environment of `database-2` and `database-3`, then deploy them one at a time (section 5).
+
+| Name | Value |
+| --- | --- |
+| `ARCHIVE_S3_PREFIX` | Bucket and folder, such as `<bucket>/accesslobby` |
+| `ARCHIVE_S3_ENDPOINT` | The storage's address, starting with `https://` |
+| `ARCHIVE_S3_REGION` | Its region |
+| `ARCHIVE_S3_KEY_ID`, `ARCHIVE_S3_SECRET` | The key for this bucket only |
+| `ARCHIVE_ENCRYPTION_KEY` | The 64 characters made above |
+
+A database with a missing value refuses to start and says which. Every command below runs in a database container, `iam-db` or `identity-db`:
+
+`docker exec <container> bash /opt/accesslobby/archive.sh <command>`
+
+**Check it** after 15 minutes, then each week, with `status`, on the server that has the main databases. It must show a full copy from the last day, `waiting: 0 files` or a few, and no `HOLE` or `THE STORAGE DOES NOT ANSWER`.
+
+**Go back.** Both databases belong together, so always use the same minute for both.
+
+1. Choose the last minute that was still good, in UTC. If the damage goes on, stop `web` and `iam-gateway` on **both** servers first.
+2. On the server with the main databases, for each database: `back '2026-12-24 21:05 UTC'`. This changes nothing in use. It makes a second database, such as `accesslobby_at_20261224210500`, and lists the tables that had another number of rows then. Not the right minute? Try another one.
+3. Going back also undoes later deletions and withdrawn consent. Follow steps 1 and 2 of [what people stopped](recovery.md#after-a-restore-repeat-what-people-stopped): close the door and take the record while the live database still has its name. Then stop the rest of the application on both servers: every container except `database-route` and `sign-in-route`. For each database: `use <second database>`. The live copy follows by itself. The former database is kept as `<name>_before_<time>`.
+4. Deploy the application on server 1, wait until `node-health` runs, then server 2. This also gives the permissions back. Stop `web` and `iam-gateway` again as soon as each deployment ends.
+5. **Before anyone returns,** apply the record: steps 4 to 9 of [what people stopped](recovery.md#after-a-restore-repeat-what-people-stopped). Then check what was damaged. No record taken? Undo with step 6, take it, and go back again.
+6. To undo: stop the application again and `use` the `_before_` databases.
+7. Once all is well, `drop` the databases that are not in use. They hold personal data and take space.
+
+**If all three servers are lost,** do the first install (section 3) with the old secrets and the same six values. Each database keeps its history in a folder with its own number. Find the number of the lost one in the storage, under `iam-db/` and `identity-db/`, and give it to `back`: `docker exec -e ARCHIVE_CLUSTER=<number> <container> bash /opt/accesslobby/archive.sh back latest`. Then go on with step 3, without a record. At most about the last 5 minutes are missing.
+
+**If the storage is away,** saving goes on and the changes wait. After about 4 GB per database, which takes most of a day at least, those minutes are given up so that the disk does not fill. The next full copy starts a new unbroken history.
+
+**Rehearsed on 24 December 2026** on simulated servers with small databases. Both databases went back to a chosen second before and after a takeover: no saved row was missing and none was too new. Making the second databases took about 11 seconds for both. A wrong minute, key, server or name was refused. With the storage away, no saved change was lost. After losing every server, new databases held the last stored change. With the whole application, a damaged account came back and the person signed in again. That took about 4 minutes, most of it the two deployments.
+
+**Not proven yet:** the record of what people stopped together with this swap, real storage, real amounts of data, the memory it needs under load, and the steps on the real servers. **Not covered:** an alert when the archive falls behind.
+
 ## Monitoring
 
 Each server needs its own collector of the owner's [monitoring stack](https://github.com/WB-DevWorld/Monitoring-Stack) ([ALR-002](../handoff/decisions/ALR-002.md)) before live traffic moves. It reads the server's memory, disk and containers, only sends, and publishes nothing. It is limited to 184 MB.
@@ -214,4 +252,4 @@ At the switch, the public addresses in `PROBE_URLS` and `ALARM_URLS` stay the sa
 
 `infra/scripts/three_server_rehearsal.py` builds three simulated servers on one computer from the real Compose files and loses each in turn. Run `up`, `test`, then `down`. `up databases` and `test databases` leave the applications out; the `Production database image` workflow runs those on every change to the databases.
 
-On 24 December 2026 all 22 checks passed. No saved change was lost in any of them. It does not cover OVH's load balancer, Cloudflare, Dokploy itself, load, or a server that stays away for hours.
+On 24 December 2026 all 23 checks passed with the change archive on, and so did all 19 of the databases-only version. No saved change was lost in any of them. It does not cover OVH's load balancer, Cloudflare, Dokploy itself, load, or a server that stays away for hours.

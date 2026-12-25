@@ -28,7 +28,7 @@ Every answer from the website, the API and the sign-in gateway tells browsers to
 
 ## Secrets
 
-They live in the deployment's settings and the owner's password manager, never in Git, logs or images. The migration job makes the API's database password and the activation worker's secret on a single server; on three servers both are set by the owner ([ADR 038](adr/038-three-server-production.md)). Replace a secret at once if it was shown anywhere.
+They live in the deployment's settings and the owner's password manager, never in Git, logs or images. The migration job makes the API's database password and the activation worker's secret on a single server; on three servers both are set by the owner ([ADR 038](adr/038-three-server-production.md)). The key that encrypts the change archive ([HOST-004](handoff/decisions/HOST-004.md)) must also be kept outside the servers: without it the archive cannot be read, and with it and the storage key anyone can read both databases. Replace a secret at once if it was shown anywhere.
 
 ## Token and session rules
 

@@ -15,5 +15,8 @@ for file in ca.crt server.crt server.key; do [[ -s "$source/$file" ]] || fail "m
 install -d -o postgres -g postgres -m 0700 "$run" "$PGDATA"
 install -o postgres -g postgres -m 0600 "$source"/{ca.crt,server.crt,server.key} "$run/"
 install -d -o postgres -g postgres -m 0775 /var/run/postgresql
+bash /opt/accesslobby/archive.sh check || fail 'the archive settings are not complete'
 export PATRONI_NAME="$NODE_NAME" HOME=/var/lib/postgresql
+# The daily full copy, when the archive is on.
+gosu postgres bash /opt/accesslobby/archive.sh keep &
 exec gosu postgres patroni /opt/accesslobby/patroni.yml

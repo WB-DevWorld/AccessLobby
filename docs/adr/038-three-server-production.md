@@ -32,7 +32,7 @@ Status: **Built, rehearsed and installed with test data — 23 December 2026. It
 - **Alarms count per server.** `/health/alerts` describes the server that answered. A fault on one server can need more than one check to show.
 - **Database changes must suit two releases.** During an install, one server runs the new release while the other still runs the old one against the changed database.
 - **A minor or major Keycloak update** stops both. Patch updates can go one server at a time, after Keycloak's own `update-compatibility check`.
-- **One zone.** If the data centre is lost, all three are. Backups stay in another region.
+- **One zone.** If the data centre is lost, all three are. Backups stay in another region, and so does every change since, once its storage is set ([HOST-004](../handoff/decisions/HOST-004.md)).
 
 ## Alternatives
 
