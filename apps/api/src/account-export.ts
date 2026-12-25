@@ -1,6 +1,7 @@
 import type { Pool } from 'pg';
 import type { AuthenticatedSubject } from './auth.js';
 import { AccountSessionsStore } from './account-sessions.js';
+import { personAgentAccess } from './person-agents.js';
 import { OperatorError } from './operators.js';
 
 export const accountExportContract = 'accesslobby.account-export.v0.1' as const;
@@ -121,9 +122,13 @@ export class AccountExportStore extends AccountSessionsStore {
           FROM machine_identities WHERE created_by=$1 OR responsible_person_id=$1 ORDER BY created_at,id LIMIT $2`, [personId, limit]);
       const agentPermissions = await db.query<{ id: string; agent: string; app: string; access: string; allowed_at: Date; expires_at: Date; ended_at: Date | null; end_reason: string | null }>(
         // MID-004: what the person let AI agents do for them.
-        `SELECT d.id,m.name AS agent,a.name AS app,d.access,d.allowed_at,d.expires_at,d.ended_at,d.end_reason FROM person_agent_permissions d
+        `SELECT d.id,m.name AS agent,a.name AS app,${personAgentAccess} AS access,d.allowed_at,d.expires_at,d.ended_at,d.end_reason FROM person_agent_permissions d
           JOIN machine_identities m ON m.id=d.machine_identity_id JOIN applications a ON a.id=d.application_id
           WHERE d.person_id=$1 ORDER BY d.allowed_at,d.id LIMIT $2`, [personId, limit]);
+      const agentChanges = await db.query<{ id: string; agent: string; app: string; summary: string; requested_at: Date; answer: string | null; answered_at: Date | null; used_at: Date | null }>(
+        // MID-005: each change an agent asked for, and the answer.
+        `SELECT h.id,m.name AS agent,a.name AS app,h.summary,h.requested_at,h.answer,h.answered_at,h.used_at FROM agent_change_requests h JOIN person_agent_permissions d ON d.id=h.permission_id
+          JOIN machine_identities m ON m.id=d.machine_identity_id JOIN applications a ON a.id=d.application_id WHERE d.person_id=$1 ORDER BY h.requested_at,h.id LIMIT $2`, [personId, limit]);
       const sharing = await db.query<{ app: string; company: string; purpose: string; choice: string; share_name: boolean; share_email: boolean; organization: string | null; wording: string;
         language: string; decided_at: Date; ask_again_at: Date | null }>(
         `SELECT a.name AS app,o.name AS company,r.purpose,d.choice,d.share_name,d.share_email,(SELECT w.name FROM organizations w WHERE w.id=d.share_organization_id) AS organization,d.wording,d.language,d.decided_at,d.ask_again_at FROM sharing_decisions d
@@ -140,7 +145,7 @@ export class AccountExportStore extends AccountSessionsStore {
       await db.query('COMMIT');
       if (actor.expiresAt! <= Math.floor(Date.now() / 1000)) return fail(401, 'account_session_unauthorized');
       const list = <T, R>(rows: T[], map: (row: T) => R) => rows.slice(0, accountExportListLimit).map(map);
-      const truncated = [links, memberships, units, invitations, names, reports, contacts, connections, favourites, grants, members, owned, sessions, events, roles, recoveryKeys, recoveryRequests, choices, accessRequests, jobs, participation, delegations, machines, agentPermissions, sharing, identityChecks, acceptedTerms]
+      const truncated = [links, memberships, units, invitations, names, reports, contacts, connections, favourites, grants, members, owned, sessions, events, roles, recoveryKeys, recoveryRequests, choices, accessRequests, jobs, participation, delegations, machines, agentPermissions, agentChanges, sharing, identityChecks, acceptedTerms]
         .some(result => result.rows.length > accountExportListLimit);
       return {
         contract: accountExportContract,
@@ -191,6 +196,8 @@ export class AccountExportStore extends AccountSessionsStore {
           createdAt: iso(row.created_at), expiresAt: iso(row.expires_at) })),
         agentPermissions: list(agentPermissions.rows, row => ({ permissionId: row.id, agentName: row.agent, applicationName: row.app, access: row.access,
           allowedAt: iso(row.allowed_at), expiresAt: iso(row.expires_at), endedAt: iso(row.ended_at), endReason: row.end_reason })),
+        agentChangeRequests: list(agentChanges.rows, row => ({ changeId: row.id, agentName: row.agent, applicationName: row.app, askedFor: row.summary,
+          requestedAt: iso(row.requested_at), answer: row.answer, answeredAt: iso(row.answered_at), usedAt: iso(row.used_at) })),
         sharingDecisions: list(sharing.rows, row => ({ appName: row.app, companyName: row.company, purpose: row.purpose, choice: row.choice, sharedName: row.share_name,
           sharedEmail: row.share_email, sharedOrganization: row.organization, wordingShown: row.wording, language: row.language, decidedAt: iso(row.decided_at), askAgainAt: iso(row.ask_again_at) })),
         identityChecks: list(identityChecks.rows, row => ({ checkedBy: 'ZeroTrust Verify', outcome: row.outcome, decidedAt: iso(row.decided_at),

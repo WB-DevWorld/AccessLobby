@@ -66,7 +66,22 @@ Authorization: Bearer {the pass you received}
 
     <section id="person"><h2>5. Act for a person</h2>
       <p>A person can let an AI agent act for them in one app, for up to 90 days. They open the link from the agent’s page, choose the app and what is allowed, and get a permission number to give to the agent. The agent adds it to the pass request as <code>permissionId</code>.</p>
-      <p>Your app then finds <code>person</code> in the entry answer, with the same lasting ID as in <code>/v1/me</code>. Act only on that person’s data, and only within what they may do in your app. Without <code>person</code>, the agent acts for nobody but itself.</p></section>
+      <p>Your app then finds <code>person</code> in the entry answer, with the same lasting ID as in <code>/v1/me</code>. Act only on that person’s data, and only within what they may do in your app. Without <code>person</code>, the agent acts for nobody but itself.</p>
+      <h3>When the person wants to be asked first</h3>
+      <p>A person can let an agent read, and have it ask before each change. The agent’s pass then says <code>asksBeforeChange</code> and can only read. For a change, the agent asks:</p>
+      <Code label="Question to the person and its answer">{`POST {api}/v1/machine-changes
+Authorization: Bearer {token}
+
+{ "clientId": "the-app", "permissionId": "…",
+  "summary": "Move Tuesday’s delivery to Friday 8 January." }
+
+{ "contract": "accesslobby.agent-change.v0.1",
+  "change": { "id": "…", "state": "waiting", "answerBy": "…", … } }`}</Code>
+      <ul>
+        <li>Send the person to <code>/apps/agents/{'{agent ID}'}</code>. They read exactly your words and answer within 24 hours.</li>
+        <li>Look for the answer at most once a minute. After a yes, ask for a pass with <code>changeId</code> within the hour. It works once.</li>
+        <li>The app finds <code>change</code> in the entry answer: do only what the words say, and only once for each <code>id</code>.</li>
+      </ul></section>
 
     <section id="standing"><h2>6. Ask about people who are away</h2>
       <p>Your app notices a suspended or deleted account when that person returns. If they never do, a service with the same owner as your app can ask:</p>

@@ -35,7 +35,9 @@ const agentPermission = { id: permissionId, agent: { id: agentId, name: 'Weekly 
   access: 'read', allowedAt: '2026-12-20T10:00:00.000Z', expiresAt: '2027-01-20T10:00:00.000Z', endedAt: null, endReason: null, state: 'allowed' };
 const endedAgentPermission = { ...agentPermission, id: '99999999-9999-4999-8999-999999999998', access: 'write', endedAt: '2026-12-20T10:00:00.000Z', endReason: 'replaced', state: 'ended' };
 const personAgent = { contract: personAgentsContract, agent: { id: agentId, name: 'Weekly report writer', purpose: 'Reads sales figures and writes the weekly report for the team.', organizationName: 'Sample organization', mine: false,
-  expiresAt: '2027-03-01T00:00:00.000Z', working: true }, applications: [{ id: appId, clientId: 'connected-sample-app', name: 'Connected sample app', access: 'write' }], permissions: [agentPermission, endedAgentPermission] };
+  expiresAt: '2027-03-01T00:00:00.000Z', working: true }, applications: [{ id: appId, clientId: 'connected-sample-app', name: 'Connected sample app', access: 'write' }], permissions: [agentPermission, endedAgentPermission],
+  changes: [{ id: '66666666-6666-4666-8666-666666666661', agent: { id: agentId, name: 'Weekly report writer' }, application: { name: 'Connected sample app' }, summary: 'Move the team meeting of 3 January to 4 January at 10:00.', requestedAt: '2026-12-24T10:00:00.000Z', answerBy: '2026-12-25T10:00:00.000Z', useBy: null, state: 'waiting' },
+    { id: '66666666-6666-4666-8666-666666666662', agent: { id: agentId, name: 'Weekly report writer' }, application: { name: 'Connected sample app' }, summary: 'Delete the draft report of week 50.', requestedAt: '2026-12-23T10:00:00.000Z', answerBy: '2026-12-24T10:00:00.000Z', useBy: null, state: 'refused' }] };
 const machineAccess = (state = 'requested') => ({ contract: 'accesslobby.application-machine-access.v0.1', application: { id: appId, name: 'Owned sample app' }, truncated: false, services: [
   { id: permissionId, kind: 'service', name: 'Nightly order copy', purpose: 'Copies new orders to accounting every night.', organization: { id: otherId, name: 'Accounting partner' }, requestedAccess: 'write', serviceWorking: true,
     requestedAt: '2026-12-20T10:00:00.000Z', decidedAt: null, endedAt: null, state, ...(state === 'allowed' ? { access: 'read', expiresAt: '2027-03-20T10:00:00.000Z' } : { access: null, expiresAt: null }) },
@@ -252,6 +254,7 @@ const api = createServer(async (req, res) => {
     if (req.url === `/v1/machine-identities/${agentId}/app-requests`) return json({ contract: 'accesslobby.machine-identities.v0.1', identity: currentAgent(), changed: true });
     if (req.url === `/v1/applications/${appId}/machine-access/${permissionId}/answer`) return json({ ...machineAccess('allowed'), changed: true });
     if (req.url === `/v1/account/agents/${agentId}/permissions`) return json({ ...personAgent, permissionId });
+    if (req.url === `/v1/account/agent-changes/${personAgent.changes[0].id}/answer`) return json({ contract: personAgentsContract, changeId: personAgent.changes[0].id, answer: mutations.at(-1).body.answer, changed: true });
     if (req.url === `/v1/account/agent-permissions/${permissionId}/stop`) return json({ contract: personAgentsContract, permissionId, stopped: true, changed: true });
     if (req.url === `/v1/organizations/${organizationId}/company-checks`) return json({ contract: companyContract, state: 'waiting' });
     if (req.url === `/v1/organizations/${organizationId}/sharing-stops/confirmation`) return json({ contract: stopsContract, confirmed: mutations.at(-1).body.stops.length });
@@ -461,7 +464,7 @@ const api = createServer(async (req, res) => {
     periodDays: 28, minimum: 5, minimumOwners: 5, rounding: 10, own: { joined: 37, joinedBefore: 0, seen: 512, returnedShare: 80 },
     market: empty ? { joined: null, joinedBefore: null, seen: null, returnedShare: null } : { joined: 240, joinedBefore: 190, seen: 2310, returnedShare: 65 } });
   if (req.url === `/v1/applications/${appId}/machine-access`) return json(empty ? { ...machineAccess(), services: [] } : machineAccess());
-  if (req.url === '/v1/account/agents') return json({ contract: personAgentsContract, truncated: false, permissions: empty ? [] : [agentPermission, endedAgentPermission] });
+  if (req.url === '/v1/account/agents') return json({ contract: personAgentsContract, truncated: false, permissions: empty ? [] : [agentPermission, endedAgentPermission], changes: empty ? [] : [personAgent.changes[0]] });
   if (req.url === `/v1/account/agents/${agentId}`) return json(personAgent);
   if (req.url === '/v1/account/sharing-record') return json({ contract: 'accesslobby.sharing-record.v0.1', truncated: false, apps: empty ? [] : [
     { clientId: 'connected-sample-app', name: 'Connected sample app', firstConnectedAt: recordedAt, lastSignedInAt: recordedAt, disconnectedAt: null,
@@ -1124,6 +1127,17 @@ try {
     await page.getByRole('button', { name: 'Allow', exact: true }).click(); await page.getByRole('button', { name: 'Confirm change' }).click();
     await page.waitForURL(`**/apps/agents/${agentId}?notice=allowed`);
     assert.deepEqual(mutations.at(-1).body, { clientId: 'connected-sample-app', access: 'read', days: 7 });
+    await page.goto(`${origin}/apps/agents`);
+    await page.getByText('Move the team meeting of 3 January').waitFor();
+    await page.getByRole('button', { name: 'Yes, this change' }).click();
+    await page.waitForURL(`**/apps/agents/${agentId}?notice=change_allowed`);
+    assert.deepEqual(mutations.at(-1), { path: `/v1/account/agent-changes/${personAgent.changes[0].id}/answer`, method: 'POST', body: { answer: 'allowed' } });
+    await page.getByRole('button', { name: 'No', exact: true }).click();
+    await page.waitForURL(`**/apps/agents/${agentId}?notice=change_refused`);
+    await page.getByLabel('What it may do').selectOption('ask');
+    await page.getByRole('button', { name: 'Allow', exact: true }).click(); await page.getByRole('button', { name: 'Confirm change' }).click();
+    await page.waitForURL(`**/apps/agents/${agentId}?notice=allowed`);
+    assert.equal(mutations.at(-1).body.access, 'ask');
     const before = mutations.length;
     await page.getByRole('button', { name: 'Stop it' }).click(); await page.getByRole('button', { name: 'Cancel', exact: true }).click();
     assert.equal(mutations.length, before, 'Cancelling sends nothing');
