@@ -23,6 +23,7 @@ The security rules the code follows, and where each is enforced. Compared with t
 - Signing out ends the website's session on the server as well as in the browser.
 - The sign-in service's cookies have names that start with `__Secure-`, so a browser accepts them only over HTTPS ([SEC-007](handoff/decisions/SEC-007.md)).
 - The account pages and AccessLobby's own apps return people to exact addresses, never to a pattern.
+- An app in use moves to a new address only after a DNS proof and an independent review, both checked again at the moment of the switch. Exactly one callback address is valid at any time ([CHG-001](handoff/decisions/CHG-001.md)).
 - An authenticator app, passkeys, security keys and recovery codes are supported ([guide](runbooks/optional-sign-in-methods.md)).
 - An access token lasts 15 minutes. A renewal token works once. "Keep me signed in" lasts 30 days, only for people who choose it.
 - The API limits requests per person and app ([request budgets](runbooks/request-budgets.md)); the gateway limits sign-in, sign-up and reset attempts per client.

@@ -39,7 +39,7 @@ export function accountLoginReturn(value: unknown): string | null {
   if (choice) return choice[0] === value ? value : null;
   const apps = /^\/organizations\/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})\/apps(?:\/(people|report|([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})(\/reviews|\/rules)?))?$/.exec(value);
   if (apps) return `/organizations/${apps[1]!.toLowerCase()}/apps${apps[2] ? '/' + apps[2].toLowerCase() : ''}`;
-  const detail = /^\/(organizations|apps\/manage)\/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})(\/(?:grants|insights|market|agents|connection|keys|notices|support|listing|companies|staff-import))?$/.exec(value);
+  const detail = /^\/(organizations|apps\/manage)\/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})(\/(?:grants|insights|market|agents|change|connection|keys|notices|support|listing|companies|staff-import))?$/.exec(value);
   if (!detail || detail[0] !== value || (detail[3] && detail[1] !== (detail[3] === '/staff-import' ? 'organizations' : 'apps/manage'))) return null;
   return `/${detail[1]}/${detail[2]!.toLowerCase()}${detail[3] ?? ''}`;
 }
@@ -70,6 +70,7 @@ export function accountLoginDestination(value: unknown): string {
   if (path?.endsWith('/listing')) return 'the app’s description and listing';
   if (path?.endsWith('/support')) return 'the app’s support contact';
   if (path?.startsWith('/apps/manage/') && path.endsWith('/companies')) return 'the companies using your app';
+  if (path?.startsWith('/apps/manage/') && path.endsWith('/change')) return 'the change to your app';
   if (path?.endsWith('/keys')) return 'the app’s keys';
   if (path?.startsWith('/apps/manage/') && path.endsWith('/notices')) return 'the app’s access change notices';
   if (path?.endsWith('/connection')) return 'the app’s connection page';
@@ -88,7 +89,7 @@ export function accountLoginHref(value?: unknown, switchPerson = false): string 
 /** Queryless console pages only: never an action, export, or arbitrary URL. */
 export function operatorLoginReturn(value: unknown): string | null {
   if (typeof value !== 'string' || value.length > 160) return null;
-  if (/^\/admin(?:\/(?:people|operators|organizations|applications|activations|audit|registration|directory|ai|legal|approvals|deletion-requests|recovery-requests|invitation-reports|agents|outside-companies))?$/.test(value)) return value;
+  if (/^\/admin(?:\/(?:people|operators|organizations|applications|activations|audit|registration|directory|ai|legal|approvals|changes|deletion-requests|recovery-requests|invitation-reports|agents|outside-companies))?$/.test(value)) return value;
   const match = /^\/admin\/(people|organizations|applications|activations)\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\/(sessions|relationships|roles|readiness|launch|logo|pictures|signup|suspension|staff-import))?$/i.exec(value);
   if (!match) return null;
   const [, section, id, child] = match.map(part => part?.toLowerCase());
