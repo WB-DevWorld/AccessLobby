@@ -6,7 +6,6 @@ import { applicationListingNotices } from '../lib/application-directory';
 import { handleAddPicture, handlePictureDecision, handleRemovePicture, maximumPictureBytes, parseOperatorPictures, pictureDecisionNotices, privatePicture,
   publishedPicture } from '../lib/application-pictures';
 import { operatorLoginReturn } from '../lib/auth-return';
-import { applicationCategories as apiCategories } from '../../api/src/application-categories';
 
 const id = '11111111-1111-4111-8111-111111111111', pictureId = '22222222-2222-4222-8222-222222222222', origin = 'https://web.example';
 const description = 'The list of kitchens nearby', shown = { id: pictureId, description, width: 1200, height: 800 };
@@ -17,7 +16,12 @@ const notice = (response: Response) => new URL(response.headers.get('location')!
 type Api = (path: string, init: { method: string; body?: object }) => Promise<Response>;
 const never: Api = async () => assert.fail('must not reach the API');
 
-test('the website and the API know the same categories', () => assert.deepEqual(applicationCategories, apiCategories));
+test('the website and the API know the same categories', async () => {
+  // Not a plain import: the website's image is built, and type-checked, without the API's source.
+  const apiSource = '../../api/src/application-categories';
+  const api = await import(apiSource) as { applicationCategories: unknown };
+  assert.deepEqual(applicationCategories, api.applicationCategories);
+});
 
 test('adding a picture sends the file once and reports only what the API confirmed', async () => {
   const bytes = Buffer.from('a small picture');
