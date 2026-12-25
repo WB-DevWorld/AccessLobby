@@ -13,7 +13,7 @@ const referencePattern = /^[A-Za-z0-9._:/-]{4,120}$/;
 
 export interface ReviewApplicationRow {
   id: string; client_id: string; name: string; owner_person_id: string;
-  owner_organization_id?: string | null;
+  owner_organization_id?: string | null; test_only?: boolean;
   status: string; trust_class: string; platform: 'web' | 'wordpress';
   redirect_uri: string; logout_uri: string; backchannel_logout_uri: string | null;
   visibility: string; admission: string; origin_challenge: string;
@@ -133,7 +133,7 @@ export class ApplicationReviewStore {
       await currentOperatorAuthentication(db, actor, auth);
       const owner = await db.query<{ status: string }>('SELECT status FROM persons WHERE id=$1', [app.owner_person_id]);
       if (app.owner_person_id === actor) throw new OperatorError(403, 'independent_reviewer_required');
-      if ((app as { test_only?: boolean }).test_only || app.status !== 'requested' || app.trust_class !== 'unreviewed' || owner.rows[0]?.status !== 'active') {
+      if (app.test_only || app.status !== 'requested' || app.trust_class !== 'unreviewed' || owner.rows[0]?.status !== 'active') {
         throw new OperatorError(409, 'application_review_unavailable');
       }
       const fingerprint = applicationConfigurationHash(app);

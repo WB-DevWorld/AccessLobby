@@ -1,7 +1,7 @@
 import type { AuthenticatedSubject } from './auth.js';
 import { createHash, randomBytes } from 'node:crypto';
 import type { Pool, PoolClient } from 'pg';
-import { ApplicationError, currentGrantOwnerAuthentication, lockApplicationOwnerClientAuthentication, exactApplicationUrl, type ApplicationPlatform } from './applications.js';
+import { ApplicationError, currentGrantOwnerAuthentication, lockApplicationOwnerClientAuthentication, applicationAddresses, type ApplicationPlatform } from './applications.js';
 import { applicationConfigurationHash, type ReviewApplicationRow } from './application-reviews.js';
 import { validId } from './organizations.js';
 import { proofHost, proofValue } from './origin-proof.js';
@@ -33,13 +33,7 @@ function editable(body: Input): Editable {
   if (name.length < 2 || name.length > 120 || /[\x00-\x1f\x7f]/.test(name)) return fail(400, 'invalid_application_name');
   const platform = body.platform;
   if (platform !== 'web' && platform !== 'wordpress') return fail(400, 'invalid_application_platform');
-  const redirectUri = exactApplicationUrl(body.redirectUri, platform, 'callback');
-  const logoutUri = exactApplicationUrl(body.logoutUri, platform, 'logout');
-  if (new URL(redirectUri).origin !== new URL(logoutUri).origin) return fail(400, 'application_origin_mismatch');
-  if (platform === 'wordpress' && new URL(redirectUri).pathname !== new URL(logoutUri).pathname) return fail(400, 'application_path_mismatch');
-  const backchannelLogoutUri = body.backchannelLogoutUri === undefined || body.backchannelLogoutUri === null || body.backchannelLogoutUri === ''
-    ? null : exactApplicationUrl(body.backchannelLogoutUri, platform, 'backchannel');
-  if (backchannelLogoutUri && new URL(redirectUri).origin !== new URL(backchannelLogoutUri).origin) return fail(400, 'application_origin_mismatch');
+  const { redirectUri, logoutUri, backchannelLogoutUri } = applicationAddresses(body, platform);
   if (body.visibility !== 'discoverable' && body.visibility !== 'hidden') return fail(400, 'invalid_visibility');
   if (body.admission !== 'authenticated_open' && body.admission !== 'grant_required') return fail(400, 'invalid_admission');
   return { name, platform, redirectUri, logoutUri, backchannelLogoutUri, visibility: body.visibility, admission: body.admission };
@@ -121,7 +115,7 @@ export class ApplicationLifecycleStore {
         return result(app, false);
       }
       if (applicationConfigurationHash(app) !== body.expectedConfigurationHash) return fail(409, 'stale_application_mutation');
-      if ((app as { test_only?: boolean }).test_only || app.trust_class !== 'unreviewed' || !['requested', 'cancelled'].includes(app.status) ||
+      if (app.test_only || app.trust_class !== 'unreviewed' || !['requested', 'cancelled'].includes(app.status) ||
           (action === 'cancel' && app.status !== 'requested') || (action === 'resubmit' && app.status !== 'cancelled')) {
         return fail(409, 'application_lifecycle_unavailable');
       }

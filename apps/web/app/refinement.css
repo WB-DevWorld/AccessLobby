@@ -506,6 +506,13 @@ p { text-wrap: pretty; }
 .terms-card + .terms-card, .surface-card + #terms-versions { margin-top: 1rem; }
 .terms-notice { margin-bottom: 1rem; }
 .terms-card .text-link { gap: .35rem; }
+.context-form textarea.plain-text { font-family: inherit; min-height: 5rem; }
+.setting-change { display: grid; gap: .35rem; }
+.setting-change > span { display: grid; gap: .05rem; min-width: 0; overflow-wrap: anywhere; }
+.setting-change small { color: var(--text-soft); font-size: .78rem; font-weight: 400; }
+.change-stack { display: grid; gap: 1.25rem; }
+.change-steps > form:not(:first-of-type) { margin-top: .75rem; }
+.change-requests { grid-template-columns: repeat(auto-fit, minmax(min(100%, 27rem), 1fr)); }
 .member-name { display: inline-flex; align-items: center; gap: .65rem; min-width: 0; overflow-wrap: anywhere; }
 .member-name small, .member-inline small { color: var(--text-soft); font-size: .75rem; font-weight: 400; white-space: nowrap; }
 .member-initials { width: 2.25rem; height: 2.25rem; flex-shrink: 0; display: grid; place-items: center; border-radius: 50%; background: var(--primary-soft); color: var(--primary); font-size: .8rem; font-weight: 700; }

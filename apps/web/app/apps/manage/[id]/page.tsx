@@ -231,7 +231,7 @@ export default async function ApplicationRequest({ params, searchParams }: {
         <p><code>{app.originVerificationHost}</code></p><p><code>{app.originVerificationValue}</code></p>
         {app.status === 'requested' ? <ActionForm action="/apps/action" method="post"><input type="hidden" name="applicationId" value={app.id} />
           <button className="button button-secondary" name="intent" value="verify" type="submit">Verify DNS record</button>
-        </ActionForm> : app.status === 'cancelled' ? <p>Send this request again before checking the record.</p> : <p>Contact the operator to change an active or suspended client.</p>}
+        </ActionForm> : app.status === 'cancelled' ? <p>Send this request again before checking the record.</p> : app.status === 'active' ? <p>To move this app, <Link className="text-link" href={`/apps/manage/${app.id}/change`}>ask for a new address</Link>.</p> : <p>A suspended app cannot be changed. Contact support.</p>}
       </SurfaceCard></section>
     </section>
     {editable ? <SurfaceCard title="Change this request">
@@ -249,7 +249,8 @@ export default async function ApplicationRequest({ params, searchParams }: {
         <input type="hidden" name="reference" value="owner-change" />
         <button className="button button-primary" type="submit" data-confirm="Save these changes? You will prove the web address again, and the app needs a new review.">Save request changes</button>
       </ActionForm>
-    </SurfaceCard> : <SurfaceCard title="Managed application"><p>Contact the platform operator for changes to this application.</p>
+    </SurfaceCard> : <SurfaceCard title="Managed application">{app.status === 'active' ? <p><Link className="button button-secondary" href={`/apps/manage/${app.id}/change`}>Change address or entry rule</Link></p>
+      : <p>A suspended app cannot be changed. Contact support.</p>}
       <dl><DataRow label="Callback URL"><code>{app.redirectUri}</code></DataRow><DataRow label="Logout return URL"><code>{app.logoutUri}</code></DataRow></dl>
     </SurfaceCard>}
     {editable && <SurfaceCard title={app.status === 'cancelled' ? 'Resubmit request' : 'Cancel request'}>

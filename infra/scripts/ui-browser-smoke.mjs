@@ -92,6 +92,7 @@ const recoveryKey = Array(8).fill('0000').join('-'), recoveryId = '77777777-7777
 const namedToken = `ui.${Buffer.from(JSON.stringify({ name: 'Ama Mensah' })).toString('base64url')}.test`;
 let newAccount = false;
 let savedKey = false, recoveryOpen = false, recoveryReview = false, operatorWaiting = null;
+let ownerChange = null, waitingChanges = null;
 // LEG-003: null = nothing published, otherwise the account's answer to version 2.0.
 let terms = null, termsPublished = null;
 const termsVersion = (version, changes) => ({ version, termsUrl: 'https://legal.example.com/terms', privacyUrl: 'https://legal.example.com/privacy', changes, publishedAt: '2026-12-20T10:00:00.000Z' });
@@ -109,6 +110,11 @@ const ownedApp = { id: appId, name: 'Owned sample app', clientId: 'owned-sample-
   status: 'active', visibility: 'hidden', admission: 'grant_required', createdAt: recordedAt, organization: null };
 const apps = Array.from({ length: 8 }, (_, i) => ({ id: `60000000-0000-4000-8000-00000000000${i}`, name: `Sample app ${i + 1}`, admission: i % 2 ? 'grant_required' : 'authenticated_open',
   ...(i === 0 || i === 2 ? { launchUrl: `https://app${i}.shop.com/` } : {}) }));
+const changeFrom = { redirectUri: 'https://app.shop.com/accesslobby/callback', logoutUri: 'https://app.shop.com/', backchannelLogoutUri: null, admission: 'authenticated_open' };
+const appChange = (over = {}) => ({ id: otherId, status: 'requested', revision: 1, requestedAt: '2026-12-25T10:00:00.000Z', note: 'We are moving the shop to its own domain.',
+  from: changeFrom, to: { ...changeFrom, redirectUri: 'https://orders.shop-of-accra.com/accesslobby/callback', logoutUri: 'https://orders.shop-of-accra.com/' },
+  proof: { host: '_accesslobby.orders.shop-of-accra.com', value: `accesslobby-verification=${'k'.repeat(43)}`, checkedAt: null },
+  reviewedAt: null, reviewNote: null, problem: null, closedAt: null, ...over });
 const publicApps = [
   { clientId: 'lunch-finder', name: 'Lunch finder', description: 'Order lunch from places near you and pay when it arrives.', category: 'food', signupOpen: true, logo: false, launchUrl: 'https://lunch.example.org/' },
   { clientId: 'shop-ledger', name: 'Shop ledger with a longer name for small businesses', category: 'business', signupOpen: false, logo: false, launchUrl: null,
@@ -340,6 +346,8 @@ const api = createServer(async (req, res) => {
   if (operatorAgents && requestUrl.pathname === '/v1/admin/machine-identities') return json({ contract: 'accesslobby.admin-machine-identities.v0.1', status: 'requested', nextCursor: null,
     identities: [{ ...agent({ state: 'requested', signIn: null }), createdBy: otherId, approvable: true, decisionReference: null }] });
   if (termsPublished && req.url === '/v1/admin/access') return json({ contract: 'accesslobby.admin.v0.1', roles: ['application_operator'], capabilities: { read: true, reviewApplications: false, activateApplications: true, manageRegistration: true } });
+  if (waitingChanges && req.url === '/v1/admin/access') return json({ contract: 'accesslobby.admin.v0.1', roles: ['application_reviewer'], capabilities: { read: true, reviewApplications: true, managePeople: false } });
+  if (waitingChanges && req.url === '/v1/admin/application-changes') return json({ contract: 'accesslobby.admin-application-changes.v0.1', truncated: false, changes: waitingChanges });
   if (!operatorRecords && req.url === '/v1/admin/access') return json({ contract: 'accesslobby.admin.v0.1', roles: ['identity_operator'], capabilities: { read: true, reviewApplications: false, managePeople: true } });
   if (!operatorRecords && req.url === `/v1/admin/organizations/${organizationId}/staff-import`) return json(adminStaffImport());
   if (recoveryReview && req.url === '/v1/admin/access') return json({ contract: 'accesslobby.admin.v0.1', roles: ['identity_operator'], capabilities: { read: true, reviewApplications: false, managePeople: true } });
@@ -354,7 +362,7 @@ const api = createServer(async (req, res) => {
     const link = name => ({ url: `https://legal.example.com/${name}`, anchorText: name === 'terms' ? 'Terms of service' : 'Privacy notice', source: 'configured' });
     return json({ contract: 'accesslobby.admin-legal-links.v0.1', documents: { privacy: hosted('privacy'), terms: hosted('terms'), support: { url: null, anchorText: null, needsReview: false, updatedAt: null, updatedBy: null, reference: null } },
       effective: { privacy: link('privacy'), terms: link('terms'), support: null }, version: 'a'.repeat(64), canManage: true }); }
-  if (operatorWaiting && req.url === '/v1/admin/waiting') return json({ contract: 'accesslobby.operator-waiting.v0.1', queues: ['recovery', 'approvals', 'deletions', 'reports', 'agents']
+  if (operatorWaiting && req.url === '/v1/admin/waiting') return json({ contract: 'accesslobby.operator-waiting.v0.1', queues: ['recovery', 'approvals', 'changes', 'deletions', 'reports', 'agents']
     .map(queue => ({ queue, count: operatorWaiting[queue] ?? 0, since: operatorWaiting[queue] ? '2026-12-01T00:00:00.000Z' : null, lapsesAt: queue === 'recovery' && operatorWaiting[queue] ? '2026-12-31T00:00:00.000Z' : null })) });
   if (operatorRecords && req.url === '/v1/admin/access') return json({ contract: 'accesslobby.admin.v0.1', roles: ['support_reader'], capabilities: { read: true, reviewApplications: false } });
   if (operatorRecords && req.url.startsWith('/v1/admin/')) { res.statusCode = operatorRecords; return json({ error: 'fixture_record' }); }
@@ -579,6 +587,9 @@ const api = createServer(async (req, res) => {
     application: { id: appId, clientId: ownedApp.clientId, name: ownedApp.name }, sending: false,
     address: { url: 'https://sample.example.com/accesslobby/notices', setAt: '2026-12-25T10:00:00.000Z' },
     deliveries: { waiting: 3, delivered: 0, stopped: 0, lastProblem: null } });
+  if (req.url === `/v1/applications/${appId}/change`) return json({ contract: 'accesslobby.application-change.v0.1',
+    application: { id: appId, clientId: ownedApp.clientId, name: ownedApp.name, platform: 'web', configurationHash: 'a'.repeat(64) }, current: changeFrom,
+    canChange: true, peopleWithoutGrant: 12, change: ownerChange });
   if (req.url === `/v1/applications/${appId}/keys`) return json({ contract: 'accesslobby.application-keys.v0.1',
     application: { id: appId, clientId: ownedApp.clientId, name: ownedApp.name }, revision: 3, required: true, state: 'in_place', problem: null, canChange: true, maximumKeys: 2,
     keys: [{ id: otherId, keyId: 'puF7UW8dBM2AUh5YPHGQGktmd0Sins-PN8XUXDlb2gg', algorithm: 'ES256', addedAt: recordedAt, addedByCurrentManager: false }] });
@@ -882,7 +893,7 @@ try {
   await check('every public and account page fits 320–1920 px with 24 px targets and readable text', async () => {
     const problems = [];
     const paths = ['/', '/business', '/products', '/directory', '/directory/lunch-finder', '/help', '/privacy', '/recovery', '/verify-email', '/sign-out', '/account', '/apps', '/apps/manage',
-      `/apps/manage/${appId}/grants`, `/apps/manage/${appId}/insights`, `/apps/manage/${appId}/connection`, `/apps/manage/${appId}/keys`, `/apps/manage/${appId}/notices`, `/apps/manage/${appId}/listing`, '/switch', '/apps/access', '/apps/connected', '/apps/connected/connected-sample-app/organization', '/contexts', `/organizations/${organizationId}`, `/organizations/${organizationId}/apps`, `/organizations/${organizationId}/apps/${installationId}`, `/organizations/${organizationId}/apps/${installationId}/reviews`, `/organizations/${organizationId}/apps/${installationId}/rules`, `/organizations/${organizationId}/apps/people`, `/organizations/${organizationId}/apps/report`, `/apps/manage/${appId}/companies`, structure, `${structure}/${unitIds[1]}`, `/organizations/${organizationId}?section=email-invitations`, `/organizations/${organizationId}/members/change?change=remove&person=${otherId}`, `/invitations/${invitationId}`, `/organizations/${organizationId}/staff-import`, `/admin/organizations/${organizationId}/staff-import`, '/identity', '/identity/responsibilities', '/security', '/security/history',
+      `/apps/manage/${appId}/grants`, `/apps/manage/${appId}/insights`, `/apps/manage/${appId}/connection`, `/apps/manage/${appId}/change`, `/apps/manage/${appId}/keys`, `/apps/manage/${appId}/notices`, `/apps/manage/${appId}/listing`, '/switch', '/apps/access', '/apps/connected', '/apps/connected/connected-sample-app/organization', '/contexts', `/organizations/${organizationId}`, `/organizations/${organizationId}/apps`, `/organizations/${organizationId}/apps/${installationId}`, `/organizations/${organizationId}/apps/${installationId}/reviews`, `/organizations/${organizationId}/apps/${installationId}/rules`, `/organizations/${organizationId}/apps/people`, `/organizations/${organizationId}/apps/report`, `/apps/manage/${appId}/companies`, structure, `${structure}/${unitIds[1]}`, `/organizations/${organizationId}?section=email-invitations`, `/organizations/${organizationId}/members/change?change=remove&person=${otherId}`, `/invitations/${invitationId}`, `/organizations/${organizationId}/staff-import`, `/admin/organizations/${organizationId}/staff-import`, '/identity', '/identity/responsibilities', '/security', '/security/history',
       '/security/recovery-key', '/recovery/request'];
     for (const width of [320, 390, 768, 1024, 1920]) {
       await page.setViewportSize({ width, height: 900 });
@@ -1089,6 +1100,36 @@ try {
     assert.equal(await page.getByRole('button', { name: /^Remove/ }).count(), 0);
     await page.getByRole('button', { name: 'Stop requiring a key', exact: true }).waitFor();
     await page.getByRole('textbox', { name: 'Public key', exact: true }).waitFor();
+  });
+  await check('app change: the present settings are filled in, and each state offers its one next step', async () => {
+    const shot = async name => { for (const width of [390, 1366]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(`${origin}/apps/manage/${appId}/change`);
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${name} fits at ${width}`);
+      await page.screenshot({ path: resolve(artifacts, `app-change-${name}-${width}.png`), fullPage: true });
+    } };
+    const button = name => page.getByRole('button', { name, exact: true });
+    try {
+      await shot('form');
+      assert.equal(await page.getByRole('textbox', { name: 'Callback URL', exact: true }).inputValue(), changeFrom.redirectUri);
+      assert(await page.getByRole('radio', { name: 'Anyone signed in to AccessLobby' }).isChecked());
+      await page.getByText('12 people who entered before have no').waitFor();
+      ownerChange = appChange();
+      await shot('prove');
+      await button('Check the record').waitFor(); assert.equal(await button('Send for review').count(), 0);
+      ownerChange = appChange({ status: 'approved', revision: 3, proof: { ...appChange().proof, checkedAt: recordedAt }, reviewedAt: recordedAt, problem: 'address_proof_missing' });
+      await shot('approved');
+      await page.getByRole('alert').filter({ hasText: 'The DNS record was not found when we checked again' }).waitFor();
+      await button('Switch to the new address').click();
+      await page.getByRole('dialog').getByText('Sign-in stops working at the present address').waitFor();
+      await page.getByRole('dialog').getByRole('button', { name: 'Cancel', exact: true }).click();
+      ownerChange = appChange({ status: 'switching', revision: 4, reviewedAt: recordedAt });
+      await page.reload();
+      await page.getByRole('link', { name: 'Check again', exact: true }).waitFor(); assert.equal(await button('Withdraw request').count(), 0);
+      ownerChange = appChange({ status: 'declined', revision: 2, reviewedAt: recordedAt, closedAt: recordedAt, reviewNote: 'The new domain belongs to another company.' });
+      await shot('declined');
+      await page.getByText('The new domain belongs to another company.').waitFor(); await button('Send for review').waitFor();
+    } finally { ownerChange = null; await page.setViewportSize({ width: 1366, height: 900 }); }
   });
   await check('speed is counted when a page is left, without anything about the visitor', async () => {
     speedVisits.length = 0;
@@ -1336,7 +1377,7 @@ try {
     sectionsUnavailable = true;
     try {
       for (const path of [...agentPaths, '/account', '/contexts', '/apps', '/apps/access', '/apps/connected', '/apps/connected/connected-sample-app/organization', '/apps/manage', `/apps/manage/${appId}`,
-        `/apps/manage/${appId}/grants`, `/apps/manage/${appId}/insights`, '/apps/manage/agents', '/apps/manage/groups', '/apps/manage/tests', `/apps/manage/agents/${agentId}`, '/apps/sharing', sharingUrl, companyUrl, stoppedUrl, workUrl, `/apps/manage/${appId}/connection`, `/apps/manage/${appId}/keys`, `/apps/manage/${appId}/support`, `/apps/manage/${appId}/listing`, '/switch', '/security', '/security/history', `/organizations/${organizationId}`, structure, `${structure}/${unitIds[1]}`]) {
+        `/apps/manage/${appId}/grants`, `/apps/manage/${appId}/insights`, '/apps/manage/agents', '/apps/manage/groups', '/apps/manage/tests', `/apps/manage/agents/${agentId}`, '/apps/sharing', sharingUrl, companyUrl, stoppedUrl, workUrl, `/apps/manage/${appId}/connection`, `/apps/manage/${appId}/change`, `/apps/manage/${appId}/keys`, `/apps/manage/${appId}/support`, `/apps/manage/${appId}/listing`, '/switch', '/security', '/security/history', `/organizations/${organizationId}`, structure, `${structure}/${unitIds[1]}`]) {
         await page.goto(`${origin}${path}`);
         await page.getByText(/could not be (checked|loaded|confirmed)|cannot be checked/).filter({ visible: true }).first().waitFor();
         await page.getByRole('button', { name: /^(Try|Check) again$/ }).filter({ visible: true }).first().waitFor();
@@ -1437,6 +1478,25 @@ try {
       await page.reload();
       await page.getByRole('heading', { name: 'Waiting requests could not be checked' }).waitFor();
     } finally { recoveryReview = false; operatorWaiting = null; await page.setViewportSize({ width: 1366, height: 900 }); }
+  });
+  await check('app changes: a reviewer sees what moves, and can approve only a proved address', async () => {
+    const row = (over, more = {}) => ({ ...appChange(over), application: { id: appId, clientId: ownedApp.clientId, name: ownedApp.name, organization: 'Sample organization', people: 48 },
+      requestedBy: organizationId, yours: false, canDecide: true, ...more });
+    try {
+      waitingChanges = [row({ id: permissionId, proof: { ...appChange().proof, checkedAt: recordedAt } }), row({ to: { ...changeFrom, admission: 'grant_required' }, proof: null, id: offerId }), row(),
+        row({ id: organizationId, status: 'approved', reviewedAt: recordedAt }, { canDecide: false })];
+      for (const width of [320, 390, 1366]) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto(`${origin}/admin/changes`);
+        assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `App changes fit at ${width}`);
+        await page.screenshot({ path: resolve(artifacts, `operator-app-changes-${width}.png`), fullPage: true });
+      }
+      assert.equal(await page.getByRole('button', { name: 'Approve change', exact: true }).count(), 2);
+      assert.equal(await page.getByText('Decline this request', { exact: true }).count(), 3);
+      if (axeSource) assert.deepEqual(await scanAccessibility(), []);
+      waitingChanges = []; await page.reload();
+      await page.getByRole('heading', { name: 'Nothing is waiting' }).waitFor();
+    } finally { waitingChanges = null; await page.setViewportSize({ width: 1366, height: 900 }); }
   });
   await check('people agree to the exact terms shown, and an operator publishes a version', async () => {
     const both = async name => {
@@ -1895,7 +1955,7 @@ try {
     }));
     for (const scheme of ['light', 'dark']) {
       await page.emulateMedia({ colorScheme: scheme }); await page.setViewportSize({ width: scheme === 'light' ? 390 : 1366, height: 900 });
-      for (const path of ['/', '/business', '/help', '/security', `/organizations/${organizationId}`, `/organizations/${organizationId}?section=settings`, `/organizations/${organizationId}/leavers`, `/organizations/${organizationId}/billing`, '/account', '/apps', '/apps/connected', '/apps/manage', '/apps/manage/tests', `/apps/manage/${appId}/insights`, `/apps/manage/${appId}/connection`, `/apps/manage/${appId}/keys`, `/apps/manage/${appId}/notices`, `/apps/manage/${appId}/listing`, '/switch', '/contexts', `/organizations/${organizationId}`, `/organizations/${organizationId}/apps`, `/organizations/${organizationId}/apps/${installationId}`, `/organizations/${organizationId}/apps/${installationId}/reviews`, `/organizations/${organizationId}/apps/${installationId}/rules`, `/organizations/${organizationId}/apps/people`, `/organizations/${organizationId}/apps/report`, `/apps/manage/${appId}/companies`, structure, `${structure}/${unitIds[1]}`, `/organizations/${organizationId}?section=email-invitations`, `/organizations/${organizationId}/members/change?change=remove&person=${otherId}`, `/invitations/${invitationId}`, `/organizations/${organizationId}/staff-import`, `/admin/organizations/${organizationId}/staff-import`, '/identity', '/identity/responsibilities', '/security', '/security/recovery-key', '/recovery', '/recovery/request', '/sign-out', '/help', '/products', '/directory', '/directory/lunch-finder', '/privacy']) {
+      for (const path of ['/', '/business', '/help', '/security', `/organizations/${organizationId}`, `/organizations/${organizationId}?section=settings`, `/organizations/${organizationId}/leavers`, `/organizations/${organizationId}/billing`, '/account', '/apps', '/apps/connected', '/apps/manage', '/apps/manage/tests', `/apps/manage/${appId}/insights`, `/apps/manage/${appId}/connection`, `/apps/manage/${appId}/change`, `/apps/manage/${appId}/keys`, `/apps/manage/${appId}/notices`, `/apps/manage/${appId}/listing`, '/switch', '/contexts', `/organizations/${organizationId}`, `/organizations/${organizationId}/apps`, `/organizations/${organizationId}/apps/${installationId}`, `/organizations/${organizationId}/apps/${installationId}/reviews`, `/organizations/${organizationId}/apps/${installationId}/rules`, `/organizations/${organizationId}/apps/people`, `/organizations/${organizationId}/apps/report`, `/apps/manage/${appId}/companies`, structure, `${structure}/${unitIds[1]}`, `/organizations/${organizationId}?section=email-invitations`, `/organizations/${organizationId}/members/change?change=remove&person=${otherId}`, `/invitations/${invitationId}`, `/organizations/${organizationId}/staff-import`, `/admin/organizations/${organizationId}/staff-import`, '/identity', '/identity/responsibilities', '/security', '/security/recovery-key', '/recovery', '/recovery/request', '/sign-out', '/help', '/products', '/directory', '/directory/lunch-finder', '/privacy']) {
         if (path === '/apps/manage') await openAppManagement(page);
         else {
           await page.goto(origin + path);

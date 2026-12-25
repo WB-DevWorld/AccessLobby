@@ -15,7 +15,7 @@ export default async function AdminOverview() {
   return <AdminFrame active="overview" title="Operator console" description="Manage people and connected apps.">
     {!waiting ? <AvailabilityPanel title="Waiting requests could not be checked" description="Something may be waiting for an operator. Please try again, or open each list above." action={<RetryButton />} />
       : <SurfaceCard title="Waiting for an operator">
-        {waiting.length === 0 ? <p>No recovery, approval, deletion, reported invitation or service request needs an operator now.</p>
+        {waiting.length === 0 ? <p>No recovery, approval, app change, deletion, reported invitation or service request needs an operator now.</p>
           : <ul className="admin-waiting">{waiting.map(item => <li key={item.queue}>
             <Link className="text-link" href={operatorQueues[item.queue].href}>{operatorQueues[item.queue].title}: {item.count}</Link>
             <span>Oldest waiting since <AdminDate value={item.since} />.{item.lapsesAt && <> The first closes by itself on <AdminDate value={item.lapsesAt} />.</>}</span>

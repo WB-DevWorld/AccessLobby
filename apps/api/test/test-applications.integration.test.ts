@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { test } from 'node:test';
+import { ApplicationChangeStore } from '../src/application-changes.js';
+import { OperatorStore } from '../src/operators.js';
 import { companyAccessFixture } from './company-access-fixture.js';
 import { dailyTestLimit, openTestLimit, TestApplicationStore, testApplicationsTick } from '../src/test-applications.js';
 import type { AuthenticatedSubject } from '../src/auth.js';
@@ -57,6 +59,12 @@ test('TST-001: a test app works at once, only on the maker’s own computer, and
     await assert.rejects(enter(f.bOwner, other), code(403, 'application_entry_denied'));
     assert.deepEqual((await store.list(f.bOwner, other)).tests, []);
     await assert.rejects(store.end(f.bOwner, made.id, other), code(404, 'application_not_found'));
+
+    // CHG-001 is for live apps: a test app has no address to move.
+    const changes = new ApplicationChangeStore(f.pool, new OperatorStore(f.pool)), page = await changes.detail(f.james, made.id, auth);
+    assert.equal(page.canChange, false);
+    await assert.rejects(changes.request(f.james, made.id, auth, { redirectUri: 'https://orders.example.com/cb', logoutUri: 'https://orders.example.com/', backchannelLogoutUri: null,
+      admission: 'grant_required', note: 'We are moving to a real address.', expectedConfigurationHash: page.application.configurationHash }), code(409, 'application_change_unavailable'));
 
     // The database itself refuses to turn it into something else.
     for (const change of ["redirect_uri='https://orders.example.test/cb'", "logout_uri='https://orders.example.test/'", "visibility='discoverable'", "admission='authenticated_open'", 'test_only=false']) {

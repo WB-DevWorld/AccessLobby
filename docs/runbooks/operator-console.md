@@ -144,6 +144,18 @@ Roles are changed on one person's page, `/admin/people/:id/roles` ([ROL-001](../
 
 **Second operator ([ROL-002](../handoff/decisions/ROL-002.md)).** Giving the owner, administrator or identity operator role (or giving it for longer), removing an owner, and completing an account deletion need two operators. The first one's attempt waits under **Approvals** (`/admin/approvals`) for up to 7 days and changes nothing. The second opens it with **Review** and makes the same change, which completes it. The asker can withdraw it; another operator who could approve it can decline it. The rule is off while nobody else could approve. If the second operator cannot be reached, a change can still be made with the CLI, which does not ask for one.
 
+### Review a change to an app in use
+
+An app's owner can ask for a new address or entry rule ([CHG-001](../handoff/decisions/CHG-001.md)). The first console page counts the requests that are ready.
+
+1. An `application_reviewer` who does not own or manage the app opens **App changes** (`/admin/changes`) and compares **Now** with **New**. The DNS record proves control of the domain, not who is behind it, so check that the new address belongs to the same business.
+2. Enter a change reference and select **Approve change**, or open **Decline this request** and say why. The app's owner reads the reason.
+3. A new entry rule starts at once. For a new address the owner then presses **Switch to the new address**, and the activation worker moves the app, normally within a minute. The worker must be **On** at `/admin/activations`.
+
+If a switch does not finish, the app keeps its old address and the owner's page says why. "Sign-in settings differ" means somebody changed the client by hand in Keycloak: set its addresses back to what the register shows, then the owner switches again.
+
+Decisions are in `/admin/audit` as `application.change_approved` and `application.change_declined`.
+
 ### Show or hide the directory for visitors
 
 A platform owner, platform administrator or application operator opens `/admin/directory`, enters a change reference and selects **Hide from visitors** or **Show to everyone** (second sign-in step required). It takes effect on the next page load. Signed-in people can always read the directory, and the switch never lists an app: only its owner can. Each change is in `/admin/audit` as `operator.directory.closed` or `operator.directory.opened`.
