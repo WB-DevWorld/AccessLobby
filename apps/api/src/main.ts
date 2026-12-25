@@ -83,6 +83,7 @@ import { ApplicationDirectoryStore } from './application-directory.js';
 import { ApplicationInsightsStore } from './application-insights.js';
 import { ApplicationConnectionStore, ConnectionSignals, type ConnectionSignal } from './application-connection.js';
 import { ApplicationKeyStore } from './application-keys.js';
+import { AuthorityNoticeEndpointStore, startAuthorityNoticeDelivery } from './authority-notice-delivery.js';
 import { ApplicationGroupStore } from './application-groups.js';
 import { ApplicationSupportStore } from './application-support.js';
 import { AdminMachineIdentityStore } from './machine-identities.js';
@@ -191,6 +192,8 @@ const platformRegistration = new PlatformRegistrationStore(pool, operators);
 const applicationSignup = new ApplicationSignupStore(pool, operators);
 const applicationInsights = new ApplicationInsightsStore(pool);
 const applicationKeys = new ApplicationKeyStore(pool);
+const noticeEndpoints = new AuthorityNoticeEndpointStore(pool);
+startAuthorityNoticeDelivery(pool);
 const applicationSupport = new ApplicationSupportStore(pool);
 const applicationGroups = new ApplicationGroupStore(pool);
 const applicationConnection = new ApplicationConnectionStore(pool);
@@ -1122,6 +1125,20 @@ class ApiController {
       if (Object.keys(req.query).length) throw new ApplicationError(400, 'invalid_application_keys_query');
       return applicationKeys.detail(id, appId, actor);
     }, true);
+  }
+
+  @Get('v1/applications/:applicationId/authority-notices')
+  myAuthorityNotices(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => {
+      if (Object.keys(req.query).length) throw new ApplicationError(400, 'invalid_notice_address_query');
+      return noticeEndpoints.detail(id, appId, actor);
+    });
+  }
+
+  @Post('v1/applications/:applicationId/authority-notices')
+  @HttpCode(200)
+  setAuthorityNoticeAddress(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string, @Body() body: unknown) {
+    return this.withPerson(req, res, (id, _requestId, actor) => noticeEndpoints.set(id, appId, actor, body), true);
   }
 
   @Post('v1/applications/:applicationId/keys')
