@@ -247,6 +247,7 @@ A simplified picture; the SQL decides. Migrations are applied in the order in [`
 | `081_application_pictures` | Pictures, category and related apps ([DIR-005](decisions/DIR-005.md)): a nullable `category` on `application_directory_entries`; `application_pictures`, up to four checked pictures of an app with a description each; `application_picture_decisions`, whether an operator took them down. |
 | `082_rule_renewals` | Renewing access from job and team rules (RENEW-001): `renews` on both rule tables, and `organization_rule_renewals`, which reason replaced which and who renewed it. Never changed. |
 | `083_authority_notice_endpoints` | Where an app's notices go (DLV-001): one open https address per app, set and ended by its managers. An address only ends; nothing is deleted. |
+| `084_organization_member_names` | Names in teams (NAM-001): the name a person shows to one organization, removed by a trigger when the membership ends, and `organizations.member_list_visibility`. |
 
 Person status is `active` or `suspended`. Rows are not deleted to suspend someone. IAM and identity use different databases. Do not add a foreign key from one product database to another.
 

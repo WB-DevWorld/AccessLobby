@@ -34,7 +34,7 @@ AccessLobby lets you sign in once and use several independent apps (we call them
 
 ### 2.2 Organisations
 
-If you create or join an organisation in AccessLobby we keep the organisation's name, its self-described type (for example business, nonprofit or cooperative) and optional business category, who declared that type and when, its members and their roles (owner, administrator or member), invitations, and a history of changes. If an owner or administrator invites someone by email address, we keep that address to send the invitation and match it to the account that accepts it. We remove it 30 days after the invitation is answered, withdrawn or expires. We never tell the inviter whether an address has an account. An organisation type is described by the organisation itself; AccessLobby does not verify it (see section 6).
+If you create or join an organisation in AccessLobby we keep the organisation's name, its self-described type (for example business, nonprofit or cooperative) and optional business category, who declared that type and when, its members and their roles (owner, administrator or member), the name you choose to show to that organisation, invitations, and a history of changes. If an owner or administrator invites someone by email address, we keep that address to send the invitation and match it to the account that accepts it. We remove it 30 days after the invitation is answered, withdrawn or expires. We never tell the inviter whether an address has an account. An organisation type is described by the organisation itself; AccessLobby does not verify it (see section 6).
 
 ### 2.3 Apps and access
 
@@ -113,8 +113,8 @@ What you can do in AccessLobby today:
 
 - see your AccessLobby ID, your organisations, your apps and your recent sessions, and end sessions;
 - reset your password from the sign-in page, where password reset is switched on;
-- leave an organisation, and manage invitations;
-- download a copy of your AccessLobby data from your identity page. Your name and email address are kept by the sign-in service and are not in that file; ask us for them using the contact above;
+- leave an organisation, manage invitations, and change or remove the name an organisation sees;
+- download a copy of your AccessLobby data from your identity page. It includes any name you chose to show to an organisation. The name and email address of your account are kept by the sign-in service and are not in that file; ask us for them using the contact above;
 - ask for your AccessLobby account to be deleted, from the same page. An operator completes or declines the request within 30 days, and you can cancel it until then. Each connected app keeps its own data, so delete your account inside each app too. After deletion we keep your AccessLobby ID, the request and the administrative history, without your name or email address.
 
 What is **not built yet**:

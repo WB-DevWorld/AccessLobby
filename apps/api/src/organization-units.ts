@@ -92,12 +92,14 @@ export class OrganizationUnitStore {
     return this.organizations.readWorkspace(personId, organizationId, query.list === 'candidates', auth, async (db, viewerRole) => {
       await this.unit(db, organizationId, unitId);
       const rows = (await db.query<{ person_id: string; role: OrganizationRole; is_lead: boolean | null }>(
-        `SELECT o.person_id,o.role,m.is_lead FROM organization_memberships o
+        // NAM-001: with a limited member list, an ordinary member sees the leads, the organization's managers and themselves.
+        `SELECT o.person_id,o.role,m.is_lead FROM organization_memberships o JOIN organizations g ON g.id=o.organization_id
           LEFT JOIN organization_unit_members m ON m.unit_id=$2 AND m.person_id=o.person_id AND m.ended_at IS NULL
           WHERE o.organization_id=$1 AND o.status='active' AND (m.id IS NOT NULL)=$3
             AND ($4::uuid IS NULL OR o.person_id>$4::uuid) AND ($5::text IS NULL OR o.person_id::text LIKE $5 || '%')
+            AND ($7::boolean OR g.member_list_visibility='everyone' OR m.is_lead OR o.role<>'member' OR o.person_id=$8)
           ORDER BY o.person_id LIMIT $6`,
-        [organizationId, unitId, query.list === 'members', query.after, query.prefix, pageSize + 1])).rows;
+        [organizationId, unitId, query.list === 'members', query.after, query.prefix, pageSize + 1, viewerRole !== 'member', personId])).rows;
       const page = rows.slice(0, pageSize);
       return { contract: organizationUnitsContract, organizationId: organizationId.toLowerCase(), unitId: unitId.toLowerCase(),
         list: query.list, viewerRole, people: page.map(row => ({ personId: row.person_id, role: row.role, isLead: row.is_lead === true })),

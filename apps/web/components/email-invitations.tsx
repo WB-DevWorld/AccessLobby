@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { ActionForm } from '@/components/action-form';
 import { EmailListField } from '@/components/email-list-field';
+import { MemberName } from '@/components/member-name';
 import { InviterNameField } from '@/components/inviter-name-field';
 import { InvitationShareLink } from '@/components/invitation-share-link';
 import { LocalTime } from '@/components/local-time';
@@ -16,7 +17,7 @@ function Invitation({ organizationId, item, origin }: { organizationId: string; 
     <div><strong>{who}</strong> · {item.role}<br />{emailInvitationStates[item.status]}</div>
     {item.status === 'pending' ? <p>{emailDeliveryText[item.delivery]} It can be used until <LocalTime value={item.expiresAt} />.</p> :
       <p>{item.status === 'expired' ? <LocalTime value={item.expiresAt} /> : item.decidedAt && <LocalTime value={item.decidedAt} />}
-        {item.memberPersonId && <> Member: <code>{item.memberPersonId}</code></>}</p>}
+        {item.memberPersonId && <> Member: <MemberName organizationId={organizationId} id={item.memberPersonId} /></>}</p>}
     {item.status === 'pending' && href && <InvitationShareLink href={href} />}
     {item.canRevoke && <ActionForm action={`/organizations/${organizationId}/email-invitations/action`} method="post" pendingLabel="Withdrawing…">
       <input type="hidden" name="intent" value="revoke" /><input type="hidden" name="invitationId" value={item.id} />

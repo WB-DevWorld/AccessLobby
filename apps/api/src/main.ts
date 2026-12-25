@@ -67,6 +67,7 @@ import { InvitationLinksStore } from './invitation-links.js';
 import { EmailInvitationStore } from './email-invitations.js';
 import { AdminStaffImportStore, StaffImportStore, staffImportSettings } from './staff-import.js';
 import { StaffDirectory, staffImportHandler } from './staff-import-scim.js';
+import { OrganizationMemberNamesStore, parseMemberName } from './organization-member-names.js';
 import { OrganizationContactsStore } from './organization-contacts.js';
 import { MemberChangesStore, parseMemberChangeQuery } from './member-changes.js';
 import { InvitationReportsStore } from './invitation-reports.js';
@@ -136,6 +137,7 @@ const emailInvitations = new EmailInvitationStore(organizations);
 const staffImportOn = staffImportSettings();
 const staffImport = new StaffImportStore(organizations, staffImportOn);
 const organizationContacts = new OrganizationContactsStore(organizations);
+const organizationMemberNames = new OrganizationMemberNamesStore(organizations);
 const memberChanges = new MemberChangesStore(organizations);
 const unitAppRules = new UnitAppRuleStore(pool);
 const operators = new OperatorStore(pool);
@@ -1927,7 +1929,7 @@ class ApiController {
   createOrganization(@Req() req: any, @Res() res: any, @Body() body: any) {
     return this.withPerson(req, res, (id, _requestId, actor) => {
       const input = parseOrganizationCreateBody(body);
-      return organizations.create(id, input.name, actor, input.profile);
+      return organizations.create(id, input.name, actor, input.profile, parseMemberName(body.memberName));
     }, true);
   }
 
@@ -1971,6 +1973,24 @@ class ApiController {
   @Get('v1/organizations/:organizationId/members')
   organizationMembers(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string) {
     return this.withPerson(req, res, (id, _requestId, actor) => organizationWorkspace.members(id, this.id(orgId), req.query, actor), true);
+  }
+
+  /** NAM-001: names for the person IDs a page already shows. */
+  @Get('v1/organizations/:organizationId/member-names')
+  organizationMemberNameList(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => organizationMemberNames.names(id, this.id(orgId), req.query, actor), true);
+  }
+
+  /** NAM-001: the name this person shows to the organization. */
+  @Put('v1/organizations/:organizationId/my-name')
+  setOwnMemberName(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string, @Body() body: unknown) {
+    return this.withPerson(req, res, (id, _requestId, actor) => organizationMemberNames.setOwn(id, this.id(orgId), body, actor), true);
+  }
+
+  /** NAM-001: who sees the member list. Owners only. */
+  @Put('v1/organizations/:organizationId/member-list')
+  setMemberListVisibility(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string, @Body() body: unknown) {
+    return this.withPerson(req, res, (id, _requestId, actor) => organizationMemberNames.setVisibility(id, this.id(orgId), body, actor), true);
   }
 
   @Get('v1/organizations/:organizationId/invitations')

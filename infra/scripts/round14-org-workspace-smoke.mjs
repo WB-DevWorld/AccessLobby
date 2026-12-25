@@ -65,10 +65,10 @@ export async function runRound14OrganizationWorkspaceSmoke({ pool, issuer, apiOr
       assert.equal(await card.getByRole('button', { name: 'Save role', exact: true }).count(), 25);
       assert(!(await card.textContent()).includes(actors.owner.id));
       assert.equal((await api(`/v1/organizations/${organizationId}/overview`)).viewerRole, 'owner');
-      const firstIds = await card.locator('li > div > code').allTextContents();
+      const firstIds = await card.locator('li > div [title]').evaluateAll(items => items.map(item => item.title));
       await page.getByRole('link', { name: 'Next members', exact: true }).click();
       await page.waitForURL(url => url.searchParams.get('section') === 'members' && !!url.searchParams.get('after'));
-      const nextIds = await membersCard(page).locator('li > div > code').allTextContents();
+      const nextIds = await membersCard(page).locator('li > div [title]').evaluateAll(items => items.map(item => item.title));
       assert.equal(nextIds.length, 8); assert.equal(new Set([...firstIds, ...nextIds]).size, 33);
       assert(nextIds.includes(actors.owner.id)); privateAbsent(await page.content());
     });

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ActionForm } from '@/components/action-form';
+import { MemberName } from '@/components/member-name';
 import { AppShell } from '@/components/app-shell';
 import { LocalTime } from '@/components/local-time';
 import { RetryButton } from '@/components/retry-button';
@@ -54,13 +55,13 @@ export default async function MemberChangePage({ params, searchParams }: {
   const title = leaving ? `Leave ${name}?` : change === 'remove' ? `Remove from ${name}?` : `Change roles in ${name}?`;
   return frame(<>
     {refused.length > 0 && <SurfaceCard title={allowed.length ? 'Some people cannot be changed' : leaving ? 'You cannot leave yet' : 'This change is not possible'}>
-      <ul className="context-list">{refused.map(item => <li key={item.personId}><code>{item.personId}</code>{item.personId === you && ' · You'}{item.role && ` · ${item.role}`}
+      <ul className="context-list">{refused.map(item => <li key={item.personId}><MemberName organizationId={id} id={item.personId} />{item.personId === you && ' · You'}{item.role && ` · ${item.role}`}
         <p>{memberChangeBlocks[item.blocked!]}</p></li>)}</ul>
       {allowed.length > 0 && <p><Link className="button button-secondary" href={memberChangeHref(id, { change, people: allowed.map(item => item.personId) })}>Continue without them</Link></p>}
     </SurfaceCard>}
     {allowed.length > 0 && <SurfaceCard title="What will change">
       <ul className="context-list">{allowed.map(item => <li key={item.personId}>
-        <code>{item.personId}</code>{item.personId === you && ' · You'} · <strong>{item.role}</strong>{item.joinedAt && <> · Joined <LocalTime value={item.joinedAt} dateOnly /></>}
+        <MemberName organizationId={id} id={item.personId} />{item.personId === you && ' · You'} · <strong>{item.role}</strong>{item.joinedAt && <> · Joined <LocalTime value={item.joinedAt} dateOnly /></>}
         <ul>{effects(item, data, item.personId === you).map(effect => <li key={effect}>{effect}</li>)}</ul>
       </li>)}</ul>
       <h3>What stays the same</h3>

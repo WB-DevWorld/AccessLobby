@@ -6,6 +6,7 @@ import { lockRequestClientAuthentication, RequestAuthenticationError } from './r
 import { choiceAppliesTo, chosenMemberships, latestOrganizationChoice, organizationChoicePath } from './organization-choice-rules.js';
 import { organizationProfile, organizationProfileColumns, type OrganizationProfileChange, type OrganizationProfileInput,
   type OrganizationProfileRow } from './organization-profile.js';
+import { saveMemberName, type MemberListVisibility } from './organization-member-names.js';
 
 export type OrganizationRole = 'owner' | 'administrator' | 'member';
 export class OrganizationError extends Error {
@@ -208,7 +209,7 @@ export class OrganizationStore {
   }
 
   async create(personId: string, input: unknown, auth?: AuthenticatedSubject,
-    profile: OrganizationProfileInput = { organizationType: null, businessCategory: null }) {
+    profile: OrganizationProfileInput = { organizationType: null, businessCategory: null }, memberName: string | null = null) {
     const name = typeof input === 'string' ? input.trim() : '';
     if (name.length < 2 || name.length > 120 || /[\x00-\x1f\x7f]/.test(name)) return fail(400, 'invalid_organization_name');
     return this.transaction(auth, async db => {
@@ -220,6 +221,7 @@ export class OrganizationStore {
         type_declared_by, type_declared_at) VALUES ($1,$2,$3,$4,$5,'self_described',$6,CASE WHEN $4::text IS NULL THEN NULL ELSE clock_timestamp() END)`,
       [id, name, personId, type, profile.businessCategory, type === null ? null : personId]);
       await db.query("INSERT INTO organization_memberships (organization_id, person_id, role, status) VALUES ($1,$2,'owner','active')", [id, personId]);
+      if (memberName) await saveMemberName(db, id, personId, memberName);
       await this.event(db, id, personId, 'organization.created', personId);
       if (type !== null) await this.event(db, id, personId, 'organization.type_declared');
       if (profile.businessCategory !== null) await this.event(db, id, personId, 'organization.category_changed');
@@ -266,10 +268,12 @@ export class OrganizationStore {
       // share lock until roster and invitations are read so removal cannot race disclosure.
       const role = await this.membership(db, orgId, personId, 'share');
       const { person } = await this.people(db, personId, auth);
-      const org = await db.query<{ id: string; name: string } & OrganizationProfileRow>(
-        `SELECT id, name, ${organizationProfileColumns} FROM organizations WHERE id = $1`, [orgId]);
+      const org = await db.query<{ id: string; name: string; member_list_visibility: MemberListVisibility } & OrganizationProfileRow>(
+        `SELECT id, name, member_list_visibility, ${organizationProfileColumns} FROM organizations WHERE id = $1`, [orgId]);
+      const limited = role === 'member' && org.rows[0]!.member_list_visibility === 'managers';
       const members = await db.query<{ personId: string; role: OrganizationRole }>(
-        "SELECT person_id AS \"personId\", role FROM organization_memberships WHERE organization_id = $1 AND status = 'active' ORDER BY joined_at, person_id", [orgId]);
+        "SELECT person_id AS \"personId\", role FROM organization_memberships WHERE organization_id = $1 AND status = 'active' AND (NOT $2::boolean OR role <> 'member' OR person_id = $3) ORDER BY joined_at, person_id",
+        [orgId, limited, personId]);
       const invitations = role === 'member' ? [] : (await db.query(
         "SELECT id, invited_person_id AS \"personId\", role, expires_at AS \"expiresAt\" FROM organization_invitations WHERE organization_id = $1 AND status = 'pending' AND expires_at > clock_timestamp() ORDER BY created_at", [orgId])).rows;
       await this.current(db, person, auth);

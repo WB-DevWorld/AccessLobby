@@ -131,6 +131,8 @@ export async function suspendForDeletion(db: PoolClient, personId: string, statu
   await db.query('DELETE FROM peer_session_receipts WHERE person_id=$1', [personId]);
   // DIR-003: a closed account keeps no list of favourite apps.
   await db.query('DELETE FROM person_favourite_applications WHERE person_id=$1', [personId]);
+  // NAM-001: nor a name shown to an organization.
+  await db.query('DELETE FROM organization_member_names WHERE person_id=$1', [personId]);
   // VER-001: nor the results of identity checks.
   await db.query('DELETE FROM verification_results WHERE person_id=$1', [personId]);
 }

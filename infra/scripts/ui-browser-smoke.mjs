@@ -72,6 +72,7 @@ const companyPage = started => ({ contract: companyContract, stops: { open: star
   applications: started ? [{ id: sharingApp, name: 'Outside sample shop', provenHost: 'shop.example.test', requests: [{ ...appRequest, status: 'requested' }] }] : [] });
 const outsideApps = [['offered', []], ['accepted', []], ['accepted', ['company_check', 'domain_proof']], ['active', []]].map(([state, missing], n) => ({ id: `${sharingApp.slice(0, -1)}${n}`, name: `Sample app ${n + 1}`, version: '3',
   organization: { id: organizationId, name: 'Sample organization' }, state, reviewed: true, missing }));
+let ownName = null;
 let agentStopped = false, operatorAgents = false, operatorOpens = false;
 const currentAgent = () => agentStopped ? agent({ state: 'stopped', stoppedAt: '2026-12-02T00:00:00.000Z' }) : agent();
 const mutations = [], pageWeights = [], failures = [], consoleErrors = [];
@@ -360,10 +361,14 @@ const api = createServer(async (req, res) => {
   if (requestUrl.pathname === `/v1/organizations/${organizationId}/overview`) return json({
     contract: 'accesslobby.organization-overview.v0.1', person: { id: personId },
     organization: { id: organizationId, name: 'Sample organization' }, viewerRole: organizationRole, ...(organizationRole === 'owner' && staffImport === 'on' ? { staffImport: true } : {}),
+    ownName, memberListVisibleTo: 'everyone',
     contacts: [{ kind: 'billing', name: 'Accounts team', email: 'accounts.with.a.long.address@sample-organization.example.test', updatedAt: recordedAt }] });
   if (requestUrl.pathname === `/v1/organizations/${organizationId}/members`) return json({
     contract: 'accesslobby.organization-members.v0.1', person: { id: personId }, organizationId, viewerRole: organizationRole,
-    members: [{ personId, role: organizationRole }, { personId: otherId, role: 'member' }], nextCursor: null });
+    members: [{ personId, role: organizationRole, name: ownName }, { personId: otherId, role: 'member', name: 'Kofi Boateng' }], nextCursor: null });
+  // NAM-001: names for the IDs a page shows, or for a form.
+  if (requestUrl.pathname === `/v1/organizations/${organizationId}/member-names`) return json({ contract: 'accesslobby.organization-member-names.v0.1', organizationId, names: [{ personId: otherId, name: 'Kofi Boateng' }] });
+  if (requestUrl.pathname === `/v1/organizations/${organizationId}/my-name`) { ownName = mutations.at(-1).body.name; return json({ contract: 'accesslobby.organization-member-names.v0.1', organizationId, personId, name: ownName }); }
   if (requestUrl.pathname === `/v1/organizations/${organizationId}/invitations`) {
     if (organizationRole === 'member') { res.statusCode = 403; return json({ error: 'membership_permission_denied' }); }
     return json({ contract: 'accesslobby.organization-invitations.v0.1', person: { id: personId }, organizationId,
@@ -942,14 +947,14 @@ try {
       await page.setViewportSize({ width, height: 900 });
       await page.screenshot({ path: resolve(artifacts, `unit-${width}.png`), fullPage: true });
     }
-    await page.getByRole('checkbox', { name: otherId }).check();
+    await page.getByRole('checkbox', { name: 'Kofi Boateng' }).check();
     await page.getByRole('button', { name: 'Add chosen people', exact: true }).click();
     await page.waitForURL('**/structure/*?notice=add');
     assert.deepEqual(mutations[count + 1].body, { change: 'add', personIds: [otherId] });
-    await page.getByRole('button', { name: `Remove as lead: ${personId}`, exact: true }).click();
+    await page.getByRole('button', { name: `Remove as lead: member with ID ${personId.slice(0, 8)}`, exact: true }).click();
     await page.waitForURL('**/structure/*?notice=clear_lead');
     assert.deepEqual(mutations[count + 2].body, { change: 'clear_lead', personIds: [personId] });
-    await page.getByRole('button', { name: `Remove from Sales and customer care: ${personId}`, exact: true }).click();
+    await page.getByRole('button', { name: `Remove from Sales and customer care: member with ID ${personId.slice(0, 8)}`, exact: true }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Cancel', exact: true }).click();
     assert.equal(mutations.length, count + 3, 'a cancelled removal sends nothing');
     // UNIT-002: the whole department gets an app, and stopping asks first.
@@ -1437,7 +1442,12 @@ try {
     assert.equal(await page.getByRole('button', { name: 'Save role', exact: true }).count(), 0);
     assert.equal(await page.getByRole('button', { name: 'Create invitation', exact: true }).count(), 0);
     organizationRole = 'owner'; await page.reload();
-    const remove = page.getByRole('link', { name: `Remove member ${otherId}`, exact: true }); await remove.click();
+    // NAM-001: a shared name leads, and the person is asked for theirs once.
+    await page.getByLabel('Your name for this organization', { exact: true }).fill('Ama Mensah');
+    await page.getByRole('button', { name: 'Show my name', exact: true }).click(); await page.waitForURL('**/organizations/*?notice=member_name');
+    assert.deepEqual(mutations.pop().body, { name: 'Ama Mensah' }); assert.equal(await page.getByRole('button', { name: 'Show my name', exact: true }).count(), 0);
+    for (const width of [390, 1366]) { await page.setViewportSize({ width, height: 900 }); await page.screenshot({ path: resolve(artifacts, `member-names-${width}.png`), fullPage: true }); }
+    const remove = page.getByRole('link', { name: `Remove member Kofi Boateng, ID ${otherId.slice(0, 8)}`, exact: true }); await remove.click();
     await page.getByText('They lose “See sales” in Stock app.', { exact: true }).waitFor();
     for (const width of [320, 1366]) { await page.setViewportSize({ width, height: 900 }); await page.screenshot({ path: resolve(artifacts, `member-changes-${width}.png`), fullPage: true }); }
     await page.locator('main').getByRole('link', { name: 'Cancel', exact: true }).click(); await remove.waitFor(); assert.equal(mutations.length, 2);

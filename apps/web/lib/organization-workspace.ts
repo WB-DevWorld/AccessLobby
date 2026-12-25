@@ -1,7 +1,7 @@
 export type OrganizationRole = 'owner' | 'administrator' | 'member';
 export type InvitationRole = 'administrator' | 'member';
 export type InvitationState = 'pending' | 'expired' | 'accepted' | 'declined' | 'revoked';
-export type MemberFilters = { role?: OrganizationRole; personIdPrefix?: string; after?: string };
+export type MemberFilters = { role?: OrganizationRole; personIdPrefix?: string; name?: string; after?: string };
 export type InvitationFilters = { role?: InvitationRole; personIdPrefix?: string; status?: InvitationState; after?: string; invitationId?: string };
 export type WorkspaceQuery = { section: 'overview' | 'members' | 'invitations' | 'email-invitations';
   members: MemberFilters; invitations: InvitationFilters; emailInvitations?: { after?: string; status?: InvitationState }; error?: string; notice?: string; transfer?: string };
@@ -40,10 +40,14 @@ export type OrganizationOverview = { organization: { id: string; name: string };
   /** SCIM-001: this owner can open the staff import page. */
   staffImport: boolean;
   /** ORG-002. Null for a member, and when the API left them out or one is malformed. */
-  contacts: OrganizationContact[] | null };
+  contacts: OrganizationContact[] | null;
+  /** NAM-001: the viewer's own name here, and who sees the member list. */
+  ownName: string | null; memberListVisibleTo: MemberListVisibility };
 export type OrganizationContactKind = 'billing' | 'technical' | 'security';
 export type OrganizationContact = { kind: OrganizationContactKind; name: string | null; email: string; updatedAt: string };
-export type OrganizationMember = { personId: string; role: OrganizationRole };
+/** NAM-001: a name is null until that person shares one here. */
+export type OrganizationMember = { personId: string; role: OrganizationRole; name: string | null };
+export type MemberListVisibility = 'everyone' | 'managers';
 export type OrganizationMembers = { viewerRole: OrganizationRole; members: OrganizationMember[]; nextCursor: string | null };
 export type OrganizationInvitation = { id: string; personId: string; role: InvitationRole;
   status: 'pending' | 'accepted' | 'declined' | 'revoked'; pendingExpired: boolean;
@@ -71,10 +75,11 @@ function filters(value: unknown, invitations: boolean): MemberFilters | Invitati
   if (!plain(value)) return null;
   const parsed: Record<string, string> = {};
   for (const [key, v] of Object.entries(value)) {
-    if (!['role', 'personIdPrefix', 'after', ...(invitations ? ['status', 'invitationId'] : [])].includes(key) || typeof v !== 'string') return null;
+    if (!['role', 'personIdPrefix', 'after', ...(invitations ? ['status', 'invitationId'] : ['name'])].includes(key) || typeof v !== 'string') return null;
     if (key === 'after' || key === 'invitationId') { if (!workspaceUuid(v)) return null; parsed[key] = v.toLowerCase(); }
     else if (v) {
       if (key === 'personIdPrefix' && prefix(v.toLowerCase())) parsed[key] = v.toLowerCase();
+      else if (key === 'name') { if ([...v.trim()].length > 80 || /[\x00-\x1f\x7f]/.test(v)) return null; if (v.trim()) parsed[key] = v.trim(); }
       else if (key === 'role' && (invitations ? invitationRole(v) : role(v))) parsed[key] = v;
       else if (key === 'status' && ['pending', 'expired', 'accepted', 'declined', 'revoked'].includes(v)) parsed[key] = v;
       else return null;
@@ -89,7 +94,7 @@ export function parseWorkspaceQuery(value: unknown): WorkspaceQuery | null {
   if (!plain(value)) return null;
   const section = value.section ?? 'overview';
   if (!['overview', 'members', 'invitations', 'email-invitations'].includes(String(section)) || typeof section !== 'string' ||
-      Object.keys(value).some(key => !['section', 'role', 'personIdPrefix', 'after', 'status', 'invitationId', 'error', 'notice', 'transfer'].includes(key)) ||
+      Object.keys(value).some(key => !['section', 'role', 'personIdPrefix', 'name', 'after', 'status', 'invitationId', 'error', 'notice', 'transfer'].includes(key)) ||
       ['error', 'notice', 'transfer'].some(key => value[key] !== undefined && typeof value[key] !== 'string')) return null;
   const source = Object.fromEntries(Object.entries(value).filter(([key]) => !['section', 'error', 'notice', 'transfer'].includes(key)));
   if (section === 'overview' && Object.keys(source).length) return null;
@@ -112,7 +117,7 @@ export function workspaceHref(id: unknown, section: WorkspaceQuery['section'], s
   const query = section === 'members' ? filters(source, false) : filters(source, true);
   if (!query) return null;
   const params = new URLSearchParams({ section });
-  for (const key of ['role', 'personIdPrefix', 'status', 'invitationId', 'after']) {
+  for (const key of ['role', 'personIdPrefix', 'name', 'status', 'invitationId', 'after']) {
     const value = (query as Record<string, string>)[key]; if (value) params.set(key, value);
   }
   return `${path}?${params}`;
@@ -122,6 +127,7 @@ function base(value: unknown, contract: string, orgId: string, personId: string)
   return workspaceUuid(orgId) && workspaceUuid(personId) && record(value) && value.contract === contract &&
     record(value.person) && value.person.id === personId.toLowerCase() && role(value.viewerRole);
 }
+const memberName = (value: unknown) => typeof value === 'string' && value && [...value].length <= 80 ? value : null;
 function contacts(value: unknown): OrganizationContact[] | null {
   if (!Array.isArray(value) || value.length > 3 || new Set(value.map(item => record(item) ? item.kind : null)).size !== value.length) return null;
   const parsed: OrganizationContact[] = [];
@@ -138,7 +144,8 @@ export function parseOrganizationOverview(value: unknown, orgId: string, personI
       value.organization.name.length < 2 || value.organization.name.length > 120 || /[\x00-\x1f\x7f]/.test(value.organization.name)) return null;
   return { organization: { id: value.organization.id, name: value.organization.name }, viewerRole: value.viewerRole,
     profile: parseOrganizationProfile(value.organization), staffImport: value.viewerRole === 'owner' && value.staffImport === true,
-    contacts: value.viewerRole === 'member' ? null : contacts(value.contacts) };
+    contacts: value.viewerRole === 'member' ? null : contacts(value.contacts),
+    ownName: memberName(value.ownName), memberListVisibleTo: value.memberListVisibleTo === 'managers' ? 'managers' : 'everyone' };
 }
 function cursor(value: unknown, ids: string[]): value is string | null {
   return value === null || canonicalId(value) && ids.length === 25 && value === ids.at(-1);
@@ -153,7 +160,7 @@ export function parseOrganizationMembers(value: unknown, orgId: string, personId
   for (const item of value.members) {
     if (!record(item) || !canonicalId(item.personId) || !role(item.role) || query.role && item.role !== query.role ||
         query.personIdPrefix && !item.personId.startsWith(query.personIdPrefix)) return null;
-    members.push({ personId: item.personId, role: item.role });
+    members.push({ personId: item.personId, role: item.role, name: memberName(item.name) });
   }
   const ids = members.map(item => item.personId);
   return ordered(ids, query.after) && cursor(value.nextCursor, ids)

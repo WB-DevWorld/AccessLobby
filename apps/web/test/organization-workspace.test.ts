@@ -17,10 +17,10 @@ const invitationEnvelope = (invitations: unknown[], nextCursor: string | null = 
 
 test('member pages bind the actor and organization without deriving viewer authority from their rows', () => {
   const overview = { ...envelope('accesslobby.organization-overview.v0.1'), organization: { id: org, name: 'A real organization' } };
-  assert.deepEqual(parseOrganizationOverview(overview, org, person), { organization: overview.organization, viewerRole: 'owner', profile: null, staffImport: false, contacts: null });
+  assert.deepEqual(parseOrganizationOverview(overview, org, person), { organization: overview.organization, viewerRole: 'owner', profile: null, staffImport: false, contacts: null, ownName: null, memberListVisibleTo: 'everyone' });
   const profiled = { ...overview, organization: { ...overview.organization, organizationType: 'cooperative', typeStatus: 'self_described', businessCategory: 'Cocoa farming' } };
   assert.deepEqual(parseOrganizationOverview(profiled, org, person), { organization: overview.organization, viewerRole: 'owner',
-    profile: { organizationType: 'cooperative', typeStatus: 'self_described', businessCategory: 'Cocoa farming' }, staffImport: false, contacts: null });
+    profile: { organizationType: 'cooperative', typeStatus: 'self_described', businessCategory: 'Cocoa farming' }, staffImport: false, contacts: null, ownName: null, memberListVisibleTo: 'everyone' });
   // A malformed profile is unavailable; it never invalidates the overview or invents a value.
   for (const patch of [{ organizationType: 'supplier' }, { typeStatus: 'trusted' }, { organizationType: null, typeStatus: 'verified' }, { businessCategory: ' x' }]) {
     assert.equal(parseOrganizationOverview({ ...profiled, organization: { ...profiled.organization, ...patch } }, org, person)?.profile, null);

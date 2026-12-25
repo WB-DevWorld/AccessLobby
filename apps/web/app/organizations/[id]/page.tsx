@@ -3,6 +3,7 @@ import { LocalTime } from '@/components/local-time';
 import { RetryButton } from '@/components/retry-button';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { MemberLabel, MemberListVisibilityForm, MemberName, OwnNameCard } from '@/components/member-name';
 import { AppShell } from '@/components/app-shell';
 import { AccountAccessState, AvailabilityPanel, SurfaceCard } from '@/components/ui';
 import { companyPath } from '@/lib/company-checks';
@@ -17,6 +18,8 @@ import { EmailInvitationsCard } from '@/components/email-invitations';
 import { OrganizationContactsCard } from '@/components/organization-contacts';
 import { OrganizationProfileCard } from '@/components/organization-profile';
 import { emailInvitationsHref, loadEmailInvitations } from '@/lib/email-invitations';
+import { currentPersonName } from '@/lib/current-name';
+import { memberLabel } from '@/lib/member-names';
 import { invitationUrl } from '@/lib/invitation-links';
 import { memberChangeHref, memberChangeLabels } from '@/lib/member-changes';
 import { origin } from '@/lib/oidc';
@@ -39,6 +42,8 @@ function MemberFiltersForm({ id, value }: { id: string; value: MemberFilters }) 
       <option value="">All roles</option><option value="owner">Owner</option>
       <option value="administrator">Administrator</option><option value="member">Member</option>
     </select>
+    <label htmlFor="member-name-filter">Name contains</label>
+    <input name="name" id="member-name-filter" type="search" maxLength={80} defaultValue={value.name ?? ''} autoComplete="off" />
     <label htmlFor="member-person-filter">AccessLobby ID starts with</label>
     <input name="personIdPrefix" id="member-person-filter" minLength={4} maxLength={36} pattern="[0-9a-fA-F\-]{4,36}" defaultValue={value.personIdPrefix ?? ''} />
     <div className="context-actions"><button className="button button-secondary" type="submit">Find members</button>
@@ -86,7 +91,7 @@ function InvitationRow({ id, item, legacy }: { id: string; item: OrganizationInv
   const state = invitationState(item) === 'pending' && Date.parse(item.expiresAt) <= Date.now() ? 'expired' : invitationState(item);
   const href = invitationUrl(origin(), item.id);
   return <li>
-    <div><code>{item.personId}</code> · {item.role}<br /><strong>{invitationLabels[state]}</strong></div>
+    <div><MemberName organizationId={id} id={item.personId} /> · {item.role}<br /><strong>{invitationLabels[state]}</strong></div>
     <p>Expires <LocalTime value={item.expiresAt} /></p>
     {!legacy && <p>Created <LocalTime value={item.createdAt} />
       {item.decidedAt && <> · Recorded decision <LocalTime value={item.decidedAt} /></>}</p>}
@@ -114,7 +119,7 @@ function IncomingTransfers({ id, name, transfers }: { id: string; name: string; 
     {!transfers ? <AvailabilityPanel title="App requests could not be checked" description="Refresh to see whether anyone asked this organization to take an app." action={<RetryButton />} /> : <>
       <p>Accepting makes {name} the owner. Its owners and administrators then manage the app, and the person who asked keeps access only through their role here.</p>
       <ul className="context-list">{transfers.map(item => <li key={item.id}>
-        <div><strong>{item.applicationName}</strong> · <code>{item.clientId}</code><br />Asked by <code>{item.fromPersonId}</code></div>
+        <div><strong>{item.applicationName}</strong> · <code>{item.clientId}</code><br />Asked by <MemberName organizationId={id} id={item.fromPersonId} /></div>
         <p>Asked <LocalTime value={item.createdAt} /> · Ends <LocalTime value={item.expiresAt} /></p>
         <ActionForm className="context-actions" action={`${workspacePath(id)}/transfers/action`} method="post" pendingLabel="Recording decision…">
           <input type="hidden" name="transferId" value={item.id} />
@@ -129,7 +134,7 @@ function IncomingTransfers({ id, name, transfers }: { id: string; name: string; 
 }
 
 /** NOTE-001: requests to decide, access lent to you, guests ending, guests without a sponsor, and your own end date. */
-function Notices({ path, notices }: { path: string; notices: NoticesLoad }) {
+function Notices({ org, path, notices }: { org: string; path: string; notices: NoticesLoad }) {
   if (notices.state === 'signed-out') return null;
   if (notices.state !== 'ready') return <AvailabilityPanel title="What needs your attention could not be checked" description="Other parts of this page still work. Refresh to try again." action={<RetryButton />} />;
   const data = notices.data;
@@ -143,14 +148,14 @@ function Notices({ path, notices }: { path: string; notices: NoticesLoad }) {
         <Link className="button button-secondary button-compact" href={`${path}/apps/${item.installationId}#requests`}>Decide</Link>
       </li>)}
       {data.lentToMe.map(item => <li key={`lent-${item.id}`}>
-        <div><code>{item.lenderPersonId}</code> lent you <strong>{capabilityLabels[item.capability]}</strong> in {item.applicationName}, from <LocalTime value={item.startsAt} /> until <LocalTime value={item.endsAt} />.</div>
+        <div><MemberName organizationId={org} id={item.lenderPersonId} /> lent you <strong>{capabilityLabels[item.capability]}</strong> in {item.applicationName}, from <LocalTime value={item.startsAt} /> until <LocalTime value={item.endsAt} />.</div>
       </li>)}
       {data.sponsoredEndingSoon.map(item => <li key={`ending-${item.personId}`}>
-        <div><code>{item.personId}</code>, a {who(item)} you sponsor, stops having access on <LocalTime value={item.endsAt} />.</div>
+        <div><MemberName organizationId={org} id={item.personId} />, a {who(item)} you sponsor, stops having access on <LocalTime value={item.endsAt} />.</div>
         <Link className="button button-secondary button-compact" href={`${path}/apps/people?person=${item.personId}#guests`}>Extend or end</Link>
       </li>)}
       {data.withoutSponsor.map(item => <li key={`sponsor-${item.personId}`}>
-        <div><code>{item.personId}</code>, a {who(item)}, has no sponsor here any more. Their access still ends on <LocalTime value={item.endsAt} />.</div>
+        <div><MemberName organizationId={org} id={item.personId} />, a {who(item)}, has no sponsor here any more. Their access still ends on <LocalTime value={item.endsAt} />.</div>
         <Link className="button button-secondary button-compact" href={`${path}/apps/people?person=${item.personId}#guests`}>Choose a sponsor</Link>
       </li>)}
     </ul>
@@ -216,7 +221,8 @@ export default async function OrganizationPage({ params, searchParams }: {
     {notice && <p className="context-alert context-success" role="status">{notice}</p>}
     {transferNotice && <p className={`context-alert${transferSuccess ? ' context-success' : ''}`} role={transferSuccess ? 'status' : 'alert'}>{transferNotice}</p>}
     <p className="hero-note">Your role: <strong>{role}</strong>.</p>
-    <Notices path={path} notices={noticeResult} />
+    <Notices org={id} path={path} notices={noticeResult} />
+    {!overview.data.ownName && <OwnNameCard id={id} ownName={null} suggested={await currentPersonName()} />}
     {manager && <IncomingTransfers id={id} name={overview.data.organization.name} transfers={transfers} />}
     <nav className="context-actions" aria-label="Organization views">
       <Link className="text-link" href={path}>Overview</Link>
@@ -236,28 +242,28 @@ export default async function OrganizationPage({ params, searchParams }: {
           <MemberFiltersForm id={id} value={memberQuery} />
           {!members ? <AvailabilityPanel title="Members could not be checked" description="Refresh before managing membership." action={<RetryButton />} /> : <>
             {members.members.length === 0 ? <p>No members match these filters.</p> : <ul className="context-list">{members.members.map(member => <li key={member.personId}>
-              <div><code>{member.personId}</code><br /><strong>{member.role}</strong>{member.personId === identity.person.id ? ' · You' : ''}
+              <div><MemberLabel id={member.personId} name={member.name} /><br /><strong>{member.role}</strong>{member.personId === identity.person.id ? ' · You' : ''}
                 {jobOf.get(member.personId) && <> · {jobOf.get(member.personId)}</>}
                 {stayOf.get(member.personId) && <><br />{stayOf.get(member.personId)!.kind === 'supplier' ? `Supplier from ${stayOf.get(member.personId)!.supplierName}` : 'Guest'} until{' '}
                   <LocalTime value={stayOf.get(member.personId)!.endsAt} /></>}
                 {manager && rowsKnown && <ActionForm className="inline-form" action={`${path}/apps/people/action`} method="post" pendingLabel="Saving job…">
                   <input type="hidden" name="intent" value="job" /><input type="hidden" name="personId" value={member.personId} />
-                  <label>Job <input name="job" maxLength={60} defaultValue={jobOf.get(member.personId) ?? ''} aria-label={`Job for ${member.personId}`} /></label>
+                  <label>Job <input name="job" maxLength={60} defaultValue={jobOf.get(member.personId) ?? ''} aria-label={`Job for ${memberLabel(member.personId, member.name)}`} /></label>
                   <button className="button button-secondary button-compact" type="submit">Save job</button>
                   <Link className="button button-secondary button-compact" href={`${path}/apps/people?person=${member.personId}#guests`}>{stayOf.has(member.personId) ? 'Change end date' : 'Set an end date'}</Link>
                 </ActionForm>}</div>
               {role === 'owner' && <ActionForm className="context-actions" action="/contexts/action" method="post">
                 <input type="hidden" name="intent" value="role" /><input type="hidden" name="organizationId" value={id} /><input type="hidden" name="personId" value={member.personId} />
                 <input type="hidden" name="expectedRole" value={member.role} />
-                <label>Change organization role <select name="role" defaultValue={member.role} aria-label={`Role for ${member.personId}`}>
+                <label>Change organization role <select name="role" defaultValue={member.role} aria-label={`Role for ${memberLabel(member.personId, member.name)}`}>
                   <option value="owner">Owner</option><option value="administrator">Administrator</option><option value="member">Member</option>
                 </select></label>
-                <button className="button button-secondary" type="submit" data-confirm={`Change this person’s role in ${overview.data.organization.name}? Owners can manage membership and assign roles.`}>Save role</button>
+                <button className="button button-secondary" type="submit" data-confirm={`Change the role of ${member.name ?? 'this person'} in ${overview.data.organization.name}? Owners can manage membership and assign roles.`}>Save role</button>
               </ActionForm>}
               {member.personId === identity.person.id ? <Link className="button button-secondary" href={memberChangeHref(id, { change: 'remove', people: [member.personId] })}>Leave organization</Link> :
                 (role === 'owner' || role === 'administrator' && member.role === 'member') && <div className="context-actions">
-                  <Link className="button button-secondary" href={memberChangeHref(id, { change: 'remove', people: [member.personId] })} aria-label={`Remove member ${member.personId}`}>Remove member</Link>
-                  <label className="member-choice"><input type="checkbox" name="person" value={member.personId} form="member-selection" aria-label={`Select ${member.personId}`} /> Select</label>
+                  <Link className="button button-secondary" href={memberChangeHref(id, { change: 'remove', people: [member.personId] })} aria-label={`Remove member ${memberLabel(member.personId, member.name)}`}>Remove member</Link>
+                  <label className="member-choice"><input type="checkbox" name="person" value={member.personId} form="member-selection" aria-label={`Select ${memberLabel(member.personId, member.name)}`} /> Select</label>
                 </div>}
             </li>)}</ul>}
             {manager && members.members.some(member => member.personId !== identity.person.id && (role === 'owner' || member.role === 'member')) &&
@@ -270,9 +276,12 @@ export default async function OrganizationPage({ params, searchParams }: {
                 </select>
                 <button className="button button-secondary" type="submit">Check what will change</button>
               </form>}
-            <p>Showing {members.members.length} members on this page.</p>
+            <p>Showing {members.members.length} {members.members.length === 1 ? 'member' : 'members'} on this page.
+              {!manager && overview.data.memberListVisibleTo === 'managers' && ' This organization shows its full list only to owners and administrators.'}</p>
             {members.nextCursor && <Link className="text-link" href={workspaceHref(id, 'members', { ...memberQuery, after: members.nextCursor })!}>Next members</Link>}
           </>}
+          {overview.data.ownName && <OwnNameCard id={id} ownName={overview.data.ownName} suggested={null} />}
+          {role === 'owner' && <MemberListVisibilityForm id={id} visibleTo={overview.data.memberListVisibleTo} />}
         </SurfaceCard>}
         {(query.section === 'invitations' || query.section === 'email-invitations') && !manager && <AvailabilityPanel title="Invitation management is unavailable" description="Only organization owners and administrators can manage invitations." />}
         {listsEmail && <EmailInvitationsCard organizationId={id} organizationName={overview.data.organization.name} owner={role === 'owner'}

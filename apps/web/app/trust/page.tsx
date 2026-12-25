@@ -23,6 +23,7 @@ export default async function Trust() {
       <li>Your AccessLobby ID, organizations, connected apps and app access, in a separate database.</li>
       <li>The apps you mark as favourites, and when you last signed in to each connected app. AccessLobby shows your favourites only to you.</li>
       <li>What an organization records about you as a member: your teams, your job, and whether you are a guest or supplier. We also keep the requests for access you make there, with your reasons, and any access you lend or are lent.</li>
+      <li>The name you choose to show to an organization, until you remove it or leave.</li>
       <li>Contact names and email addresses that an organization gives for itself.</li>
       <li>Email addresses that organizations invite, until {facts.invitationAddressDays} days after the invitation ends.</li>
       <li>Sign-in records for {facts.signInRecordDays} days. You can see your own security history for {facts.securityHistoryDays} days.</li>

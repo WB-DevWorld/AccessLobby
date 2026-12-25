@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ActionForm } from '@/components/action-form';
+import { MemberName } from '@/components/member-name';
 import { AppShell } from '@/components/app-shell';
 import { CopyIdentifier } from '@/components/copy-identifier';
 import { LocalTime } from '@/components/local-time';
@@ -16,11 +17,11 @@ import { canInviteAgain, loadStaffImport, staffImportErrors, staffImportHref, st
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Staff import', robots: { index: false, follow: false } };
 
-function Key({ action, item }: { action: string; item: StaffKey }) {
+function Key({ org, action, item }: { org: string; action: string; item: StaffKey }) {
   return <li>
     <div><strong>Created <LocalTime value={item.createdAt} /></strong><br />
       {item.lastUsedAt ? <>Last used <LocalTime value={item.lastUsedAt} /></> : 'Never used'}</div>
-    <p>Works until <LocalTime value={item.expiresAt} />. Created by <code>{item.createdBy}</code></p>
+    <p>Works until <LocalTime value={item.expiresAt} />. Created by <MemberName organizationId={org} id={item.createdBy} /></p>
     {!item.canInvite && <p className="context-alert">The person who created this key can no longer invite people here. It can still stop people, but it cannot add anyone. Create a new key and end this one.</p>}
     <ActionForm action={action} method="post" pendingLabel="Ending…">
       <input type="hidden" name="intent" value="end-key" /><input type="hidden" name="keyId" value={item.id} />
@@ -30,11 +31,11 @@ function Key({ action, item }: { action: string; item: StaffKey }) {
   </li>;
 }
 
-function Person({ action, name, item }: { action: string; name: string; item: StaffPerson }) {
+function Person({ org, action, name, item }: { org: string; action: string; name: string; item: StaffPerson }) {
   const state = staffStateText[item.state];
   return <li>
     <div><strong>{item.email}</strong><br /><StatusBadge tone={state.tone}>{state.label}</StatusBadge></div>
-    <p>Updated <LocalTime value={item.updatedAt} />{item.memberPersonId && <> · <code>{item.memberPersonId}</code></>}</p>
+    <p>Updated <LocalTime value={item.updatedAt} />{item.memberPersonId && <> · <MemberName organizationId={org} id={item.memberPersonId} /></>}</p>
     {canInviteAgain(item.state) && <ActionForm action={action} method="post" pendingLabel="Inviting…">
       <input type="hidden" name="intent" value="invite" /><input type="hidden" name="staffId" value={item.id} />
       <button className="button button-secondary" type="submit" aria-label={`Invite ${item.email} again`}
@@ -56,7 +57,7 @@ function People({ id, name, data, query }: { id: string; name: string; data: Sta
         <button className="button button-secondary" type="submit">Show people</button>
       </form>
       {data.people.length === 0 ? <p>No people match.</p> :
-        <ul className="context-list">{data.people.map(item => <Person key={item.id} action={`${staffImportPath(id)}/action`} name={name} item={item} />)}</ul>}
+        <ul className="context-list">{data.people.map(item => <Person key={item.id} org={id} action={`${staffImportPath(id)}/action`} name={name} item={item} />)}</ul>}
       {data.nextCursor && <p><Link className="text-link" href={staffImportHref(id, { ...query, after: data.nextCursor })}>More people</Link></p>}
       {data.counts.waiting > 0 && <p><Link className="text-link" href={emailInvitationsHref(id, { status: 'pending' })}>See the waiting invitations and their links</Link></p>}
     </>}
@@ -99,7 +100,7 @@ export default async function StaffImportPage({ params, searchParams }: {
         <h3>Keys</h3>
         <StaffImportKey action={action} disabled={data.keys.length >= data.maxKeys} />
         {data.keys.length >= data.maxKeys && <p>You can have {data.maxKeys} keys at once. End one to create another.</p>}
-        {data.keys.length === 0 ? <p>No key yet.</p> : <ul className="context-list">{data.keys.map(item => <Key key={item.id} action={action} item={item} />)}</ul>}
+        {data.keys.length === 0 ? <p>No key yet.</p> : <ul className="context-list">{data.keys.map(item => <Key key={item.id} org={id} action={action} item={item} />)}</ul>}
       </SurfaceCard>
       <People id={id} name={name} data={data} query={parsed?.query ?? {}} />
     </section>

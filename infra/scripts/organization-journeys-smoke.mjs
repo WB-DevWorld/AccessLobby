@@ -33,7 +33,9 @@ export async function runOrganizationJourneysSmoke({ browser, pool, issuer, apiO
     const navigation = page.waitForURL(url => url.pathname === path && url.searchParams.get(key) === value);
     await button.click(); await navigation; privateAbsent(await page.content());
   };
-  const memberRow = (page, id) => page.locator('li').filter({ hasText: id });
+  const memberRow = (page, id) => page.locator('li').filter({ has: page.locator(`[title="${id}"]`) });
+  // NAM-001: someone who shared no name is labelled with the start of their ID.
+  const unnamed = id => `member with ID ${id.slice(0, 8)}`;
   const invite = async (actor, target, role = 'member') => {
     const page = await document(actor, `/organizations/${organizationId}`, tag);
     await page.getByLabel('AccessLobby ID', { exact: true }).fill(actors[target].id);
@@ -49,7 +51,7 @@ export async function runOrganizationJourneysSmoke({ browser, pool, issuer, apiO
   // MBR-001: every removal goes through the page that shows its effects first.
   const removeMember = async (actor, target) => {
     const page = await document(actor, `/organizations/${organizationId}`, tag);
-    await memberRow(page, target).getByRole('link', { name: `Remove member ${target}`, exact: true }).click();
+    await memberRow(page, target).getByRole('link', { name: `Remove member ${unnamed(target)}`, exact: true }).click();
     await page.getByRole('heading', { name: `Remove from ${tag}?`, exact: true }).waitFor();
     await page.getByText('Their membership ends now.', { exact: true }).waitFor();
     await submit(page, page.getByRole('button', { name: 'Remove 1 person', exact: true }), `/organizations/${organizationId}`, 'notice', 'remove');
@@ -73,6 +75,7 @@ export async function runOrganizationJourneysSmoke({ browser, pool, issuer, apiO
     await check('organization journey creates through a native form and rejects a final-owner departure', async () => {
       const page = await document('owner', '/contexts', 'Personal & organizations');
       await page.getByLabel('Organization name', { exact: true }).fill(tag);
+      await page.getByLabel('Your name for this organization (optional)', { exact: true }).fill('Ama Mensah');
       const navigation = page.waitForURL(url => /^\/organizations\/[a-f0-9-]{36}$/.test(url.pathname) && url.searchParams.get('notice') === 'created');
       await page.getByRole('button', { name: 'Create organization', exact: true }).click(); await navigation;
       organizationId = new URL(page.url()).pathname.split('/').at(-1);
@@ -81,7 +84,7 @@ export async function runOrganizationJourneysSmoke({ browser, pool, issuer, apiO
       const overview = parseOrganizationOverview(await api(`/v1/organizations/${organizationId}/overview`), organizationId, actors.owner.id);
       assert(overview); assert.equal(overview.viewerRole, 'owner'); assert.equal(overview.organization.name, tag);
       const members = parseOrganizationMembers(await api(`/v1/organizations/${organizationId}/members`), organizationId, actors.owner.id);
-      assert(members); assert.deepEqual(members.members, [{ personId: actors.owner.id, role: 'owner' }]); assert.equal(members.nextCursor, null);
+      assert(members); assert.deepEqual(members.members, [{ personId: actors.owner.id, role: 'owner', name: 'Ama Mensah' }]); assert.equal(members.nextCursor, null);
       const invitations = parseOrganizationInvitations(await api(`/v1/organizations/${organizationId}/invitations`), organizationId, actors.owner.id);
       assert(invitations); assert.deepEqual(invitations.invitations, []); assert.equal(invitations.nextCursor, null);
     });
@@ -115,6 +118,14 @@ export async function runOrganizationJourneysSmoke({ browser, pool, issuer, apiO
       await api(`/v1/organizations/${organizationId}/invitations`, 'member', 403, 'POST', { personId: actors.outside.id, role: 'member' });
       const members = parseOrganizationMembers(await api(`/v1/organizations/${organizationId}/members`, 'member'), organizationId, actors.member.id);
       assert(members); assert.equal(members.viewerRole, 'member'); assert.equal(members.members.length, 3);
+      // NAM-001: a member sees a shared name; an owner can limit the list to managers and back.
+      await memberRow(page, actors.owner.id).getByText('Ama Mensah', { exact: true }).waitFor();
+      for (const visibleTo of ['managers', 'everyone']) {
+        await api(`/v1/organizations/${organizationId}/member-list`, 'admin', 403, 'PUT', { visibleTo });
+        await api(`/v1/organizations/${organizationId}/member-list`, 'owner', 200, 'PUT', { visibleTo });
+        const limited = await api(`/v1/organizations/${organizationId}/members`, 'member');
+        assert.equal(limited.members.length, 3); // Owner, administrator and themselves either way.
+      }
       await api(`/v1/organizations/${organizationId}/invitations`, 'member', 403);
       await api(`/v1/organizations/${organizationId}/overview`, 'outside', 404);
     });
@@ -128,9 +139,9 @@ export async function runOrganizationJourneysSmoke({ browser, pool, issuer, apiO
       };
       const branch = await created('Accra', 'branch', ''), team = await created('Kitchen', 'team', branch.split('/').at(-1));
       const page = pages.admin;
-      await page.getByRole('checkbox', { name: actors.member.id }).check();
+      await page.getByRole('checkbox', { name: actors.member.id.slice(0, 8) }).check();
       await submit(page, page.getByRole('button', { name: 'Add chosen people', exact: true }), team, 'notice', 'add');
-      await submit(page, page.getByRole('button', { name: `Make lead: ${actors.member.id}`, exact: true }), team, 'notice', 'set_lead');
+      await submit(page, page.getByRole('button', { name: `Make lead: ${unnamed(actors.member.id)}`, exact: true }), team, 'notice', 'set_lead');
       const seen = await document('member', path, 'Branches, departments and teams');
       await seen.getByText('You lead this', { exact: true }).waitFor();
       assert.equal(await seen.locator('main form[method="post"]').count(), 0);
@@ -156,7 +167,7 @@ export async function runOrganizationJourneysSmoke({ browser, pool, issuer, apiO
       const path = `/organizations/${organizationId}/structure/${branch.id}`, given = [[actors.member.id, 'sales.read', 'group']];
       const add = async () => {
         const page = await document('admin', path, 'Accra');
-        await page.getByRole('checkbox', { name: actors.member.id }).check();
+        await page.getByRole('checkbox', { name: actors.member.id.slice(0, 8) }).check();
         await submit(page, page.getByRole('button', { name: 'Add chosen people', exact: true }), path, 'notice', 'add');
       };
       await add();
@@ -165,7 +176,7 @@ export async function runOrganizationJourneysSmoke({ browser, pool, issuer, apiO
       await page.getByRole('checkbox', { name: 'See sales', exact: true }).check();
       await submit(page, page.getByRole('button', { name: 'Give to everyone here', exact: true }), path, 'notice', 'given');
       assert.deepEqual(await held(), given);
-      await submit(page, page.getByRole('button', { name: `Remove from Accra: ${actors.member.id}`, exact: true }), path, 'notice', 'remove');
+      await submit(page, page.getByRole('button', { name: `Remove from Accra: ${unnamed(actors.member.id)}`, exact: true }), path, 'notice', 'remove');
       assert.deepEqual(await held(), []);
       await add(); assert.deepEqual(await held(), given);
       const seen = await document('member', path, 'Accra');

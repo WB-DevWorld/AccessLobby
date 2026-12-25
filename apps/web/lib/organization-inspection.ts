@@ -24,6 +24,7 @@ export const organizationEventLabels = {
   'membership.left': 'Member left', 'membership.removed': 'Member removed', 'organization.type_declared': 'Organization type set',
   'organization.type_cleared': 'Organization type cleared', 'organization.category_changed': 'Business category changed',
   'organization.contact_changed': 'Contact changed',
+  'organization.member_list_changed': 'Who sees the member list changed',
   'organization.description_changed': 'Public description changed', 'organization.listed_publicly': 'Listed in the public directory',
   'organization.unlisted': 'Removed from the public directory', 'organization.event': 'Other recorded event',
 } as const;

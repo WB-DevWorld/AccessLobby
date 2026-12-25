@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ActionForm } from '@/components/action-form';
+import { MemberLabel } from '@/components/member-name';
 import { AppShell } from '@/components/app-shell';
 import { LocalTime } from '@/components/local-time';
 import { StructureProblem, UnitNotice, UnitTree } from '@/components/organization-units';
@@ -8,6 +9,7 @@ import { RetryButton } from '@/components/retry-button';
 import { AccountAccessState, AvailabilityPanel, StatusBadge, SurfaceCard } from '@/components/ui';
 import { getCurrentIdentity, identityApi } from '@/lib/current-identity';
 import { capabilities, capabilityLabels } from '@/lib/company-access';
+import { loadMemberNames, memberLabel } from '@/lib/member-names';
 import { arrangeUnits, loadStructure, loadUnitApps, loadUnitPeople, parseUnitPageQuery, structurePath, unitKindLabels, unitPath, unitPlaces,
   type UnitApps, type UnitLoad, type UnitPeople, type UnitPeopleFilters } from '@/lib/organization-units';
 import { workspaceUuid } from '@/lib/organization-workspace';
@@ -90,6 +92,7 @@ export default async function UnitPage({ params, searchParams }: {
   if (candidateResult?.state === 'signed-out' || apps?.state === 'signed-out') return signedOut;
   const holder = units.find(item => item.id === unit.parentId), inside = units.some(item => item.parentId === unit.id);
   const members = memberResult.state === 'ready' ? memberResult.data : null, others = candidateResult?.state === 'ready' ? candidateResult.data : null;
+  const names = new Map((await loadMemberNames(id, [...members?.people ?? [], ...others?.people ?? []].map(item => item.personId), identityApi)).map(item => [item.personId, item.name]));
   return <AppShell active="contexts" title={unit.name} description={`${unitKindLabels[unit.kind]} in ${holder ? holder.path : structure.data.organizationName}.`}
     personStatus={identity.person.status} actions={<Link className="button button-secondary button-compact" href={home}>All branches, departments and teams</Link>}>
     <UnitNotice code={query?.notice} />
@@ -100,13 +103,13 @@ export default async function UnitPage({ params, searchParams }: {
         {!members ? <AvailabilityPanel title="People could not be checked" description="Refresh before changing who is here." action={<RetryButton />} /> :
           members.people.length === 0 ? <p>{people.personIdPrefix ? `Nobody in this ${kind} matches that ID.` : `Nobody is in this ${kind} yet.`}</p> :
             <ul className="context-list">{members.people.map(person => <li key={person.personId}>
-              <div><code>{person.personId}</code>{person.personId === identity.person.id ? ' · You' : ''} {person.isLead && <StatusBadge tone="neutral">Lead</StatusBadge>}</div>
+              <div><MemberLabel id={person.personId} name={names.get(person.personId) ?? null} />{person.personId === identity.person.id ? ' · You' : ''} {person.isLead && <StatusBadge tone="neutral">Lead</StatusBadge>}</div>
               {manager && <ActionForm className="context-actions" action={`${home}/action`} method="post">
                 <input type="hidden" name="intent" value="people" /><input type="hidden" name="unitId" value={unit.id} />
                 <input type="hidden" name="personId" value={person.personId} />
                 <button className="button button-secondary" type="submit" name="change" value={person.isLead ? 'clear_lead' : 'set_lead'}
-                  aria-label={`${person.isLead ? 'Remove as lead' : 'Make lead'}: ${person.personId}`}>{person.isLead ? 'Remove as lead' : 'Make lead'}</button>
-                <button className="button button-secondary" type="submit" name="change" value="remove" aria-label={`Remove from ${unit.name}: ${person.personId}`}
+                  aria-label={`${person.isLead ? 'Remove as lead' : 'Make lead'}: ${memberLabel(person.personId, names.get(person.personId))}`}>{person.isLead ? 'Remove as lead' : 'Make lead'}</button>
+                <button className="button button-secondary" type="submit" name="change" value="remove" aria-label={`Remove from ${unit.name}: ${memberLabel(person.personId, names.get(person.personId))}`}
                   data-confirm={`Remove this person from ${unit.name}? They stay a member of ${structure.data.organizationName}.${apps?.state === 'ready' && apps.data.rules.length ? ' Apps they have through it end now.' : ''}`}>Remove</button>
               </ActionForm>}
             </li>)}</ul>}
@@ -120,7 +123,7 @@ export default async function UnitPage({ params, searchParams }: {
             <ActionForm className="context-form" action={`${home}/action`} method="post" pendingLabel="Adding people…">
               <input type="hidden" name="intent" value="people" /><input type="hidden" name="unitId" value={unit.id} /><input type="hidden" name="change" value="add" />
               <fieldset className="choice-group unit-choices"><legend>Members</legend>{others.people.map(person => <label key={person.personId}>
-                <input type="checkbox" name="personId" value={person.personId} /><span><code>{person.personId}</code>{person.personId === identity.person.id ? ' · You' : ''}</span></label>)}</fieldset>
+                <input type="checkbox" name="personId" value={person.personId} /><span><MemberLabel id={person.personId} name={names.get(person.personId) ?? null} />{person.personId === identity.person.id ? ' · You' : ''}</span></label>)}</fieldset>
               <button className="button button-primary" type="submit">Add chosen people</button>
             </ActionForm>}
         {others?.nextCursor && <Link className="text-link" href={more(path, ['addFind', 'addAfter'], candidates, others)}>Next members</Link>}

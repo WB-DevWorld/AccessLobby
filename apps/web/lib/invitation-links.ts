@@ -74,6 +74,7 @@ export const invitationNotices: Record<string, string> = {
   accepted: 'Invitation accepted.', declined: 'Invitation declined.',
   invitation_not_found: 'This invitation can no longer be answered. Check its current status.',
   already_a_member: 'You already belong to this organization.',
+  invalid_member_name: 'Nothing was sent yet. Enter your name in 2 to 80 characters, without a link, email address or phone number, or leave it empty.',
   reported: 'Thank you. AccessLobby’s operators will look at your report. The organization is not told that you reported it.',
   choose_reason: 'Choose a reason before sending the report. Nothing was sent.',
   unavailable: 'The result could not be confirmed. Check the invitation before trying again.',
@@ -108,20 +109,21 @@ export async function handleInvitationResponse(request: Request, expectedOrigin:
   if (identity.state === 'restricted') return error('Account unavailable', 403);
   if (identity.state !== 'ready' || identity.person.status !== 'active') return error('Account unavailable', 503);
   const body = await form(request), keys = ['intent', 'decision', 'confirmResponse'];
-  if (!body || keys.some(key => body.getAll(key).length !== 1) || [...body.keys()].some(key => !keys.includes(key)) ||
+  // NAM-001: optional, so a page opened before the field existed still works. Sent only when accepting.
+  if (!body || keys.some(key => body.getAll(key).length !== 1) || body.getAll('name').length > 1 || [...body.keys()].some(key => !keys.includes(key) && key !== 'name') ||
       body.get('intent') !== 'respond-invitation' || body.get('confirmResponse') !== 'yes' ||
       (body.get('decision') !== 'accept' && body.get('decision') !== 'decline')) return error('Confirm the invitation response', 400);
-  const decision = body.get('decision')!;
+  const decision = body.get('decision')!, name = decision === 'accept' ? body.get('name')?.trim() : '';
   let notice = 'unavailable';
   try {
-    const response = await dependencies.api(`/v1/invitations/${id.toLowerCase()}/respond`, { method: 'POST', body: { decision } });
+    const response = await dependencies.api(`/v1/invitations/${id.toLowerCase()}/respond`, { method: 'POST', body: { decision, ...(name ? { name } : {}) } });
     if (response.status === 401) return redirect(invitationLoginPath(id)!, expectedOrigin);
     if (response.status === 403) return error('Account unavailable', 403);
     const value: unknown = await response.json().catch(() => null);
     if ([200, 201].includes(response.status) && record(value) && invitationId(value.organizationId) && value.accepted === (decision === 'accept')) {
       notice = decision === 'accept' ? 'accepted' : 'declined';
     } else if (!response.ok && record(value) && typeof value.error === 'string' &&
-        ['invitation_not_found', 'already_a_member'].includes(value.error)) notice = value.error;
+        ['invitation_not_found', 'already_a_member', 'invalid_member_name'].includes(value.error)) notice = value.error;
   } catch { /* The current read is the authority after an uncertain response. */ }
   return redirect(`${path}?notice=${encodeURIComponent(notice)}`, expectedOrigin);
 }
