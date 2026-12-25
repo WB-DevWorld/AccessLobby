@@ -72,6 +72,10 @@ export function contentSecurityPolicy({ nonce, issuer, https, development = fals
   return directives.join('; ');
 }
 
+/** For the files proxy.ts leaves alone (proxyHandlesPath). A fixed header is safe
+ * here: browsers ignore it over plain HTTP, so local development is unaffected. */
+export const staticFileTransportSecurity: HeaderPair = { key: 'Strict-Transport-Security', value: 'max-age=31536000' };
+
 /** HSTS only when the configured public origin is HTTPS. Browsers ignore it over HTTP anyway. */
 export function strictTransportSecurity(webBaseUrl: string | undefined): string | null {
   if (!webBaseUrl) return null;

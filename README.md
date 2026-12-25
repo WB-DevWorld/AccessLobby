@@ -1,6 +1,6 @@
 # AccessLobby
 
-> **Matlao shop launch, 26 December 2026.** Other teams: what AccessLobby has done, what is left and what we need from you is in the [launch status](https://github.com/WB-DevWorld/AccessLobby/blob/claude/project-thread-2wrvl3/docs/handoff/LAUNCH-STATUS.md), refreshed about every 15 minutes.
+> **Matlao and CETECH shop opening, 28 December 2026.** Other teams: what AccessLobby has done, what is left and what we need from you is in the [launch status](https://github.com/WB-DevWorld/AccessLobby/blob/claude/project-thread-2wrvl3/docs/handoff/LAUNCH-STATUS.md), refreshed about every 15 minutes.
 
 AccessLobby is one sign-in for people across independent applications. It gives each person a permanent ID, lets them manage their account, organizations and connected apps, and gives operators accountable controls. Each application keeps its own data and decides itself what a person may do there.
 

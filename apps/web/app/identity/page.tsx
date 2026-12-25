@@ -7,9 +7,13 @@ import { AccountAccessState, DataRow, StatusBadge, SurfaceCard } from '@/compone
 import { signInServiceAccountUrl } from '@/lib/sign-in-settings';
 import { getCurrentIdentity, identityApi } from '@/lib/current-identity';
 import { RecoveryAlert } from '@/components/recovery-alert';
+import { TermsNotice } from '@/components/terms-notice';
+import { readAccountTerms } from '@/lib/account-terms';
+import { termsPage } from '@/lib/terms-acceptance';
 import { ActionForm } from '@/components/action-form';
 import { LocalTime } from '@/components/local-time';
 import { accountDeletionNotices, accountDeletionPath, parseAccountDeletion, type AccountDeletion } from '@/lib/account-deletion';
+import { accountVerificationPath, identityCheckText, parseAccountVerification, type AccountVerification } from '@/lib/account-verification';
 import { formatIdentityStatus } from '@/lib/current-identity-model';
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Your identity', robots: { index: false, follow: false } };
@@ -19,6 +23,20 @@ async function readDeletion(): Promise<AccountDeletion | null> {
     const response = await identityApi(accountDeletionPath);
     return response.status === 200 ? parseAccountDeletion(await response.json()) : null;
   } catch { return null; }
+}
+
+async function readVerification(): Promise<AccountVerification> {
+  try {
+    const response = await identityApi(accountVerificationPath);
+    return response.status === 200 ? parseAccountVerification(await response.json()) : { state: 'unavailable' };
+  } catch { return { state: 'unavailable' }; }
+}
+
+/** Nothing for someone who never asked for a check. */
+function IdentityCheckRow({ verification }: { verification: AccountVerification }) {
+  if (verification.state === 'none') return null;
+  return <DataRow label="Identity check">{verification.state === 'unavailable' ? 'Could not be loaded right now. Reload the page.'
+    : <>{identityCheckText[verification.check.outcome]} <LocalTime value={verification.check.decidedAt} dateOnly />. AccessLobby does not pass this on to your apps.</>}</DataRow>;
 }
 
 function DeletionControl({ deletion }: { deletion: AccountDeletion | null }) {
@@ -47,10 +65,10 @@ function DeletionControl({ deletion }: { deletion: AccountDeletion | null }) {
 
 export default async function IdentityProfile({ searchParams }: { searchParams: Promise<{ notice?: string }> }) {
   // Independent reads start together (api-style rule 3).
-  const deletionRead = readDeletion(), legalRead = getLegalLinks();
+  const deletionRead = readDeletion(), verificationRead = readVerification(), legalRead = getLegalLinks(), termsRead = readAccountTerms();
   const identity = await getCurrentIdentity();
   if (identity.state !== 'ready') return <AccountAccessState result={identity} returnTo="/identity" />;
-  const [deletion, query, legal] = await Promise.all([deletionRead, searchParams, legalRead]);
+  const [deletion, verification, query, legal, terms] = await Promise.all([deletionRead, verificationRead, searchParams, legalRead, termsRead]);
   const notice = typeof query.notice === 'string' && Object.hasOwn(accountDeletionNotices, query.notice) ? query.notice : null;
   const accountUrl = signInServiceAccountUrl();
   const manage = accountUrl
@@ -58,9 +76,10 @@ export default async function IdentityProfile({ searchParams }: { searchParams: 
     : <span>Unavailable right now. <Link className="text-link inline-text-link" href="/recovery">Recovery &amp; help</Link></span>;
   return <AppShell active="identity" title="Your identity" description="Your AccessLobby ID, status and account settings." personStatus={identity.person.status}>
     <RecoveryAlert person={identity.person} />
+    <TermsNotice terms={terms} />
     <section className="identity-hero compact-identity"><div className="identity-avatar" aria-hidden="true">AL</div><div className="identity-hero-copy"><h2>Your personal identity</h2><StatusBadge>{formatIdentityStatus(identity.person.status)}</StatusBadge></div><CopyIdentifier label="AccessLobby ID" value={identity.person.id} description="Your lasting ID, separate from app account IDs." /></section>
     <section className="context-grid">
-      <SurfaceCard title="Identity details"><dl className="data-list"><DataRow label="Identity type">Individual</DataRow><DataRow label="Managed by">AccessLobby</DataRow><DataRow label="What you look after"><Link className="text-link" href="/identity/responsibilities">My responsibilities →</Link></DataRow></dl></SurfaceCard>
+      <SurfaceCard title="Identity details"><dl className="data-list"><DataRow label="Identity type">Individual</DataRow><DataRow label="Managed by">AccessLobby</DataRow><IdentityCheckRow verification={verification} /><DataRow label="What you look after"><Link className="text-link" href="/identity/responsibilities">My responsibilities →</Link></DataRow></dl></SurfaceCard>
     </section>
     <section id="account-settings" className="context-grid" aria-labelledby="account-settings-heading">
       <h2 id="account-settings-heading" className="sr-only">Account settings</h2>
@@ -91,12 +110,13 @@ export default async function IdentityProfile({ searchParams }: { searchParams: 
         <p>Each list in the file holds up to 1,000 entries. If a list was cut short, the file says <code>&quot;truncated&quot;: true</code> near the top. To get the rest, <SupportContact legal={legal} lowercase fallback={<Link className="text-link inline-text-link" href="/help#support">see account help</Link>} />.</p>
         <dl className="data-list">
           <DataRow label="Download my data"><a className="text-link" href="/identity/export" download>Download (JSON file)</a></DataRow>
+          {(terms?.current || Boolean(terms?.accepted.length)) && <DataRow label="Terms of service"><Link className="text-link" href={termsPage}>{terms!.acceptedAt ? 'See what you agreed to' : 'Read and answer'} →</Link></DataRow>}
         </dl>
         <h3>Delete my AccessLobby account</h3>
         <DeletionControl deletion={deletion} />
         <p>Each app keeps its own data. Deleting your account in one app removes only that app’s data and does not change your AccessLobby account or your other apps.</p>
       </SurfaceCard>
     </section>
-    <details className="information-details"><summary>About your ID and profile</summary><p>Your ID stays the same when contact details or sign-in methods change. Apps keep their own accounts and permissions.</p><p>Identity-check results are not shown here.</p></details>
+    <details className="information-details"><summary>About your ID and profile</summary><p>Your ID stays the same when contact details or sign-in methods change. Apps keep their own accounts and permissions.</p><p>AccessLobby does not check who people are.</p></details>
   </AppShell>;
 }

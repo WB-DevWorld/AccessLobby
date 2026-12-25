@@ -45,7 +45,7 @@ A person with a completed deletion cannot be re-enabled from **People** (`deleti
 ## What stays
 
 - The AccessLobby person ID, its `suspended` status, the request record, the removal record (issuer, subject and removal references) and operator history stay. They hold no name or email address. They prove the request was handled and stop the ID from being reused.
-- Backups keep earlier copies until they expire under the backup schedule.
+- Backups keep earlier copies until they expire under the backup schedule. After a restore, the deletion is [repeated](recovery.md#after-a-restore-repeat-what-people-stopped), and the sign-in account must be removed again.
 
 ## Declining
 

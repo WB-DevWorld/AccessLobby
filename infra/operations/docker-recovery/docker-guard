@@ -1,0 +1,35 @@
+#!/bin/sh
+# Installed as /usr/local/bin/docker on a shared server, ahead of /usr/bin/docker.
+# Refuses the few commands the teams agreed never to run there and passes on
+# everything else unchanged. It prevents accidents; it is not a security control.
+# See docs/runbooks/storage-lifecycle.md.
+real=${DOCKER_GUARD_REAL:-/usr/bin/docker}
+
+refuse() {
+    echo "docker: refused on this shared server: $1" >&2
+    echo "See https://github.com/WB-DevWorld/AccessLobby/issues/367" >&2
+    exit 64
+}
+
+# Collect the first three command words, skipping options and their values.
+words= count=0 skip= volumes=
+for arg in "$@"; do
+    case $arg in --volumes|--volumes=true) volumes=1 ;; esac
+    [ "$count" -ge 3 ] && continue
+    if [ -n "$skip" ]; then skip=; continue; fi
+    case $arg in
+        -H|--host|-c|--context|--config|-l|--log-level|--tlscacert|--tlscert|--tlskey|--builder) skip=1 ;;
+        -*) ;;
+        *) words="$words $arg"; count=$((count + 1)) ;;
+    esac
+done
+
+case "$words " in
+    " buildx history "*|" builder history "*)
+        refuse "'buildx history' crashed Docker 28.5.0 here on 24 December 2026" ;;
+    " volume prune "*)
+        refuse "volumes go only by name, with the owner's written yes (A12)" ;;
+    " system prune "*)
+        [ -z "$volumes" ] || refuse "'system prune --volumes' removes volumes (A12)" ;;
+esac
+exec "$real" "$@"

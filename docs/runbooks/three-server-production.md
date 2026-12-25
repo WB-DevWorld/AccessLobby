@@ -177,7 +177,7 @@ For both: type PostgreSQL, the destination in another region with **encryption o
 
 Dokploy runs `pg_dump` inside the container at `localhost`, without a password. `patroni.yml` allows that since 24 December 2026; an older database service answers "no password supplied". Deploy both database services once before setting this up (section 5).
 
-**Restore both databases.** They belong together, so always use two backups of the same time.
+**Restore both databases.** They belong together, so always use two backups of the same time. First take the [record of what people stopped](recovery.md#after-a-restore-repeat-what-people-stopped) from the damaged database, and apply it before visitors return: its steps 1 to 4 go around the ones below.
 
 1. Stop the application on **both** servers: every container except `database-route` and `sign-in-route`.
 2. Find the main copy: `patronictl list`, section 6. A restore works only there. The live copy follows by itself.
@@ -211,21 +211,21 @@ A database with a missing value refuses to start and says which. Every command b
 
 **Go back.** Both databases belong together, so always use the same minute for both.
 
-1. Choose the last minute that was still good, in UTC. If the damage goes on, stop the application on **both** servers first: every container except `database-route` and `sign-in-route`.
+1. Choose the last minute that was still good, in UTC. If the damage goes on, stop `web` and `iam-gateway` on **both** servers first.
 2. On the server with the main databases, for each database: `back '2026-12-24 21:05 UTC'`. This changes nothing in use. It makes a second database, such as `accesslobby_at_20261224210500`, and lists the tables that had another number of rows then. Not the right minute? Try another one.
-3. Stop the application on both servers, if it still runs. For each database: `use <second database>`. The live copy follows by itself. The former database is kept as `<name>_before_<time>`.
-4. **Before anyone returns:** deletions and withdrawn consent since that minute are undone too. They can still be read in the `_before_` databases, and must be applied again.
-5. Deploy the application on server 1, wait until `node-health` runs, then server 2. This also gives the permissions back. Check one sign-in and what was damaged.
+3. Going back also undoes later deletions and withdrawn consent. Follow steps 1 and 2 of [what people stopped](recovery.md#after-a-restore-repeat-what-people-stopped): close the door and take the record while the live database still has its name. Then stop the rest of the application on both servers: every container except `database-route` and `sign-in-route`. For each database: `use <second database>`. The live copy follows by itself. The former database is kept as `<name>_before_<time>`.
+4. Deploy the application on server 1, wait until `node-health` runs, then server 2. This also gives the permissions back. Stop `web` and `iam-gateway` again as soon as each deployment ends.
+5. **Before anyone returns,** apply the record: steps 4 to 9 of [what people stopped](recovery.md#after-a-restore-repeat-what-people-stopped). Then check what was damaged. No record taken? Undo with step 6, take it, and go back again.
 6. To undo: stop the application again and `use` the `_before_` databases.
 7. Once all is well, `drop` the databases that are not in use. They hold personal data and take space.
 
-**If all three servers are lost,** do the first install (section 3) with the old secrets and the same six values. Each database keeps its history in a folder with its own number. Find the number of the lost one in the storage, under `iam-db/` and `identity-db/`, and give it to `back`: `docker exec -e ARCHIVE_CLUSTER=<number> <container> bash /opt/accesslobby/archive.sh back latest`. Then go on with step 3. At most about the last 5 minutes are missing.
+**If all three servers are lost,** do the first install (section 3) with the old secrets and the same six values. Each database keeps its history in a folder with its own number. Find the number of the lost one in the storage, under `iam-db/` and `identity-db/`, and give it to `back`: `docker exec -e ARCHIVE_CLUSTER=<number> <container> bash /opt/accesslobby/archive.sh back latest`. Then go on with step 3, without a record. At most about the last 5 minutes are missing.
 
 **If the storage is away,** saving goes on and the changes wait. After about 4 GB per database, which takes most of a day at least, those minutes are given up so that the disk does not fill. The next full copy starts a new unbroken history.
 
 **Rehearsed on 24 December 2026** on simulated servers with small databases. Both databases went back to a chosen second before and after a takeover: no saved row was missing and none was too new. Making the second databases took about 11 seconds for both. A wrong minute, key, server or name was refused. With the storage away, no saved change was lost. After losing every server, new databases held the last stored change. With the whole application, a damaged account came back and the person signed in again. That took about 4 minutes, most of it the two deployments.
 
-**Not proven yet:** real storage, real amounts of data, the memory it needs under load, and the steps on the real servers. **Not covered:** an alert when the archive falls behind.
+**Not proven yet:** the record of what people stopped together with this swap, real storage, real amounts of data, the memory it needs under load, and the steps on the real servers. **Not covered:** an alert when the archive falls behind.
 
 ## Monitoring
 

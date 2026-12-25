@@ -8,7 +8,8 @@ import { handleListingDecision, handleOrganizationListingChange, listingDecision
 const id = '11111111-1111-4111-8111-111111111111', publicId = '22222222-2222-4222-8222-222222222222', origin = 'https://web.example';
 const description = 'We cook lunch for offices.';
 const listing = (change = {}, top = {}) => ({ contract: 'accesslobby.organization-listing.v0.1', organizationId: id, canChange: true,
-  listing: { publicId, description, listed: true, blocked: false, openToEveryone: true, version: '2', changedAt: '2026-12-24T12:00:00.000Z', ...change }, ...top });
+  listing: { publicId, description, listed: true, blocked: false, openToEveryone: true, version: '2', changedAt: '2026-12-24T12:00:00.000Z', ...change },
+  visibility: { periodDays: 28, minimum: 5, since: null, current: { browsed: { value: 0 }, found: { value: 0 }, opened: { value: 0 } }, previous: null }, ...top });
 const post = (body: Record<string, string>, from = origin) => new Request(`${origin}/x`, { method: 'POST',
   headers: { origin: from, 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(body) });
 const notice = (response: Response) => new URL(response.headers.get('location')!).searchParams.get('notice');
@@ -18,6 +19,8 @@ test('the owner sees the true state, and an answer that contradicts itself is ne
   assert.deepEqual([label(), label({ openToEveryone: false }), label({ listed: false }), label({ listed: false, blocked: true })], ['Public', 'Listed', 'Not listed', 'Taken down']);
   for (const bad of [{ blocked: true }, { description: null }, { publicId: null }, { listed: 'true' }, { version: 2 }]) assert.equal(parseOrganizationListing(listing(bad), id), null, JSON.stringify(bad));
   assert.equal(parseOrganizationListing(listing({}, { organizationId: publicId }), id), null);
+  assert.equal(parseOrganizationListing(listing({}, { visibility: null }), id), null, 'missing totals are an outage, not an empty report');
+  assert.equal(parseOrganizationListing(listing({ publicId: null, description: null, listed: false }, { visibility: null }), id)?.visibility, null);
   assert.equal(accountLoginReturn(`/organizations/${id}/listing`), `/organizations/${id}/listing`);
   assert.equal(accountLoginDestination(`/organizations/${id}/listing`), 'the organization’s public listing');
 });

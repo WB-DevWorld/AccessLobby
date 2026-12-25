@@ -66,7 +66,7 @@ x-accesslobby-client-id: your-client-id`}</Code>
       <ul>
         <li><strong>Active:</strong> carry on.</li>
         <li><strong>Not active, or <code>invalid_peer_session</code>:</strong> end that session in your app.</li>
-        <li><strong>No answer, 429 or 5xx:</strong> carry on for less than 90 seconds since the last good check, then refuse until a check succeeds.</li>
+        <li><strong>No answer, 429 or 5xx:</strong> carry on for less than 90 seconds since the last good check, then refuse until a check succeeds. <Link href="/developers/outages">Outages</Link> says what else to prepare.</li>
       </ul>
       <p>End your session no later than the receipt’s <code>expiresAt</code>, which is about 15 minutes after sign-in. Then send the person through sign-in again. While they are still signed in to AccessLobby they are normally not asked for a password.</p>
       <p>Need longer sessions? Send <code>2</code> instead of <code>1</code> when <code>/v1/consumer-capabilities</code> lists <code>accesslobby.peer-session.v0.2</code>. That receipt lasts up to 12 hours, or 2 hours without a visit. It is only safe with the 30-second check above. Store <code>idleExpiresAt</code> from each answer, and treat your session as ended when it passes.</p></section>
@@ -80,7 +80,7 @@ x-accesslobby-client-id: your-client-id`}</Code>
       <p>You can also register a backchannel sign-out address, and the issuer will tell your server when a sign-in ends. Verify the signed token fully, act on it once, and ignore one that is invalid.</p></section>
 
     <section id="existing"><h2>7. Link existing accounts</h2>
-      <p>If people already have accounts with you, let them sign in the old way first and then choose “Connect AccessLobby”. Ask for a fresh sign-in with <code>prompt=login</code>. Never link two accounts because their email addresses match.</p></section>
+      <p>If people already have accounts with you, let them sign in the old way first and then choose “Connect AccessLobby”. Ask for a fresh sign-in with <code>prompt=login</code>. Never link two accounts because their email addresses match. <Link href="/developers/moving">Move your users in</Link> has the whole plan.</p></section>
 
     <section id="keys"><h2>8. Prove it is your app</h2>
       <p>If your app has a server, give it a key. Then a copied client ID is not enough to finish a sign-in. Add the public half in developer tools, under your app’s keys.</p>
@@ -94,6 +94,19 @@ Payload  { "iss": "your-client-id", "sub": "your-client-id", "aud": "{issuer}",
       <p>Apps that run only in a browser or on a phone cannot keep a key private. They use PKCE alone.</p></section>
     <section id="switch"><h2>9. Let people switch apps</h2>
       <p>Link to <code>/switch</code> on the AccessLobby website, for example as “Your apps” in your account menu. It shows the apps that person can open. Your app never learns which ones.</p></section>
+
+    <section id="company-access"><h2>If companies use your app</h2>
+      <p>An app that belongs to an organization can be given to another company’s staff. In <Link href="/apps/manage">developer tools</Link>, open your app and choose
+        “Give this app to a company’s staff”. The company confirms it with its workspace reference in your app, then its owners decide who may do what.</p>
+      <p>Before a change in that company’s workspace, ask whether the signed-in person may do it now:</p>
+      <Code label="Company access check">{`POST {api}/v1/my-organization-access/check
+Authorization: Bearer {access token}
+
+{ "installationId": "…", "capability": "studio.write" }
+
+{ "contract": "accesslobby.organization-access.v0.1",
+  "decision": "eligible", "validBefore": "…", … }`}</Code>
+      <p>The answer holds for one change, for at most 5 seconds. Anything other than an eligible answer, an outage included, means no. You never learn the company’s teams, other staff or other workspaces. The full list of answers is in the <Link href="/developers/api">API reference</Link>.</p></section>
 
     <section id="before-live"><h2>10. Before you go live</h2>
       <p>Try each of these on staging:</p>
