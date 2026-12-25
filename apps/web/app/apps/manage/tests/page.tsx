@@ -22,7 +22,7 @@ function TestCard({ app }: { app: TestApplication }) {
     <CopyIdentifier label="Settings for your app" value={testApplicationSettings(app, service)} copyLabel="Copy settings"
       description="None of these is a secret. Use PKCE (S256); the app has no password." />
     <p><Link className="text-link" href="/developers/connect">How to connect</Link></p>
-    {app.state === 'ready' && <p>Only you can sign in to it. <Link className="text-link" href={`/apps/manage/${app.id}/grants`}>Let someone else try it</Link></p>}
+    {app.state === 'ready' && <p>Only you and the people you let in can sign in. <Link className="text-link" href={`/apps/manage/${app.id}/grants`}>Let someone else try it</Link></p>}
     <p><small>Made <LocalTime value={app.createdAt} /></small></p>
     <ActionForm action={`${path}/action`} method="post" pendingLabel="Ending…">
       <input type="hidden" name="intent" value="end" /><input type="hidden" name="applicationId" value={app.id} />

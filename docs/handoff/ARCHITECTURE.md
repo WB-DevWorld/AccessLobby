@@ -105,12 +105,13 @@ List all of them with `grep -nE "@(Get|Post|Put|Patch|Delete)\(" apps/api/src/ma
 | Organizations | `v1/organizations/*`, `v1/contexts`, `v1/invitations/*` | `organizations.ts`, `organization-*.ts`, `email-invitations.ts` |
 | Company apps and access | `v1/organization-installations/*`, `v1/application-transfers/*`: groups, reasons, requests, reviews and their schedule, jobs, guests, lending, rule renewals ([RENEW-001](decisions/RENEW-001.md)); `v1/organizations/:id/access-report`; `v1/organizations/:id/notices` ([NOTE-001](decisions/NOTE-001.md)) ([RPT-001](decisions/RPT-001.md)) | `company-apps.ts`, `access-*.ts`, `access-review-scheduler.ts`, `rule-renewals.ts`, `organization-notices.ts`, `job-rules.ts`, `delegations.ts` |
 | Apps and their owners | `v1/applications/*`, `v1/application-groups/*`; test apps ([TST-001](decisions/TST-001.md)) under `v1/application-tests` | `applications.ts`, `application-*.ts`, `test-applications.ts` |
-| Public, without sign-in | `v1/public/*`, `v1/legal-links`, `v1/app-logos/*`, `v1/app-support/*` | `application-directory.ts`, `platform-registration.ts` |
+| Public, without sign-in | `v1/public/*`, `v1/legal-links`, `v1/app-logos/*`, `v1/app-support/*` | `application-directory.ts`, `platform-registration.ts`, `legal-links.ts` |
 | Shared directory of apps and organizations ([DIR-004](decisions/DIR-004.md)) | `v1/directory/*`, `v1/public/directory/*`, and `listing` under an organization | `organization-directory.ts`, `application-directory.ts`; pictures and categories ([DIR-005](decisions/DIR-005.md)) in `application-picture-store.ts`, `application-pictures.ts`, `application-categories.ts` |
 | Services and AI agents | `v1/machine-identities/*`, `v1/machine-entry`, `v1/machine-passes`, `v1/machine-changes`, `v1/standing`, `v1/account/agents` | `machine-identities.ts`, `machine-sign-in.ts`, `machine-app-permissions.ts`, `machine-passes.ts`, `agent-changes.ts`, `standing.ts`, `person-agents.ts` |
 | Results of identity and business checks (off) | `v1/verification-results`. It answers "not found" while `VERIFICATION_SERVICE_ID` is empty ([VER-001](decisions/VER-001.md)) | `verification-results.ts` |
 | Telling apps that access changed (sending off) | `v1/applications/:id/authority-notices`: an app's managers set or clear the https address its notices go to ([DLV-001](decisions/DLV-001.md)) | `authority-notice-delivery.ts`, `authority-events.ts` |
 | Outside companies (off) | `v1/sharing-permissions/*` and parts of the organization routes. They answer "not found" unless `OUTSIDE_APPS_ENABLED` is `true` | `sharing-*.ts`, `company-checks.ts`, `external-*.ts` |
+| Plans and invoices (off) | `v1/organizations/:id/billing`, `v1/admin/billing/*`. They answer "not found" unless `BILLING_ENABLED` is `true` ([BILL-001](decisions/BILL-001.md)) | `billing.ts` |
 | Operators | `v1/admin/*` | `operators.ts`, `platform-*.ts`, `activation-*.ts`, `second-person.ts` |
 
 The API counts how often directory listings are shown and opened ([INS-003](decisions/INS-003.md)). The website marks a real page view with `x-accesslobby-page-view: 1`; `directory-visibility.ts` keeps the counts in memory and saves them about once a minute and at shutdown, so a crash can lose the last minute.
@@ -256,6 +257,7 @@ A simplified picture; the SQL decides. Migrations are applied in the order in [`
 | `088_directory_search_text` | The searched words of each directory listing, kept by triggers, and their indexes ([DIR-006](decisions/DIR-006.md)). Uses `pg_trgm` where it may be added. |
 | `089_company_separation` | Row-level security on nine organization tables ([SEC-008](decisions/SEC-008.md)): once the API names an organization in a transaction, the database shows only that one's rows. |
 | `090_test_applications` | Test apps ([TST-001](decisions/TST-001.md)): `applications.test_only`, with checks that keep such an app on the maker's own computer, and `test_applications`, what the private worker still has to do. |
+| `091_billing` | Plans, which plan an organization is on, and invoices ([BILL-001](decisions/BILL-001.md)). Prices and sent invoices never change. Unused while `BILLING_ENABLED` is off. |
 
 Person status is `active` or `suspended`. Rows are not deleted to suspend someone. IAM and identity use different databases. Do not add a foreign key from one product database to another.
 

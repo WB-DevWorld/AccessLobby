@@ -70,6 +70,7 @@ import { AdminStaffImportStore, StaffImportStore, staffImportSettings } from './
 import { StaffDirectory, staffImportHandler } from './staff-import-scim.js';
 import { OrganizationMemberNamesStore, parseMemberName } from './organization-member-names.js';
 import { OrganizationContactsStore } from './organization-contacts.js';
+import { BillingStore } from './billing.js';
 import { TestApplicationStore } from './test-applications.js';
 import { OrganizationDepartureStore } from './organization-departures.js';
 import { MemberChangesStore, parseMemberChangeQuery } from './member-changes.js';
@@ -221,6 +222,7 @@ const companyChecks = new OutsideAppStore(pool, operators);
 const verifyMachine = machineTokenVerifier(settings.issuer, jwksUri);
 const adminMachineIdentities = new AdminMachineIdentityStore(pool, operators);
 const legalLinks = new LegalLinksStore(pool, operators);
+const billing = new BillingStore(pool, operators, organizations);
 const termsAcceptance = new TermsAcceptanceStore(pool);
 const termsVersions = new TermsVersionsStore(pool, operators);
 const applicationDirectory = new ApplicationDirectoryStore(pool, process.env.DESCRIPTION_WRITER_ENABLED === 'true');
@@ -821,6 +823,46 @@ class ApiController {
   }
 
   // AIC-001: the AI switch, its monthly limit and spending, and the texts it writes.
+  /** BILL-001: plans and invoices. Every route answers "not found" unless BILLING_ENABLED is `true`. */
+  @Get('v1/organizations/:organizationId/billing')
+  organizationBilling(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => billing.forOrganization(id, this.id(orgId), actor), true);
+  }
+
+  @Get('v1/admin/billing')
+  operatorBilling(@Req() req: any, @Res() res: any) {
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => billing.overview(id, actor));
+  }
+
+  @Post('v1/admin/billing/plans')
+  @HttpCode(200)
+  operatorAddPlan(@Req() req: any, @Res() res: any, @Body() body: any) {
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => billing.addPlan(id, body, actor));
+  }
+
+  @Post('v1/admin/billing/plans/:planId/retire')
+  @HttpCode(200)
+  operatorRetirePlan(@Req() req: any, @Res() res: any, @Param('planId') planId: string, @Body() body: any) {
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => billing.retirePlan(id, planId, body, actor));
+  }
+
+  @Put('v1/admin/billing/organizations/:organizationId/plan')
+  operatorSetPlan(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string, @Body() body: any) {
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => billing.setPlan(id, orgId, body, actor));
+  }
+
+  @Post('v1/admin/billing/invoices')
+  @HttpCode(200)
+  operatorIssueInvoice(@Req() req: any, @Res() res: any, @Body() body: any) {
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => billing.issue(id, body, actor));
+  }
+
+  @Post('v1/admin/billing/invoices/:invoiceId/settle')
+  @HttpCode(200)
+  operatorSettleInvoice(@Req() req: any, @Res() res: any, @Param('invoiceId') invoiceId: string, @Body() body: any) {
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => billing.settle(id, invoiceId, body, actor));
+  }
+
   @Get('v1/admin/ai')
   operatorAi(@Req() req: any, @Res() res: any) {
     return this.withOperatorPerson(req, res, (id, _requestId, actor) => platformAi.detail(id, req.query, actor));

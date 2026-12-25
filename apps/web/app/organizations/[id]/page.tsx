@@ -13,6 +13,7 @@ import { capabilityLabels } from '@/lib/company-access';
 import { loadMemberJobs, loadParticipants } from '@/lib/company-governance';
 import { loadOrganizationNotices, noticeCount, type NoticesLoad } from '@/lib/organization-notices';
 import { contextError, contextNotice } from '@/lib/context-errors';
+import { billingEnabled, billingPath } from '@/lib/billing';
 import { getCurrentIdentity, identityApi } from '@/lib/current-identity';
 import { InviterNameField } from '@/components/inviter-name-field';
 import { InvitationShareLink } from '@/components/invitation-share-link';
@@ -306,6 +307,7 @@ export default async function OrganizationPage({ params, searchParams }: {
         {role === 'owner' && <MemberListVisibilityForm id={id} visibleTo={overview.data.memberListVisibleTo} />}
         {manager && <ArrowLink href={`${path}/listing`}>Public listing</ArrowLink>}
         {overview.data.staffImport && <ArrowLink href={`${path}/staff-import`}>Staff import</ArrowLink>}
+        {manager && billingEnabled() && <ArrowLink href={billingPath(id)}>Plan and invoices</ArrowLink>}
         {manager && outsideAppsEnabled() && <ArrowLink href={workAppsPath(id)}>Outside apps we use</ArrowLink>}
         {manager && outsideAppsEnabled() && <ArrowLink href={companyPath(id)}>Apps for people outside</ArrowLink>}
       </SurfaceCard>

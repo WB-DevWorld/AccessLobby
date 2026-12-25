@@ -73,7 +73,12 @@ const companyPage = started => ({ contract: companyContract, stops: { open: star
 const outsideApps = [['offered', []], ['accepted', []], ['accepted', ['company_check', 'domain_proof']], ['active', []]].map(([state, missing], n) => ({ id: `${sharingApp.slice(0, -1)}${n}`, name: `Sample app ${n + 1}`, version: '3',
   organization: { id: organizationId, name: 'Sample organization' }, state, reviewed: true, missing }));
 let ownName = null;
-let agentStopped = false, operatorAgents = false, operatorOpens = false;
+// BILL-001: example amounts, not real prices.
+const billingPlan = { id: '51111111-1111-4111-8111-111111111111', name: 'Sample plan', currency: 'GHS', amountMinor: 12_345, period: 'month', includedPeople: 25 };
+const billingInvoices = [['52222222-2222-4222-8222-222222222222', 'AL-000002', 'open', true], ['53333333-3333-4333-8333-333333333333', 'AL-000001', 'paid', false]].map(([id, number, status, overdue]) => ({
+  id, number, status, overdue, organizationName: 'Sample organization', planName: 'Sample plan', currency: 'GHS', amountMinor: 12_345, periodStart: '2026-12-01', periodEnd: '2027-01-01',
+  issuedAt: '2026-12-01T10:00:00.000Z', dueOn: '2026-12-15', settledAt: status === 'paid' ? '2026-12-05T10:00:00.000Z' : null, paymentReference: status === 'paid' ? 'sample-payment-1' : null }));
+let agentStopped = false, operatorAgents = false, operatorOpens = false, operatorBilling = false;
 const currentAgent = () => agentStopped ? agent({ state: 'stopped', stoppedAt: '2026-12-02T00:00:00.000Z' }) : agent();
 const mutations = [], pageWeights = [], failures = [], consoleErrors = [];
 let identityDelay = 0, sectionDelay = 0, operatorRecords = 0, unavailable = false, sectionsUnavailable = false, empty = false, manyConnections = false, membership = true, organizationRole = 'owner';
@@ -314,6 +319,10 @@ const api = createServer(async (req, res) => {
     return json({ id: organizationId });
   }
   await new Promise(resolve => setTimeout(resolve, req.url === '/v1/me' ? identityDelay : sectionDelay));
+  if (operatorBilling && req.url === '/v1/admin/access') return json({ contract: 'accesslobby.admin.v0.1', roles: ['platform_owner'], capabilities: { read: true, reviewApplications: false, manageRoles: true, manageGovernanceRoles: true, manageRegistration: true } });
+  if (operatorBilling && req.url === '/v1/admin/billing') return json({ contract: 'accesslobby.admin-billing.v0.1', plans: [billingPlan], invoices: billingInvoices,
+    customers: [{ organizationId, organizationName: 'Sample organization', people: 27, plan: billingPlan }] });
+  if (req.url === `/v1/organizations/${organizationId}/billing`) return json({ contract: 'accesslobby.billing.v0.1', organizationId, plan: billingPlan, people: 27, invoices: billingInvoices });
   if (operatorAgents && req.url === '/v1/admin/access') return json({ contract: 'accesslobby.admin.v0.1', roles: ['application_reviewer', ...(operatorOpens ? ['application_operator'] : [])],
     capabilities: { read: true, reviewApplications: true, activateApplications: operatorOpens, manageRegistration: operatorOpens } });
   if (operatorAgents && req.url === '/v1/admin/company-checks') return json({ contract: companyContract, truncated: false, apps: outsideApps, overdue: [{ organization: { id: organizationId, name: 'Sample organization' }, waiting: 1, oldestDeleteBy: stop.deleteBy }], ending: [{ organization: { id: otherId, name: 'Second sample company' }, confirmBy: '2027-01-15T10:00:00.000Z' }],
@@ -593,7 +602,7 @@ api.listen(3213, '127.0.0.1'); await once(api, 'listening');
 const output = resolve(web, '.next/standalone/apps/web');
 cpSync(resolve(web, 'public'), resolve(output, 'public'), { recursive: true });
 cpSync(resolve(web, '.next/static'), resolve(output, '.next/static'), { recursive: true });
-const server = spawn(process.execPath, [resolve(output, 'server.js')], { cwd: root, env: { ...process.env, WEB_BASE_URL: origin, API_INTERNAL_URL: apiOrigin, OIDC_ISSUER: `${apiOrigin}/iam`, OIDC_CLIENT_ID: 'accesslobby-web', SESSION_SECRET: key.toString('base64url'), PUBLIC_REGISTRATION_ENABLED: 'false', OUTSIDE_APPS_ENABLED: 'true', OUTSIDE_SIGN_IN_ORIGIN: apiOrigin, NODE_ENV: 'production', HOSTNAME: '127.0.0.1', PORT: '3321' }, stdio: ['ignore', 'pipe', 'pipe'] });
+const server = spawn(process.execPath, [resolve(output, 'server.js')], { cwd: root, env: { ...process.env, WEB_BASE_URL: origin, API_INTERNAL_URL: apiOrigin, OIDC_ISSUER: `${apiOrigin}/iam`, OIDC_CLIENT_ID: 'accesslobby-web', SESSION_SECRET: key.toString('base64url'), PUBLIC_REGISTRATION_ENABLED: 'false', OUTSIDE_APPS_ENABLED: 'true', BILLING_ENABLED: 'true', OUTSIDE_SIGN_IN_ORIGIN: apiOrigin, NODE_ENV: 'production', HOSTNAME: '127.0.0.1', PORT: '3321' }, stdio: ['ignore', 'pipe', 'pipe'] });
 let serverOutput = ''; server.stdout.on('data', chunk => serverOutput += chunk); server.stderr.on('data', chunk => serverOutput += chunk);
 let browser;
 const artifacts = resolve(root, 'artifacts/ui-refinement'); mkdirSync(artifacts, { recursive: true });
@@ -868,7 +877,7 @@ try {
       '/security/recovery-key', '/recovery/request'];
     for (const width of [320, 390, 768, 1024, 1920]) {
       await page.setViewportSize({ width, height: 900 });
-      for (const path of [...listingPaths, ...developerPaths, ...appToolPaths, ...paths, '/trust']) {
+      for (const path of [...listingPaths, ...developerPaths, ...appToolPaths, ...paths, '/trust', '/legal/privacy', '/legal/terms']) {
         await page.goto(origin + path);
         await page.waitForFunction(() => !document.querySelector('.skeleton') && document.querySelectorAll('main').length === 1);
         const found = await page.evaluate(() => {
@@ -1071,6 +1080,25 @@ try {
     assert.equal(await page.getByRole('button', { name: /^Remove/ }).count(), 0);
     await page.getByRole('button', { name: 'Stop requiring a key', exact: true }).waitFor();
     await page.getByRole('textbox', { name: 'Public key', exact: true }).waitFor();
+  });
+  await check('plans and invoices: a late one is plain to both sides and takes nothing away', async () => {
+    operatorBilling = true;
+    try {
+      for (const width of [390, 1366]) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto(`${origin}/organizations/${organizationId}/billing`);
+        await page.getByText('Late', { exact: true }).filter({ visible: true }).waitFor();
+        await page.getByText('Nobody loses access', { exact: false }).filter({ visible: true }).waitFor();
+        await page.screenshot({ path: resolve(artifacts, `billing-${width}.png`), fullPage: true });
+        await page.goto(`${origin}/admin/billing`);
+        await page.getByRole('heading', { name: 'Invoices', exact: true }).waitFor();
+        await page.screenshot({ path: resolve(artifacts, `admin-billing-${width}.png`), fullPage: true });
+      }
+      const before = mutations.length;
+      await page.getByText('Paid or cancel AL-000002', { exact: true }).click();
+      await page.getByRole('button', { name: 'Cancel invoice', exact: true }).waitFor();
+      assert.equal(mutations.length, before);
+    } finally { operatorBilling = false; await page.setViewportSize({ width: 1366, height: 900 }); }
   });
   await check('test apps: the settings can be copied, and a waiting one says so', async () => {
     for (const width of [390, 1366]) {
@@ -1845,7 +1873,7 @@ try {
     }));
     for (const scheme of ['light', 'dark']) {
       await page.emulateMedia({ colorScheme: scheme }); await page.setViewportSize({ width: scheme === 'light' ? 390 : 1366, height: 900 });
-      for (const path of ['/', '/business', '/help', '/security', `/organizations/${organizationId}`, `/organizations/${organizationId}?section=settings`, `/organizations/${organizationId}/leavers`, '/account', '/apps', '/apps/connected', '/apps/manage', `/apps/manage/${appId}/insights`, `/apps/manage/${appId}/connection`, `/apps/manage/${appId}/keys`, `/apps/manage/${appId}/notices`, `/apps/manage/${appId}/listing`, '/switch', '/contexts', `/organizations/${organizationId}`, `/organizations/${organizationId}/apps`, `/organizations/${organizationId}/apps/${installationId}`, `/organizations/${organizationId}/apps/${installationId}/reviews`, `/organizations/${organizationId}/apps/${installationId}/rules`, `/organizations/${organizationId}/apps/people`, `/organizations/${organizationId}/apps/report`, `/apps/manage/${appId}/companies`, structure, `${structure}/${unitIds[1]}`, `/organizations/${organizationId}?section=email-invitations`, `/organizations/${organizationId}/members/change?change=remove&person=${otherId}`, `/invitations/${invitationId}`, `/organizations/${organizationId}/staff-import`, `/admin/organizations/${organizationId}/staff-import`, '/identity', '/identity/responsibilities', '/security', '/security/recovery-key', '/recovery', '/recovery/request', '/sign-out', '/help', '/products', '/directory', '/directory/lunch-finder', '/privacy']) {
+      for (const path of ['/', '/business', '/help', '/security', `/organizations/${organizationId}`, `/organizations/${organizationId}?section=settings`, `/organizations/${organizationId}/leavers`, `/organizations/${organizationId}/billing`, '/account', '/apps', '/apps/connected', '/apps/manage', '/apps/manage/tests', `/apps/manage/${appId}/insights`, `/apps/manage/${appId}/connection`, `/apps/manage/${appId}/keys`, `/apps/manage/${appId}/notices`, `/apps/manage/${appId}/listing`, '/switch', '/contexts', `/organizations/${organizationId}`, `/organizations/${organizationId}/apps`, `/organizations/${organizationId}/apps/${installationId}`, `/organizations/${organizationId}/apps/${installationId}/reviews`, `/organizations/${organizationId}/apps/${installationId}/rules`, `/organizations/${organizationId}/apps/people`, `/organizations/${organizationId}/apps/report`, `/apps/manage/${appId}/companies`, structure, `${structure}/${unitIds[1]}`, `/organizations/${organizationId}?section=email-invitations`, `/organizations/${organizationId}/members/change?change=remove&person=${otherId}`, `/invitations/${invitationId}`, `/organizations/${organizationId}/staff-import`, `/admin/organizations/${organizationId}/staff-import`, '/identity', '/identity/responsibilities', '/security', '/security/recovery-key', '/recovery', '/recovery/request', '/sign-out', '/help', '/products', '/directory', '/directory/lunch-finder', '/privacy']) {
         if (path === '/apps/manage') await openAppManagement(page);
         else {
           await page.goto(origin + path);
@@ -1856,7 +1884,7 @@ try {
     }
     for (const scheme of ['light', 'dark']) {
       await page.emulateMedia({ colorScheme: scheme }); await page.setViewportSize({ width: scheme === 'light' ? 390 : 1366, height: 900 });
-      for (const path of [...listingPaths, ...developerPaths, ...appToolPaths, '/trust']) {
+      for (const path of [...listingPaths, ...developerPaths, ...appToolPaths, '/trust', '/legal/privacy', '/legal/terms']) {
         await page.goto(origin + path);
         results.push({ scheme, path, violations: await scanAccessibility(), touching: await touchingCards() });
       }
