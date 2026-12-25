@@ -10,11 +10,9 @@ ALTER TABLE applications ADD CONSTRAINT applications_test_only_check CHECK (NOT 
   AND backchannel_logout_uri IS NULL AND platform = 'web' AND visibility = 'hidden' AND admission = 'grant_required'
   AND trust_class IN ('unreviewed', 'first_party')));
 
-ALTER TABLE applications DROP CONSTRAINT IF EXISTS applications_check;
-ALTER TABLE applications ADD CONSTRAINT applications_check CHECK (status <> 'active' OR (
-  activated_at IS NOT NULL AND (origin_verified_at IS NOT NULL OR test_only)
-  AND (trust_class = 'first_party' OR (trust_class = 'external' AND owner_organization_id IS NOT NULL))));
-
+-- applications_check stays as it is: every install runs the earlier files again,
+-- and the previous release must be able to run its own on this data. A test app
+-- meets it with a check time but no proven host, so it never counts as proof.
 CREATE OR REPLACE FUNCTION keep_test_application_kind() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
   IF NEW.test_only IS DISTINCT FROM OLD.test_only THEN RAISE EXCEPTION 'A test app stays a test app'; END IF;

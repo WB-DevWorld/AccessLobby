@@ -137,7 +137,8 @@ export async function testApplicationsTick(config: { pool: Pool; base: string; f
     try {
       await db.query('BEGIN');
       // It may have been ended meanwhile: then nothing here switches it on.
-      on = !!(await db.query(`UPDATE applications SET status='active',trust_class='first_party',activated_at=now(),review_reference='test-app'
+      // An active app needs a check time. The host stays empty, so nothing takes it for proof of a domain.
+      on = !!(await db.query(`UPDATE applications SET status='active',trust_class='first_party',activated_at=now(),origin_verified_at=now(),review_reference='test-app'
         WHERE id=$1 AND test_only AND status='requested'`, [id])).rowCount;
       if (on) {
         await db.query('UPDATE test_applications SET in_service=true WHERE application_id=$1', [id]);

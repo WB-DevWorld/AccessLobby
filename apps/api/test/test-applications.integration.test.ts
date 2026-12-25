@@ -52,6 +52,8 @@ test('TST-001: a test app works at once, only on the maker’s own computer, and
     const client = service.clients.get(made.clientId);
     assert.deepEqual([client.enabled, client.publicClient, client.redirectUris, client.attributes['pkce.code.challenge.method']], [true, true, [local.redirectUri], 'S256']);
     assert.equal((await store.list(f.james, auth)).tests[0]?.state, 'ready');
+    // An earlier migration, which runs again at every install, asks a check time of every active app. Without a host it proves nothing.
+    assert.deepEqual((await f.pool.query('SELECT origin_verified_at IS NOT NULL AS checked,origin_verified_host AS host FROM applications WHERE id=$1', [made.id])).rows, [{ checked: true, host: null }]);
 
     // Real entry decisions: the maker enters, a stranger does not.
     const enter = async (person: string, as: AuthenticatedSubject) => f.apps.entry(person, made.clientId, { ...as, client: made.clientId });
