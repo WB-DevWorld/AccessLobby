@@ -39,7 +39,7 @@ updates:
   # Base images. Dependabot moves the tag and its digest together. A new Node, nginx
   # or Keycloak version also needs its exact version guard; CI fails until it has one.
   - package-ecosystem: docker
-    directories: [/apps/api, /apps/web, /examples/reference-consumer, /infra/iam-gateway]
+    directories: [/apps/api, /apps/web, /examples/reference-consumer, /infra/iam-gateway, /infra/status-page]
     schedule: { interval: weekly, day: tuesday, time: "03:00", timezone: Etc/UTC }
     cooldown: { default-days: 3 }
     open-pull-requests-limit: 2

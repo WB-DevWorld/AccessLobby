@@ -35,7 +35,7 @@ flowchart TB
 | `iam-config` | Runs once per install: applies and reads back the realm settings | Keycloak |
 | `migrate` | Runs once per install: applies database migrations and makes the API's limited database account | Identity database |
 | `activation-worker` | Registers approved apps in Keycloak with a narrow account ([ADR 034](../adr/034-activation-from-the-operator-console.md)) | Identity database, Keycloak, DNS |
-| `mail-worker` | Sends queued invitation emails ([ADR 037](../adr/037-private-mail-worker.md)). Idle without the `MAIL_*` settings | Identity database, mail provider |
+| `mail-worker` | Sends queued invitation emails ([ADR 037](../adr/037-private-mail-worker.md)). Without the `MAIL_*` settings it sends nothing. Also removes old addresses, and once an hour sharing records that ended 3 years ago ([CNS-007](decisions/CNS-007.md)) | Identity database, mail provider |
 | `description-writer` | Writes long app descriptions within a spending limit ([DIR-002](decisions/DIR-002.md)). Idle without a provider key | Identity database, AI provider |
 | `iam-db`, `identity-db` | Two separate PostgreSQL 17 databases with separate accounts | Nothing |
 
@@ -51,6 +51,7 @@ The gateway refuses an account creation unless the API says that sign-up is open
 | Staging and today's production | One server each, all services above | [`compose.dokploy.yaml`](../../compose.dokploy.yaml) |
 | Next production, no visitors yet | Three servers: two run the application, two hold the databases, and each has a voter for automatic takeover. Every database change can also go, encrypted, to storage in another region ([HOST-004](decisions/HOST-004.md)), switched off | [`compose.production-app.yaml`](../../compose.production-app.yaml), [`-database`](../../compose.production-database.yaml), [`-voter`](../../compose.production-voter.yaml), [ADR 038](../adr/038-three-server-production.md) |
 | During an install | A small separate page that says AccessLobby will be back | [`infra/holding-page`](../../infra/holding-page), [runbook](../runbooks/holding-page.md) |
+| On the monitoring server, not installed yet | A public status page that reads the checks made there, so it does not depend on AccessLobby | [`infra/status-page`](../../infra/status-page), [runbook](../runbooks/status-page.md) |
 
 [`infra/compose.production.yaml`](../../infra/compose.production.yaml) is an early baseline that no environment uses; tests still read it.
 
@@ -65,7 +66,7 @@ The gateway refuses an account creation unless the API says that sign-up is open
 | `examples/reference-consumer/` | A sample connected app. It imports nothing from the API |
 | `design/` | Colour and size tokens that generate the styles of the website, sign-in pages and emails |
 | `infra/keycloak/` | Image, realm template, realm reconciliation, themes. `runtime/` and `source-build/` guard an archived own build |
-| `infra/iam-gateway/`, `infra/holding-page/` | The restricted entrance to sign-in; the page shown during an install |
+| `infra/iam-gateway/`, `infra/holding-page/`, `infra/status-page/` | The restricted entrance to sign-in; the page shown during an install; the public status page |
 | `infra/production/` | Database takeover, routing and health files for three servers |
 | `infra/private-iam/` | Private access to Keycloak's own console |
 | `infra/operations/` | Installing, backup, monitoring, inspection and release checks |
@@ -241,6 +242,7 @@ A simplified picture; the SQL decides. Migrations are applied in the order in [`
 | `076_verification_results` | Outcomes that ZeroTrust Verify sends about a person's identity or an organization's type (VER-001): outcome, time and opaque references, never evidence. Never edited; a person's go when their account is deleted. Unused while `VERIFICATION_SERVICE_ID` is empty. |
 | `078_terms_acceptance` | `terms_versions`, each published version of the terms with its page addresses, and `person_terms_acceptances`, who agreed to which and when ([LEG-003](decisions/LEG-003.md)). Both append-only. Empty until an operator publishes. |
 | `079_agent_change_requests` | `agent_change_requests`: each change an AI agent asked a person for, and the answer ([MID-005](decisions/MID-005.md)). `person_agent_permissions.asks_before_change` marks a permission that asks; `machine_passes.change_request_id` ties a pass to one change. |
+| `080_ended_sharing_records` | `member_stop_deletions`: what a company says it deleted after a member left or a guest's end date passed. Sharing decisions, organization answers and the statements about them may be deleted only 3 years after they ended; `remove_ended_sharing_records()` does it with the owner's rights, so the API role still cannot ([CNS-007](decisions/CNS-007.md)). |
 | `081_application_pictures` | Pictures, category and related apps ([DIR-005](decisions/DIR-005.md)): a nullable `category` on `application_directory_entries`; `application_pictures`, up to four checked pictures of an app with a description each; `application_picture_decisions`, whether an operator took them down. |
 
 Person status is `active` or `suspended`. Rows are not deleted to suspend someone. IAM and identity use different databases. Do not add a foreign key from one product database to another.

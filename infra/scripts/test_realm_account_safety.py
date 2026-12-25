@@ -9,7 +9,7 @@ from test_own_authentication_policy import run_reconciliation
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "infra/keycloak/reconcile-realm.sh"
 THEME = ROOT / "infra/keycloak/themes/accesslobby/login"
-POLICY = "length(12) and maxLength(128) and notUsername and notEmail and maxAuthAge(0)"
+POLICY = "length(12) and maxLength(128) and notUsername and notEmail and maxAuthAge(0) and passwordBlacklist(common-passwords.txt)"
 
 
 def flow(requirement="DISABLED", priority=70, terms=True):
@@ -29,7 +29,8 @@ def flow(requirement="DISABLED", priority=70, terms=True):
 class RealmAccountSafetyTests(unittest.TestCase):
     def test_new_realms_import_the_password_rules_and_records(self):
         realm = json.loads((ROOT / "infra/keycloak/realm.template.json").read_text())
-        self.assertEqual(realm["passwordPolicy"], POLICY)
+        # The common-password list comes with the first reconciliation: some fixtures import this file into the stock image.
+        self.assertEqual(realm["passwordPolicy"], POLICY.partition(" and passwordBlacklist")[0])
         self.assertIs(realm["eventsEnabled"], True)
         self.assertEqual(realm["eventsExpiration"], 90 * 86400)
         self.assertIs(realm["adminEventsEnabled"], True)
@@ -46,7 +47,7 @@ class RealmAccountSafetyTests(unittest.TestCase):
         self.assertIn("password_policy=set events_days=90 admin_events=true", result.stdout)
         self.assertIn("terms_required=false", result.stdout)
 
-    def test_the_template_and_reconciler_name_the_same_policy(self):
+    def test_the_reconciler_names_the_policy(self):
         self.assertIn(f"password_policy='{POLICY}'", SCRIPT.read_text())
 
     def test_the_image_carries_the_common_password_list(self):
