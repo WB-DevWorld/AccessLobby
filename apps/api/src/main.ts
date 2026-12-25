@@ -51,6 +51,7 @@ import { AccessReviewScheduler } from './access-review-scheduler.js';
 import { AccessReviewStore } from './access-reviews.js';
 import { JobRuleStore } from './job-rules.js';
 import { RuleRenewalScheduler, RuleRenewalStore } from './rule-renewals.js';
+import { OrganizationNoticeStore } from './organization-notices.js';
 import { ExternalParticipantStore } from './external-participants.js';
 import { DelegationStore } from './delegations.js';
 import { CompanyAppsPage } from './company-apps.js';
@@ -167,6 +168,7 @@ const accessReport = new AccessReportStore(pool);
 // AREV-002: reviews past their due date close, and scheduled reviews start, without anyone opening a page.
 new AccessReviewScheduler(pool).start();
 const ruleRenewals = new RuleRenewalStore(pool);
+const organizationNotices = new OrganizationNoticeStore(pool);
 new RuleRenewalScheduler(pool).start();
 const jobRules = new JobRuleStore(pool);
 const externalParticipants = new ExternalParticipantStore(pool);
@@ -1690,6 +1692,12 @@ class ApiController {
   @HttpCode(200)
   renewInstallationJobRule(@Req() req: any, @Res() res: any, @Param('installationId') installationId: string, @Param('ruleId') ruleId: string) {
     return this.withPerson(req, res, (id, _requestId, actor) => ruleRenewals.renewJobRule(id, installationId, ruleId, actor), true);
+  }
+
+  // NOTE-001: what needs this person's attention in one organization.
+  @Get('v1/organizations/:organizationId/notices')
+  organizationNoticeList(@Req() req: any, @Res() res: any, @Param('organizationId') organizationId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => organizationNotices.notices(id, organizationId, actor), true);
   }
 
   // GUEST-001: guests and suppliers with a sponsor and an end date.

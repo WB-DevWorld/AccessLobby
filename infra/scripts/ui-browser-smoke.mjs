@@ -404,6 +404,15 @@ const api = createServer(async (req, res) => {
       closedAt: recordedAt, closedAutomatically: true }],
     schedule: { id: appId, title: 'Quarterly access review', everyDays: 90, dueInDays: 14, onMissed: 'keep', nextStartAt: '2099-01-01T00:00:00.000Z',
       createdBy: personId, createdAt: recordedAt } });
+  // NOTE-001: what needs this person's attention in the organization.
+  if (requestUrl.pathname === `/v1/organizations/${organizationId}/notices`) return json({ contract: 'accesslobby.organization-notices.v0.1',
+    organizationId, manager: organizationRole !== 'member',
+    lentToMe: [{ id: appId, installationId, applicationName: 'Sample studio', capability: 'studio.read', lenderPersonId: otherId, startsAt: recordedAt,
+      endsAt: '2099-01-01T00:00:00.000Z' }],
+    myParticipation: null,
+    waitingRequests: organizationRole !== 'member' ? [{ installationId, applicationName: 'Sample studio', waiting: 2, oldestAt: recordedAt }] : [],
+    sponsoredEndingSoon: organizationRole !== 'member' ? [{ personId: otherId, kind: 'supplier', supplierName: 'Sample supplier', endsAt: '2099-01-01T00:00:00.000Z' }] : [],
+    withoutSponsor: [] });
   // RPT-001: who has access across the organization.
   if (requestUrl.pathname === `/v1/organizations/${organizationId}/access-report`) return json({ contract: 'accesslobby.organization-access-report.v0.1',
     organizationId, organizationName: 'Sample organization', generatedAt: recordedAt, truncated: false,

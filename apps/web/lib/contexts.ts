@@ -4,7 +4,8 @@ import { secureCookie, unseal } from '@/lib/oidc';
 import { parseAccountContexts } from '@/lib/account-landing';
 import type { OrganizationFacts } from '@/lib/organization-facts';
 
-export type Membership = { type: 'organization'; id: string; name: string; role: 'owner' | 'administrator' | 'member' } & Partial<OrganizationFacts>;
+export type Membership = { type: 'organization'; id: string; name: string; role: 'owner' | 'administrator' | 'member';
+  participation?: { kind: 'guest' | 'supplier'; endsAt: string } } & Partial<OrganizationFacts>;
 export type Invitation = { id: string; organizationId: string; organizationName: string; role: 'administrator' | 'member'; expiresAt: string;
   inviterName?: string | null; organization?: OrganizationFacts };
 export type Contexts = { person: { id: string }; contexts: ({ type: 'personal' } | Membership)[]; invitations: Invitation[] };
