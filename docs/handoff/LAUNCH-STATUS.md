@@ -1,6 +1,6 @@
 # AccessLobby status for the 28 December 2026 launch (planned for 26 December until 24 December, 17:21)
 
-**Updated: 25 December 2026, 00:29 (Accra time, which is UTC).** Refreshed about every 15 minutes until the launch is finished. The other teams' repositories were last read at 00:29.
+**Updated: 25 December 2026, 00:45 (Accra time, which is UTC).** Refreshed about every 15 minutes until the launch is finished. The other teams' repositories were last read at 00:29.
 
 **The newest version is on the branch `claude/project-thread-2wrvl3`.** The file on `main` is a copy from the day it was merged. Updates stay on the branch because every merge to `main` installs a new release on staging and interrupts sign-in there for more than a minute. To read the newest version:
 
@@ -44,7 +44,7 @@ This page will say when our own steps start and finish.
 | --- | --- | --- |
 | Production website, API and sign-in answer from outside | Passed | [Public check](https://github.com/WB-DevWorld/AccessLobby/actions/workflows/public-uptime.yml), 24 December 20:12 |
 | Production sign-in page opens | Passed. A full sign-in is not checked by machine, because no test account is stored | [Sign-in check](https://github.com/WB-DevWorld/AccessLobby/actions/workflows/sign-in-journey.yml), 23 December 07:10 |
-| Staging runs main's newest release | One step behind: `6c0c979`, with 357, 360, 363, 366, 372 to 375 and 379 waiting for the next install, after 00:15 on 25 December. It was down from 20:01 to about 20:28 on 24 December, with the shared staging server | `/health/ready`, 25 December 00:29 |
+| Staging runs main's newest release | One step behind: `6c0c979`, with 357, 360, 363, 366, 372 to 375 and 379 waiting for the next install, after 00:15 on 25 December. It was down from 20:01 to about 20:28 on 24 December, with the shared staging server | `/health/ready`, 25 December 00:45 |
 | Matlao's new sign-in code works with the older AccessLobby on production | Yes, by reading both sources. Not tried signed in | 23 December, Matlao `7f0bdd2` against AccessLobby `94baac1` |
 
 ## What AccessLobby owns
@@ -170,6 +170,7 @@ Read from their branches and documents. AccessLobby has not checked their live s
 
 | Time | What |
 | --- | --- |
+| 25 Dec 00:45 | **Our automatic public check passed again** for production and staging (started 00:21); the failed one of 20:12 was the outage. **Tool Tracker builds on the shared staging server since about 00:33;** Matlao is next. The CETECH shop's second release is done (00:30). Two install runs of ours wait for a GitHub machine; the install itself fits between two builds and is announced on [issue 367](https://github.com/WB-DevWorld/AccessLobby/issues/367) first. Our staging still runs `6c0c979`. The owner's computer is still not connected, so the copy there stands at 23:57 |
 | 25 Dec 00:29 | **Pull request 379 is merged** (what the commerce teams asked us to build), and **362 is in the merge queue** (it finishes company access, and corrects the launch date in our main documents). The install run for our newest release waits for a free GitHub machine; our staging still runs `6c0c979`. On the shared server the CETECH shop's release is done (00:18), then come Tool Tracker, Matlao, Medusa and DonLoft. **All teams' repositories read:** nobody asks AccessLobby for something new. **The owner's computer has not been connected since about 00:12,** so the copy there stands at 23:57; it catches up when the computer is back |
 | 25 Dec 00:12 | **The nightly clean-up on the shared staging server freed about 19 GB, and every app still runs** (counts by ERPNext, Tool Tracker and us on [issue 367](https://github.com/WB-DevWorld/AccessLobby/issues/367)). About 29 GB is free. **For all teams:** no older release is left on that server as a way back, so going back needs a copy from a registry or a new build. The builds of the night have begun: the CETECH shop's finished image and Tool Tracker first. **Our pull requests 366 and 357 are merged** (storage rules with the source of the guard and helper; identity and business check results, switched off). Our install goes in a gap between two builds, announced on issue 367 |
 | 24 Dec 23:57 | **Every staging address we watch still answers after the 23:50 clean-up on the shared server began.** The next step there is ERPNext's count after 00:07; until it is posted, please start nothing. **All teams' repositories read:** nobody asks AccessLobby for something new. By their pages, Matlao's package (PRs 299 and 304) is green and waits for its turn; ERPNext merged the open work of the PIM and the Bridge for its next version, while the opening keeps PIM 0.33.1 and Bridge 0.27.2; the CETECH shop merged a quick way to close payment and a way in for testers before the opening |
