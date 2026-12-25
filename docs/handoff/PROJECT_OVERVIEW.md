@@ -27,13 +27,13 @@ The website shows seven product families with their real state ([PRD-002](decisi
 | --- | --- | --- |
 | Accounts | One account, second steps and passkeys, sessions, recovery key, download my data | Available |
 | Organizations | Invitations, roles, contacts, branches and teams | Partly |
-| Identity Infrastructure | Connect an app: review, keys, checks, guide, Node.js kit, WordPress plugin (beta) | Partly |
+| Identity Infrastructure | Connect an app: review, keys, checks, guide, code kits for Node.js, PHP and Python, WordPress plugin (beta) | Partly |
 | Trust and Governance | See and end access, deletion requests, a public trust page | Partly |
-| Discovery | App directory, favourites | Partly |
-| Intelligence | Private totals for app owners | Partly |
+| Discovery | Directory of apps and organizations with one search, app categories, pictures and related apps, favourites | Available |
+| Intelligence | Private totals for app owners and organizations, and how often their directory listing is seen | Available |
 | Machine Identity | Services and AI agents with an owner, an end date and their own key | Partly |
 
-**Built and switched off:** company staff import ([SCIM-001](decisions/SCIM-001.md)), company sign-in ([SSO-001](decisions/SSO-001.md)), everything for outside companies ([PRV-001](decisions/PRV-001.md)), and AI-written descriptions ([DIR-002](decisions/DIR-002.md)). Each needs a decision or an account from the owner.
+**Built and switched off:** company staff import ([SCIM-001](decisions/SCIM-001.md)), company sign-in ([SSO-001](decisions/SSO-001.md)), everything for outside companies ([PRV-001](decisions/PRV-001.md)), results of identity and business checks ([VER-001](decisions/VER-001.md)), and AI-written descriptions ([DIR-002](decisions/DIR-002.md)). Each needs a decision or an account from the owner.
 
 ## Scope
 

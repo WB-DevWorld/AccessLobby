@@ -1,0 +1,57 @@
+# AccessLobby's public status page (STS-001).
+#
+# It runs on the monitoring server, not beside AccessLobby, so it still answers when
+# AccessLobby does not. It is its own Dokploy Compose service: neither a release of
+# AccessLobby nor a deploy of the monitoring stack changes it. It holds no secret,
+# publishes no port and stores nothing. Setup, check and removal:
+# docs/runbooks/status-page.md
+services:
+  status-page:
+    build:
+      context: ../..
+      dockerfile: infra/status-page/Dockerfile
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 128m
+    memswap_limit: 128m
+    cpus: 0.25
+    environment:
+      PROMETHEUS_URL: http://prometheus:9090
+      # One plain sentence shown above the states, with its own date. Usually empty.
+      STATUS_NOTICE: ${STATUS_NOTICE:-}
+    # monitoring: reads Prometheus; dokploy-network: Traefik reaches the page there.
+    networks: [monitoring, dokploy-network]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-T", "4", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+      start_interval: 1s
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: dokploy-network
+      traefik.http.routers.accesslobby-status.rule: Host(`${STATUS_HOST:?the public host name of the status page}`)
+      traefik.http.routers.accesslobby-status.entrypoints: websecure
+      traefik.http.routers.accesslobby-status.tls.certresolver: letsencrypt
+      traefik.http.routers.accesslobby-status.service: accesslobby-status
+      traefik.http.routers.accesslobby-status-http.rule: Host(`${STATUS_HOST:?the public host name of the status page}`)
+      traefik.http.routers.accesslobby-status-http.entrypoints: web
+      traefik.http.routers.accesslobby-status-http.middlewares: accesslobby-status-https
+      traefik.http.routers.accesslobby-status-http.service: accesslobby-status
+      traefik.http.middlewares.accesslobby-status-https.redirectscheme.scheme: https
+      traefik.http.middlewares.accesslobby-status-https.redirectscheme.permanent: "true"
+      traefik.http.services.accesslobby-status.loadbalancer.server.port: "8080"
+    logging:
+      driver: json-file
+      options: { max-size: 10m, max-file: "3" }
+
+networks:
+  # The monitoring stack's private network, `<its Dokploy app name>_backend`. This file creates no network.
+  monitoring:
+    external: true
+    name: ${MONITORING_NETWORK:?the private network of the monitoring stack}
+  dokploy-network:
+    external: true

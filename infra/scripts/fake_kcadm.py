@@ -264,8 +264,14 @@ if path == "clients" and command == "get":
         wanted = (option("-q") or "").removeprefix("clientId=")
         emit_rows([row for row in state.get("clients", []) if row.get("clientId") == wanted])
         sys.exit(0)
-    emit_json([dict(row, fullScopeAllowed=False) if (fixture / ("clients-" + str(row.get("id")))).exists() else row
-               for row in state.get("clients", [])])
+    written = lambda row: fixture / ("clients-" + str(row.get("id")))
+    rows = [dict(row, **json.loads(written(row).read_text())) if written(row).exists() else row
+            for row in state.get("clients", [])]
+    # Like the engine, --fields leaves out everything else. The engine always has a list of addresses.
+    wanted = (option("--fields") or "").split(",")
+    if "redirectUris" in wanted:
+        rows = [{key: dict({"redirectUris": []}, **row)[key] for key in wanted if key in dict({"redirectUris": []}, **row)} for row in rows]
+    emit_json(rows)
     sys.exit(0)
 
 # The website's own client: its sign-in flow binding and level map (MFA-001).
@@ -289,7 +295,8 @@ if website is not None and command == "update":
 
 if command == "update" and path.startswith("clients/") and not is_amr:
     if not state.get("clientUpdateIgnored"):
-        (fixture / path.replace("/", "-")).write_text("limited")
+        target = fixture / path.replace("/", "-")
+        target.write_text(json.dumps({**(json.loads(target.read_text()) if target.exists() else {}), **{key: typed(value) for key, value in setters().items()}}))
     sys.exit(state.get("clientUpdateExit", 0))
 
 if command == "create" and path == "localization/en":

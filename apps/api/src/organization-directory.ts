@@ -1,8 +1,10 @@
 import type { Pool, PoolClient } from 'pg';
-import { applicationDirectoryPageSize, protectedApplicationClients, publicApplicationCondition, publicFields, publicOwner,
+import { applicationDirectoryPageSize, protectedApplicationClients, publicApplicationColumns, publicApplicationCondition, publicApplicationTables, publicFields, publicOwner,
   type PublicRow } from './application-directory.js';
+import { applicationCategories, isApplicationCategory } from './application-categories.js';
 import { ApplicationError, applicationDescription, wellFormed } from './applications.js';
 import type { AuthenticatedSubject } from './auth.js';
+import { readDirectoryVisibility, type DirectoryVisibility } from './directory-visibility.js';
 import { hasContactDetails } from './inviter-name.js';
 import { currentOperatorAuthentication, lockOperatorClientAuthentication } from './operator-authentication.js';
 import { currentOperatorRole } from './operator-role-status.js';
@@ -53,14 +55,16 @@ function organizationDescription(value: unknown): string | null {
 
 type Kind = 'apps' | 'organizations';
 interface Cursor { rank: 0 | 1; key: string; id: string }
-export function parseCombinedDirectoryQuery(value: unknown): { q: string; kind: Kind | null; after: Cursor | null } {
+export function parseCombinedDirectoryQuery(value: unknown): { q: string; kind: Kind | null; category: string | null; after: Cursor | null } {
   const invalid = () => fail(400, 'invalid_directory_query');
-  if (!plain(value) || Object.keys(value).some(key => !['q', 'kind', 'after'].includes(key))) return invalid();
-  const { q = '', kind = '', after = '' } = value;
+  if (!plain(value) || Object.keys(value).some(key => !['q', 'kind', 'category', 'after'].includes(key))) return invalid();
+  const { q = '', kind = '', category = '', after = '' } = value;
   if (typeof q !== 'string' || q.length > 80 || /[\x00-\x1f\x7f]/.test(q) || !wellFormed(q) ||
       (kind !== '' && kind !== 'apps' && kind !== 'organizations') ||
+      // Only apps have one of these categories.
+      (category !== '' && (kind !== 'apps' || !isApplicationCategory(category))) ||
       typeof after !== 'string' || after.length > 1024 || (after && !kind)) return invalid();
-  const query = { q: q.trim(), kind: kind === '' ? null : kind as Kind };
+  const query = { q: q.trim(), kind: kind === '' ? null : kind as Kind, category: category === '' ? null : category as string };
   if (!after) return { ...query, after: null };
   // The last row's own sort key, as in DIR-001: it is never looked up.
   try {
@@ -95,49 +99,54 @@ const publicOrganization = (row: OrganizationRow) => ({ id: row.public_id, name:
 const organizationColumns = 'd.public_id,o.name,d.description,o.organization_type,o.business_category';
 const organizationTables = 'organization_directory_entries d JOIN organizations o ON o.id=d.organization_id';
 type ApplicationRow = PublicRow & { owner_public_id: string | null; owner_name: string | null };
-const applicationColumns = `a.client_id,a.name,e.description,a.signup_open,a.redirect_uri,l.launch_url,
-      EXISTS (SELECT 1 FROM application_logos g WHERE g.application_id=a.id AND g.png IS NOT NULL) AS logo`;
-const applicationTables = `application_directory_entries e JOIN applications a ON a.id=e.application_id
-      LEFT JOIN application_launches l ON l.application_id=a.id`;
+/** A category is found by the words people read, not by its code. */
+const categoryLabel = '(SELECT c.label FROM unnest($8::text[],$9::text[]) c(code,label) WHERE c.code=e.category)';
 
 export class OrganizationDirectoryStore {
   constructor(private readonly pool: Pool, private readonly organizations: OrganizationStore) {}
 
-  /** One call for a page of results. Unlisted apps and organizations answer as if they did not exist. */
-  async search(value: unknown, signedIn = false) {
-    const { q, kind, after } = parseCombinedDirectoryQuery(value);
+  /** One call for a page of results. Unlisted apps and organizations answer as if they did not exist.
+   * `views` counts what the page shows (INS-003), only for a person's page view. */
+  async search(value: unknown, signedIn = false, views?: DirectoryVisibility) {
+    const { q, kind, category, after } = parseCombinedDirectoryQuery(value);
     if (!signedIn && !await directoryOpenToEveryone(this.pool)) return fail(403, 'directory_sign_in_required');
     const size = kind ? applicationDirectoryPageSize : directoryPreviewSize;
     const words = q.split(/\s+/).filter(Boolean).map(word => `%${word.replace(/[\\%_]/g, '\\$&')}%`);
     const values = [words, after?.rank ?? null, after?.key ?? null, after?.id ?? null, size + 1];
     const [applications, organizations] = await Promise.all([
       kind === 'organizations' ? null : this.pool.query<ApplicationRow & SortRow>(ranked(
-        `${applicationColumns},listed_owner.owner_public_id,listed_owner.owner_name`,
-        `${applicationTables} ${listedOwnerJoin} WHERE ${publicApplicationCondition('$6')}`, 'a.name', "concat_ws(' ',a.name,e.description)", 'a.id'),
-      [...values, protectedApplicationClients]),
+        `${publicApplicationColumns},listed_owner.owner_public_id,listed_owner.owner_name`,
+        `${publicApplicationTables} ${listedOwnerJoin} WHERE ${publicApplicationCondition('$6')} AND ($7::text IS NULL OR e.category=$7)`,
+        'a.name', `concat_ws(' ',a.name,e.description,${categoryLabel})`, 'a.id'),
+      [...values, protectedApplicationClients, category, Object.keys(applicationCategories), Object.values(applicationCategories)]),
       kind === 'apps' ? null : this.pool.query<OrganizationRow & SortRow>(ranked(organizationColumns,
         `${organizationTables} WHERE ${publicOrganizationCondition}`, 'o.name', "concat_ws(' ',o.name,o.business_category,d.description)", 'd.public_id'), values),
     ]);
-    return { contract: directoryContract, query: q, kind,
+    const measure = q ? 'found' : 'browsed';
+    views?.count('app', measure, applications?.rows.slice(0, size).map(row => row.sort_id) ?? []);
+    views?.count('organization', measure, organizations?.rows.slice(0, size).map(row => row.sort_id) ?? []);
+    return { contract: directoryContract, query: q, kind, category,
       applications: applications && group(applications.rows, size, row => ({ ...publicFields(row), organization: publicOwner(row) })),
       organizations: organizations && group(organizations.rows, size, publicOrganization) };
   }
 
   /** One listed organization and its listed apps. Every other ID, real or not, is the same 404. */
-  async published(publicId: unknown, signedIn = false) {
+  async published(publicId: unknown, signedIn = false, views?: DirectoryVisibility) {
     // First, so that a closed directory answers the same whether or not the organization exists.
     if (!signedIn && !await directoryOpenToEveryone(this.pool)) return fail(403, 'directory_sign_in_required');
     if (!validId(publicId)) return fail(404, 'organization_not_found');
     const [organization, applications] = await Promise.all([
       this.pool.query<OrganizationRow>(`SELECT ${organizationColumns} FROM ${organizationTables}
         WHERE d.public_id=$1 AND ${publicOrganizationCondition}`, [publicId]),
-      this.pool.query<PublicRow>(`SELECT ${applicationColumns} FROM ${applicationTables}
+      this.pool.query<PublicRow & { id: string }>(`SELECT a.id,${publicApplicationColumns} FROM ${publicApplicationTables}
         WHERE a.owner_organization_id=(SELECT organization_id FROM organization_directory_entries WHERE public_id=$2)
           AND ${publicApplicationCondition('$1')} ORDER BY lower(a.name) COLLATE "C",a.id LIMIT $3`,
       [protectedApplicationClients, publicId, organizationAppsLimit + 1]),
     ]);
     const row = organization.rows[0];
     if (!row) return fail(404, 'organization_not_found');
+    views?.count('organization', 'opened', [row.public_id]);
+    views?.count('app', 'browsed', applications.rows.slice(0, organizationAppsLimit).map(app => app.id));
     return { contract: directoryContract, organization: { ...publicOrganization(row),
       applications: applications.rows.slice(0, organizationAppsLimit).map(publicFields), moreApplications: applications.rows.length > organizationAppsLimit } };
   }
@@ -146,7 +155,9 @@ export class OrganizationDirectoryStore {
     return { contract: organizationListingContract, organizationId: orgId.toLowerCase(), canChange: role === 'owner',
       listing: { publicId: entry?.public_id ?? null, description: entry?.description ?? null, listed: entry?.listed ?? false,
         blocked: entry?.blocked ?? false, openToEveryone: await directoryOpenToEveryone(db), version: entry?.version ?? '0',
-        changedAt: entry?.changed_at.toISOString() ?? null } };
+        changedAt: entry?.changed_at.toISOString() ?? null },
+      // INS-003. Null while there has never been a listing to look at.
+      visibility: entry ? await readDirectoryVisibility(db, 'organization', entry.public_id) : null };
   }
 
   /** Owners and administrators read it; only an owner decides. */

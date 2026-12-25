@@ -93,7 +93,7 @@ test('an app is public only while its owner chooses it and it is open to everyon
     await pool.query(`INSERT INTO application_launches(application_id,launch_url,revision,updated_by,reference) VALUES($1,$2,1,$3,'launch-ref')`,
       [lunch.id, `https://${lunch.clientId}.example.org/start`, owner.id]);
     const page = await directory.published({});
-    assert.deepEqual(page.applications, [{ clientId: lunch.clientId, name: 'Lunch 100%', description, signupOpen: true, logo: false,
+    assert.deepEqual(page.applications, [{ clientId: lunch.clientId, name: 'Lunch 100%', description, category: null, signupOpen: true, logo: false,
       launchUrl: `https://${lunch.clientId}.example.org/start` }]);
 
     // Search is by name and literal.

@@ -30,6 +30,8 @@ Keycloak 26.8.2 behaviour this relies on was checked against the 26.8.2 source a
 
 A converged realm sees only the existing realm settings write on each rerun. Inputs: `IAM_PUBLIC_ORIGIN` (Dokploy and production Compose pass the issuer origin; only `https://host[:port]` or `http://localhost` is accepted) and `IAM_OPTIONAL_SIGN_IN_METHODS` (`true` by default).
 
+All its admin commands run in one Java process, started from a small helper in the image ([DEL-005](../handoff/decisions/DEL-005.md)). If the log says *The shared admin session stopped*, the job went on with one Java start per command: the result is the same, but the install keeps sign-in away longer. Find out why before the next release.
+
 If reconciliation refuses with *differs from the reviewed shape*, inspect the flow privately (requirements, order and the passkey condition config) and restore it, or roll back as below. Do not delete a bound flow.
 
 ## When operator MFA is on

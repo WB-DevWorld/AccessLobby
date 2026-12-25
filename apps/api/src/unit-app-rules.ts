@@ -5,6 +5,7 @@ import { ApplicationError } from './applications.js';
 import { lockApplicationManager } from './application-managers.js';
 import { OrganizationAssignmentStore, isCapability } from './organization-assignments.js';
 import { validId } from './organizations.js';
+import { endingSoon } from './rule-renewals.js';
 
 /** UNIT-002. An organization's owners and administrators give one of its
  * installed apps to everyone directly in a branch, department or team. Each
@@ -19,10 +20,12 @@ function ruleInput(value: unknown) {
   const body = value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : null;
   const keys = ['installationId', 'capabilities', 'days'];
   const caps = Array.isArray(body?.capabilities) ? body.capabilities as unknown[] : [];
-  if (!body || !keys.every(key => key in body) || Object.keys(body).some(key => !keys.includes(key)) || !validId(body.installationId) ||
+  if (!body || !keys.every(key => key in body) || Object.keys(body).some(key => !keys.includes(key) && key !== 'renews') || !validId(body.installationId) ||
+      ('renews' in body && typeof body.renews !== 'boolean') ||
       caps.length < 1 || !caps.every(isCapability) || new Set(caps).size !== caps.length ||
       !Number.isInteger(body.days) || (body.days as number) < 1 || (body.days as number) > 400) return fail(400, 'invalid_unit_app_rule');
-  return { installationId: body.installationId.toLowerCase(), capabilities: [...caps as string[]].sort(), days: body.days as number };
+  return { installationId: body.installationId.toLowerCase(), capabilities: [...caps as string[]].sort(), days: body.days as number,
+    renews: body.renews === true };
 }
 
 export class UnitAppRuleStore extends OrganizationAssignmentStore {
@@ -33,14 +36,18 @@ export class UnitAppRuleStore extends OrganizationAssignmentStore {
       if (!await lockApplicationManager(db, { owner_person_id: '', owner_organization_id: organizationId }, actor)) return fail(404, 'organization_not_found');
       const unit = await db.query('SELECT 1 FROM organization_units WHERE id=$1 AND organization_id=$2 AND closed_at IS NULL', [unitId, organizationId]);
       if (!unit.rowCount) return fail(404, 'unit_not_found');
-      const rows = (await db.query<{ installation_id: string; name: string; id: string | null; capabilities: string[]; days: number; created_at: Date }>(
-        `SELECT i.id AS installation_id,a.name,r.id,r.capabilities,r.days,r.created_at FROM organization_installations i
+      const rows = (await db.query<{ installation_id: string; name: string; id: string | null; group_id: string | null; capabilities: string[]; days: number;
+        renews: boolean; created_at: Date }>(
+        `SELECT i.id AS installation_id,a.name,r.id,r.group_id,r.capabilities,r.days,r.renews,r.created_at FROM organization_installations i
           JOIN applications a ON a.id=i.application_id
           LEFT JOIN organization_unit_app_rules r ON r.installation_id=i.id AND r.unit_id=$2 AND r.ended_at IS NULL
           WHERE i.organization_id=$1 AND i.state='confirmed' ORDER BY lower(a.name),i.id LIMIT 100`, [organizationId, unitId])).rows;
+      // RENEW-001: whose access from each rule ends within two weeks.
+      const soon = await endingSoon(db, 'unit', rows.flatMap(row => row.id && row.group_id ? [{ id: row.id, group_id: row.group_id, capabilities: row.capabilities }] : []));
       return { contract: unitAppRulesContract, organizationId: organizationId.toLowerCase(), unitId: unitId.toLowerCase(),
         rules: rows.flatMap(row => row.id ? [{ id: row.id, installationId: row.installation_id, applicationName: row.name,
-          capabilities: row.capabilities, days: row.days, createdAt: row.created_at.toISOString() }] : []),
+          capabilities: row.capabilities, days: row.days, renews: row.renews, createdAt: row.created_at.toISOString(),
+          endingSoon: soon.get(row.id)?.people ?? 0, firstEnd: soon.get(row.id)?.firstEnd ?? null }] : []),
         available: rows.flatMap(row => row.id ? [] : [{ installationId: row.installation_id, applicationName: row.name }]) };
     });
   }
@@ -61,8 +68,9 @@ export class UnitAppRuleStore extends OrganizationAssignmentStore {
       const id = randomUUID();
       try {
         const groupId = await this.unitGroup(db, installation.id, installation.organization_id, unitId, unit.name, actor);
-        await db.query(`INSERT INTO organization_unit_app_rules(id,installation_id,organization_id,unit_id,group_id,capabilities,days,created_by)
-          VALUES($1,$2,$3,$4,$5,$6,$7,$8)`, [id, installation.id, installation.organization_id, unitId, groupId, input.capabilities, input.days, actor]);
+        await db.query(`INSERT INTO organization_unit_app_rules(id,installation_id,organization_id,unit_id,group_id,capabilities,days,created_by,renews)
+          VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)`, [id, installation.id, installation.organization_id, unitId, groupId, input.capabilities, input.days, actor,
+          input.renews]);
       } catch (error) {
         // Only one open rule for each app and unit; a repeated or simultaneous submission lands here.
         if ((error as { code?: string }).code === '23505') return fail(409, 'unit_app_rule_exists');

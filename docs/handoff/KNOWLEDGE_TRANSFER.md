@@ -59,6 +59,7 @@ What another project can take from AccessLobby: what to copy, what to adapt, wha
 | Part | Use it for | Before you copy |
 | --- | --- | --- |
 | [`packages/node-kit`](../../packages/node-kit/README.md) | AccessLobby sign-in in Node.js and Next.js | Made for AccessLobby's API |
+| [`packages/php-kit`](../../packages/php-kit/README.md), [`packages/python-kit`](../../packages/python-kit/README.md) | The same in PHP and Laravel, and in Flask, Django and FastAPI | Made for AccessLobby's API |
 | [`examples/reference-consumer`](../../examples/reference-consumer/README.md) | Seeing a correct connection, refusals included | Sessions are in memory; not for production |
 | [`infra/iam-gateway`](../../infra/iam-gateway/) | A locked-down front for Keycloak | Paths and limits are ours |
 | [`infra/holding-page`](../../infra/holding-page/) | An honest page during installs | Needs a proxy with route priorities |

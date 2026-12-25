@@ -59,7 +59,7 @@ interface LinkRow { document: StoredDocument; url: string | null; anchor_text: s
   updated_by: string; updated_at: Date; reference: string }
 type Stored = Partial<Record<StoredDocument, LinkRow>>;
 
-async function stored(db: Pool | PoolClient): Promise<Stored> {
+export async function storedLegalLinks(db: Pool | PoolClient): Promise<Stored> {
   const rows = (await db.query<LinkRow>(`SELECT document,url,anchor_text,revision::text AS revision,updated_by,updated_at,reference
     FROM platform_legal_links ORDER BY document`)).rows;
   return Object.fromEntries(rows.filter(row => storedDocuments.includes(row.document)).map(row => [row.document, row]));
@@ -128,13 +128,13 @@ function parseUpdate(input: unknown): { requested: Requested; expectedVersion: s
 export class LegalLinksStore {
   constructor(private readonly pool: Pool, private readonly operators: OperatorStore) {}
 
-  async public() { return resolvedLegalLinks(await stored(this.pool)); }
+  async public() { return resolvedLegalLinks(await storedLegalLinks(this.pool)); }
 
   async detail(actor: string, auth?: AuthenticatedSubject) {
     await this.operators.require(actor, 'read');
     return this.operators.read(actor, async db => {
       const roles = (await db.query<{ role: string }>(`SELECT role FROM platform_operator_roles WHERE person_id=$1 AND ${currentOperatorRole()}`, [actor])).rows.map(row => row.role);
-      return adminEnvelope(await stored(db), roles.includes('application_operator'));
+      return adminEnvelope(await storedLegalLinks(db), roles.includes('application_operator'));
     }, auth);
   }
 
@@ -151,7 +151,7 @@ export class LegalLinksStore {
       await db.query('LOCK TABLE platform_legal_links IN SHARE ROW EXCLUSIVE MODE');
       await this.lockAuthority(db, actor);
       await currentOperatorAuthentication(db, actor, auth);
-      const current = await stored(db);
+      const current = await storedLegalLinks(db);
       const same = (document: StoredDocument) => !requested[document] || ((current[document]?.url ?? null) === requested[document].url &&
         (current[document]?.anchor_text ?? null) === requested[document].anchorText);
       if (storedDocuments.every(same)) {
@@ -172,7 +172,7 @@ export class LegalLinksStore {
         await db.query(`INSERT INTO operator_audit_events(actor_person_id,action,target_type,target_id,reference)
           VALUES($1,$2,'legal_link',$3,$4)`, [actor, action, document, reference]);
       }
-      const updated = await stored(db);
+      const updated = await storedLegalLinks(db);
       await currentOperatorAuthentication(db, actor, auth);
       await db.query('COMMIT');
       return { ...adminEnvelope(updated, true), changed: true };

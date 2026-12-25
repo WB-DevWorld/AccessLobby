@@ -183,7 +183,9 @@ Draft PR #158 defines v0.2 with `organizationType`, `typeStatus` and `businessCa
 - v0.1 stays exactly as it is today: only active organisations.
 - If v0.2 ships without the field, add it in v0.3 instead.
 
-### 4.3 Proposed: `accesslobby.standing.v0.1`
+### 4.3 `accesslobby.standing.v0.1`
+
+> **Built 24 December 2026** in a narrower form, [STD-001](../handoff/decisions/STD-001.md): a service's own key instead of a person's bearer, no `until` or `changedAt`, organizations only as a person's membership, and the existing connection and choice records instead of `client_disclosures`. The text below is the original proposal.
 
 Receipts reach only people who are signed in. To hide content as the owner decided, an app must also learn about people who are **not** signed in. This is proposed (decision 5):
 
@@ -283,7 +285,7 @@ The operator never sees app content through AccessLobby. The person's own notice
 
 ## 6. Verification through ZeroTrust Verify
 
-The owner decided that ZeroTrust Verify verifies people and organisations and runs background checks for AccessLobby and for every app. This section proposes how a result becomes visible. **Nothing here is built, and the write contract is proposed.**
+The owner decided that ZeroTrust Verify verifies people and organisations and runs background checks for AccessLobby and for every app. This section proposes how a result becomes visible. The write contract is built and switched off since 24 December 2026 ([VER-001](../handoff/decisions/VER-001.md)), which also records where it differs. The rest is proposed.
 
 ### 6.1 Who does what
 
@@ -322,7 +324,9 @@ AccessLobby never stores evidence, documents, registration numbers or background
 - **Never accepted.** Documents, images, registration numbers, names of people checked, or background-check details.
 - **Reading.** Apps see `typeStatus` and, if decision 20 allows, the verifier name and time in memberships v0.2. Owners see the same in the AccessLobby portal.
 
-### 6.3 Person verification (proposed, not built)
+### 6.3 Person verification (a field for apps is proposed, not built)
+
+Since VER-001 AccessLobby can receive an identity result and show it to the person only.
 
 A separate person verification result is proposed. It would hold `unverified`, `pending`, `verified` or `rejected`, plus a level, the verifier, the time and an evidence reference.
 
@@ -407,7 +411,7 @@ The decisions in the "Owner decisions" section are **accepted**. The rest are **
 | 2 | Content of a person suspended by AccessLobby | **Accepted 12 December 2026: "Yes hide."** Every app hides it during the suspension and restores it when lifted; hidden permanently on closure | — | — |
 | 3 | May an app use admission grants as a moderation tool? | No. Apps use their own sanctions. Grants stay for access policy, such as a closed beta. | Let app owners revoke grants as an app-wide ban | No |
 | 4 | Organisation status for apps | `organizationStatus` in v0.2 (being added in PR #158); apps show a suspended organisation as unavailable | Keep leaving suspended organisations out | Left out until PR #158 merges with the field |
-| 5 | Standing signal for people who are not signed in | Build `accesslobby.standing.v0.1` with the disclosure rule, polling first. Decision 2 makes this more important. | No signal; apps learn at the next sign-in | Not built |
+| 5 | Standing signal for people who are not signed in | Build `accesslobby.standing.v0.1` with the disclosure rule, polling first. Decision 2 makes this more important. | No signal; apps learn at the next sign-in | Built as recommended, [STD-001](../handoff/decisions/STD-001.md) |
 | 6 | Reasons in signals | None; only the person's own notice carries the reason | Send a coarse class (`security`, `policy`, `person_request`) | None |
 | 7 | How an app authenticates a referral | The referring staff member's bearer, plus a registry flag an operator enables. The principle that peer staff refer and an AccessLobby operator decides is **accepted** ("Yes."). | A service credential (waits for roadmap B31) | Staff bearer |
 | 8 | How an app learns the outcome | Status polling first, a signed webhook later | A webhook from the start | Polling |

@@ -43,8 +43,9 @@ COPY --from=build /app/apps/api/migrations ./apps/api/migrations
 WORKDIR /app/apps/api
 # A new volume mounted here inherits this ownership, so the migration job can write
 # the API's database connection (SEC-004) and the activation worker's secret (ACT-002).
-# iam-config reads the secret as the same uid (1000).
-RUN install -d -o node -g node -m 0700 /var/lib/accesslobby/database /var/lib/accesslobby/activation-worker
+# iam-config reads the secret as the same uid (1000). The outside sign-in service
+# keeps its own keys the same way (EXT-003).
+RUN install -d -o node -g node -m 0700 /var/lib/accesslobby/database /var/lib/accesslobby/activation-worker /var/lib/accesslobby/outside-sign-in
 # The API and `node dist/migrate.js` only read the root-owned compiled code and
 # SQL migrations, so both run as the base image's unprivileged node user (uid 1000).
 USER node

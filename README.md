@@ -1,6 +1,6 @@
 # AccessLobby
 
-> **Matlao shop launch, 26 December 2026.** Other teams: what AccessLobby has done, what is left and what we need from you is in the [launch status](https://github.com/WB-DevWorld/AccessLobby/blob/claude/project-thread-2wrvl3/docs/handoff/LAUNCH-STATUS.md), refreshed about every 15 minutes.
+> **Matlao and CETECH shop opening, 28 December 2026.** Other teams: what AccessLobby has done, what is left and what we need from you is in the [launch status](https://github.com/WB-DevWorld/AccessLobby/blob/claude/project-thread-2wrvl3/docs/handoff/LAUNCH-STATUS.md), refreshed about every 15 minutes.
 
 AccessLobby is one sign-in for people across independent applications. It gives each person a permanent ID, lets them manage their account, organizations and connected apps, and gives operators accountable controls. Each application keeps its own data and decides itself what a person may do there.
 
@@ -34,7 +34,7 @@ Keycloak checks passwords and second steps. AccessLobby's API turns a checked si
 | Folder | Holds |
 | --- | --- |
 | `apps/api`, `apps/web` | The API with its database migrations and workers; the website and installable app |
-| `packages/node-kit`, `integrations/wordpress` | What another team uses to connect a Node.js app or a WordPress site |
+| `packages/`, `integrations/wordpress` | What another team uses to connect a Node.js, PHP or Python app, or a WordPress site |
 | `examples/reference-consumer` | A small app that shows a correct connection |
 | `infra/` | Sign-in configuration and themes, gateway, production files, operation tools and checks |
 | `docs/` | [All documentation](PROJECT_KNOWLEDGE_INDEX.md) |

@@ -25,8 +25,6 @@ async function fixture() {
   const [owner, person, other, reviewer] = [await signIn(), await signIn(), await signIn(), await signIn('application_reviewer')];
   const company = await new OrganizationStore(pool).create(owner.id, 'Outside Shop');
   const stranger = await new OrganizationStore(pool).create(other.id, 'Another company');
-  await pool.query(`DO $$ DECLARE c text; BEGIN FOR c IN SELECT conname FROM pg_constraint WHERE conrelid='applications'::regclass
-    AND pg_get_constraintdef(oid) LIKE '%first_party%activated_at%' LOOP EXECUTE format('ALTER TABLE applications DROP CONSTRAINT %I',c); END LOOP; END $$`);
   const identities = new ExternalIdentityStore(pool), store = new SharingPermissionStore(pool, new OperatorStore(pool)), stops = new SharingStopStore(pool, new OperatorStore(pool));
   const check = async (legalName: string) => {
     await stops.submit(owner.id, owner.actor, company.id, { legalName, website: 'example.test', privacyNoticeUrl: 'https://example.test/privacy',
@@ -50,7 +48,7 @@ async function fixture() {
     return store.decide(person.id, person.actor, applicationId, 'orders', { requestId: screen.requestId, wordingHash: screen.wordingHash, choice, name, email, organizationId: null });
   };
   const list = async () => (await stops.stops(owner.id, owner.actor, company.id)).stops;
-  const reference = (stop: Awaited<ReturnType<typeof list>>[number]) => ({ applicationId: stop.applicationId, purposeCode: stop.purposeCode, version: stop.version, organizationAnswer: stop.organizationAnswer, subject: stop.subject });
+  const reference = (stop: Awaited<ReturnType<typeof list>>[number]) => ({ applicationId: stop.applicationId, purposeCode: stop.purposeCode, version: stop.version, organizationAnswer: stop.organizationAnswer, stay: stop.stay, subject: stop.subject });
   return { pool, close, owner, person, other, reviewer, company, stranger, identities, store, stops, check, app, ask, answer, list, reference };
 }
 
@@ -137,9 +135,9 @@ test('approving a company joins its apps under one private ID, and the screen sa
 });
 
 test('a deletion statement names exact stops', () => {
-  const stop = { applicationId: randomUUID(), purposeCode: 'orders', version: 1, organizationAnswer: 0, subject: `alx_${'a'.repeat(43)}` };
+  const stop = { applicationId: randomUUID(), purposeCode: 'orders', version: 1, organizationAnswer: 0, stay: null, subject: `alx_${'a'.repeat(43)}` };
   assert.equal(parseStopReferences({ stops: [stop] }).length, 1);
-  for (const bad of [null, {}, { stops: [] }, { stops: [stop, stop] }, { stops: Array(101).fill(stop) }, { stops: [{ ...stop, personId: randomUUID() }] }, { stops: [{ ...stop, version: 0 }] }, { stops: [{ ...stop, organizationAnswer: -1 }] }, { stops: [{ ...stop, subject: 'x' }] }, { stops: [stop], all: true }]) {
+  for (const bad of [null, {}, { stops: [] }, { stops: [stop, stop] }, { stops: Array(101).fill(stop) }, { stops: [{ ...stop, personId: randomUUID() }] }, { stops: [{ ...stop, version: 0 }] }, { stops: [{ ...stop, organizationAnswer: -1 }] }, { stops: [{ ...stop, subject: 'x' }] }, { stops: [{ ...stop, stay: 'x' }] }, { stops: [{ ...stop, organizationAnswer: 2, stay: 'a'.repeat(32) }] }, { stops: [stop], all: true }]) {
     assert.throws(() => parseStopReferences(bad), fails(400, 'invalid_sharing_stops'));
   }
 });

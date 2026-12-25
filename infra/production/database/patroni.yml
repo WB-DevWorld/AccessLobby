@@ -73,6 +73,11 @@ postgresql:
     wal_sender_timeout: 5s
     wal_receiver_timeout: 5s
     wal_receiver_status_interval: 1s
+    # Every change also goes to storage in another region, when that is set (archive.sh).
+    # "always": both copies send it, so a takeover leaves no hole. At most 5 minutes wait.
+    archive_mode: always
+    archive_command: 'bash /opt/accesslobby/archive.sh push "%p"'
+    archive_timeout: 5min
     # Backups may run on the copy.
     hot_standby_feedback: "on"
   pg_hba:

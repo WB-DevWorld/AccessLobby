@@ -11,11 +11,18 @@
 # shared proxy network out (docs/security.md). It holds no secret, joins no
 # application network and publishes no port. Setup, check and removal:
 # docs/runbooks/holding-page.md
+
+# At most 30 MB of logs for each container. Docker has no limit by default (STO-001).
+x-logging: &logging
+  driver: json-file
+  options: {max-size: "10m", max-file: "3"}
+
 services:
   holding-page:
     # The release's own gateway image (NGINX with the current OS fixes), pinned by digest.
     image: ${HOLDING_PAGE_IMAGE:?pin the published iam-gateway image digest}
     restart: unless-stopped
+    logging: *logging
     # Not read_only: Compose cannot write an inline config into a read-only container.
     cap_drop: [ALL]
     cap_add: [CHOWN, SETGID, SETUID]

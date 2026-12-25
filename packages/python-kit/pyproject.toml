@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "accesslobby-kit"
+version = "0.1.0"
+description = "AccessLobby sign-in for Python apps: Flask, Django, FastAPI and others"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = ["PyJWT[crypto]>=2.10,<3"]
+classifiers = ["Private :: Do Not Upload"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+accesslobby_kit = ["py.typed"]

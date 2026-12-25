@@ -14,7 +14,7 @@
 | A developer | [Development guide](docs/handoff/DEVELOPMENT_GUIDE.md), [contributing](CONTRIBUTING.md), [architecture](docs/handoff/ARCHITECTURE.md), [integration contract](docs/integration-contract-v0.1.md) |
 | An AI agent | [AGENTS.md](AGENTS.md), [STATUS.md](docs/handoff/STATUS.md), [task guide](docs/handoff/AI_HANDOFF_INSTRUCTIONS.md) |
 | An operator | [Daily guide](docs/runbooks/accesslobby-operator-daily-guide.md), [runbooks by job](docs/runbooks/README.md) |
-| A team connecting an app | [Peer quick start](docs/peers/README.md), [onboarding](docs/consumer-onboarding.md), [error catalogue](docs/peers/errors.md), [Node.js kit](packages/node-kit/README.md), [WordPress plugin](integrations/wordpress/README.md) |
+| A team connecting an app | [Peer quick start](docs/peers/README.md), [onboarding](docs/consumer-onboarding.md), [error catalogue](docs/peers/errors.md), [Node.js kit](packages/node-kit/README.md), [PHP and Laravel kit](packages/php-kit/README.md), [Python kit](packages/python-kit/README.md), [WordPress plugin](integrations/wordpress/README.md) |
 | Deciding on the product | [Status](docs/handoff/STATUS.md), [recommendations](docs/handoff/NEXT_STEPS.md), [known issues](docs/handoff/ISSUES_AND_KNOWN_LIMITATIONS.md), [retrospective](docs/handoff/PROJECT_RETROSPECTIVE.md) |
 
 ## The project
@@ -23,7 +23,7 @@
 | --- | --- |
 | What is it, for whom, what is in and out of scope? | [Project overview](docs/handoff/PROJECT_OVERVIEW.md) |
 | What may never change without the owner? | [Product boundaries](PROJECT-CONSTITUTION.md), [who owns which data](OWNERSHIP.md), [owner decisions and authority](SOURCE-OF-TRUTH.md) |
-| What runs where, what is in progress, what waits on whom? | [STATUS.md](docs/handoff/STATUS.md); the 26 December launch has a [live page](https://github.com/WB-DevWorld/AccessLobby/blob/claude/project-thread-2wrvl3/docs/handoff/LAUNCH-STATUS.md) refreshed about every 15 minutes ([copy of 23 December](docs/handoff/LAUNCH-STATUS.md)) |
+| What runs where, what is in progress, what waits on whom? | [STATUS.md](docs/handoff/STATUS.md); the 28 December shop opening has a [live page](https://github.com/WB-DevWorld/AccessLobby/blob/claude/project-thread-2wrvl3/docs/handoff/LAUNCH-STATUS.md) refreshed about every 15 minutes ([copy of 23 December](docs/handoff/LAUNCH-STATUS.md)) |
 | Why does it exist, and why these early choices? | [Origins and early choices](docs/handoff/PROJECT_ORIGINS.md) |
 | What happened since September 2026? | [Project history](docs/handoff/PROJECT_HISTORY.md) |
 | What is planned? | [Next steps](docs/handoff/NEXT_STEPS.md), [open issues](https://github.com/WB-DevWorld/AccessLobby/issues) |
@@ -49,6 +49,7 @@
 | What do our tests prove, and which do I write? | [Testing strategy](docs/handoff/TESTING_STRATEGY.md) |
 | How do I propose a change? | [Contributing](CONTRIBUTING.md), [pull request template](.github/pull_request_template.md) |
 | How do dependencies get updated? | [Dependency updates](docs/runbooks/dependency-updates.md) |
+| Which components are inside a release? | [Release components](docs/runbooks/release-components.md) |
 | How do I handle several checkouts on one computer? | [Workspace guide](WORKSPACE-GUIDE.md) |
 
 ## Security, privacy and operation
@@ -60,8 +61,9 @@
 | What do people agree to, and what do we keep? | [Legal drafts](docs/legal/README.md), [privacy and consent rules](docs/handoff/decisions/PRV-001.md) |
 | How is it run day to day, and what if it breaks? | [Operations guide](docs/handoff/OPERATIONS_GUIDE.md) |
 | How is it installed and released? | [Deployment](docs/runbooks/deployment.md), [automatic staging](docs/runbooks/staging-auto-promotion.md), [go-live and production](docs/runbooks/go-live-accesslobby-com.md), [three servers](docs/runbooks/three-server-production.md) |
-| How is it watched? | [Uptime, alerts and the sign-in journey](docs/runbooks/public-uptime.md) |
+| How is it watched? | [Uptime, alerts and the sign-in journey](docs/runbooks/public-uptime.md), [public status page](docs/runbooks/status-page.md) |
 | How is it backed up and restored? | [Recovery](docs/runbooks/recovery.md), [backup and monitoring jobs](docs/runbooks/production-operations.md) |
+| How do teams share the staging server's disk and Docker? | [Storage and Docker on shared staging](docs/runbooks/storage-lifecycle.md) |
 | Every other procedure | [Runbooks by job](docs/runbooks/README.md) |
 
 ## Knowledge

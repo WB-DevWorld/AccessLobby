@@ -23,7 +23,7 @@ def written(calls):
             if row["command"] in WRITES and not row["path"].endswith("/partial-export")]
 
 
-def run_reconciliation(case, environment_changes=None, **changes):
+def run_reconciliation(case, environment_changes=None, admin_session=False, **changes):
     """Run the real script with only kcadm replaced. Returns (result, calls)."""
     with tempfile.TemporaryDirectory(prefix="own-auth-policy-") as directory:
         fixture = Path(directory)
@@ -52,6 +52,11 @@ def run_reconciliation(case, environment_changes=None, **changes):
                            IAM_VERIFY_EMAIL="false", IAM_RESET_PASSWORD_ENABLED="false")
         environment.pop("IAM_ACCESS_TOKEN_LIFESPAN", None)
         environment.update(environment_changes or {})
+        if admin_session:
+            # The image's helper for one shared Java process (test_admin_session).
+            (fixture / "client").mkdir()
+            (fixture / "client/accesslobby-admin-session.jar").touch()
+            environment["SESSION_KCADM"] = str(fake)
         result = subprocess.run(["bash", str(script)], env=environment, text=True,
                                 capture_output=True, timeout=15)
         log = fixture / "calls.jsonl"

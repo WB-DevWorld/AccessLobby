@@ -14,6 +14,8 @@ test('each endpoint has its own address and the credential it needs', () => {
   assert.equal(needs['/v1/me'], 'Access token');
   assert.equal(needs['/v1/peer-sessions/status'], 'Session receipt');
   assert.equal(needs['/v1/consumer-capabilities'], 'None');
+  assert.equal(needs['/v1/machine-passes'], 'Service token');
+  assert.equal(needs['/v1/machine-entry'], 'Pass, or service token');
 });
 
 test('the published file names both real servers and no internal note', () => {
@@ -23,8 +25,10 @@ test('the published file names both real servers and no internal note', () => {
 
 test('developer pages exist and the guide calls only described endpoints', () => {
   for (const page of developerPages) assert(existsSync(new URL(`../app${page.href}/page.tsx`, import.meta.url)), page.href);
-  const guide = readFileSync(new URL('../app/developers/connect/page.tsx', import.meta.url), 'utf8');
-  const called = [...guide.matchAll(/\/v1\/[a-z/-]+/g)].map(match => match[0]);
-  assert(called.length >= 4);
-  for (const path of called) assert(endpoints.some(endpoint => endpoint.path === path), path);
+  for (const page of ['connect', 'services', 'moving', 'outages']) {
+    const guide = readFileSync(new URL(`../app/developers/${page}/page.tsx`, import.meta.url), 'utf8');
+    const called = [...guide.matchAll(/\/v1\/[a-z/-]+/g)].map(match => match[0]);
+    assert(called.length >= ({ connect: 4, outages: 0 }[page] ?? 1), page);
+    for (const path of called) assert(endpoints.some(endpoint => endpoint.path === path), `${page}: ${path}`);
+  }
 });

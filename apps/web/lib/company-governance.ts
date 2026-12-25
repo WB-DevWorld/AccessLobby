@@ -1,7 +1,7 @@
 import { boundedForm } from './admin-action';
 import { adminUuid } from './admin-model';
 import { actionNotSavedRedirect } from './auth-return';
-import { accessReviewsContract, capabilities, companyAccessNotices, delegationsContract, jobRulesContract, participantsContract,
+import { accessReviewsContract, capabilities, companyAccessNotices, delegationsContract, jobRulesContract, participantsContract, ruleRenewalsContract,
   type Capability, type Load } from './company-access';
 
 /** Reviews (AREV-001), job rules and jobs (JOB-001), guests and suppliers (GUEST-001)
@@ -13,7 +13,11 @@ const instant = (value: unknown): value is string => typeof value === 'string' &
 const id = (value: unknown): value is string => adminUuid(value);
 const isCapability = (value: unknown): value is Capability => typeof value === 'string' && (capabilities as readonly string[]).includes(value);
 
-export type ReviewSummary = { id: string; title: string; onMissed: 'keep' | 'end'; dueAt: string; state: 'open' | 'closed'; createdAt: string; closedAt?: string };
+export type ReviewSummary = { id: string; title: string; onMissed: 'keep' | 'end'; dueAt: string; state: 'open' | 'closed'; createdAt: string; closedAt?: string;
+  scheduled?: boolean; closedAutomatically?: boolean };
+/** AREV-002: a review starts by itself every N days. */
+export type ReviewSchedule = { id: string; title: string; everyDays: number; dueInDays: number; onMissed: 'keep' | 'end'; nextStartAt: string };
+export type ReviewsPage = { reviews: ReviewSummary[]; schedule: ReviewSchedule | null };
 export type ReviewItem = { assignmentId: string; personId: string; capability: Capability; sourceKind: string; expiresAt: string; stillOpen: boolean;
   decision: 'keep' | 'end' | null; missed: boolean; decidedBy?: string };
 export type ReviewDetail = { review: ReviewSummary & { itemCount: number; decided: number }; items: ReviewItem[] };
@@ -21,8 +25,25 @@ export type ReviewDetail = { review: ReviewSummary & { itemCount: number; decide
 function summary(value: unknown): ReviewSummary | null {
   if (!record(value) || !id(value.id) || !text(value.title, 100) || (value.onMissed !== 'keep' && value.onMissed !== 'end') || !instant(value.dueAt) ||
       (value.state !== 'open' && value.state !== 'closed') || !instant(value.createdAt) || (value.closedAt !== undefined && !instant(value.closedAt))) return null;
+  if ((value.scheduled !== undefined && typeof value.scheduled !== 'boolean') ||
+      (value.closedAutomatically !== undefined && typeof value.closedAutomatically !== 'boolean')) return null;
   return { id: value.id.toLowerCase(), title: value.title, onMissed: value.onMissed, dueAt: value.dueAt, state: value.state, createdAt: value.createdAt,
-    ...(value.closedAt ? { closedAt: value.closedAt as string } : {}) };
+    ...(value.closedAt ? { closedAt: value.closedAt as string } : {}), ...(value.scheduled ? { scheduled: true } : {}),
+    ...(value.closedAutomatically ? { closedAutomatically: true } : {}) };
+}
+function schedule(value: unknown): ReviewSchedule | null {
+  if (!record(value) || !id(value.id) || !text(value.title, 100) || !Number.isInteger(value.everyDays) || (value.everyDays as number) < 30 ||
+      (value.everyDays as number) > 365 || !Number.isInteger(value.dueInDays) || (value.dueInDays as number) < 1 || (value.dueInDays as number) > 90 ||
+      (value.onMissed !== 'keep' && value.onMissed !== 'end') || !instant(value.nextStartAt)) return null;
+  return { id: value.id.toLowerCase(), title: value.title, everyDays: value.everyDays as number, dueInDays: value.dueInDays as number,
+    onMissed: value.onMissed, nextStartAt: value.nextStartAt };
+}
+export function parseReviewsPage(value: unknown, installationId: string): ReviewsPage | null {
+  const reviews = parseReviews(value, installationId);
+  if (!reviews || !record(value) || !(value.schedule === null || value.schedule === undefined || record(value.schedule))) return null;
+  const plan = value.schedule ? schedule(value.schedule) : null;
+  if (value.schedule && !plan) return null;
+  return { reviews, schedule: plan };
 }
 export function parseReviews(value: unknown, installationId: string): ReviewSummary[] | null {
   if (!record(value) || value.contract !== accessReviewsContract || value.installationId !== installationId.toLowerCase() ||
@@ -47,16 +68,19 @@ export function parseReviewDetail(value: unknown, installationId: string, review
   return { review: { ...head, itemCount: value.review.itemCount as number, decided: value.review.decided as number }, items };
 }
 
-export type JobRule = { id: string; job: string; groupId: string; capabilities: Capability[]; days: number; members: number };
+export type JobRule = { id: string; job: string; groupId: string; capabilities: Capability[]; days: number; members: number;
+  renews: boolean; endingSoon: number; firstEnd: string | null };
 export function parseJobRules(value: unknown, installationId: string): JobRule[] | null {
   if (!record(value) || value.contract !== jobRulesContract || value.installationId !== installationId.toLowerCase() || !Array.isArray(value.rules) ||
       value.rules.length > 200) return null;
   const rules: JobRule[] = [];
   for (const item of value.rules) {
     if (!record(item) || !id(item.id) || !text(item.job, 60) || !id(item.groupId) || !Array.isArray(item.capabilities) || !item.capabilities.every(isCapability) ||
-        !Number.isInteger(item.days) || !Number.isInteger(item.members)) return null;
+        !Number.isInteger(item.days) || !Number.isInteger(item.members) || typeof item.renews !== 'boolean' || !Number.isInteger(item.endingSoon) ||
+        !(item.firstEnd === null || instant(item.firstEnd))) return null;
     rules.push({ id: item.id.toLowerCase(), job: item.job, groupId: item.groupId.toLowerCase(), capabilities: item.capabilities as Capability[],
-      days: item.days as number, members: item.members as number });
+      days: item.days as number, members: item.members as number, renews: item.renews, endingSoon: item.endingSoon as number,
+      firstEnd: item.firstEnd as string | null });
   }
   return rules;
 }
@@ -117,7 +141,7 @@ async function read<T>(path: string, parse: (value: unknown) => T | null, fetche
 }
 const base = (installationId: string) => `/v1/organization-installations/${installationId.toLowerCase()}`;
 export const loadReviews = (installationId: string, fetcher: Fetcher) =>
-  read(`${base(installationId)}/access-reviews`, value => parseReviews(value, installationId), fetcher);
+  read(`${base(installationId)}/access-reviews`, value => parseReviewsPage(value, installationId), fetcher);
 export const loadReviewDetail = (installationId: string, reviewId: string, fetcher: Fetcher) =>
   read(`${base(installationId)}/access-reviews/${reviewId.toLowerCase()}`, value => parseReviewDetail(value, installationId, reviewId), fetcher);
 export const loadJobRules = (installationId: string, fetcher: Fetcher) =>
@@ -191,14 +215,34 @@ export async function handleGovernanceAction(request: Request, expectedOrigin: s
     back = `${page}/reviews?review=${reviewId}`;
     result = await forward(dependencies.api, `${api}/access-reviews/${reviewId}/close`, undefined, accessReviewsContract,
       value => record(value.review) && value.review.id === reviewId && value.review.state === 'closed' ? 'review_closed' : null);
-  } else if (intent === 'add-rule' && exactFields(form, ['intent', 'job', 'groupId', 'days'], [], ['capability']) && adminUuid(form.get('groupId'))) {
-    const job = form.get('job')!.trim(), length = days(form.get('days'), 400), picked = form.getAll('capability');
-    if (job.length < 2 || job.length > 60 || !length || !picked.every(isCapability) || new Set(picked).size !== picked.length) {
+  } else if (intent === 'set-schedule' && exactFields(form, ['intent', 'title', 'everyDays', 'dueInDays', 'onMissed'])) {
+    const title = form.get('title')!.trim(), every = days(form.get('everyDays'), 365), due = days(form.get('dueInDays'), 90), onMissed = form.get('onMissed');
+    back = `${page}/reviews`;
+    if (title.length < 2 || title.length > 100 || !every || every < 30 || !due || due >= every || (onMissed !== 'keep' && onMissed !== 'end')) {
+      return redirect(`${back}?notice=invalid`, expectedOrigin);
+    }
+    result = await forward(dependencies.api, `${api}/access-review-schedule`, { title, everyDays: every, dueInDays: due, onMissed }, accessReviewsContract,
+      value => record(value.schedule) ? 'schedule_set' : null);
+  } else if (intent === 'end-schedule' && exactFields(form, ['intent'])) {
+    back = `${page}/reviews`;
+    result = await forward(dependencies.api, `${api}/access-review-schedule/end`, undefined, accessReviewsContract,
+      value => value.schedule === null ? 'schedule_ended' : null);
+  } else if (intent === 'add-rule' && exactFields(form, ['intent', 'job', 'groupId', 'days'], ['renews'], ['capability']) && adminUuid(form.get('groupId'))) {
+    const job = form.get('job')!.trim(), length = days(form.get('days'), 400), picked = form.getAll('capability'), renews = form.get('renews');
+    if (job.length < 2 || job.length > 60 || !length || !picked.every(isCapability) || new Set(picked).size !== picked.length ||
+        (renews !== null && renews !== 'yes')) {
       return redirect(`${page}/rules?notice=invalid`, expectedOrigin);
     }
     back = `${page}/rules`;
-    result = await forward(dependencies.api, `${api}/job-rules`, { job, groupId: form.get('groupId')!.toLowerCase(), capabilities: picked, days: length },
+    result = await forward(dependencies.api, `${api}/job-rules`, { job, groupId: form.get('groupId')!.toLowerCase(), capabilities: picked, days: length,
+      renews: renews === 'yes' },
       jobRulesContract, value => record(value.rule) || value.changed === true ? 'rule_added' : null);
+  } else if (intent === 'renew-rule' && exactFields(form, ['intent', 'ruleId']) && adminUuid(form.get('ruleId'))) {
+    // RENEW-001: what the rule gives lasts its days from today.
+    const ruleId = form.get('ruleId')!.toLowerCase();
+    result = await forward(dependencies.api, `${api}/job-rules/${ruleId}/renew`, undefined, ruleRenewalsContract,
+      value => value.ruleId === ruleId ? (value.changed === true ? 'rule_renewed' : 'rule_nothing_to_renew') : null);
+    back = `${page}/rules`;
   } else if (intent === 'retire-rule' && exactFields(form, ['intent', 'ruleId']) && adminUuid(form.get('ruleId'))) {
     const ruleId = form.get('ruleId')!.toLowerCase();
     result = await forward(dependencies.api, `${api}/job-rules/${ruleId}/retire`, undefined, jobRulesContract, value => value.id === ruleId || (record(value.rule) && value.rule.id === ruleId) ? 'rule_retired' : null);

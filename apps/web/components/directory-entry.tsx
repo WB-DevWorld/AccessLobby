@@ -1,4 +1,5 @@
 import { loginHref } from '@/lib/auth-return';
+import { applicationCategories } from '@/lib/application-categories';
 import type { DirectoryApplication, DirectoryOwner } from '@/lib/application-directory';
 import type { DirectoryOrganization } from '@/lib/directory';
 import { organizationTypeLabel } from '@/lib/organization-profile';
@@ -25,6 +26,7 @@ export const organizationKind = ({ organizationType, businessCategory }: Directo
 export function DirectoryApplicationItem({ app }: { app: DirectoryApplication & { organization?: DirectoryOwner | null } }) {
   return <li><DirectoryLogo app={app} />
     <div><h3><Link href={`/directory/${app.clientId}`}>{app.name}</Link></h3><p>{app.description}</p>
+      {app.category && <p className="directory-entry-note">{applicationCategories[app.category]}</p>}
       <DirectoryOwnerLink organization={app.organization ?? null} /><DirectoryEntryDetails app={app} /></div>
   </li>;
 }

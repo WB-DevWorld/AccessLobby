@@ -5,6 +5,7 @@ import { ApplicationError } from './applications.js';
 import { lockApplicationManager } from './application-managers.js';
 import { OrganizationAssignmentStore, isCapability } from './organization-assignments.js';
 import { validId } from './organizations.js';
+import { endingSoon } from './rule-renewals.js';
 
 /** JOB-001. An organization's owners and administrators record each member's
  * job; an installation's administrators add onboarding rules by job. A rule
@@ -35,10 +36,12 @@ function ruleInput(value: unknown) {
   const body = object(value);
   const label = job(body?.job);
   const caps = Array.isArray(body?.capabilities) ? body.capabilities as unknown[] : [];
-  if (!body || !keysWithin(body, ['job', 'groupId', 'capabilities', 'days']) || !label || !validId(body.groupId) ||
+  if (!body || !keysWithin(body, ['job', 'groupId', 'capabilities', 'days'], ['renews']) || !label || !validId(body.groupId) ||
+      ('renews' in body && typeof body.renews !== 'boolean') ||
       caps.length < 1 || caps.length > 6 || !caps.every(isCapability) || new Set(caps).size !== caps.length ||
       !Number.isInteger(body.days) || (body.days as number) < 1 || (body.days as number) > 400) return fail(400, 'invalid_job_rule');
-  return { key: label.key, groupId: (body.groupId as string).toLowerCase(), capabilities: [...caps as string[]].sort(), days: body.days as number };
+  return { key: label.key, groupId: (body.groupId as string).toLowerCase(), capabilities: [...caps as string[]].sort(), days: body.days as number,
+    renews: body.renews === true };
 }
 
 type Rule = { id: string; installation_id: string; organization_id: string; group_id: string; capabilities: string[]; days: number };
@@ -132,14 +135,15 @@ export class JobRuleStore extends OrganizationAssignmentStore {
       const rule: Rule = { id: randomUUID(), installation_id: installation.id, organization_id: installation.organization_id, group_id: input.groupId,
         capabilities: input.capabilities, days: input.days };
       try {
-        await db.query(`INSERT INTO organization_job_rules(id,installation_id,organization_id,job_key,group_id,capabilities,days,created_by)
-          VALUES($1,$2,$3,$4,$5,$6,$7,$8)`, [rule.id, rule.installation_id, rule.organization_id, input.key, rule.group_id, rule.capabilities, rule.days, actor]);
+        await db.query(`INSERT INTO organization_job_rules(id,installation_id,organization_id,job_key,group_id,capabilities,days,created_by,renews)
+          VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)`, [rule.id, rule.installation_id, rule.organization_id, input.key, rule.group_id, rule.capabilities, rule.days, actor,
+          input.renews]);
       } catch (error) {
         if ((error as { code?: string }).code === '23505') return fail(409, 'job_rule_exists');
         throw error;
       }
       for (const { term_id } of terms) await this.apply(db, rule, term_id, actor);
-      return { contract: jobRulesContract, rule: { id: rule.id, job: input.key, groupId: rule.group_id, capabilities: rule.capabilities, days: rule.days },
+      return { contract: jobRulesContract, rule: { id: rule.id, job: input.key, groupId: rule.group_id, capabilities: rule.capabilities, days: rule.days, renews: input.renews },
         appliedTo: terms.length, changed: true };
     });
   }
@@ -164,14 +168,18 @@ export class JobRuleStore extends OrganizationAssignmentStore {
   async listRules(actor: string, installationId: string, auth?: AuthenticatedSubject) {
     return this.transaction(actor, auth, async db => {
       const installation = await this.installation(db, installationId, actor);
-      const rules = (await db.query<{ id: string; job_key: string; group_id: string; capabilities: string[]; days: number; created_at: Date; members: number }>(
-        `SELECT r.id,r.job_key,r.group_id,r.capabilities,r.days,r.created_at,
+      const rules = (await db.query<{ id: string; job_key: string; group_id: string; capabilities: string[]; days: number; renews: boolean; created_at: Date;
+        members: number }>(
+        `SELECT r.id,r.job_key,r.group_id,r.capabilities,r.days,r.renews,r.created_at,
           (SELECT count(*)::int FROM organization_member_jobs j JOIN organization_membership_periods p ON p.id=j.term_id AND p.ended_at IS NULL
             WHERE j.organization_id=r.organization_id AND j.job_key=r.job_key AND j.ended_at IS NULL) AS members
           FROM organization_job_rules r WHERE r.installation_id=$1 AND r.ended_at IS NULL ORDER BY r.job_key,r.created_at,r.id LIMIT 200`,
       [installation.id])).rows;
+      // RENEW-001: whose access from each rule ends within two weeks, so a manager can renew it in time.
+      const soon = await endingSoon(db, 'job', rules);
       return { contract: jobRulesContract, installationId: installation.id, rules: rules.map(r => ({ id: r.id, job: r.job_key, groupId: r.group_id,
-        capabilities: r.capabilities, days: r.days, createdAt: r.created_at.toISOString(), members: r.members })) };
+        capabilities: r.capabilities, days: r.days, renews: r.renews, createdAt: r.created_at.toISOString(), members: r.members,
+        endingSoon: soon.get(r.id)!.people, firstEnd: soon.get(r.id)!.firstEnd })) };
     });
   }
 

@@ -6,6 +6,9 @@ import { notFound } from 'next/navigation';
 import { AppShell } from '@/components/app-shell';
 import { AccountAccessState, AvailabilityPanel, SurfaceCard } from '@/components/ui';
 import { companyPath } from '@/lib/company-checks';
+import { capabilityLabels } from '@/lib/company-access';
+import { loadMemberJobs, loadParticipants } from '@/lib/company-governance';
+import { loadOrganizationNotices, noticeCount, type NoticesLoad } from '@/lib/organization-notices';
 import { contextError, contextNotice } from '@/lib/context-errors';
 import { getCurrentIdentity, identityApi } from '@/lib/current-identity';
 import { InviterNameField } from '@/components/inviter-name-field';
@@ -125,6 +128,35 @@ function IncomingTransfers({ id, name, transfers }: { id: string; name: string; 
   </SurfaceCard></section>;
 }
 
+/** NOTE-001: requests to decide, access lent to you, guests ending, guests without a sponsor, and your own end date. */
+function Notices({ path, notices }: { path: string; notices: NoticesLoad }) {
+  if (notices.state === 'signed-out') return null;
+  if (notices.state !== 'ready') return <AvailabilityPanel title="What needs your attention could not be checked" description="Other parts of this page still work. Refresh to try again." action={<RetryButton />} />;
+  const data = notices.data;
+  if (!noticeCount(data)) return null;
+  const who = (item: { kind: 'guest' | 'supplier'; supplierName?: string }) => item.kind === 'supplier' ? `supplier from ${item.supplierName}` : 'guest';
+  return <section id="notices"><SurfaceCard title="Needs your attention">
+    <ul className="context-list">
+      {data.myParticipation && <li><div>You are a {who(data.myParticipation)} here until <LocalTime value={data.myParticipation.endsAt} />. Your sponsor can extend it.</div></li>}
+      {data.waitingRequests.map(item => <li key={`request-${item.installationId}`}>
+        <div><strong>{item.applicationName}</strong>: {item.waiting} access {item.waiting === 1 ? 'request is' : 'requests are'} waiting, the first since <LocalTime value={item.oldestAt} />.</div>
+        <Link className="button button-secondary button-compact" href={`${path}/apps/${item.installationId}#requests`}>Decide</Link>
+      </li>)}
+      {data.lentToMe.map(item => <li key={`lent-${item.id}`}>
+        <div><code>{item.lenderPersonId}</code> lent you <strong>{capabilityLabels[item.capability]}</strong> in {item.applicationName}, from <LocalTime value={item.startsAt} /> until <LocalTime value={item.endsAt} />.</div>
+      </li>)}
+      {data.sponsoredEndingSoon.map(item => <li key={`ending-${item.personId}`}>
+        <div><code>{item.personId}</code>, a {who(item)} you sponsor, stops having access on <LocalTime value={item.endsAt} />.</div>
+        <Link className="button button-secondary button-compact" href={`${path}/apps/people?person=${item.personId}#guests`}>Extend or end</Link>
+      </li>)}
+      {data.withoutSponsor.map(item => <li key={`sponsor-${item.personId}`}>
+        <div><code>{item.personId}</code>, a {who(item)}, has no sponsor here any more. Their access still ends on <LocalTime value={item.endsAt} />.</div>
+        <Link className="button button-secondary button-compact" href={`${path}/apps/people?person=${item.personId}#guests`}>Choose a sponsor</Link>
+      </li>)}
+    </ul>
+  </SurfaceCard></section>;
+}
+
 export default async function OrganizationPage({ params, searchParams }: {
   params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
@@ -147,13 +179,21 @@ export default async function OrganizationPage({ params, searchParams }: {
   const listsMembers = query?.section === 'overview' || query?.section === 'members',
     listsInvitations = manager && (query?.section === 'overview' || query?.section === 'invitations'),
     listsEmail = manager && (query?.section === 'overview' || query?.section === 'email-invitations');
-  const [memberResult, invitationResult, emailResult, transferResult] = await Promise.all([
+  const [memberResult, invitationResult, emailResult, transferResult, jobResult, participantResult, noticeResult] = await Promise.all([
     listsMembers ? loadOrganizationMembers(id, identity.person.id, memberQuery, identityApi) : null,
     listsInvitations ? loadOrganizationInvitations(id, identity.person.id, invitationQuery, identityApi) : null,
     listsEmail ? loadEmailInvitations(id, query?.emailInvitations ?? { status: 'pending' }, identityApi) : null,
     // Only owners and administrators decide; the read is skipped for members.
     manager ? identityApi(`/v1/organizations/${id}/application-transfers`).catch((error: unknown) => error) : null,
+    // JOB-001 and GUEST-001 on each member row, for owners and administrators.
+    listsMembers && manager ? loadMemberJobs(id, identityApi) : null,
+    listsMembers && manager ? loadParticipants(id, identityApi) : null,
+    // NOTE-001: what needs this person's attention here.
+    loadOrganizationNotices(id, identityApi),
   ]);
+  const jobOf = new Map(jobResult?.state === 'ready' ? jobResult.data.map(item => [item.personId, item.job]) : []);
+  const stayOf = new Map(participantResult?.state === 'ready' ? participantResult.data.filter(item => !item.ended).map(item => [item.personId, item]) : []);
+  const rowsKnown = jobResult?.state === 'ready' && participantResult?.state === 'ready';
   if (transferResult instanceof Error && transferResult.message === 'signed_out') return <AccountAccessState result={{ state: 'signed-out' }} returnTo={path} />;
   if (transferResult instanceof Response && transferResult.status === 401) return <AccountAccessState result={{ state: 'signed-out' }} returnTo={path} />;
   let transfers: ApplicationTransfer[] | null = null;
@@ -176,6 +216,7 @@ export default async function OrganizationPage({ params, searchParams }: {
     {notice && <p className="context-alert context-success" role="status">{notice}</p>}
     {transferNotice && <p className={`context-alert${transferSuccess ? ' context-success' : ''}`} role={transferSuccess ? 'status' : 'alert'}>{transferNotice}</p>}
     <p className="hero-note">Your role: <strong>{role}</strong>.</p>
+    <Notices path={path} notices={noticeResult} />
     {manager && <IncomingTransfers id={id} name={overview.data.organization.name} transfers={transfers} />}
     <nav className="context-actions" aria-label="Organization views">
       <Link className="text-link" href={path}>Overview</Link>
@@ -195,7 +236,16 @@ export default async function OrganizationPage({ params, searchParams }: {
           <MemberFiltersForm id={id} value={memberQuery} />
           {!members ? <AvailabilityPanel title="Members could not be checked" description="Refresh before managing membership." action={<RetryButton />} /> : <>
             {members.members.length === 0 ? <p>No members match these filters.</p> : <ul className="context-list">{members.members.map(member => <li key={member.personId}>
-              <div><code>{member.personId}</code><br /><strong>{member.role}</strong>{member.personId === identity.person.id ? ' · You' : ''}</div>
+              <div><code>{member.personId}</code><br /><strong>{member.role}</strong>{member.personId === identity.person.id ? ' · You' : ''}
+                {jobOf.get(member.personId) && <> · {jobOf.get(member.personId)}</>}
+                {stayOf.get(member.personId) && <><br />{stayOf.get(member.personId)!.kind === 'supplier' ? `Supplier from ${stayOf.get(member.personId)!.supplierName}` : 'Guest'} until{' '}
+                  <LocalTime value={stayOf.get(member.personId)!.endsAt} /></>}
+                {manager && rowsKnown && <ActionForm className="inline-form" action={`${path}/apps/people/action`} method="post" pendingLabel="Saving job…">
+                  <input type="hidden" name="intent" value="job" /><input type="hidden" name="personId" value={member.personId} />
+                  <label>Job <input name="job" maxLength={60} defaultValue={jobOf.get(member.personId) ?? ''} aria-label={`Job for ${member.personId}`} /></label>
+                  <button className="button button-secondary button-compact" type="submit">Save job</button>
+                  <Link className="button button-secondary button-compact" href={`${path}/apps/people?person=${member.personId}#guests`}>{stayOf.has(member.personId) ? 'Change end date' : 'Set an end date'}</Link>
+                </ActionForm>}</div>
               {role === 'owner' && <ActionForm className="context-actions" action="/contexts/action" method="post">
                 <input type="hidden" name="intent" value="role" /><input type="hidden" name="organizationId" value={id} /><input type="hidden" name="personId" value={member.personId} />
                 <input type="hidden" name="expectedRole" value={member.role} />

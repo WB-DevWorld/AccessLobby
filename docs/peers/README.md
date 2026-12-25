@@ -11,13 +11,14 @@ The short public version of this guide is at `/developers` on the AccessLobby we
 | Item | State |
 | --- | --- |
 | Sign-in, `/v1/me`, application entry, memberships (v0.1 and opt-in v0.2), session receipts, shared sign-out marker | **On main.** Provisional contract v0.1. |
+| Services and AI agents with their own key, passes for one app, and questions about people who are away | **On main** ([MID-002](../handoff/decisions/MID-002.md), [MID-003](../handoff/decisions/MID-003.md), [STD-001](../handoff/decisions/STD-001.md)). Section 17. |
 | Access tokens last 15 minutes | **On main** (PR #150). |
 | Sessions that follow the AccessLobby sign-in for up to 12 hours (receipt v0.2) | **Opt-in with header value `2`** ([SES-008](../handoff/decisions/SES-008.md)). Section 10 says how. |
 | Per-app session length | **Not built.** [ADR 022](../adr/022-session-following-receipts.md) is accepted in part; [ADR 025](../adr/025-long-sessions-per-app-length-and-step-up.md) is proposed. |
 | External (third-party) publishers | **Not open.** See [Register your app](#1-register-your-app). |
 | More than one account in a browser | **Not built.** [ADR 027](../adr/027-more-than-one-account-in-a-browser.md). The rules in [section 13](#13-when-a-different-person-signs-in) apply today. |
 | [Versioning policy](#versioning-policy-proposed) | **Proposed.** Not yet agreed by the owner. |
-| [Moderation](moderation.md) | **Owner decisions of 12 December 2026 apply to every app.** The referral, standing and verification-result contracts in [ADR 024](../adr/024-moderation-boundary.md) are proposed and not built. |
+| [Moderation](moderation.md) | **Owner decisions of 12 December 2026 apply to every app.** Of the contracts in [ADR 024](../adr/024-moderation-boundary.md), standing is on main; referral and verification results are not. |
 
 ## What AccessLobby gives you and what stays with you
 
@@ -165,6 +166,8 @@ The response is `{ "contract": "accesslobby.peer-session.v0.1", "active": true|f
 
 Check only when the person makes a request and a check is due; do not poll in the background. Send one check at a time per session and bound each request: the reference consumer uses 3 seconds and 4 KiB. Retry a failed check at most once every 15 seconds. The WordPress plugin follows the same rules.
 
+The public page `/developers/outages` collects what an app does while AccessLobby is unavailable, not only for sessions ([source](../../apps/web/app/developers/outages/page.tsx)).
+
 `POST /v1/peer-sessions/end`, with the same headers, durably ends that browser sign-in session (its `sid`) for every participating app. It returns `{ "active": false, "ended": true }`. A retry with the same receipt is safe.
 
 ## 7. Sign-out
@@ -204,6 +207,8 @@ Delivery to an offline peer is not guaranteed. Receipts and short sessions cover
 - Unique constraints on both `(issuer, sub)` and your local user ID must reject a second link. Conflicts stop for manual recovery with an audit trail.
 - Keep your old sign-in working until your real users have a safe way to link.
 
+The public page `/developers/moving` on the AccessLobby website has the whole plan: the table, the steps, asking everyone, retiring the old sign-in and what to do when something goes wrong ([source](../../apps/web/app/developers/moving/page.tsx)).
+
 ## 9. Show refusals to people
 
 > The classifier is `examples/reference-consumer/sign-in-failures.mjs` (PR #148, on main). The table below follows it.
@@ -242,7 +247,7 @@ The realm issues 15-minute access tokens, so a receipt-backed session lasts abou
 - For requests the page makes by itself (a polling timer, an autosave), send `x-accesslobby-session-activity: background`. The check works the same but does not count as a visit, so an abandoned tab still ends.
 - Refuse a receipt whose `expiresAt` is more than 12 hours away, or whose `idleExpiresAt` is missing, later than `expiresAt` or more than 2 hours away. Allow a minute for clocks.
 
-The WordPress plugin uses v0.2. AccessLobby's own website, the reference consumer and the Node.js kit still use v0.1.
+The WordPress plugin uses v0.2. AccessLobby's own website, the reference consumer and the code kits still use v0.1.
 
 **Later.** [ADR 025](../adr/025-long-sessions-per-app-length-and-step-up.md) (proposed) would let each app choose a shorter length.
 
@@ -376,6 +381,10 @@ Show the reminder after sign-in, in your own look, with the same three choices A
 - What works best (ADR 035): greet the person by first name, say that a stolen password is then no longer enough, use a short "Turn on" button, and make "Remind me later" visibly quieter. Every button should leave the reminder.
 
 Never block entry or change permissions because of `amr`. Someone who has just set up an authenticator app still shows `["pwd"]` until their next full AccessLobby sign-in, so keep the reminder easy to dismiss. A person who signed in with a passkey may also show `["pwd"]`; their password alone still opens the account, so the reminder still applies. Treat any value you do not recognise as "show nothing".
+
+## 17. Services and AI agents
+
+A service or AI agent signs in as itself, never as a person. The public page `/developers/services` shows each request ([source](../../apps/web/app/developers/services/page.tsx)); the rules are in the [integration contract](../integration-contract-v0.1.md#services-and-ai-agents).
 
 ## Versioning policy (proposed)
 

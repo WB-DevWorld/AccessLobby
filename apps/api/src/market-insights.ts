@@ -1,6 +1,6 @@
 import type { Pool } from 'pg';
 import type { AuthenticatedSubject } from './auth.js';
-import { insightsMinimum, insightsPeriodDays, insightTotal } from './application-insights.js';
+import { insightsMinimum, insightsPeriodDays, insightTotal } from './insight-totals.js';
 import { lockApplicationManager, managedApplicationPredicate } from './application-managers.js';
 import { authenticateApplicationOwnerRead, lockApplicationOwnerReadClient } from './application-owner-read.js';
 import { ApplicationError } from './applications.js';

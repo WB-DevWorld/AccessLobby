@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ActionForm } from '@/components/action-form';
 import { AppShell } from '@/components/app-shell';
+import { LocalTime } from '@/components/local-time';
 import { StructureProblem, UnitNotice, UnitTree } from '@/components/organization-units';
 import { RetryButton } from '@/components/retry-button';
 import { AccountAccessState, AvailabilityPanel, StatusBadge, SurfaceCard } from '@/components/ui';
@@ -34,7 +35,13 @@ function Apps({ action, unitId, name, kind, inside, apps }: { action: string; un
   return <SurfaceCard title="Apps for everyone here" id="apps">
     <p>Give an app to the whole {kind}. People get it when they join and lose it when they leave.{inside ? ` People who are only in something inside ${name} are not included.` : ''}</p>
     {rules.length > 0 && <ul className="context-list">{rules.map(rule => <li key={rule.id}>
-      <div><strong>{rule.applicationName}</strong><br />{rule.capabilities.map(item => capabilityLabels[item]).join(', ')} · {rule.days} {rule.days === 1 ? 'day' : 'days'} for each person</div>
+      <div><strong>{rule.applicationName}</strong><br />{rule.capabilities.map(item => capabilityLabels[item]).join(', ')} · {rule.days} {rule.days === 1 ? 'day' : 'days'} for each person
+        <br />{rule.renews ? 'Renews by itself a week before it ends, while they are still here.' : 'Ends after its days unless someone renews it.'}
+        {rule.endingSoon > 0 && rule.firstEnd && <><br /><strong>{rule.endingSoon} {rule.endingSoon === 1 ? 'person’s' : 'people’s'} access ends within two weeks</strong>, the first on <LocalTime value={rule.firstEnd} />.</>}</div>
+      {!rule.renews && rule.endingSoon > 0 && <ActionForm action={action} method="post" pendingLabel="Renewing…">
+        <input type="hidden" name="intent" value="renew-app" /><input type="hidden" name="unitId" value={unitId} /><input type="hidden" name="ruleId" value={rule.id} />
+        <button className="button button-primary" type="submit" aria-label={`Renew ${rule.applicationName} for ${rule.days} days`}>Renew for {rule.days} days</button>
+      </ActionForm>}
       <ActionForm action={action} method="post" pendingLabel="Stopping…">
         <input type="hidden" name="intent" value="stop-app" /><input type="hidden" name="unitId" value={unitId} /><input type="hidden" name="ruleId" value={rule.id} />
         <button className="button button-secondary" type="submit" aria-label={`Stop giving ${rule.applicationName}`}
@@ -54,6 +61,8 @@ function Apps({ action, unitId, name, kind, inside, apps }: { action: string; un
         <label htmlFor="unit-app-days">For how many days</label>
         <input id="unit-app-days" name="days" type="number" inputMode="numeric" required min={1} max={400} defaultValue={90} aria-describedby="unit-app-days-help" />
         <small id="unit-app-days-help">Counted for each person from today, or from the day they join.</small>
+        <fieldset className="choice-group unit-choices"><legend>When the days run out</legend>
+          <label><input type="checkbox" name="renews" value="yes" /> <span>Renew by itself while they are still here</span></label></fieldset>
         <button className="button button-primary" type="submit">Give to everyone here</button>
       </ActionForm>}
   </SurfaceCard>;

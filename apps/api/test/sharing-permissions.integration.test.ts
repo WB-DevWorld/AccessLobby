@@ -15,7 +15,7 @@ const fails = (status: number, code: string) => (error: unknown) => error instan
 const request = (over: Record<string, unknown> = {}) => ({ purposeCode: 'orders', purpose: 'Send you news about your own orders.', name: 'optional', email: 'needed', work: 'none',
   neededReason: 'Order updates are sent by email.', ...over });
 
-/** `open` lifts, in this throwaway schema only, the rule that no outside app can be active. */
+/** `open` makes each app active, as an operator would (EXT-003). */
 async function fixture(open = true) {
   const { pool, close } = await openIsolatedDatabase();
   const issuer = 'https://sharing.fixture.invalid/realms/owned';
@@ -27,8 +27,6 @@ async function fixture(open = true) {
   };
   const [owner, person, other, reviewer] = [await signIn(), await signIn(), await signIn(), await signIn('application_reviewer')];
   const company = await new OrganizationStore(pool).create(owner.id, 'Outside Shop Ltd');
-  if (open) await pool.query(`DO $$ DECLARE c text; BEGIN FOR c IN SELECT conname FROM pg_constraint WHERE conrelid='applications'::regclass
-    AND pg_get_constraintdef(oid) LIKE '%first_party%activated_at%' LOOP EXECUTE format('ALTER TABLE applications DROP CONSTRAINT %I',c); END LOOP; END $$`);
   const app = async (clientId: string) => {
     const { id } = await new ApplicationStore(pool, ['accesslobby-web']).request(owner.id, { clientId, name: `App ${clientId}`, redirectUri: `https://${clientId}.example.test/callback`,
       logoutUri: `https://${clientId}.example.test/`, visibility: 'discoverable', admission: 'authenticated_open', organizationId: company.id });
@@ -79,12 +77,11 @@ test('only the exact word true opens the routes', () => {
   assert.equal(outsideAppsEnabled('true'), true);
 });
 
-test('while AccessLobby is closed to outside companies, nobody can be asked and nothing is released', async () => {
+test('until an operator activates the app, nobody can be asked and nothing is released', async () => {
   const f = await fixture(false);
   try {
     const app = await f.app('closed-app');
     await f.approve(app);
-    await assert.rejects(f.pool.query("UPDATE applications SET status='active',activated_at=now(),origin_verified_at=now() WHERE id=$1", [app]), /violates check constraint/);
     await assert.rejects(f.store.screen(f.person.id, f.person.actor, app, 'orders'), fails(404, 'sharing_request_not_found'));
     assert.deepEqual(await f.store.release(f.person.id, app, 'orders'), { state: 'not_asked', name: false, email: false, work: null });
     // AccessLobby's own apps never use this.

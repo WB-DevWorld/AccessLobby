@@ -54,7 +54,7 @@ These commands were prepared for authorized operators. No actual live grants, re
 | `/admin/applications` | Find applications across owners by name or client ID |
 | `/admin/applications/APPLICATION_UUID` | Inspect exact requested configuration, proof and review; authorized independent reviewer records a decision |
 | `/admin/audit` | Page through operator role changes, application reviews and updated private-provisioner activations |
-| `/admin/legal` | See and, with `application_operator`, change the page address (HTTPS) and link text for the privacy notice and terms of service. Blank fields fall back to the drafts in `docs/legal/`. Each change needs a change reference and is recorded in operator history as `platform.legal_link_set` or `platform.legal_link_reset` (`target_type` `legal_link`). Public pages pick up a change within about a minute. |
+| `/admin/legal` | See and, with `application_operator`, change the page address (HTTPS) and link text for the privacy notice and terms of service. Blank fields fall back to the drafts in `docs/legal/`. Each change needs a change reference and is recorded in operator history as `platform.legal_link_set` or `platform.legal_link_reset` (`target_type` `legal_link`). Public pages pick up a change within about a minute. The same page publishes the version of the terms that people agree to, once both reviewed pages are saved ([LEG-003](../handoff/decisions/LEG-003.md)). |
 
 List pages return at most 25 records at a time. Use their next-page controls instead of treating one page as the full inventory. The round-one directory is read-only. Round two adds eligible person status controls and private activation progress; merge, delete, credential-reset and organization-owner takeover remain outside these increments.
 
@@ -148,9 +148,11 @@ Roles are changed on one person's page, `/admin/people/:id/roles` ([ROL-001](../
 
 A platform owner, platform administrator or application operator opens `/admin/directory`, enters a change reference and selects **Hide from visitors** or **Show to everyone** (second sign-in step required). It takes effect on the next page load. Signed-in people can always read the directory, and the switch never lists an app: only its owner can. Each change is in `/admin/audit` as `operator.directory.closed` or `operator.directory.opened`.
 
-### Take an organization's public listing down
+### Take an organization's public listing or an app's pictures down
 
 An organization's owner may list it in the directory without a review ([DIR-004](../handoff/decisions/DIR-004.md)), so a misleading one is taken down afterwards. A platform owner, platform administrator or application operator opens the organization's record under `/admin/organizations`, opens **Take the listing down** in the **Public directory** card, enters a change reference and selects **Take down** (second sign-in step required). It takes effect on the next page load. The owner sees that AccessLobby took it down and cannot list the organization again until an operator selects **Allow listing again**. Each decision is in `/admin/audit` as `operator.organization_listing.blocked` or `operator.organization_listing.allowed`.
+
+An app's owner adds pictures without a review ([DIR-005](../handoff/decisions/DIR-005.md)). To take them down, open the app's record, then **App pictures**, enter a change reference and select **Take down** (second sign-in step required). The rest of the app's page stays. Copies in people's browsers can last five minutes. **Allow pictures again** shows them again while the app is listed.
 
 ### AI: health, spending and the switch
 

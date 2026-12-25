@@ -99,6 +99,14 @@ class ProductionTopologyTests(unittest.TestCase):
         # Three voters, one per server: with two, losing either would stop every takeover.
         self.assertEqual(len(self.voter["services"]["voter"]["environment"]["ETCD_INITIAL_CLUSTER"].split(",")), 3)
 
+    def test_the_archive_is_off_until_its_storage_is_set_and_both_copies_send(self):
+        for service in self.database["services"].values():
+            environment = service["environment"]
+            self.assertEqual({environment[name] for name in environment if name.startswith("ARCHIVE_S3") or name == "ARCHIVE_ENCRYPTION_KEY"}, {""})
+            self.assertEqual((environment["ARCHIVE_FOLDER"], environment["ARCHIVE_USER"]),
+                             (environment["PATRONI_SCOPE"], environment["PATRONI_SUPERUSER_USERNAME"]))
+        self.assertIn("\n    archive_mode: always\n", self.patroni)
+
     def test_the_route_asks_the_port_each_database_answers_on(self):
         for name, port, state in (("iam-db", 5432, 8432), ("identity-db", 5433, 8433)):
             published = {int(item["published"]): item["target"] for item in self.database["services"][name]["ports"]}

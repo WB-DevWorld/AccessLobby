@@ -26,9 +26,11 @@ These are the working procedures for operating AccessLobby. Before using any of 
 | Go live on accesslobby.com (new staging, then production) | [Go-live runbook](go-live-accesslobby-com.md), with the manual `Promote audited production application` workflow |
 | Run production on three servers, or show a page during an install | [Three-server production](three-server-production.md), [holding page](holding-page.md) |
 | Update dependencies | [Dependency updates](dependency-updates.md) |
+| See which components are in a release, with proof | [Release components](release-components.md) |
 | Prepare or rebuild a host | [Deployment](deployment.md), [Dokploy staging preparation](dokploy-staging.md) |
 | Back up, restore and roll back | [Recovery](recovery.md), [production backup and monitoring jobs](production-operations.md), [off-host object inspection](offhost-object-inspection.md), [provider key diagnostic](provider-current-key-diagnostic.md) |
-| Monitoring | [Public uptime, alerts and sign-in journey](public-uptime.md), [Native login monitoring](native-login-monitoring-qualification.md), [API request budgets](request-budgets.md) |
+| Keep a shared server from filling up, and recover after Docker stopped | [Storage and Docker on shared staging](storage-lifecycle.md) |
+| Monitoring | [Public uptime, alerts and sign-in journey](public-uptime.md), [public status page](status-page.md) (not installed yet), [Native login monitoring](native-login-monitoring-qualification.md), [API request budgets](request-budgets.md) |
 | Large companies | [Connect a company's staff directory](staff-import.md), [let a company's staff use their own sign-in](company-sign-in.md) |
 | Authentication engine (IAM) | [IAM security upgrade](iam-security-upgrade.md), [private IAM console](private-iam-console.md), [certificate materialization](private-iam-certificate-materialization.md), [privileged MFA](privileged-mfa.md), [targeted recovery email](targeted-recovery-email.md) |
 | Connect a client application | [Consumer onboarding](../consumer-onboarding.md), [register POII](register-poii.md), [move Matlao to the new staging](move-matlao-to-new-staging.md), [app onboarding acceptance](app-onboarding-staging-acceptance.md), [reference consumer](reference-consumer-staging.md), [Enben Notes test app](enben-notes-staging.md), [external consent preview](external-consent-preview.md) (inactive) |

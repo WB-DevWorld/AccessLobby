@@ -286,7 +286,7 @@ class HttpTests(unittest.TestCase):
 
     def test_http_budget_and_deadline_fail_closed_without_network(self):
         api = audit.GitHub(SECRET)
-        api.requests = 120
+        api.requests = audit.MAX_GITHUB_READS
         with self.assertRaisesRegex(audit.scanner.Refusal, "github_read_budget_exceeded"):
             api._request(audit.API_PREFIX + "runs/1")
         api.requests, api.deadline = 0, 0
@@ -351,6 +351,45 @@ class ReadbackTests(unittest.TestCase):
                                    sleep=lambda seconds: clock.__setitem__(0, clock[0] + seconds))
             self.assertLessEqual(clock[0], audit.IAM_WAIT_SECONDS)
             self.assertEqual(sum("workflows/publish-iam.yml" in value for value in api.calls), 3)
+
+    def never_started(self, themes, *, skipped=(), polls=12):
+        """Wait on a commit without an IAM publisher run; its clock starts as the theme run in workflow_run() ends."""
+        api, clock = FakeGitHub(empty=True), [0]
+        original = api.json
+        def read(path):
+            if "workflows/keycloak-theme.yml/runs?" in path:
+                api.calls.append(path)
+                return {"workflow_runs": themes}
+            return {"workflow_runs": list(skipped)} if skipped and "publish-iam.yml/runs?" in path else original(path)
+        api.json = read
+        start = audit.scanner.timestamp("2026-11-28T21:05:00Z")
+        with patch.object(audit, "MAX_POLLS", polls), self.assertRaises(audit.scanner.Refusal) as refused:
+            audit.read_iam(api, {"sourceSha": SOURCE}, ROOT, monotonic=lambda: clock[0],
+                           sleep=lambda seconds: clock.__setitem__(0, clock[0] + seconds),
+                           utcnow=lambda: start + timedelta(seconds=clock[0]))
+        return refused.exception.args[0], clock[0]
+
+    def test_commit_replaced_before_its_iam_publication_ends_soon_after_its_theme_run(self):
+        # 24 December 2026, 7540326f: the only IAM run was skipped and filed under the newer commit.
+        theme = workflow_run("Keycloak theme", ".github/workflows/keycloak-theme.yml", "push", 20, 1)
+        elsewhere = {**workflow_run(), "head_sha": "f" * 40, "conclusion": "skipped"}
+        for themes in ([theme], [{**theme, "conclusion": "failure"}]):
+            reason, waited = self.never_started(themes, skipped=[elsewhere], polls=audit.MAX_POLLS)
+            self.assertEqual(reason, "same_source_iam_publication_never_started")
+            self.assertGreaterEqual(waited, audit.IAM_START_GRACE_SECONDS)
+            self.assertLess(waited, audit.IAM_START_GRACE_SECONDS + audit.THEME_CHECK_POLLS * audit.POLL_SECONDS)
+
+    def test_publication_that_can_still_start_is_waited_for(self):
+        theme = workflow_run("Keycloak theme", ".github/workflows/keycloak-theme.yml", "push", 20, 1)
+        running = {**theme, "status": "in_progress", "conclusion": None}
+        for themes in ([], [running], [theme, running], [{**theme, "head_sha": "f" * 40}]):
+            reason, _ = self.never_started(themes, polls=30)
+            self.assertEqual(reason, "same_source_iam_publication_blocked")
+
+    def test_full_wait_stays_within_the_github_read_budget(self):
+        # audit_published makes three reads before the wait; a publication found on the last poll needs five more.
+        reads = 3 + audit.MAX_POLLS + audit.MAX_POLLS // audit.THEME_CHECK_POLLS + 5
+        self.assertLessEqual(reads, audit.MAX_GITHUB_READS)
 
     def test_wrong_theme_source_artifact_attempt_run_or_checksum_refuses(self):
         for change in (lambda x: x.theme.update(head_sha="f" * 40),

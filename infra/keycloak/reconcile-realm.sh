@@ -42,7 +42,11 @@ setup_step_lifespan=1800
 # Rules for every new or changed password (A3 in the 13 December launch review).
 # Existing passwords keep working; the rules apply when one is set. Keep equal to
 # realm.template.json and to the hint in the login theme's messages.
-password_policy='length(12) and maxLength(128) and notUsername and notEmail'
+# maxAuthAge(0): changing a password always asks for the current one first.
+# The list is in the image (infra/keycloak/Dockerfile). Keycloak does not start when
+# the rules name a list its image lacks: before going back to a release older than
+# the list, set the rules without it.
+password_policy='length(12) and maxLength(128) and notUsername and notEmail and maxAuthAge(0) and passwordBlacklist(common-passwords.txt)'
 # Sign-in events are kept 90 days and administrator changes are recorded, without
 # their full request bodies, for investigations. Keep equal to realm.template.json.
 events_expiration=7776000
@@ -62,6 +66,10 @@ operator_mfa="${OPERATOR_MFA_REQUIRED:-false}"
 #   short-name|Company name|issuer|client ID|client secret|email domains|approval
 # Example: acme|Acme Ltd|https://login.acme.example/tenant|1234|secret|acme.example,acme.test|OWNER-12
 company_providers="${COMPANY_SIGN_IN_PROVIDERS:-}"
+# Sign-in for outside companies' apps (EXT-003). Only "true" gives that service
+# its client in this realm; anything else switches an existing one off.
+outside_apps="${OUTSIDE_APPS_ENABLED:-false}"
+outside_origin="${OUTSIDE_SIGN_IN_ORIGIN:-}"
 
 validate_boolean() {
   case "$2" in
@@ -96,6 +104,11 @@ if [[ "$registration" == true && "$verify_email" != true && "$allow_unverified" 
 fi
 validate_boolean IAM_OPTIONAL_SIGN_IN_METHODS "$sign_in_methods"
 validate_boolean OPERATOR_MFA_REQUIRED "$operator_mfa"
+validate_boolean OUTSIDE_APPS_ENABLED "$outside_apps"
+if [[ "$outside_apps" == true && ! "$outside_origin" =~ ^(https://[a-z0-9]([a-z0-9.-]*[a-z0-9])?|http://127\.0\.0\.1:[0-9]{1,5})$ ]]; then
+  echo 'OUTSIDE_APPS_ENABLED=true requires OUTSIDE_SIGN_IN_ORIGIN: an https address with nothing after the name' >&2
+  exit 2
+fi
 validate_nonempty IAM_LOGIN_THEME "$login_theme"
 validate_nonempty IAM_DISPLAY_NAME "$display_name"
 validate_lifespan IAM_ACCESS_TOKEN_LIFESPAN "$access_token_lifespan"
@@ -182,8 +195,11 @@ kcadm_config_dir=$(mktemp -d /tmp/accesslobby-kcadm.XXXXXX)
 trap 'rm -rf -- "$kcadm_config_dir"' EXIT
 kcadm_read_cache="$kcadm_config_dir/reads"
 mkdir "$kcadm_read_cache"
-# Every kcadm call starts its own JVM, and a deploy waits for this script. Two
-# start-up savings, neither of which changes what any command does:
+# Every kcadm call starts its own JVM, and a deploy waits for this script. Three
+# start-up savings, none of which changes what any command does:
+# - One JVM: the image's helper (infra/keycloak/admin-session) runs kcadm's own
+#   commands one after another in the same process. Without the helper, or if it
+#   stops, every command starts kcadm itself, with the settings below.
 # - JVM: quick compiler tier, serial collector, and a class archive the first
 #   call writes into this run's private directory for the later calls. JVM
 #   messages go to stderr only, never into the output this script parses.
@@ -193,9 +209,36 @@ mkdir "$kcadm_read_cache"
 #   storage guard always reads the engine (kcadm_live): its second run looks
 #   for providers added while this script was working.
 kcadm_jvm_options="-XX:TieredStopAtLevel=1 -XX:+UseSerialGC -XX:+AutoCreateSharedArchive -XX:SharedArchiveFile=$kcadm_config_dir/kcadm.jsa -Xlog:disable -Xlog:all=warning:stderr"
+kcadm_session="$kcadm_config_dir/session"
+kcadm_start_session() {
+  local client="${kcadm%/*}/client" cli
+  cli=$(printf '%s:' "$client"/keycloak-admin-cli-[0-9]*.jar)
+  [[ -f "$client/accesslobby-admin-session.jar" ]] || return 0
+  mkdir "$kcadm_session"
+  mkfifo "$kcadm_session/ask" "$kcadm_session/answer"
+  "${JAVA_HOME:+$JAVA_HOME/bin/}java" -XX:TieredStopAtLevel=1 -XX:+UseSerialGC -Xlog:disable -Xlog:all=warning:stderr \
+    --add-opens=java.base/java.security=ALL-UNNAMED --enable-native-access=ALL-UNNAMED "-Dkc.lib.dir=$client/lib" \
+    -cp "$cli$client/accesslobby-admin-session.jar" AdminSession "$kcadm_session" \
+    <"$kcadm_session/ask" >"$kcadm_session/answer" &
+  # Open for reading too, so that asking a session that stopped never ends this script.
+  exec {kcadm_ask}<>"$kcadm_session/ask" {kcadm_answer}<"$kcadm_session/answer"
+  : >"$kcadm_session/on"
+}
 kcadm_live() {
+  local status
+  if [[ -f "$kcadm_session/on" ]]; then
+    printf '%s\0' "$(($# + 2))" "$@" --config "$kcadm_config_dir/config" >&"$kcadm_ask"
+    if IFS= read -r status <&"$kcadm_answer"; then
+      cat -- "$kcadm_session/err" >&2
+      cat -- "$kcadm_session/out"
+      return "$status"
+    fi
+    rm -f -- "$kcadm_session/on"
+    echo 'The shared admin session stopped; each command now starts its own' >&2
+  fi
   KC_OPTS="$kcadm_jvm_options" "$kcadm" "$@" --config "$kcadm_config_dir/config"
 }
+kcadm_start_session
 kcadm_cache_key() {
   local key
   key=$(printf '%s\0' "$@" | sha256sum)
@@ -925,8 +968,13 @@ reconcile_company_sign_in() {
   if [[ "$operator_mfa" == true ]]; then ensure_company_redirector accesslobby-step-up; fi
 }
 
+# The sign-in service may still be starting. Asking again costs a shared session
+# almost nothing, so it asks more often than when each try starts Java.
 ready=false
-for _ in $(seq 1 60); do
+ready_wait=2
+if [[ -f "$kcadm_session/on" ]]; then ready_wait=0.5; fi
+ready_deadline=$((SECONDS + 240))
+while (( SECONDS < ready_deadline )); do
   if kcadm_run config credentials \
       --server "$server" \
       --realm master \
@@ -936,7 +984,7 @@ for _ in $(seq 1 60); do
     ready=true
     break
   fi
-  sleep 2
+  sleep "$ready_wait"
 done
 
 if [[ "$ready" != true ]]; then
@@ -1185,6 +1233,67 @@ limit_app_tokens() {
 
 limit_app_tokens
 
+# The engine's own apps return people to exact addresses only. It makes them with
+# "/*" at the end. These are the account pages it has; the last app is its
+# administration page, which administrators use in their own realm, not here.
+account_page="/realms/$realm/account"
+own_app_addresses() {
+  case "$1" in
+    account) printf '["%s/"]' "$account_page" ;;
+    account-console) printf '["%s","%s/"' "$account_page" "$account_page"
+      printf ',"%s/%s"' "$account_page" account-security/device-activity "$account_page" account-security/linked-accounts \
+        "$account_page" account-security/signing-in "$account_page" applications "$account_page" groups "$account_page" organizations
+      printf ']' ;;
+    security-admin-console) printf '[]' ;;
+  esac
+}
+
+# Prints "same", "missing" or the app's ID when its addresses differ. The engine
+# keeps no order, so this compares the number of addresses and then each one.
+own_app_state() {
+  local rows=$1 wanted=$2 app=$3 found address
+  if [[ "$rows" != *"\"clientId\":\"$app\""* ]]; then echo missing; return; fi
+  if [[ ! "$rows" =~ \"id\":\"([A-Za-z0-9-]+)\",\"clientId\":\"$app\",\"redirectUris\":\[([^]]*)\] ]]; then echo unreadable; return; fi
+  local id="${BASH_REMATCH[1]}"; found="${BASH_REMATCH[2]}"
+  wanted=${wanted#[}; wanted=${wanted%]}
+  if (( ${#found} == ${#wanted} )); then
+    local IFS=,
+    for address in $wanted; do [[ ",$found," == *",$address,"* ]] || { echo "$id"; return; }; done
+    echo same; return
+  fi
+  echo "$id"
+}
+
+require_exact_addresses() {
+  local rows app state wanted changed=false
+  if ! rows=$(kcadm_run get clients -r "$realm" --fields id,clientId,redirectUris 2>/dev/null); then
+    echo 'Could not read the registered apps' >&2
+    exit 1
+  fi
+  rows=${rows//[[:space:]]/}
+  for app in account account-console security-admin-console; do
+    wanted=$(own_app_addresses "$app"); state=$(own_app_state "$rows" "$wanted" "$app")
+    case "$state" in
+      same|missing) continue ;;
+      unreadable) echo "Could not read the addresses of $app" >&2; exit 1 ;;
+    esac
+    kcadm_run update "clients/$state" -r "$realm" -s "redirectUris=$wanted" >/dev/null
+    changed=true
+  done
+  if [[ "$changed" == false ]]; then return 0; fi
+  rows=$(kcadm_run get clients -r "$realm" --fields id,clientId,redirectUris 2>/dev/null) || rows=""
+  rows=${rows//[[:space:]]/}
+  for app in account account-console security-admin-console; do
+    state=$(own_app_state "$rows" "$(own_app_addresses "$app")" "$app")
+    if [[ "$state" != same && ! ( "$state" == missing && -n "$rows" ) ]]; then
+      echo "Realm reconciliation mismatch for the exact addresses of $app" >&2
+      exit 1
+    fi
+  done
+}
+
+require_exact_addresses
+
 # Sign-in methods for connected apps (ADR 035 part 2). Each app's tokens carry the
 # standard "amr" claim (RFC 8176): "pwd" after the password, "otp" after an
 # authenticator-app or recovery code, and "hwk" after a security key, so an app
@@ -1392,7 +1501,7 @@ sync_app_names() {
     if [[ "$line" =~ $id_pattern ]]; then id="${BASH_REMATCH[1]}"; fi
     if [[ "$line" =~ $name_pattern ]]; then name="${BASH_REMATCH[1]}"; fi
     if [[ "$line" == *'}'* ]]; then
-      if [[ -n "$id" && -n "$name" && "$name" != "$id" && "$id" != accesslobby-web && "$id" != accesslobby-api && "$id" != accesslobby-activation-worker ]]; then
+      if [[ -n "$id" && -n "$name" && "$name" != "$id" && "$id" != accesslobby-web && "$id" != accesslobby-api && "$id" != accesslobby-activation-worker && "$id" != accesslobby-external ]]; then
         # Message texts use an apostrophe as an escape; double it to keep it.
         body+="${body:+,}\"accesslobbyApp.$id\":\"${name//\'/\'\'}\""
         count=$((count + 1))
@@ -1563,4 +1672,39 @@ reconcile_activation_worker() {
 
 reconcile_activation_worker
 
-echo "Realm reconciled: theme=$login_theme registration=$registration verify_email=$verify_email reset_password=$reset_password access_token_lifespan=$access_token_lifespan refresh_token_rotation=true remembered_session=$remembered_session sign_in_flow=$wanted_binding optional_sign_in_methods=$sign_in_methods company_sign_in=${#company_ready[@]} terms_required=$terms_required confirmed_email_changes=true app_tokens=limited apps_changed=$limited_apps sign_in_methods=amr sign_in_changes=$sign_in_changes operator_mfa=$operator_mfa password_reset=sign_in_again password_policy=set events_days=$((events_expiration / 86400)) admin_events=true"
+# EXT-003: the one client of the sign-in service for outside companies' apps.
+# People sign in here as always; that service then gives each company its own
+# private ID. Outside apps themselves never get a client in this realm. It holds
+# no secret: it proves each sign-in with PKCE, and only its exact address works.
+# It learns the name and email address only, never roles, and gets no lasting token.
+outside_client=accesslobby-external
+reconcile_outside_sign_in() {
+  local client_id representation
+  if ! client_id=$(client_uuid "$outside_client"); then
+    echo 'Could not read the outside sign-in client' >&2
+    exit 1
+  fi
+  if [[ "$outside_apps" != true ]]; then
+    if [[ -n "$client_id" ]]; then
+      kcadm_run update "clients/$client_id" -r "$realm" -s enabled=false >/dev/null
+      echo 'Outside sign-in client: off'
+    else
+      echo 'Outside sign-in client: not set up'
+    fi
+    return 0
+  fi
+  representation="$kcadm_config_dir/outside-client.json"
+  printf '{"clientId":"%s","name":"AccessLobby for outside apps","enabled":true,"protocol":"openid-connect","publicClient":true,"standardFlowEnabled":true,"implicitFlowEnabled":false,"directAccessGrantsEnabled":false,"serviceAccountsEnabled":false,"consentRequired":false,"fullScopeAllowed":false,"defaultClientScopes":["basic","acr","profile","email"],"optionalClientScopes":[],"redirectUris":["%s/signed-in"],"webOrigins":[],"attributes":{"pkce.code.challenge.method":"S256","backchannel.logout.url":"%s/accesslobby-signed-out","backchannel.logout.session.required":"true","use.refresh.tokens":"false","access.token.lifespan":"60","oauth2.device.authorization.grant.enabled":"false","oidc.ciba.grant.enabled":"false"}}' \
+    "$outside_client" "$outside_origin" "$outside_origin" >"$representation"
+  if [[ -z "$client_id" ]]; then
+    kcadm_run create clients -r "$realm" -f "$representation" >/dev/null
+  else
+    kcadm_run update "clients/$client_id" -r "$realm" -f "$representation" >/dev/null
+  fi
+  rm -f -- "$representation"
+  echo "Outside sign-in client: on for $outside_origin"
+}
+
+reconcile_outside_sign_in
+
+echo "Realm reconciled: theme=$login_theme registration=$registration verify_email=$verify_email reset_password=$reset_password access_token_lifespan=$access_token_lifespan refresh_token_rotation=true remembered_session=$remembered_session sign_in_flow=$wanted_binding optional_sign_in_methods=$sign_in_methods company_sign_in=${#company_ready[@]} terms_required=$terms_required confirmed_email_changes=true app_tokens=limited apps_changed=$limited_apps sign_in_methods=amr sign_in_changes=$sign_in_changes operator_mfa=$operator_mfa password_reset=sign_in_again password_policy=set events_days=$((events_expiration / 86400)) admin_events=true outside_apps=$outside_apps"

@@ -28,6 +28,7 @@ import { ApplicationLifecycleStore } from './application-lifecycle.js';
 import { ActivationJobStore } from './activation-jobs.js';
 import { ApplicationSuspensionStore } from './application-suspension.js';
 import { SessionInspectionStore } from './session-inspection.js';
+import { DirectoryVisibility } from './directory-visibility.js';
 import { OrganizationDirectoryStore } from './organization-directory.js';
 import { OrganizationInspectionStore } from './organization-inspection.js';
 import { AccountSessionsStore } from './account-sessions.js';
@@ -45,8 +46,12 @@ import { OrganizationInstallationStore } from './organization-installations.js';
 import { OrganizationAssignmentStore } from './organization-assignments.js';
 import { OrganizationAccessCheck } from './organization-access.js';
 import { AccessRequestStore } from './access-requests.js';
+import { AccessReportStore } from './access-report.js';
+import { AccessReviewScheduler } from './access-review-scheduler.js';
 import { AccessReviewStore } from './access-reviews.js';
 import { JobRuleStore } from './job-rules.js';
+import { RuleRenewalScheduler, RuleRenewalStore } from './rule-renewals.js';
+import { OrganizationNoticeStore } from './organization-notices.js';
 import { ExternalParticipantStore } from './external-participants.js';
 import { DelegationStore } from './delegations.js';
 import { CompanyAppsPage } from './company-apps.js';
@@ -75,21 +80,28 @@ import { PlatformAiStore } from './platform-ai.js';
 import { PlatformRegistrationStore, registrationOpen } from './platform-registration.js';
 import { ApplicationSignupStore, validSignupClientId } from './application-signup.js';
 import { ApplicationDirectoryStore } from './application-directory.js';
+import { ApplicationPictureStore } from './application-picture-store.js';
+import type { PictureFile } from './application-pictures.js';
 import { ApplicationInsightsStore } from './application-insights.js';
 import { ApplicationConnectionStore, ConnectionSignals, type ConnectionSignal } from './application-connection.js';
 import { ApplicationKeyStore } from './application-keys.js';
+import { AuthorityNoticeEndpointStore, startAuthorityNoticeDelivery } from './authority-notice-delivery.js';
 import { ApplicationGroupStore } from './application-groups.js';
 import { ApplicationSupportStore } from './application-support.js';
 import { AdminMachineIdentityStore } from './machine-identities.js';
-import { OrganizationSharingStore } from './organization-sharing.js';
+import { VerificationResultStore, verificationServiceId } from './verification-results.js';
+import { OutsideAppStore } from './outside-apps.js';
 import { outsideAppsEnabled, SharingPermissionStore } from './sharing-permissions.js';
 import { MachineAppRequestStore } from './machine-app-permissions.js';
+import { readAgentChange, requestAgentChange } from './agent-changes.js';
 import { isMachinePass, issueMachinePass, machinePassEntry } from './machine-passes.js';
 import { MachineSignInStore, machineClientId, machineEntry, machineTokenVerifier, type VerifiedMachine } from './machine-sign-in.js';
 import { MarketInsightsStore } from './market-insights.js';
 import { PersonAgentStore } from './person-agents.js';
 import { SharingRecordStore } from './sharing-record.js';
+import { standing } from './standing.js';
 import { LegalLinksStore } from './legal-links.js';
+import { TermsAcceptanceStore, TermsVersionsStore } from './terms-acceptance.js';
 import { AlertStatus, alertSettings } from './alert-status.js';
 
 const settings = config();
@@ -97,6 +109,8 @@ const requestBudgets = new RequestBudgets(loadRequestBudgetConfig());
 // Same limits, own counters: people browsing the public directory cannot use up
 // the anonymous allowance of the capability document and the legal links.
 const directoryBudgets = new RequestBudgets(loadRequestBudgetConfig());
+// One page shows up to four pictures, so they are counted apart from the pages.
+const pictureBudgets = new RequestBudgets(loadRequestBudgetConfig());
 const pool = createDatabasePool(settings.databaseUrl, event => console.error(JSON.stringify(event)));
 const jwksUri = await awaitDiscovery(settings.issuer, {
   waitMs: (settings.discoveryWaitSeconds ?? 180) * 1000, log: event => console.error(JSON.stringify(event))
@@ -136,6 +150,9 @@ const activationJobs = new ActivationJobStore(pool, operators);
 const applicationSuspension = new ApplicationSuspensionStore(pool, operators);
 const sessionInspection = new SessionInspectionStore(pool, operators);
 const organizationDirectory = new OrganizationDirectoryStore(pool, organizations);
+const directoryVisibility = new DirectoryVisibility(pool);
+/** INS-003: the website says when a person opened the page. Its other reads, and robots, are not counted. */
+const pageView = (req: any) => req.method === 'GET' && req.headers['x-accesslobby-page-view'] === '1' ? directoryVisibility : undefined;
 const organizationInspection = new OrganizationInspectionStore(pool, operators);
 const accountSessions = new AccountSessionsStore(pool);
 const accountConnections = new AccountConnectionsStore(pool);
@@ -154,6 +171,12 @@ const organizationAssignments = new OrganizationAssignmentStore(pool);
 const organizationAccess = new OrganizationAccessCheck(pool);
 const accessRequests = new AccessRequestStore(pool);
 const accessReviews = new AccessReviewStore(pool);
+const accessReport = new AccessReportStore(pool);
+// AREV-002: reviews past their due date close, and scheduled reviews start, without anyone opening a page.
+new AccessReviewScheduler(pool).start();
+const ruleRenewals = new RuleRenewalStore(pool);
+const organizationNotices = new OrganizationNoticeStore(pool);
+new RuleRenewalScheduler(pool).start();
 const jobRules = new JobRuleStore(pool);
 const externalParticipants = new ExternalParticipantStore(pool);
 const delegations = new DelegationStore(pool);
@@ -175,6 +198,8 @@ const platformRegistration = new PlatformRegistrationStore(pool, operators);
 const applicationSignup = new ApplicationSignupStore(pool, operators);
 const applicationInsights = new ApplicationInsightsStore(pool);
 const applicationKeys = new ApplicationKeyStore(pool);
+const noticeEndpoints = new AuthorityNoticeEndpointStore(pool);
+startAuthorityNoticeDelivery(pool);
 const applicationSupport = new ApplicationSupportStore(pool);
 const applicationGroups = new ApplicationGroupStore(pool);
 const applicationConnection = new ApplicationConnectionStore(pool);
@@ -183,11 +208,15 @@ const machineIdentities = new MachineSignInStore(pool);
 const machineApps = new MachineAppRequestStore(pool), personAgents = new PersonAgentStore(pool);
 const sharingRecord = new SharingRecordStore(pool), marketInsights = new MarketInsightsStore(pool);
 const sharingPermissions = new SharingPermissionStore(pool, operators);
-const companyChecks = new OrganizationSharingStore(pool, operators);
+const verificationResults = new VerificationResultStore(pool, verificationServiceId());
+const companyChecks = new OutsideAppStore(pool, operators);
 const verifyMachine = machineTokenVerifier(settings.issuer, jwksUri);
 const adminMachineIdentities = new AdminMachineIdentityStore(pool, operators);
 const legalLinks = new LegalLinksStore(pool, operators);
+const termsAcceptance = new TermsAcceptanceStore(pool);
+const termsVersions = new TermsVersionsStore(pool, operators);
 const applicationDirectory = new ApplicationDirectoryStore(pool, process.env.DESCRIPTION_WRITER_ENABLED === 'true');
+const applicationPictures = new ApplicationPictureStore(pool, operators);
 const platformDirectory = new PlatformDirectoryStore(pool, operators);
 const platformAi = new PlatformAiStore(pool, operators);
 const alerts = new AlertStatus(alertSettings(process.env, settings.issuer));
@@ -195,6 +224,9 @@ alerts.start();
 
 @Controller()
 class ApiController {
+  /** The last minute's directory counts are written before the process ends. */
+  async onApplicationShutdown() { await directoryVisibility.flush(); }
+
   constructor(@Inject('VERIFY') private readonly verifyToken: VerifyToken,
     @Inject('STORE') private readonly identities: IdentityStore) {}
 
@@ -259,7 +291,7 @@ class ApiController {
   /** DIR-001. Public, unauthenticated: only apps whose owner chose to be listed. */
   @Get('v1/public/applications/:clientId')
   publicApplication(@Req() req: any, @Res() res: any, @Param('clientId') clientId: string) {
-    return this.withPublicDirectory(req, res, () => applicationDirectory.publishedApplication(clientId));
+    return this.withPublicDirectory(req, res, () => applicationDirectory.publishedApplication(clientId, false, pageView(req)));
   }
   @Get('v1/public/applications')
   publicApplications(@Req() req: any, @Res() res: any) {
@@ -269,11 +301,16 @@ class ApiController {
   /** DIR-004. Public, unauthenticated: one search across listed apps and organizations. */
   @Get('v1/public/directory')
   publicDirectory(@Req() req: any, @Res() res: any) {
-    return this.withPublicDirectory(req, res, () => organizationDirectory.search(req.query));
+    return this.withPublicDirectory(req, res, () => organizationDirectory.search(req.query, false, pageView(req)));
+  }
+  /** DIR-005. One picture of a listed app, under the same conditions as its page. */
+  @Get('v1/public/directory/pictures/:pictureId')
+  publicDirectoryPicture(@Req() req: any, @Res() res: any, @Param('pictureId') pictureId: string) {
+    return this.withPublicDirectory(req, res, () => applicationPictures.published(pictureId), pictureBudgets, this.sendPicture(res));
   }
   @Get('v1/public/directory/organizations/:publicId')
   publicDirectoryOrganization(@Req() req: any, @Res() res: any, @Param('publicId') publicId: string) {
-    return this.withPublicDirectory(req, res, () => organizationDirectory.published(publicId));
+    return this.withPublicDirectory(req, res, () => organizationDirectory.published(publicId, false, pageView(req)));
   }
 
   @Get('v1/me')
@@ -441,14 +478,23 @@ class ApiController {
   }
 
   /** Never stored by shared caches, so taking a listing down shows at once. */
-  private async withPublicDirectory(req: any, res: any, work: () => Promise<unknown>) {
+  private async withPublicDirectory<T>(req: any, res: any, work: () => Promise<T>, budgets = directoryBudgets, write: (value: T) => unknown = value => res.json(value)) {
     res.setHeader('cache-control', 'no-store');
-    if (!this.acceptBudget(res, directoryBudgets.decideAnonymous('capability', req.socket?.remoteAddress))) return;
-    try { return res.json(await work()); }
+    if (!this.acceptBudget(res, budgets.decideAnonymous('capability', req.socket?.remoteAddress))) return;
+    try { return await write(await work()); }
     catch (error) {
       if (error instanceof ApplicationError || error instanceof OrganizationError) return res.status(error.status).json({ error: error.code });
       return res.status(503).json({ error: 'directory_unavailable', requestId: randomUUID() });
     }
+  }
+
+  /** Only ever the two picture types that were checked when the picture was added. */
+  private sendPicture(res: any) {
+    return (value: unknown) => {
+      const { type, image } = value as PictureFile;
+      res.setHeader('x-content-type-options', 'nosniff');
+      return res.type(type).send(image);
+    };
   }
 
   private acceptBudget(res: any, decision: RequestBudgetDecision, requestId?: string): boolean {
@@ -521,6 +567,21 @@ class ApiController {
   @HttpCode(200)
   accountDeletionCancel(@Req() req: any, @Res() res: any, @Body() body: unknown) {
     return this.withPerson(req, res, (id, _requestId, actor) => accountDeletion.cancel(id, actor, body), true);
+  }
+
+  /** LEG-003: the newest published terms, and which versions this person accepted. */
+  @Get('v1/account/terms')
+  accountTerms(@Req() req: any, @Res() res: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => {
+      if (Object.keys(req.query).length) throw new OperatorError(400, 'invalid_terms_acceptance');
+      return termsAcceptance.status(id, actor);
+    }, true);
+  }
+
+  @Post('v1/account/terms')
+  @HttpCode(200)
+  acceptAccountTerms(@Req() req: any, @Res() res: any, @Body() body: unknown) {
+    return this.withPerson(req, res, (id, _requestId, actor) => termsAcceptance.accept(id, actor, body), true);
   }
 
   /** REC-001: the person's own recovery key and any request to recover their account. */
@@ -876,6 +937,21 @@ class ApiController {
     return this.withOperatorPerson(req, res, (id, _requestId, actor) => applicationLogo.set(id, appId, body, actor));
   }
 
+  /** DIR-005. Takes an app's directory pictures down, or allows them again. */
+  @Get('v1/admin/applications/:applicationId/pictures')
+  operatorApplicationPictures(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string) {
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => applicationPictures.inspect(id, appId, actor));
+  }
+  @Get('v1/admin/applications/:applicationId/pictures/:pictureId')
+  operatorApplicationPicture(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string, @Param('pictureId') pictureId: string) {
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => applicationPictures.inspectFile(id, appId, pictureId, actor), this.sendPicture(res));
+  }
+  @Post('v1/admin/applications/:applicationId/pictures')
+  @HttpCode(200)
+  operatorDecideApplicationPictures(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string, @Body() body: unknown) {
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => applicationPictures.decide(id, appId, body, actor));
+  }
+
   /** Public branding for sign-in pages; says nothing about why an app has no logo. */
   @Get('v1/app-logos/:clientId')
   async publishedLogo(@Res() res: any, @Param('clientId') clientId: string) {
@@ -950,6 +1026,20 @@ class ApiController {
   @HttpCode(200)
   operatorUpdateLegalLinks(@Req() req: any, @Res() res: any, @Body() body: any) {
     return this.withOperatorPerson(req, res, (id, _requestId, actor) => legalLinks.update(id, body, actor));
+  }
+
+  @Get('v1/admin/terms-versions')
+  operatorTermsVersions(@Req() req: any, @Res() res: any) {
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => {
+      if (Object.keys(req.query).length) throw new OperatorError(400, 'invalid_admin_query');
+      return termsVersions.list(id, actor);
+    });
+  }
+
+  @Post('v1/admin/terms-versions')
+  @HttpCode(200)
+  operatorPublishTermsVersion(@Req() req: any, @Res() res: any, @Body() body: any) {
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => termsVersions.publish(id, body, actor));
   }
 
   @Get('v1/admin/activation-jobs')
@@ -1104,6 +1194,20 @@ class ApiController {
     }, true);
   }
 
+  @Get('v1/applications/:applicationId/authority-notices')
+  myAuthorityNotices(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => {
+      if (Object.keys(req.query).length) throw new ApplicationError(400, 'invalid_notice_address_query');
+      return noticeEndpoints.detail(id, appId, actor);
+    });
+  }
+
+  @Post('v1/applications/:applicationId/authority-notices')
+  @HttpCode(200)
+  setAuthorityNoticeAddress(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string, @Body() body: unknown) {
+    return this.withPerson(req, res, (id, _requestId, actor) => noticeEndpoints.set(id, appId, actor, body), true);
+  }
+
   @Post('v1/applications/:applicationId/keys')
   @HttpCode(200)
   addApplicationKey(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string, @Body() body: unknown) {
@@ -1218,6 +1322,13 @@ class ApiController {
     return this.withCompanyReview(req, res, (actor, auth) => sharingPermissions.review(actor, requestId, body, auth));
   }
 
+  /** EXT-003: take a reviewed app in as an outside app, give it back, or open it. */
+  @Post('v1/admin/outside-apps/:applicationId/decision')
+  @HttpCode(200)
+  decideOutsideApp(@Req() req: any, @Res() res: any, @Param('applicationId') applicationId: string, @Body() body: any) {
+    return this.withCompanyReview(req, res, (actor, auth) => companyChecks.decideApp(actor, applicationId, body, auth));
+  }
+
   // MID-001: services and AI agents, for the person or organization that owns them.
   @Get('v1/machine-identities')
   machineIdentityList(@Req() req: any, @Res() res: any) {
@@ -1293,6 +1404,13 @@ class ApiController {
     return this.withPerson(req, res, (id, _requestId, actor) => personAgents.stop(id, actor, permissionId, body), true);
   }
 
+  /** MID-005: the person's yes or no to one change an AI agent asked for. */
+  @Post('v1/account/agent-changes/:changeId/answer')
+  @HttpCode(200)
+  personAgentChangeAnswer(@Req() req: any, @Res() res: any, @Param('changeId') changeId: string, @Body() body: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => personAgents.answerChange(id, actor, changeId, body), true);
+  }
+
   /** CNS-006: the person's own record of what they agreed to share with today's apps. */
   @Get('v1/account/sharing-record')
   personSharingRecord(@Req() req: any, @Res() res: any) {
@@ -1309,6 +1427,18 @@ class ApiController {
     return this.withMachine(req, res, machine => issueMachinePass(pool, machine, body));
   }
 
+  /** MID-005: an AI agent asks the person before one change, and looks for the answer. Never a person route. */
+  @Post('v1/machine-changes')
+  @HttpCode(200)
+  machineChangeRequest(@Req() req: any, @Res() res: any, @Body() body: any) {
+    return this.withMachine(req, res, machine => requestAgentChange(pool, machine, body));
+  }
+
+  @Get('v1/machine-changes/:changeId')
+  machineChangeRead(@Req() req: any, @Res() res: any, @Param('changeId') changeId: string) {
+    return this.withMachine(req, res, machine => readAgentChange(pool, machine, changeId));
+  }
+
   /** MID-002: an app asks what the service or agent holding this token or pass may do in it. Never a person route. */
   @Get('v1/machine-entry')
   machineEntry(@Req() req: any, @Res() res: any) {
@@ -1319,8 +1449,28 @@ class ApiController {
     return this.withMachine(req, res, machine => machineEntry(pool, machine, clientId()), pass => machinePassEntry(pool, pass, clientId()));
   }
 
+  /** VER-001: ZeroTrust Verify sends the outcome of a check. Not found while no service is named in VERIFICATION_SERVICE_ID. */
+  @Post('v1/verification-results')
+  @HttpCode(200)
+  verificationResult(@Req() req: any, @Res() res: any, @Body() body: any) {
+    return this.withMachine(req, res, machine => verificationResults.record(machine, body), undefined, 'app-registration-write');
+  }
+
+  @Get('v1/account/verification')
+  accountVerification(@Req() req: any, @Res() res: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => verificationResults.own(id, actor), true);
+  }
+
+  /** STD-001: an app's own service asks whether people and memberships it knows still stand. Never a person route. */
+  @Post('v1/standing')
+  @HttpCode(200)
+  standing(@Req() req: any, @Res() res: any, @Body() body: any) {
+    return this.withMachine(req, res, machine => standing(pool, machine, body));
+  }
+
   /** The caller is a machine's own token, or a pass where the route takes one. A person's token is refused. */
-  private async withMachine(req: any, res: any, work: (machine: VerifiedMachine) => Promise<unknown>, passWork?: (pass: string) => Promise<unknown>) {
+  private async withMachine(req: any, res: any, work: (machine: VerifiedMachine) => Promise<unknown>, passWork?: (pass: string) => Promise<unknown>,
+    budgetClass: PrivateBudgetClass = 'private-read') {
     const requestId = randomUUID();
     res.setHeader('x-request-id', requestId);
     res.setHeader('cache-control', 'no-store');
@@ -1338,12 +1488,12 @@ class ApiController {
       }
       const machine = await verifyMachine(token).catch(() => null);
       if (!machine) return refused(401, 'unauthorized');
-      const budget = requestBudgets.decidePrivate('private-read', { personId: machine.identityId, clientId: machineClientId(machine.identityId) });
+      const budget = requestBudgets.decidePrivate(budgetClass, { personId: machine.identityId, clientId: machineClientId(machine.identityId) });
       if (!budget.allowed) return sendRejection(res, budgetRejection(budget), requestId);
       return res.json(await work(machine));
     } catch (error) {
       if (error instanceof OperatorError) return res.status(error.status).json({ error: error.code, requestId });
-      console.error(JSON.stringify({ event: 'machine_entry.unavailable', requestId }));
+      console.error(JSON.stringify({ event: 'machine_request.unavailable', requestId }));
       return res.status(503).json({ error: 'identity_unavailable', requestId });
     }
   }
@@ -1378,18 +1528,22 @@ class ApiController {
 
   @Get('v1/applications/directory/:clientId')
   signedInDirectoryApplication(@Req() req: any, @Res() res: any, @Param('clientId') clientId: string) {
-    return this.withPerson(req, res, () => applicationDirectory.publishedApplication(clientId, true), true);
+    return this.withPerson(req, res, () => applicationDirectory.publishedApplication(clientId, true, pageView(req)), true);
   }
 
   /** DIR-004. The same combined directory for a signed-in person. */
   @Get('v1/directory')
   signedInCombinedDirectory(@Req() req: any, @Res() res: any) {
-    return this.withPerson(req, res, () => organizationDirectory.search(req.query, true), true);
+    return this.withPerson(req, res, () => organizationDirectory.search(req.query, true, pageView(req)), true);
   }
 
+  @Get('v1/directory/pictures/:pictureId')
+  signedInDirectoryPicture(@Req() req: any, @Res() res: any, @Param('pictureId') pictureId: string) {
+    return this.withPerson(req, res, () => applicationPictures.published(pictureId, true), true, this.sendPicture(res));
+  }
   @Get('v1/directory/organizations/:publicId')
   signedInDirectoryOrganization(@Req() req: any, @Res() res: any, @Param('publicId') publicId: string) {
-    return this.withPerson(req, res, () => organizationDirectory.published(publicId, true), true);
+    return this.withPerson(req, res, () => organizationDirectory.published(publicId, true, pageView(req)), true);
   }
 
   @Get('v1/applications/visible')
@@ -1450,6 +1604,21 @@ class ApiController {
   @HttpCode(200)
   ownerApplicationListingChange(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string, @Body() body: any) {
     return this.withPerson(req, res, (id, _requestId, actor) => applicationDirectory.change(id, appId, body, actor), true);
+  }
+
+  // DIR-005: pictures on the app's directory page.
+  @Post('v1/applications/:applicationId/pictures')
+  @HttpCode(200)
+  ownerAddApplicationPicture(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string, @Body() body: unknown) {
+    return this.withPerson(req, res, (id, _requestId, actor) => applicationDirectory.addPicture(id, appId, body, actor), true);
+  }
+  @Get('v1/applications/:applicationId/pictures/:pictureId')
+  ownerApplicationPicture(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string, @Param('pictureId') pictureId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => applicationDirectory.pictureFile(id, appId, pictureId, actor), true, this.sendPicture(res));
+  }
+  @Delete('v1/applications/:applicationId/pictures/:pictureId')
+  ownerRemoveApplicationPicture(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string, @Param('pictureId') pictureId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => applicationDirectory.removePicture(id, appId, pictureId, actor), true);
   }
 
   // OWN-002: hand a personal app to an organization, which accepts or declines.
@@ -1587,6 +1756,25 @@ class ApiController {
     return this.withPerson(req, res, (id, _requestId, actor) => accessReviews.decideItem(id, installationId, reviewId, assignmentId, body, actor), true);
   }
 
+  // AREV-002: start a review every N days by itself, or stop doing so.
+  @Post('v1/organization-installations/:installationId/access-review-schedule')
+  @HttpCode(200)
+  setInstallationAccessReviewSchedule(@Req() req: any, @Res() res: any, @Param('installationId') installationId: string, @Body() body: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => accessReviews.setSchedule(id, installationId, body, actor), true);
+  }
+
+  @Post('v1/organization-installations/:installationId/access-review-schedule/end')
+  @HttpCode(200)
+  endInstallationAccessReviewSchedule(@Req() req: any, @Res() res: any, @Param('installationId') installationId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => accessReviews.endSchedule(id, installationId, actor), true);
+  }
+
+  // RPT-001: who has access across an organization, for its owners and administrators.
+  @Get('v1/organizations/:organizationId/access-report')
+  organizationAccessReport(@Req() req: any, @Res() res: any, @Param('organizationId') organizationId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => accessReport.report(id, organizationId, actor), true);
+  }
+
   // One read for an organization's Apps page: installations and the caller's own access and requests.
   @Get('v1/organizations/:organizationId/company-apps')
   organizationCompanyApps(@Req() req: any, @Res() res: any, @Param('organizationId') organizationId: string) {
@@ -1619,6 +1807,19 @@ class ApiController {
   @HttpCode(200)
   retireInstallationJobRule(@Req() req: any, @Res() res: any, @Param('installationId') installationId: string, @Param('ruleId') ruleId: string) {
     return this.withPerson(req, res, (id, _requestId, actor) => jobRules.retireRule(id, installationId, ruleId, actor), true);
+  }
+
+  // RENEW-001: renew by hand what a rule gives, before it ends.
+  @Post('v1/organization-installations/:installationId/job-rules/:ruleId/renew')
+  @HttpCode(200)
+  renewInstallationJobRule(@Req() req: any, @Res() res: any, @Param('installationId') installationId: string, @Param('ruleId') ruleId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => ruleRenewals.renewJobRule(id, installationId, ruleId, actor), true);
+  }
+
+  // NOTE-001: what needs this person's attention in one organization.
+  @Get('v1/organizations/:organizationId/notices')
+  organizationNoticeList(@Req() req: any, @Res() res: any, @Param('organizationId') organizationId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => organizationNotices.notices(id, organizationId, actor), true);
   }
 
   // GUEST-001: guests and suppliers with a sponsor and an end date.
@@ -1925,6 +2126,12 @@ class ApiController {
     return this.withPerson(req, res, (id, _requestId, actor) => unitAppRules.retireFromUnit(id, orgId, unitId, ruleId, actor), true);
   }
 
+  @Post('v1/organizations/:organizationId/units/:unitId/app-rules/:ruleId/renew')
+  @HttpCode(200)
+  renewOrganizationUnitAppRule(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string, @Param('unitId') unitId: string, @Param('ruleId') ruleId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => ruleRenewals.renewUnitRule(id, orgId, unitId, ruleId, actor), true);
+  }
+
   private id(value: string) {
     if (!validId(value)) throw new OrganizationError(400, 'invalid_id');
     return value;
@@ -1977,6 +2184,7 @@ app.use((req: any, res: any, next: () => void) => {
   res.setHeader('x-content-type-options', 'nosniff');
   res.setHeader('x-frame-options', 'DENY');
   res.setHeader('referrer-policy', 'no-referrer');
+  res.setHeader('strict-transport-security', 'max-age=31536000');
   res.setHeader('content-security-policy', "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'");
   next();
 });
@@ -1989,4 +2197,5 @@ app.use('/v1/preview', (_req: any, res: any) => {
 // Staff directories send SCIM's own JSON type (SCIM-001).
 app.useBodyParser('json', { limit: '400kb', type: ['application/json', 'application/scim+json'] });
 app.enableShutdownHooks();
+directoryVisibility.start();
 await app.listen(settings.port, '0.0.0.0');

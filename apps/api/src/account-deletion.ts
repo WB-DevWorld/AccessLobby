@@ -119,6 +119,22 @@ function fulfilmentView(row: RequestRow & FulfilmentColumns) {
 }
 const linkPart = (value: unknown): value is string => typeof value === 'string' && value.length >= 1 && value.length <= 255 && !/[\u0000-\u001f]/.test(value);
 
+/** Suspends the person and ends every app session. */
+export async function suspendForDeletion(db: PoolClient, personId: string, status: string, actor: string, reference: string) {
+  if (status !== 'suspended') {
+    await db.query(`UPDATE persons SET status='suspended',status_version=status_version+1,
+      session_not_before=GREATEST(session_not_before, floor(extract(epoch FROM clock_timestamp()))::bigint+1),
+      status_change_reference=$2,status_changed_by=$3,updated_at=now() WHERE id=$1`, [personId, reference, actor]);
+    await db.query(`INSERT INTO operator_audit_events(actor_person_id,action,target_type,target_id,reference)
+      VALUES($1,'person.suspended','person',$2,$3)`, [actor, personId, reference]);
+  }
+  await db.query('DELETE FROM peer_session_receipts WHERE person_id=$1', [personId]);
+  // DIR-003: a closed account keeps no list of favourite apps.
+  await db.query('DELETE FROM person_favourite_applications WHERE person_id=$1', [personId]);
+  // VER-001: nor the results of identity checks.
+  await db.query('DELETE FROM verification_results WHERE person_id=$1', [personId]);
+}
+
 /**
  * DAT-001. The operator's side: every operator may read the queue; an identity
  * operator completes or declines a request. Completing suspends the person and
@@ -213,7 +229,7 @@ export class AdminDeletionRequestsStore {
               AND y.status='active') LIMIT 1`, [locked.person_id]);
         if (soleOwner.rowCount) return fail(409, 'deletion_sole_owner');
         waiting = (await secondPerson(db, completion(locked), actor, reference)).waiting;
-        if (!waiting) await this.suspendForDeletion(db, locked.person_id, people.find(person => person.id === locked.person_id)!.status, actor, reference);
+        if (!waiting) await suspendForDeletion(db, locked.person_id, people.find(person => person.id === locked.person_id)!.status, actor, reference);
       }
       // Waiting for the second operator leaves the request open. Every outcome
       // ends the same way: the operator's sign-in is checked again, then commit.
@@ -231,20 +247,6 @@ export class AdminDeletionRequestsStore {
     await db.query(`INSERT INTO operator_audit_events(actor_person_id,action,target_type,target_id,reference)
       VALUES($1,$2,'deletion_request',$3,$4)`, [actor, `account.deletion_${decision}`, id, reference]);
     return updated;
-  }
-
-  /** Suspends the person and ends every app session. */
-  private async suspendForDeletion(db: PoolClient, personId: string, status: string, actor: string, reference: string) {
-    if (status !== 'suspended') {
-      await db.query(`UPDATE persons SET status='suspended',status_version=status_version+1,
-        session_not_before=GREATEST(session_not_before, floor(extract(epoch FROM clock_timestamp()))::bigint+1),
-        status_change_reference=$2,status_changed_by=$3,updated_at=now() WHERE id=$1`, [personId, reference, actor]);
-      await db.query(`INSERT INTO operator_audit_events(actor_person_id,action,target_type,target_id,reference)
-        VALUES($1,'person.suspended','person',$2,$3)`, [actor, personId, reference]);
-    }
-    await db.query('DELETE FROM peer_session_receipts WHERE person_id=$1', [personId]);
-    // DIR-003: a closed account keeps no list of favourite apps.
-    await db.query('DELETE FROM person_favourite_applications WHERE person_id=$1', [personId]);
   }
 
   /**

@@ -24,7 +24,7 @@ class AppNameReconciliationTests(unittest.TestCase):
 
     def test_internal_unnamed_and_unsafe_names_are_left_out(self):
         _, written = self.names([
-            {"clientId": "account", "name": "${client_account}"},
+            {"id": "id-account", "clientId": "account", "name": "${client_account}"},
             {"clientId": "accesslobby-web", "name": "AccessLobby web"},
             {"clientId": "reference-consumer", "name": "reference-consumer"},
             {"clientId": "nameless"},
