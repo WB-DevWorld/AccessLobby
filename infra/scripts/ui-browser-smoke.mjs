@@ -1133,7 +1133,7 @@ try {
   });
   await check('speed is counted when a page is left, without anything about the visitor', async () => {
     speedVisits.length = 0;
-    await page.goto(`${origin}/organizations/${organizationId}`); await page.getByRole('heading', { level: 1 }).first().waitFor(); await page.mouse.click(5, 5);
+    await page.goto(`${origin}/organizations/${organizationId}`, { waitUntil: 'networkidle' }); await page.mouse.click(5, 5);
     await page.goto(`${origin}/help`);
     // The page that was open before this check may report in as well.
     const visits = () => speedVisits.filter(visit => visit.body.page === '/organizations/:id');
