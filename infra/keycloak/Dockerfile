@@ -19,6 +19,9 @@ COPY --chown=1000:0 infra/keycloak/themes/accesslobby /opt/keycloak/themes/acces
 COPY --chown=1000:0 infra/keycloak/cookie-names /tmp/cookie-names
 RUN bash /tmp/cookie-names/build.sh /opt/keycloak /tmp/cookie-names/src \
     /opt/keycloak/providers/accesslobby-cookie-names.jar /opt/keycloak/themes/accesslobby/login/resources/js
+# Lets the settings job (reconcile-realm.sh) run its admin commands in one Java process.
+COPY --chown=1000:0 infra/keycloak/admin-session /tmp/admin-session
+RUN bash /tmp/admin-session/build.sh /opt/keycloak /tmp/admin-session
 # Widely used passwords that the realm's password rules refuse. Keycloak does not
 # start when the rules name a list the image lacks, so never remove or rename it.
 COPY --chown=1000:0 infra/keycloak/common-passwords.txt /opt/keycloak/data/password-blacklists/common-passwords.txt

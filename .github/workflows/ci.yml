@@ -1008,6 +1008,9 @@ jobs:
           reconcile | tee /tmp/legacy-first.log | grep -E '^Realm reconciled:'
           grep -q 'create authentication/flows ' /tmp/legacy-first.log
           reconcile | tee /tmp/legacy-second.log | grep -E '^Realm reconciled:'
+          # DEL-005: one Java process answers every admin command; none starts its own.
+          grep -q 'AdminSession /tmp/accesslobby-kcadm' /tmp/legacy-second.log
+          if grep -E '^\++ /opt/keycloak/bin/kcadm\.sh ' /tmp/legacy-second.log; then exit 1; fi
           # Every deploy reruns this: the second run writes no flow, action or binding.
           # The email-change step (EML-002) is set on every run by design and is left out.
           if grep -E '^\+ kcadm_run (create|delete) |^\+ kcadm_run update (authentication|realms/al-legacy-sign-in -s browserFlow)' /tmp/legacy-second.log \
