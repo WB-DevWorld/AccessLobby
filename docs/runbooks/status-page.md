@@ -1,6 +1,6 @@
 # Public status page
 
-A page where people and app teams see whether AccessLobby works, also while AccessLobby is down ([STS-001](../handoff/decisions/STS-001.md)). Source: [`infra/status-page/`](../../infra/status-page/compose.yaml). **It is not installed yet.** The install changes the live monitoring server and makes a new public address, so it needs the owner's yes.
+A page where people and app teams see whether AccessLobby works, also while AccessLobby is down ([STS-001](../handoff/decisions/STS-001.md)). Source: [`infra/status-page/`](../../infra/status-page/compose.yaml). Installed on 26 December 2026 at [status.accesslobby.com](https://status.accesslobby.com) with the owner's yes. The website footer, the help page, the developer page and the [holding page](holding-page.md) link to it. Changing or removing it needs the owner's yes, like every change on the live monitoring server.
 
 ## Install
 
@@ -10,7 +10,7 @@ A page where people and app teams see whether AccessLobby works, also while Acce
    - `STATUS_HOST`: the host name of step 1.
    - `MONITORING_NETWORK`: the private network of the monitoring service, `<its App Name>_backend`.
    - `STATUS_NOTICE`: leave it empty.
-4. Deploy. The monitoring service itself needs no change and no deploy. The first deploy builds one image there and needs about 200 MB of disk.
+4. Deploy. The monitoring service itself needs no change and no deploy. The first deploy builds one image there and needs about 200 MB of disk. That server has no swap, so read its free memory and disk first. Deploy only once the host name resolves, or the certificate request fails.
 
 ## Check
 
@@ -39,7 +39,7 @@ For planned work, or to say what is being done about a problem, set `STATUS_NOTI
 
 ## Update and remove
 
-Autodeploy is off, so deploy by hand after a change in `infra/status-page/` or `design/tokens.json`, and when Node.js gets a security fix. If the monitoring service is ever created again, its network has a new name: update `MONITORING_NETWORK`.
+Autodeploy is off, so deploy by hand after a change in `infra/status-page/` or `design/tokens.json`, and when Node.js gets a security fix. If the monitoring service is ever created again, its network has a new name: update `MONITORING_NETWORK`. While the page runs, Docker cannot remove that network, so stop the page before stopping or deleting the monitoring service; a normal deploy of the monitoring does not need that.
 
 To remove the page, delete the Dokploy service and the DNS record. The monitoring keeps working.
 

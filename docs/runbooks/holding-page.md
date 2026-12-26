@@ -21,7 +21,7 @@ Watch the next install from a browser. The addresses must answer 503 with the pa
 
 ## Keep current
 
-Autodeploy is off, so redeploy by hand after `compose.yaml` changes. Update `HOLDING_PAGE_IMAGE` when the gateway image gets a security fix. Update the rule when a public address changes.
+Autodeploy is off, so redeploy by hand after `compose.yaml` changes. The page links to the [public status page](status-page.md). Update `HOLDING_PAGE_IMAGE` when the gateway image gets a security fix. Update the rule when a public address changes.
 
 ## Remove
 
