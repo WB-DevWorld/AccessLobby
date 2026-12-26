@@ -114,6 +114,25 @@ class ReuseTests(unittest.TestCase):
         self.assertEqual(ci_scope.decide(PUSH, api, sleep=sleep)[0], "reuse")
         self.assertEqual(len(waits), 2)
 
+    def test_waits_a_little_for_the_last_job_to_be_marked_finished(self):
+        for finishes, mode in ((True, "reuse"), (False, "full")):
+            api, naps = FakeApi(), []
+            last = next(job for job in api.jobs if job["name"] == "verify")
+            last.update(status="in_progress", conclusion=None)
+
+            def sleep(seconds):
+                naps.append(seconds)
+                if finishes and len(naps) == 2:
+                    last.update(status="completed", conclusion="success")
+            self.assertEqual(ci_scope.decide(PUSH, api, sleep=sleep)[0], mode)
+            self.assertEqual(len(naps), 2 if finishes else ci_scope.ATTEMPTS - 1)
+
+    def test_a_failed_job_is_not_waited_for(self):
+        api, naps = FakeApi(), []
+        api.jobs[0]["conclusion"] = "failure"
+        self.assertEqual(ci_scope.decide(PUSH, api, sleep=naps.append)[0], "full")
+        self.assertEqual(naps, [])
+
     def test_unreadable_answers_test_everything(self):
         for error in (OSError("network"), ValueError("not JSON"),
                       urllib.error.HTTPError("https://api.github.com", 403, "refused", {}, None)):
