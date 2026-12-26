@@ -1128,7 +1128,7 @@ try {
       await shot('form');
       assert.equal(await page.getByRole('textbox', { name: 'Callback URL', exact: true }).inputValue(), changeFrom.redirectUri);
       assert(await page.getByRole('radio', { name: 'Anyone signed in to AccessLobby' }).isChecked());
-      await page.getByText('12 people who entered before have no').waitFor();
+      await page.getByRole('main').getByText('12 people who entered before have no').waitFor();
       ownerChange = appChange();
       await shot('prove');
       await button('Check the record').waitFor(); assert.equal(await button('Send for review').count(), 0);
@@ -1143,7 +1143,7 @@ try {
       await page.getByRole('link', { name: 'Check again', exact: true }).waitFor(); assert.equal(await button('Withdraw request').count(), 0);
       ownerChange = appChange({ status: 'declined', revision: 2, reviewedAt: recordedAt, closedAt: recordedAt, reviewNote: 'The new domain belongs to another company.' });
       await shot('declined');
-      await page.getByText('The new domain belongs to another company.').waitFor(); await button('Send for review').waitFor();
+      await page.getByRole('main').getByText('The new domain belongs to another company.').waitFor(); await button('Send for review').waitFor();
     } finally { ownerChange = null; await page.setViewportSize({ width: 1366, height: 900 }); }
   });
   await check('speed is counted when a page is left, without anything about the visitor', async () => {
