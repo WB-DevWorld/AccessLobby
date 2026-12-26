@@ -62,7 +62,8 @@ const stateFor = (status: string) => `CASE
   WHEN NOT EXISTS(SELECT 1 FROM machine_identity_applications x JOIN applications a ON a.id=x.application_id
     WHERE x.machine_identity_id=m.id AND ${usableApplication})
     AND NOT EXISTS(SELECT 1 FROM machine_app_permissions g JOIN applications a ON a.id=g.application_id
-    WHERE g.machine_identity_id=m.id AND ${permittedApplication}) THEN 'no_app_available'
+    WHERE g.machine_identity_id=m.id AND ${permittedApplication})
+    AND NOT EXISTS(SELECT 1 FROM machine_app_requesters r WHERE r.machine_identity_id=m.id) THEN 'no_app_available'
   ELSE ${status} END`;
 export const machineIdentityState = stateFor('m.status');
 
@@ -79,10 +80,12 @@ interface MachineIdentityRow {
   decided_at: Date | null; stopped_at: Date | null; approvable: boolean;
   applications: { id: string; name: string; access: 'read' | 'write'; available: boolean }[];
   other_applications: { id: string; clientId: string; name: string; access: 'read' | 'write'; state: MachineAppPermissionState; expiresAt: string | null }[];
+  requests_apps: boolean;
   sign_in: { status: 'waiting' | 'ready' | 'failed' | 'closed'; keyId: string; problem: string | null } | null;
 }
 const selection = `SELECT m.*,(SELECT name FROM organizations o WHERE o.id=m.owner_organization_id) AS organization_name,
   ${machineIdentityState} AS state,
+  EXISTS(SELECT 1 FROM machine_app_requesters r WHERE r.machine_identity_id=m.id) AS requests_apps,
   (${stateFor("'approved'")}) IN ('approved','no_app_available') AS approvable,
   coalesce((SELECT json_agg(json_build_object('id',a.id,'name',a.name,'access',x.access,'available',(${usableApplication})) ORDER BY a.name,a.id)
     FROM machine_identity_applications x JOIN applications a ON a.id=x.application_id WHERE x.machine_identity_id=m.id),'[]') AS applications,
@@ -100,6 +103,8 @@ const view = (row: MachineIdentityRow) => ({ id: row.id, kind: row.kind, name: r
   createdAt: row.created_at.toISOString(), expiresAt: row.expires_at.toISOString(),
   decidedAt: row.decided_at?.toISOString() ?? null, stoppedAt: row.stopped_at?.toISOString() ?? null,
   applications: row.applications,
+  // PLT-001: it may ask for the sign-in of new apps of its organization.
+  requestsApps: row.requests_apps,
   // MID-003: apps of other owners it asked for, the newest answer for each.
   otherApplications: row.other_applications.map(item => ({ ...item, expiresAt: item.expiresAt && new Date(item.expiresAt).toISOString() })),
   // MID-002: null until its owner registers a public key.
@@ -113,11 +118,15 @@ const text = (value: unknown, minimum: number, maximum: number): string | null =
 
 export interface MachineIdentityRequest {
   kind: 'service' | 'ai_agent'; name: string; purpose: string; organizationId: string | null; days: number;
-  applications: { id: string; access: 'read' | 'write' }[];
+  applications: { id: string; access: 'read' | 'write' }[]; requestsApps: boolean;
 }
 export function parseMachineIdentityRequest(input: unknown): MachineIdentityRequest {
   const invalid = () => fail(400, 'invalid_machine_identity');
-  if (!exactly(input, ['kind', 'name', 'purpose', 'organizationId', 'days', 'applications'])) return invalid();
+  // PLT-001: `requestsApps` came later, so callers may leave it out.
+  const keys = ['kind', 'name', 'purpose', 'organizationId', 'days', 'applications'];
+  if (!exactly(input, record(input) && 'requestsApps' in input ? [...keys, 'requestsApps'] : keys)) return invalid();
+  const requestsApps = input.requestsApps ?? false;
+  if (typeof requestsApps !== 'boolean' || (requestsApps && (input.kind !== 'service' || input.organizationId === null))) return invalid();
   const name = text(input.name, 2, 80), purpose = text(input.purpose, 10, 500);
   if ((input.kind !== 'service' && input.kind !== 'ai_agent') || !name || !purpose ||
       (input.organizationId !== null && !validId(input.organizationId)) ||
@@ -128,7 +137,7 @@ export function parseMachineIdentityRequest(input: unknown): MachineIdentityRequ
     return { id: item.id.toLowerCase(), access: item.access as 'read' | 'write' };
   });
   if (new Set(applications.map(item => item.id)).size !== applications.length) return invalid();
-  return { kind: input.kind, name, purpose, days: input.days as number, applications,
+  return { kind: input.kind, name, purpose, days: input.days as number, applications, requestsApps,
     organizationId: input.organizationId === null ? null : (input.organizationId as string).toLowerCase() };
 }
 
@@ -238,6 +247,7 @@ export class MachineIdentityStore extends AccountSessionsStore {
       [id, request.kind, request.name, request.purpose, request.organizationId ? null : personId, request.organizationId, personId, request.days]);
       await db.query(`INSERT INTO machine_identity_applications(machine_identity_id,application_id,access)
         SELECT $1,* FROM unnest($2::uuid[],$3::text[])`, [id, ids, request.applications.map(item => item.access)]);
+      if (request.requestsApps) await db.query('INSERT INTO machine_app_requesters(machine_identity_id) VALUES($1)', [id]);
       await event(db, id, personId, 'created');
       const identity = await this.read(db, id);
       await this.person(db, personId, actor, 'share');

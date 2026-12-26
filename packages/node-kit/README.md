@@ -36,6 +36,8 @@ It is not published on npm. Build it with `npm pack`, then install the file.
 
 `/auth/sign-in` takes `?returnTo=/path`, `?create=1` and `?fresh=1`. The last one asks for the password or passkey again, also from somebody who is signed in to AccessLobby. The page then shows the name of whoever is signed in, with a "Not you?" link for another person.
 
+For a guest who just bought something, call `signIn(request, { email })` with `?create=1` and the address from the order. AccessLobby's page then has it filled in. Read it on your server, not from the page's address. It proves nothing: add the order to the account only if `person.emailVerified` is true and `person.email` is the order's address. A sign-in may take 30 minutes, as long as the link in the confirmation email works.
+
 `session.signedInAt` is when the person last proved who they are, maybe for another app.
 
 ## Limits

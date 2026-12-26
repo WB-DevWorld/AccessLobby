@@ -16,7 +16,7 @@ use Firebase\JWT\JWT;
 final class AccessLobby
 {
     private const string UUID = '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iD';
-    private const int FLOW_SECONDS = 600;
+    private const int FLOW_SECONDS = 1800;
     private const int LONGEST_CHECK_SECONDS = 30;
     private const int LONGEST_GRACE_SECONDS = 90;
     private const int RETRY_SECONDS = 15;

@@ -49,6 +49,7 @@ const agent = (over = {}) => ({ id: agentId, kind: 'ai_agent', name: 'Weekly rep
   createdAt: '2026-12-01T00:00:00.000Z', expiresAt: '2027-03-01T00:00:00.000Z', decidedAt: '2026-12-01T00:00:00.000Z', stoppedAt: null,
   applications: [{ id: appId, name: 'Owned sample app', access: 'read', available: true }],
   otherApplications: [{ id: permissionId, clientId: 'shop-orders', name: 'Orders of another shop', access: 'read', state: 'allowed', expiresAt: '2027-02-01T10:00:00.000Z' }],
+  requestsApps: true,
   signIn: { clientId: `machine-${agentId}`, status: 'ready', keyId: 'k'.repeat(43), problem: null }, ...over });
 const sharingContract = 'accesslobby.sharing-permissions.v0.1', sharingApp = '99999999-9999-4999-8999-999999999999', sharingUrl = `/apps/sharing/${sharingApp}/orders`;
 const sharingScreen = { contract: sharingContract, applicationId: sharingApp, purposeCode: 'orders', company: 'Outside Shop Ltd', app: 'Outside sample shop', requestId: otherId, language: 'en',
@@ -1302,9 +1303,17 @@ try {
     await page.getByLabel('Name', { exact: true }).fill('Weekly report writer');
     await page.getByLabel('What it does and why').fill('Writes the weekly report.');
     await page.getByLabel('Owned sample app').selectOption('read');
+    await page.getByText('For a platform that runs many shops or sites').click();
+    await page.getByLabel('It may ask for sign-in for new shops').check();
+    await page.screenshot({ path: resolve(artifacts, 'agents-new-shops-desktop.png'), fullPage: true });
+    await page.setViewportSize({ width: 320, height: 844 });
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'The open choice fits a small phone');
+    await page.screenshot({ path: resolve(artifacts, 'agents-new-shops-phone.png'), fullPage: true });
+    await page.setViewportSize({ width: 1366, height: 900 });
     await page.getByRole('button', { name: 'Register', exact: true }).click();
     await page.waitForURL(`**/apps/manage/agents/${agentId}?notice=created`);
-    assert.deepEqual(mutations.at(-1).body, { kind: 'service', name: 'Weekly report writer', purpose: 'Writes the weekly report.', days: 90, organizationId, applications: [{ id: appId, access: 'read' }] });
+    assert.deepEqual(mutations.at(-1).body, { kind: 'service', name: 'Weekly report writer', purpose: 'Writes the weekly report.', days: 90, organizationId, applications: [{ id: appId, access: 'read' }], requestsApps: true });
+    await page.getByRole('heading', { name: 'New shops and sites' }).waitFor();
     await page.getByRole('button', { name: 'Take responsibility' }).waitFor();
     await page.screenshot({ path: resolve(artifacts, 'agent-desktop.png'), fullPage: true });
     await page.setViewportSize({ width: 390, height: 844 });

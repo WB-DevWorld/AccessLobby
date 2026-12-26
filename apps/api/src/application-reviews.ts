@@ -105,6 +105,8 @@ export class ApplicationReviewStore {
       const authorizationCurrent = !!latest && latest.configuration_hash === applicationConfigurationHash(row) && authority?.rows[0]?.valid === true;
       return { contract, application: { ...summary(row), redirectUri: row.redirect_uri, logoutUri: row.logout_uri,
         backchannelLogoutUri: row.backchannel_logout_uri, visibility: row.visibility, admission: row.admission,
+        requestedByService: (await db.query<{ id: string; name: string }>(`SELECT m.id,m.name FROM machine_app_registrations g
+          JOIN machine_identities m ON m.id=g.machine_identity_id WHERE g.application_id=$1`, [appId])).rows[0] ?? null,
         originVerifiedHost: row.origin_verified_host, configurationHash: applicationConfigurationHash(row),
         review: presentReview(latest, authorizationCurrent) } };
     }, auth);
