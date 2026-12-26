@@ -1562,10 +1562,15 @@ try {
   });
   await check('legal pages keep their contact address readable behind Cloudflare', async () => {
     for (const path of ['/legal/privacy', '/legal/terms']) {
-      const html = (await (await page.request.get(origin + path)).text()).replace(/<script\b[\s\S]*?<\/script>/g, '');
+      await page.goto(origin + path);
+      const markup = await page.evaluate((source) => {
+        const parsed = new DOMParser().parseFromString(source, 'text/html');
+        parsed.querySelectorAll('script').forEach((script) => script.remove());
+        return parsed.documentElement.outerHTML;
+      }, await (await page.request.get(origin + path)).text());
       // Cloudflare replaces an unbroken address, and our script rules block the script that restores it.
-      assert.doesNotMatch(html, /[\w.+-]+@[\w-]+\.\w/, path);
-      await page.goto(origin + path); await page.getByText('support@accesslobby.com').first().waitFor();
+      assert.doesNotMatch(markup, /[\w.+-]+@[\w-]+\.\w/, path);
+      await page.getByText('support@accesslobby.com').first().waitFor();
     }
   });
   await check('native validation, unsaved guard and request submitter transport', async () => {
