@@ -86,15 +86,17 @@ export function parseJobRules(value: unknown, installationId: string): JobRule[]
 }
 
 export type MemberJob = { personId: string; job: string; since: string };
-export function parseMemberJobs(value: unknown, organizationId: string): MemberJob[] | null {
-  if (!record(value) || value.contract !== jobRulesContract || value.organizationId !== organizationId.toLowerCase() || !Array.isArray(value.jobs) ||
-      value.jobs.length > 500) return null;
+/** asOf goes back with a job form, so a newer job is not overwritten. */
+export type MemberJobs = { asOf: string; jobs: MemberJob[] };
+export function parseMemberJobs(value: unknown, organizationId: string): MemberJobs | null {
+  if (!record(value) || value.contract !== jobRulesContract || value.organizationId !== organizationId.toLowerCase() || !instant(value.asOf) ||
+      !Array.isArray(value.jobs) || value.jobs.length > 500) return null;
   const jobs: MemberJob[] = [];
   for (const item of value.jobs) {
     if (!record(item) || !id(item.personId) || !text(item.job, 60) || !instant(item.since)) return null;
     jobs.push({ personId: item.personId.toLowerCase(), job: item.job, since: item.since });
   }
-  return jobs;
+  return { asOf: value.asOf, jobs };
 }
 
 export type Participant = { personId: string; kind: 'guest' | 'supplier'; supplierName?: string; sponsorPersonId: string; endsAt: string; ended: boolean };
@@ -268,10 +270,12 @@ export async function handlePeopleAction(request: Request, expectedOrigin: strin
   if (!adminUuid(personId)) return redirect(`${page}?notice=member_not_found`, expectedOrigin);
   const path = `/v1/organizations/${org}/members/${personId}`;
   let result: Awaited<ReturnType<typeof forward>>;
-  if (intent === 'job' && exactFields(form, ['intent', 'personId', 'job'])) {
+  if (intent === 'job' && exactFields(form, ['intent', 'personId', 'job', 'seenAt'])) {
     const job = form.get('job')!.trim();
+    const seenAt = form.get('seenAt')!;
+    if (!instant(seenAt)) return failure('Invalid request', 400);
     if (job.length === 1 || job.length > 60) return redirect(`${page}?notice=invalid#jobs`, expectedOrigin);
-    result = await forward(dependencies.api, `${path}/job`, { job: job || null }, jobRulesContract,
+    result = await forward(dependencies.api, `${path}/job`, { job: job || null, seenAt }, jobRulesContract,
       value => value.personId === personId ? (job ? 'job_set' : 'job_cleared') : null);
   } else if (intent === 'participation' && exactFields(form, ['intent', 'personId', 'kind'], ['supplierName', 'sponsorPersonId', 'endsOn'])) {
     const kind = form.get('kind');

@@ -38,7 +38,7 @@ export const companyOfferNotices: Record<string, string> = {
   installation_exists: 'That company already has this app, or an offer is waiting for it.',
   application_not_organization_owned: 'Only an app that belongs to an organization can be offered to companies. Move it to your organization first.',
   application_not_active: 'Offer the app once it is active.',
-  stale_installation: 'This changed in the meantime. Check the list again before retrying.',
+  stale_installation: 'This changed in the meantime. Nothing was saved. Check the list again before retrying.',
   installation_closed: 'This offer or app is already closed.',
   unavailable: 'The change could not be confirmed. Check the list before retrying.',
 };

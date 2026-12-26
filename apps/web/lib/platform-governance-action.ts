@@ -44,7 +44,7 @@ export const registrationNotices: Record<string, string> = {
   saved: 'Saved. Sign-up follows this setting within a few seconds.',
   unchanged: 'Nothing changed: that is already the saved setting.',
   operator_step_up_required: 'Changing sign-up needs a fresh second sign-in step. Verify access, then submit again.',
-  stale_registration_change: 'The setting changed after this page loaded. Review it and try again.',
+  stale_registration_change: 'The setting changed after this page loaded. Nothing was saved. Review it and try again.',
   invalid_registration_change: 'Check the change reference and try again.',
   unavailable: 'The result could not be confirmed. Reload the page before retrying.',
 };
@@ -122,7 +122,7 @@ export const directoryNotices: Record<string, string> = {
   closed: 'Saved. Only signed-in people can read the directory now.',
   unchanged: 'Nothing changed: that is already the saved setting.',
   operator_step_up_required: 'Changing who sees the directory needs a fresh second sign-in step. Verify access, then submit again.',
-  stale_directory_change: 'The setting changed after this page loaded. Review it and try again.',
+  stale_directory_change: 'The setting changed after this page loaded. Nothing was saved. Review it and try again.',
   invalid_directory_change: 'Check the change reference and try again.',
   unavailable: 'The result could not be confirmed. Reload the page before retrying.',
 };
@@ -190,7 +190,7 @@ export const automationNotices: Record<string, string> = {
   automation_off: 'Automatic activation is off. Queued jobs wait until it is turned back on.',
   unchanged: 'Nothing changed: that is already the saved setting.',
   operator_step_up_required: 'Turning automatic activation on needs a fresh second sign-in step. Verify access, then submit again.',
-  stale_automation_change: 'The setting changed after this page loaded. Review it and try again.',
+  stale_automation_change: 'The setting changed after this page loaded. Nothing was saved. Review it and try again.',
   invalid_automation_change: 'Check the change reference and try again.',
   operator_access_denied: 'Only an application operator can change automatic activation.',
   unavailable: 'The result could not be confirmed. Reload the page before retrying.',

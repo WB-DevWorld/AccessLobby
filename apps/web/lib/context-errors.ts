@@ -33,7 +33,7 @@ const messages: Record<string, string> = {
 export function contextError(code?: string): string | null { return typeof code === 'string' && Object.hasOwn(messages, code) ? messages[code]! : null; }
 
 const notices: Record<string, string> = { selected: 'Account view updated.', created: 'Organization created. You are its first owner.', invite: 'Invitation created.', accept: 'Invitation accepted.', decline: 'Invitation declined.', revoke: 'Invitation revoked.', role: 'Organization role updated.', remove: 'Member removed.', leave: 'You have left the organization.', profile: 'Organization type and category saved.',
-  members_removed: 'Members removed.', members_role: 'Roles updated.', invited_all: 'Everyone on your list was invited.',
+  email_withdrawn: 'Invitation withdrawn. Its link no longer works.', members_removed: 'Members removed.', members_role: 'Roles updated.', invited_all: 'Everyone on your list was invited.',
   invited_some: 'Invitations created. Addresses that already had one waiting, and your own, were left out.',
   invited_none: 'No new invitations. Every address already has one waiting, or is your own.',
   contact: 'Contact saved.', contact_removed: 'Contact removed.',

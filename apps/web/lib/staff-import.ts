@@ -170,7 +170,7 @@ export const adminStaffImportNotices: Record<string, string> = {
   on: 'Saved: staff import is on for this organization, for the email domains shown.',
   off: 'Saved: staff import is off. Every key has ended. Members stay members.',
   operator_step_up_required: 'Changing staff import needs a fresh second sign-in step. Verify access, then try again.',
-  stale_staff_import_change: 'Someone changed this setting after the page loaded. Review the current setting and try again.',
+  stale_staff_import_change: 'Someone changed this setting after the page loaded. Nothing was saved. Review the current setting and try again.',
   invalid_staff_import_change: 'Check the change reference and try again.',
   invalid_staff_domains: 'Check the email domains. Write each one like example.com, with one on each line and up to 20.',
   staff_import_unavailable: 'Staff import is switched off for all of AccessLobby here, so it cannot be turned on for one organization.',
