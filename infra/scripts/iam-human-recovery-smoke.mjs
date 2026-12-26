@@ -370,10 +370,11 @@ try {
   assert.equal(await signup.locator('#al-app-name').innerText(), appName);
   await signup.locator('#kc-header').screenshot({ path: join(output, 'app-header.png') });
   phase = 'registration_signup_fields';
-  for (const [field, value] of Object.entries({ email: recipient, password, firstName: 'Human Fixture' })) {
+  // This realm verifies the address first, so the engine asks for the password after the emailed link.
+  for (const [field, value] of Object.entries({ email: recipient, firstName: 'Human Fixture' })) {
     await signup.locator(`#kc-register-form [name="${field}"]`).fill(value);
   }
-  for (const field of ['username', 'lastName', 'password-confirm'])
+  for (const field of ['username', 'lastName', 'password', 'password-confirm'])
     assert.equal(await signup.locator(`#kc-register-form [name="${field}"]`).filter({ visible: true }).count(), 0, `Sign-up still asks for ${field}`);
   await diagnose('registration_signup_after_fields', signup);
   phase = 'registration_signup_submission'; await clickNavigation(signup, registerSubmit); await diagnose(phase, signup);
