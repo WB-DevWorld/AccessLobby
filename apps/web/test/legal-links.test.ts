@@ -196,3 +196,8 @@ test('the support contact accepts an email address or an HTTPS page and is optio
   assert.equal(parseLegalLinks({ contract: legalLinksContract, ...defaultLegalLinks, support: { url: 'javascript:alert(1)', anchorText: 'x y' } }).support, undefined);
   assert.equal(safeSupportUrl('mailto:support@site.test'), null);
 });
+
+test('the footer leads to the status page, which runs outside AccessLobby', () => {
+  const html = renderToStaticMarkup(createElement(PublicShell, null, 'Page'));
+  assert.match(html, /<a href="https:\/\/status\.accesslobby\.com">Service status<\/a>/);
+});
