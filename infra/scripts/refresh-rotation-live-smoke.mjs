@@ -9,7 +9,8 @@ const base = process.env.IAM_SMOKE_URL ?? 'http://127.0.0.1:8080';
 if (!['127.0.0.1', 'localhost'].includes(new URL(base).hostname)) throw new Error('Loopback IAM required');
 const realm = 'accesslobby-first-party';
 const suffix = randomUUID();
-const username = `ci-rotation-${suffix}`, password = randomBytes(24).toString('base64url');
+// The email address is the username (REG-002).
+const username = `ci-rotation-${suffix}@example.test`, password = randomBytes(24).toString('base64url');
 
 async function adminCall(path, method = 'GET', body) {
   const response = await fetch(`${base}/admin/realms/${realm}${path}`, { method, redirect: 'error',
