@@ -91,6 +91,18 @@ cookieName: 'shop',
 cookiePath: '/shop',`}</Code>
       <p>This stops mix-ups, not attacks: pages on one host name can reach each other. Give apps you do not trust their own host names.</p></section>
 
+    <section id="after-buying"><h2>9. An account after buying as a guest</h2>
+      <p>Offer it on the order page: “Create an account to follow this order”. Fill in the address the person already typed:</p>
+      <Code label="Sign-up with the address filled in">{`// In your own route, for example /order/create-account
+const start = new URL('/auth/sign-in?create=1&returnTo=/orders', request.url);
+return accessLobby.signIn(new Request(start), { email: order.email });`}</Code>
+      <ol>
+        <li>They type their name and get an email.</li>
+        <li>Its link confirms the address and asks them to choose a password.</li>
+        <li>They come back to your app, signed in. On another device they sign in there themselves.</li>
+      </ol>
+      <p>Read the address on your server, never from the page’s address. Add the order to the account only if <code>person.emailVerified</code> is true and <code>person.email</code> is the order’s address.</p></section>
+
     <section id="limits"><h2>Good to know</h2>
       <ul>
         <li>The browser gets one encrypted cookie that scripts cannot read. It never gets a token.</li>
