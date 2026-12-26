@@ -19,16 +19,11 @@ const accountPages = new Map<string, string>([
   ['/security/recovery-key', 'your recovery key'],
 ]);
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-export function accountLoginReturn(value: unknown): string | null {
+function accountPage(value: unknown): string | null {
   if (typeof value !== 'string') return null;
   if (accountPages.has(value)) return value;
-  // ACC-001: the account list, opened by a connected app or with the page to go back to.
+  // ACC-001: the account list, also as opened by a connected app.
   if (value === '/accounts' || /^\/accounts\?client_id=[a-z0-9_-]{1,80}$/.test(value) && !value.endsWith('\n')) return value;
-  if (value.startsWith('/accounts?returnTo=') && value.length <= 400) {
-    const page = new URLSearchParams(value.slice('/accounts?'.length)).get('returnTo');
-    const known = page?.startsWith('/accounts') ? null : invitationLoginReturn(page) ?? accountLoginReturn(page) ?? operatorLoginReturn(page);
-    return known && value === `/accounts?${new URLSearchParams({ returnTo: known })}` ? value : null;
-  }
   const open = /^\/apps\/open\/[a-z0-9_-]{1,80}$/.exec(value);
   if (open) return open[0] === value ? value : null;
   const agent = /^\/apps\/(?:manage\/)?agents\/([0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12})$/.exec(value);
@@ -53,6 +48,18 @@ export function accountLoginReturn(value: unknown): string | null {
   const detail = /^\/(organizations|apps\/manage)\/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})(\/(?:grants|insights|market|agents|change|connection|keys|notices|support|listing|companies|staff-import|leavers|billing))?$/.exec(value);
   if (!detail || detail[0] !== value || (detail[3] && detail[1] !== (['/staff-import', '/leavers', '/billing'].includes(detail[3]) ? 'organizations' : 'apps/manage'))) return null;
   return `/${detail[1]}/${detail[2]!.toLowerCase()}${detail[3] ?? ''}`;
+}
+
+/** ACC-001: the account list with the page to go back to, which must itself be a known page and never the list. */
+function accountListReturn(value: unknown): string | null {
+  const query = typeof value === 'string' ? /^\/accounts\?(returnTo=.{1,380})$/.exec(value)?.[1] : undefined;
+  const page = new URLSearchParams(query).get('returnTo');
+  const known = invitationLoginReturn(page) ?? accountPage(page) ?? operatorLoginReturn(page);
+  const link = `/accounts?${new URLSearchParams({ returnTo: known ?? '' })}`;
+  return known && !known.startsWith('/accounts') && link === value ? link : null;
+}
+export function accountLoginReturn(value: unknown): string | null {
+  return accountPage(value) ?? accountListReturn(value);
 }
 
 /** Names the task without displaying an identifier or accepting caller-supplied copy. */
