@@ -518,6 +518,20 @@ try {
       wp(a, 'WP_Application_Passwords::delete_application_password(' + a.legacyUser + ',' + JSON.stringify(created.uuid) + ');');
     }
   });
+  if (a.woo) await test('a WooCommerce REST key keeps reading and writing in enforced mode', async () => {
+    const key = JSON.parse(wp(a, 'global $wpdb;$k="ck_".wc_rand_hash();$s="cs_".wc_rand_hash();$wpdb->insert($wpdb->prefix."woocommerce_api_keys",["user_id"=>1,"description"=>"Disposable connector","permissions"=>"read_write","consumer_key"=>wc_api_hash($k),"consumer_secret"=>$s,"truncated_key"=>substr($k,-7)]);echo wp_json_encode([$k,$s]);'));
+    const machine = await browser.newContext({ ignoreHTTPSErrors: true }); browsers.push(machine);
+    const headers = { Authorization: 'Basic ' + Buffer.from(key.join(':')).toString('base64') };
+    const orders = a.base + '/?rest_route=/wc/v3/orders';
+    phase = 'read';
+    assert.equal((await machine.request.get(orders, { headers })).status(), 200);
+    phase = 'write';
+    const made = await machine.request.post(orders, { headers, data: { status: 'pending', customer_note: 'Disposable connector order' } });
+    assert.equal(made.status(), 201);
+    phase = 'wrong_secret';
+    assert.equal((await machine.request.get(orders, { headers: { Authorization: 'Basic ' + Buffer.from(key[0] + ':cs_wrong').toString('base64') } })).status(), 401);
+    wp(a, '$o=wc_get_order(' + (await made.json()).id + ');$o->delete(true);global $wpdb;$wpdb->delete($wpdb->prefix."woocommerce_api_keys",["description"=>"Disposable connector"]);');
+  });
   for (const [name, target] of [['wp-login', a.base + '/wp-login.php'], ['wp-admin', a.base + '/wp-admin/'],
     ['My Account', a.wooAccount], ['generic frontend', a.frontend]]) {
     if (!target) continue;

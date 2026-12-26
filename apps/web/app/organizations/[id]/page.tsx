@@ -205,7 +205,7 @@ export default async function OrganizationPage({ params, searchParams }: {
     // NOTE-001: what needs this person's attention here.
     query?.section === 'settings' ? null : loadOrganizationNotices(id, identityApi),
   ]);
-  const jobOf = new Map(jobResult?.state === 'ready' ? jobResult.data.map(item => [item.personId, item.job]) : []);
+  const jobOf = new Map(jobResult?.state === 'ready' ? jobResult.data.jobs.map(item => [item.personId, item.job]) : []);
   const stayOf = new Map(participantResult?.state === 'ready' ? participantResult.data.filter(item => !item.ended).map(item => [item.personId, item]) : []);
   const rowsKnown = jobResult?.state === 'ready' && participantResult?.state === 'ready';
   if (transferResult instanceof Error && transferResult.message === 'signed_out') return <AccountAccessState result={{ state: 'signed-out' }} returnTo={path} />;
@@ -248,6 +248,7 @@ export default async function OrganizationPage({ params, searchParams }: {
                 <summary aria-label={`Change job or role: ${memberLabel(member.personId, member.name)}`}>Change job or role</summary>
                 {manager && rowsKnown && <ActionForm className="inline-form" action={`${path}/apps/people/action`} method="post" pendingLabel="Saving job…">
                   <input type="hidden" name="intent" value="job" /><input type="hidden" name="personId" value={member.personId} />
+                  <input type="hidden" name="seenAt" value={jobResult.data.asOf} />
                   <label>Job <input name="job" maxLength={60} defaultValue={jobOf.get(member.personId) ?? ''} aria-label={`Job for ${memberLabel(member.personId, member.name)}`} /></label>
                   <button className="button button-secondary button-compact" type="submit">Save job</button>
                   <Link className="button button-secondary button-compact" href={`${path}/apps/people?person=${member.personId}#guests`}>{stayOf.has(member.personId) ? 'Change end date' : 'Set an end date'}</Link>

@@ -14,7 +14,7 @@ namespace {
 
 	require __DIR__ . '/bootstrap.php';
 	define( 'ARRAY_A', 'ARRAY_A' );
-	define( 'ACCESSLOBBY_WP_VERSION', '0.2.0-beta.1' );
+	define( 'ACCESSLOBBY_WP_VERSION', '0.2.0-beta.2' );
 	$GLOBALS['alwp_clock'] = 2000000000;
 	$GLOBALS['alwp_case'] = $argv[1] ?? '';
 	$GLOBALS['alwp_cookie'] = 'owned-old-browser-cookie';

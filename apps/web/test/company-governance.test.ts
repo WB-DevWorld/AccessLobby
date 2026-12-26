@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { accessReviewsContract, delegationsContract, handleCompanyAppsAction, jobRulesContract, participantsContract } from '../lib/company-access';
+import { accessReviewsContract, companyAccessNotices, delegationsContract, handleCompanyAppsAction, jobRulesContract, participantsContract } from '../lib/company-access';
 import { handleGovernanceAction, handlePeopleAction, parseDelegations, parseJobRules, parseMemberJobs, parseParticipants, parseReviewDetail,
   parseReviews, parseReviewsPage } from '../lib/company-governance';
 
@@ -34,7 +34,7 @@ test('governance reads are bound to their contract and scope, and never read as 
     assert.equal(parseJobRules({ ...rules, rules: [{ ...rules.rules[0], ...bad }] }, inst), null, 'renewal fields are checked (RENEW-001)');
   }
   assert.equal(parseJobRules({ ...rules, rules: [{ ...rules.rules[0], capabilities: ['admin'] }] }, inst), null);
-  assert.equal(parseMemberJobs({ contract: jobRulesContract, organizationId: org, jobs: [{ personId: person, termId: other, job: 'Sales', since: '2026-12-22T00:00:00Z' }] }, org)?.[0]?.job, 'Sales');
+  assert.equal(parseMemberJobs({ contract: jobRulesContract, organizationId: org, asOf: '2026-12-22T01:00:00.000Z', jobs: [{ personId: person, termId: other, job: 'Sales', since: '2026-12-22T00:00:00Z' }] }, org)?.jobs[0]?.job, 'Sales');
   assert.equal(parseMemberJobs({ contract: jobRulesContract, organizationId: org }, org), null);
   const guest = { termId: other, personId: person, kind: 'supplier', supplierName: 'Acme', sponsorPersonId: other, endsAt: '2027-01-22T00:00:00Z', ended: false,
     setAt: '2026-12-22T00:00:00Z' };
@@ -108,14 +108,19 @@ test('jobs and guests: an empty job clears it, a supplier needs a name, a guest 
   const calls: { path: string; body?: object }[] = [];
   const api = async (path: string, init?: { method?: string; body?: object }) => {
     calls.push({ path, ...(init?.body ? { body: init.body } : {}) });
+    if (path.endsWith('/job') && (init?.body as { job?: string }).job === 'Tester') return json({ error: 'stale_member_job' }, 409);
     if (path.endsWith('/job')) return json({ contract: jobRulesContract, personId: person, job: null, changed: true });
     if (path.endsWith('/participation')) return json({ contract: participantsContract, personId: person, participation: { kind: 'guest' }, changed: true });
     return json({ error: 'nope' }, 500);
   };
-  const deps = { hasSession: async () => true, api }, action = `/organizations/${org}/apps/people/action`, page = `/organizations/${org}/apps/people`;
-  let response = await handlePeopleAction(post(action, [['intent', 'job'], ['personId', person], ['job', '']]), origin, org, deps);
+  const deps = { hasSession: async () => true, api }, action = `/organizations/${org}/apps/people/action`, seenAt = '2026-12-22T01:00:00.000Z', page = `/organizations/${org}/apps/people`;
+  let response = await handlePeopleAction(post(action, [['intent', 'job'], ['personId', person], ['job', ''], ['seenAt', seenAt]]), origin, org, deps);
   assert.equal(location(response), `${page}?notice=job_cleared`);
-  assert.deepEqual(calls.at(-1)?.body, { job: null });
+  assert.deepEqual(calls.at(-1)?.body, { job: null, seenAt });
+  response = await handlePeopleAction(post(action, [['intent', 'job'], ['personId', person], ['job', 'Tester'], ['seenAt', seenAt]]), origin, org, deps);
+  assert.equal(location(response), `${page}?notice=stale_member_job`);
+  assert.match(companyAccessNotices.stale_member_job!, /not saved/);
+  assert.equal((await handlePeopleAction(post(action, [['intent', 'job'], ['personId', person], ['job', 'Tester'], ['seenAt', 'x']]), origin, org, deps)).status, 400);
   response = await handlePeopleAction(post(action, [['intent', 'participation'], ['personId', person], ['kind', 'guest'], ['sponsorPersonId', other],
     ['endsOn', '2027-02-01'], ['supplierName', '']]), origin, org, deps);
   assert.equal(location(response), `${page}?notice=participation_set`);

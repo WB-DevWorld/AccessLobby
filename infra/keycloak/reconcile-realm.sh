@@ -1330,6 +1330,42 @@ require_exact_addresses() {
 
 require_exact_addresses
 
+# People enter a password only on the sign-in page, where every second step and
+# attempt limit applies. No app in this realm may take one directly. The engine
+# makes its admin-cli app with that switched on; the administrators' realm keeps its own.
+read_password_apps() {
+  local rows line id="" direct=""
+  if ! rows=$(kcadm_run get clients -r "$realm" --fields id,directAccessGrantsEnabled 2>/dev/null); then
+    echo 'Could not read the registered apps' >&2
+    exit 1
+  fi
+  password_apps=()
+  while IFS= read -r line; do
+    if [[ "$line" =~ \"id\"[[:space:]]*:[[:space:]]*\"([A-Za-z0-9-]+)\" ]]; then id="${BASH_REMATCH[1]}"; fi
+    if [[ "$line" =~ \"directAccessGrantsEnabled\"[[:space:]]*:[[:space:]]*(true|false) ]]; then direct="${BASH_REMATCH[1]}"; fi
+    if [[ "$line" == *'}'* ]]; then
+      if [[ -n "$id" && "$direct" == true ]]; then password_apps+=("$id"); fi
+      id="" direct=""
+    fi
+  done <<<"$rows"
+}
+
+require_sign_in_page() {
+  local app
+  read_password_apps
+  if (( ${#password_apps[@]} == 0 )); then return 0; fi
+  for app in "${password_apps[@]}"; do
+    kcadm_run update "clients/$app" -r "$realm" -s directAccessGrantsEnabled=false >/dev/null
+  done
+  read_password_apps
+  if (( ${#password_apps[@]} > 0 )); then
+    echo 'Realm reconciliation mismatch for direct passwords; expected no app to take one' >&2
+    exit 1
+  fi
+}
+
+require_sign_in_page
+
 # Sign-in methods for connected apps (ADR 035 part 2). Each app's tokens carry the
 # standard "amr" claim (RFC 8176): "pwd" after the password, "otp" after an
 # authenticator-app or recovery code, and "hwk" after a security key, so an app

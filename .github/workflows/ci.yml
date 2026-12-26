@@ -951,6 +951,9 @@ jobs:
           docker exec accesslobby-ci-iam /opt/keycloak/bin/kcadm.sh get realms/accesslobby-first-party > /tmp/reconciled-realm.json
           docker exec accesslobby-ci-iam /opt/keycloak/bin/kcadm.sh get authentication/required-actions/UPDATE_EMAIL -r accesslobby-first-party \
             | python3 -c "import json,sys; a=json.load(sys.stdin); assert a['enabled'] is True and a['config']['verifyEmail']=='true'"
+          # SEC-009: passwords go to the sign-in page only; the engine's own app takes none.
+          curl --silent --show-error -d grant_type=password -d client_id=admin-cli -d username=nobody -d password=wrong \
+            http://127.0.0.1:8080/realms/accesslobby-first-party/protocol/openid-connect/token | grep '"unauthorized_client"'
           python3 - <<'PY'
           import json
           data = json.load(open('/tmp/reconciled-realm.json'))
@@ -1015,6 +1018,9 @@ jobs:
           # The email-change step (EML-002) is set on every run by design and is left out.
           if grep -E '^\+ kcadm_run (create|delete) |^\+ kcadm_run update (authentication|realms/al-legacy-sign-in -s browserFlow)' /tmp/legacy-second.log \
               | grep -v '^+ kcadm_run update authentication/required-actions/UPDATE_EMAIL '; then exit 1; fi
+          # SEC-009: the engine made this realm's admin-cli app with direct passwords on.
+          kcadm get clients -r al-legacy-sign-in --fields clientId,directAccessGrantsEnabled \
+            | python3 -c "import json,sys; apps={a['clientId']: a['directAccessGrantsEnabled'] for a in json.load(sys.stdin)}; assert 'admin-cli' in apps and not any(apps.values()), apps"
           kcadm get authentication/flows/accesslobby-browser/executions -r al-legacy-sign-in \
             --format csv --noquotes --fields requirement,providerId,level,index > /tmp/legacy-flow.csv
           python3 - <<'PY'

@@ -105,7 +105,7 @@ export const aiNotices: Record<string, string> = {
   retried: 'Queued again. The writer takes it when the switch and limits allow.',
   unchanged: 'Nothing changed: that is already the saved state.',
   operator_step_up_required: 'This needs a fresh second sign-in step. Verify access, then submit again.',
-  stale_ai_change: 'The setting changed after this page loaded. Review it and try again.',
+  stale_ai_change: 'The setting changed after this page loaded. Nothing was saved. Review it and try again.',
   invalid_ai_change: 'Check the limit and the change reference, then try again.',
   ai_limit_out_of_range: 'The limit must be a whole number of dollars, from 1 up to the ceiling shown.',
   description_not_failed: 'That text is no longer marked as failed, so nothing was queued.',

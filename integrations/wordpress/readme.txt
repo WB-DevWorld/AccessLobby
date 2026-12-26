@@ -2,9 +2,9 @@
 Contributors: wbdevworld
 Tags: sso, openid-connect, accesslobby, authentication, woocommerce
 Requires at least: 6.9
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 8.3
-Stable tag: 0.2.0-beta.1
+Stable tag: 0.2.0-beta.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -38,6 +38,10 @@ That a person signed in to this site and that the sign-in is still in use. It do
 From AccessLobby's website. They appear on the Plugins page, and are installed only if they match the published checksum.
 
 == Changelog ==
+= 0.2.0-beta.2 =
+* In AccessLobby-only mode, error pages no longer tell people to use a site password.
+* Tested with WordPress 7.2 and WooCommerce 11.4.
+
 = 0.2.0-beta.1 =
 * People stay signed in for up to 12 hours, or 2 hours without a visit, instead of about 15 minutes.
 * New settings page in four steps, with addresses to copy and a request form filled in for you.

@@ -1,4 +1,4 @@
-# Qualification record — source 0.2.0-beta.1
+# Qualification record — source 0.2.0-beta.2
 
 Beta.1 changes session length, the settings page, error pages, privacy tools and updates (CHANGELOG.md). Its WordPress workflow run qualifies it on fixtures only: five independent two-site matrices and the nginx/PHP-FPM HTTPS smoke. It has not been installed on a live site; the first one needs the project owner to name it and agree.
 
@@ -36,7 +36,7 @@ This alpha supports reviewed first-party pilots. QUALIFIED below means the liste
 | Generic account shortcode / wp_login_form frontend | QUALIFIED (fixture) | Native WordPress form/account actions exercised without theme-source edits |
 | Login/Join shortcode, dynamic block/editor Journey/save/reload | QUALIFIED (bounded fixture) | Alpha.3 real editor/component persistence; arbitrary inserter/theme-builder UX remains untested |
 | WoodMart + WooCommerce / WoodMart + B2BKing | UNTESTED | Supported hook/conventional-form adapter exists; licensed modal/mobile/account-builder/role/commerce tests outstanding |
-| Redis Object Cache 3.0.0 + Wordfence 9.1.1 + WP Super Cache 3.1.7 | TESTED TOGETHER IN CI (fixture; default settings, except that Wordfence allows Application Passwords) | The whole two-site run with all three active; its own workflow job is the evidence. No firewall tuning, Wordfence two-step or host cache |
+| WP 7.2 / Woo 11.4.1 with Redis Object Cache 3.1.2 + Wordfence 9.2.1 + WP Super Cache 3.1.7 | TESTED TOGETHER IN CI (fixture; default settings, except that Wordfence allows Application Passwords) | The whole two-site run with all three active; its own workflow job is the evidence. No firewall tuning, Wordfence two-step or host cache |
 | WPML / WP Rocket / other page caches / Cloudflare | UNTESTED | Cache/security requirements documented; actual settings/route/topology tests required |
 | Custom membership plugins/frontends | UNTESTED | Generic API exists; no individual paid-membership plugin certified |
 | PHP8.5 real WP/Woo browser runtime | UNTESTED | Protocol/static/package CI passes; runtime matrix is PHP8.3/8.4 |

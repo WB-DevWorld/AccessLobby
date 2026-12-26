@@ -9,6 +9,14 @@ define('ACCESSLOBBY_EMERGENCY_IPS', ['YOUR_EXACT_TRUSTED_REMOTE_IP']);
 
 Prefer an additional private proxy/VPN route. The IP checked is PHP REMOTE_ADDR; spoofed X-Forwarded-For does not count. A shared proxy IP must not be allowlisted as if it identified one administrator. Rehearse with the actual topology before declaring recovery ready.
 
+**If your internet address changes**, no address has to stay valid in advance. The list lives in wp-config.php, so whoever can sign in to the server sets the address of the moment first, and AccessLobby is not involved. A wrong or old address in the list locks out nobody who can reach the server:
+
+```sh
+wp config set ACCESSLOBBY_EMERGENCY_IPS "['CURRENT_ADDRESS']" --raw
+```
+
+Set it back to an address nobody uses, such as `192.0.2.1`, afterwards. What must keep working is the way into the server itself; keep a second one, such as the hosting company's console. Behind Cloudflare or another proxy, first check that PHP sees the visitor's own address.
+
 An authorized host operator runs `wp accesslobby emergency-ticket --user=EXISTING_ADMIN_ID --ip=EXACT_CONFIGURED_IP --reason='incident reference and reason'`. The command prints a single 256-bit ticket to the operator terminal. It expires in five minutes, is bound to that IP and existing manage_options user, and can be redeemed only once. Do not paste it into chat, logs or a URL. From that exact trusted IP over HTTPS, open the site's wp-login.php?action=al_emergency page and POST the ticket in its form. Other IPs receive 404; only a short emergency session is created. Issuance/use are audited without ticket values.
 
 Normal users have no emergency link. Configure nothing until the operator can secure the host route. A consumed/expired/replayed ticket fails closed. Recovery is an explicit host-issued authority, not a response to AccessLobby failure.

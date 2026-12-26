@@ -306,6 +306,7 @@ const api = createServer(async (req, res) => {
       grantStatus = 'revoked';
       return json({ applicationId: appId, personId: otherId, status: 'revoked' });
     }
+    if (/^\/v1\/organizations\/[^/]+\/members\/[^/]+\/job$/.test(req.url)) { res.statusCode = 409; return json({ error: 'stale_member_job' }); }
     if (req.url === `/v1/organizations/${organizationId}/member-changes` && req.method === 'POST') {
       const { change, people } = mutations.at(-1).body;
       return json({ contract: 'accesslobby.organization-member-changes.v0.1', organizationId, change, results: people.map(({ personId }) => ({ personId, status: 'changed' })) });
@@ -548,7 +549,7 @@ const api = createServer(async (req, res) => {
     installationId, rules: [{ id: appId, job: 'sales', groupId: offerId, capabilities: ['finance', 'sales.read'], days: 90, createdAt: recordedAt, members: 3,
       renews: false, endingSoon: 2, firstEnd: '2099-01-01T00:00:00.000Z' }] });
   if (requestUrl.pathname === `/v1/organizations/${organizationId}/member-jobs`) return json({ contract: 'accesslobby.job-rules.v0.1',
-    organizationId, jobs: [{ personId: otherId, termId: appId, job: 'Sales', since: recordedAt }] });
+    organizationId, asOf: recordedAt, jobs: [{ personId: otherId, termId: appId, job: 'Sales', since: recordedAt }] });
   if (requestUrl.pathname === `/v1/organizations/${organizationId}/participants`) return json({ contract: 'accesslobby.external-participants.v0.1',
     organizationId, participants: [{ termId: appId, personId: otherId, kind: 'supplier', supplierName: 'Sample supplier', sponsorPersonId: personId,
       endsAt: '2099-01-01T00:00:00.000Z', ended: false, setAt: recordedAt }] });
@@ -1700,6 +1701,11 @@ try {
     await page.locator('summary').filter({ hasText: 'Change job or role' }).first().click();
     assert(((await page.getByRole('button', { name: 'Save job', exact: true }).first().boundingBox()).height) < 60, 'a button on a member row is squeezed');
     for (const width of [390, 1366]) { await page.setViewportSize({ width, height: 900 }); await page.screenshot({ path: resolve(artifacts, `member-names-${width}.png`), fullPage: true }); }
+    // JOB-001: a job form carries when its list was read, and a refused one says that nothing was saved.
+    await page.setViewportSize({ width: 390, height: 900 });
+    await page.getByRole('button', { name: 'Save job', exact: true }).first().click(); await page.waitForURL('**/apps/people?notice=stale_member_job');
+    await page.getByRole('alert').filter({ hasText: 'your change was not saved' }).waitFor(); assert.equal(mutations.pop().body.seenAt, recordedAt);
+    await page.screenshot({ path: resolve(artifacts, 'member-job-refused-390.png'), fullPage: true }); await page.goBack();
     await page.goto(`${origin}/organizations/${organizationId}?section=settings`); await page.getByRole('heading', { name: 'Contacts', exact: true }).waitFor();
     await page.setViewportSize({ width: 390, height: 900 }); await page.screenshot({ path: resolve(artifacts, 'organization-settings-phone.png'), fullPage: true });
     await page.getByRole('navigation', { name: 'Organization', exact: true }).getByRole('link', { name: 'People', exact: true }).click(); await page.waitForURL(`**/organizations/${organizationId}`);
