@@ -56,7 +56,8 @@ A pull request that changes only Markdown in `docs/adr`, `docs/handoff`, `docs/r
 | How often | What | Who |
 | --- | --- | --- |
 | With every change | The table above | The author; the reviewer checks |
-| About every three days | New merges since the last review: history, lessons, retrospective, known issues, index. Compare the architecture and overview with the source. Nothing learned means no change | A scheduled agent task ([MEM-005](decisions/MEM-005.md)) |
+| Every evening | New merges and issues since the last review: history, lessons, retrospective, known issues, index. Compare the architecture and overview with the source. Read the [shared page of all teams](https://github.com/WB-DevWorld/POII/issues/446), try what could apply here, and note it in [lessons from other teams](LESSONS_FROM_OTHER_TEAMS.md). Nothing learned means no change | A scheduled agent task ([MEM-007](decisions/MEM-007.md)) |
+| The same day | A lesson that could cost another team money, data or a day goes on that shared page, or as an issue to the one team it concerns | Whoever learned it |
 | About every 15 minutes until the owner ends it, after the 28 December shop opening | The [launch page](https://github.com/WB-DevWorld/AccessLobby/blob/claude/project-thread-2wrvl3/docs/handoff/LAUNCH-STATUS.md) | The launch agent only |
 | After an incident or a failed release | The runbook that was followed, and a lesson | Whoever handled it |
 
