@@ -74,6 +74,7 @@ GET v1/applications/:applicationId accesslobby-web private-read
 GET v1/applications/:applicationId/authority-notices any-client private-read
 GET v1/applications/:applicationId/change accesslobby-web private-read
 GET v1/applications/:applicationId/connection accesslobby-web private-read
+GET v1/applications/:applicationId/entry-requests accesslobby-web private-read
 GET v1/applications/:applicationId/grants accesslobby-web private-read
 GET v1/applications/:applicationId/grants/export accesslobby-web expensive-export
 GET v1/applications/:applicationId/insights accesslobby-web private-read
@@ -97,6 +98,7 @@ GET v1/contexts accesslobby-web private-read
 GET v1/directory accesslobby-web private-read
 GET v1/directory/organizations/:publicId accesslobby-web private-read
 GET v1/directory/pictures/:pictureId accesslobby-web private-read
+GET v1/entry-requests/:clientId accesslobby-web private-read
 GET v1/invitations/:invitationId accesslobby-web private-read
 GET v1/legal-links public capability
 GET v1/machine-changes/:changeId machine private-read
@@ -210,6 +212,7 @@ POST v1/applications/:applicationId/change accesslobby-web invitation-write 200
 POST v1/applications/:applicationId/change/:changeId/proof accesslobby-web invitation-write 200
 POST v1/applications/:applicationId/change/:changeId/switch accesslobby-web invitation-write 200
 POST v1/applications/:applicationId/change/:changeId/withdraw accesslobby-web invitation-write 200
+POST v1/applications/:applicationId/entry-requests/:personId/decline accesslobby-web invitation-write 200
 POST v1/applications/:applicationId/favourite accesslobby-web invitation-write 200
 POST v1/applications/:applicationId/grants accesslobby-web invitation-write
 POST v1/applications/:applicationId/group accesslobby-web invitation-write 200
@@ -229,6 +232,7 @@ POST v1/applications/:applicationId/transfer accesslobby-web invitation-write
 POST v1/applications/:applicationId/transfer/cancel accesslobby-web invitation-write 200
 POST v1/applications/:applicationId/verify-origin accesslobby-web invitation-write
 POST v1/backchannel-logout public unmetered
+POST v1/entry-requests/:clientId accesslobby-web invitation-write 200
 POST v1/invitations/:invitationId/report accesslobby-web invitation-write 200
 POST v1/invitations/:invitationId/respond accesslobby-web invitation-write
 POST v1/machine-changes machine private-read 200

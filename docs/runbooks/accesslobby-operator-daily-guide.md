@@ -11,7 +11,7 @@
 | Request or edit your app | `/apps/manage` → **Save app request**; `/apps/manage/{id}` → **Save request changes**, **Cancel request**, **Resubmit for review** |
 | Review another owner's app | `/admin/applications/{id}` → **Approve first-party review** or **Reject request** |
 | Inspect prerequisites and activate | Application → **Check readiness** (`/admin/applications/{id}/readiness`) → **Queue private activation**; track `/admin/activations/{id}`; eligible failures offer **Retry activation** |
-| Manage your app's individual entry grants | `/apps/manage/{id}/grants` → **Grant or renew entry**, **Revoke entry**; **Download grants CSV** uses `/apps/manage/{id}/grants/export` |
+| Manage your app's individual entry grants | `/apps/manage/{id}/grants` → **People who asked** (**Let in** or **Not now**; compare the code first), **Grant or renew entry**, **Revoke entry**; **Download grants CSV** uses `/apps/manage/{id}/grants/export` |
 | Set an app's entry link | `/admin/applications/{id}/launch` → **Save launch link**; blank opens the app's front page |
 | Set an app's logo | `/admin/applications/{id}/logo` → **Save logo** (PNG); sign-in pages show it within about five minutes |
 | Suspend an app's AccessLobby admission | `/admin/applications/{id}/suspension` → exact client ID + change reference → **Suspend application** |

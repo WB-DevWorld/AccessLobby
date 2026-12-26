@@ -61,7 +61,7 @@ test('real full manifest reruns preserve original ledger timestamps and durable 
 test('the files run again, and those of the previous release too, over a live test app and removed history', { skip: !enabled }, async () => {
   const f = await fixture(), pool = f.pool(), person = randomUUID();
   // What going back to the release before these did: its files, on this data.
-  const added = /^(084|086|087|088|089|090|091|092)_/, previous = manifest.filter(row => !added.test(row.name) && row.name < '093');
+  const added = /^(084|086|087|088|089|090|091|092|094)_/, previous = manifest.filter(row => !added.test(row.name) && row.name < '093');
   try {
     await applyMigrations(pool, manifest);
     await pool.query("INSERT INTO persons(id,status) VALUES($1,'active')", [person]);

@@ -82,6 +82,11 @@ const billingInvoices = [['52222222-2222-4222-8222-222222222222', 'AL-000002', '
 let agentStopped = false, operatorAgents = false, operatorOpens = false, operatorBilling = false;
 const currentAgent = () => agentStopped ? agent({ state: 'stopped', stoppedAt: '2026-12-02T00:00:00.000Z' }) : agent();
 const mutations = [], pageWeights = [], failures = [], consoleErrors = [];
+const askerId = '55555555-6666-4555-8555-555555555555';
+let entryState = 'can_ask';
+const entryQuestion = () => ({ contract: 'accesslobby.entry-request.v0.1', application: { clientId: 'stock-room', name: 'Stock room' }, personId: askerId, state: entryState,
+  ...(entryState === 'waiting' ? { name: 'Ama Mensah with a longer family name', requestedAt: '2026-12-26T12:00:00.000Z' } : {}),
+  ...(entryState === 'declined' ? { askAgainAt: '2099-01-01T00:00:00.000Z' } : {}), ...(entryState === 'open' ? { launchUrl: 'https://stock.example.test/' } : {}) });
 let identityDelay = 0, sectionDelay = 0, operatorRecords = 0, unavailable = false, sectionsUnavailable = false, empty = false, manyConnections = false, membership = true, organizationRole = 'owner';
 let grantStatus = 'active', directoryOpen = true, emailDelivery = 'on', staffImport = 'on', sameName = false, adminStaffStatus = 'off';
 let organizationChoice = { organizationId: null, version: 0 };
@@ -282,7 +287,12 @@ const api = createServer(async (req, res) => {
       organizationChoice = { organizationId: mutations.at(-1).body.organizationId, version: organizationChoice.version + 1 };
       return json({ contract: 'accesslobby.organization-choice.v0.1', clientId: 'connected-sample-app', organizationId: organizationChoice.organizationId, version: organizationChoice.version, changed: true });
     }
+    if (req.url === '/v1/entry-requests/stock-room' && req.method === 'POST') { entryState = 'waiting'; return json(entryQuestion()); }
+    if (req.url === `/v1/applications/${appId}/entry-requests/${askerId}/decline`) {
+      entryState = 'declined'; return json({ contract: 'accesslobby.entry-requests.v0.1', applicationId: appId, personId: askerId, declined: true });
+    }
     if (req.url === `/v1/applications/${appId}/grants` && req.method === 'POST') {
+      if (mutations.at(-1).body.personId === askerId) entryState = 'open';
       res.statusCode = 201;
       const body = mutations.at(-1).body;
       grantStatus = 'active';
@@ -546,6 +556,10 @@ const api = createServer(async (req, res) => {
   if (requestUrl.pathname === `/v1/organization-installations/${installationId}/access-requests`) return json({ contract: 'accesslobby.access-requests.v0.1',
     installationId, canDecide: true, requests: [{ id: offerId, termId: appId, personId: otherId, capability: 'studio.write', reason: 'Spring catalogue',
       days: 30, state: 'requested', requestedAt: recordedAt, expiresAt: '2099-01-01T00:00:00.000Z' }] });
+  // ENT-001: a question to a restricted app, from both sides.
+  if (requestUrl.pathname === '/v1/entry-requests/stock-room') return json(entryQuestion());
+  if (requestUrl.pathname === `/v1/applications/${appId}/entry-requests`) return json({ contract: 'accesslobby.entry-requests.v0.1', applicationId: appId, truncated: false,
+    waiting: empty || entryState !== 'waiting' ? [] : [{ personId: askerId, name: 'Ama Mensah with a longer family name', requestedAt: recordedAt }], letIn: [{ personId: otherId, name: 'Kofi Boateng' }] });
   if (requestUrl.pathname === `/v1/applications/${appId}/grants`) return json({
     contract: 'accesslobby.application-grants.v0.1', application: { id: appId, clientId: ownedApp.clientId,
       name: ownedApp.name, status: 'active', trustClass: 'first_party', admission: 'grant_required' }, nextCursor: null,
@@ -894,7 +908,7 @@ try {
   await check('every public and account page fits 320–1920 px with 24 px targets and readable text', async () => {
     const problems = [];
     const paths = ['/', '/business', '/products', '/directory', '/directory/lunch-finder', '/help', '/privacy', '/recovery', '/verify-email', '/sign-out', '/account', '/apps', '/apps/manage',
-      `/apps/manage/${appId}/grants`, `/apps/manage/${appId}/insights`, `/apps/manage/${appId}/connection`, `/apps/manage/${appId}/change`, `/apps/manage/${appId}/keys`, `/apps/manage/${appId}/notices`, `/apps/manage/${appId}/listing`, '/switch', '/apps/access', '/apps/connected', '/apps/connected/connected-sample-app/organization', '/contexts', `/organizations/${organizationId}`, `/organizations/${organizationId}/apps`, `/organizations/${organizationId}/apps/${installationId}`, `/organizations/${organizationId}/apps/${installationId}/reviews`, `/organizations/${organizationId}/apps/${installationId}/rules`, `/organizations/${organizationId}/apps/people`, `/organizations/${organizationId}/apps/report`, `/apps/manage/${appId}/companies`, structure, `${structure}/${unitIds[1]}`, `/organizations/${organizationId}?section=email-invitations`, `/organizations/${organizationId}/members/change?change=remove&person=${otherId}`, `/invitations/${invitationId}`, `/organizations/${organizationId}/staff-import`, `/admin/organizations/${organizationId}/staff-import`, '/identity', '/identity/responsibilities', '/security', '/security/history',
+      `/apps/manage/${appId}/grants`, `/apps/manage/${appId}/insights`, `/apps/manage/${appId}/connection`, `/apps/manage/${appId}/change`, `/apps/manage/${appId}/keys`, `/apps/manage/${appId}/notices`, `/apps/manage/${appId}/listing`, '/switch', '/apps/access', '/apps/connected', '/apps/connected/connected-sample-app/organization', '/apps/enter/stock-room', '/contexts', `/organizations/${organizationId}`, `/organizations/${organizationId}/apps`, `/organizations/${organizationId}/apps/${installationId}`, `/organizations/${organizationId}/apps/${installationId}/reviews`, `/organizations/${organizationId}/apps/${installationId}/rules`, `/organizations/${organizationId}/apps/people`, `/organizations/${organizationId}/apps/report`, `/apps/manage/${appId}/companies`, structure, `${structure}/${unitIds[1]}`, `/organizations/${organizationId}?section=email-invitations`, `/organizations/${organizationId}/members/change?change=remove&person=${otherId}`, `/invitations/${invitationId}`, `/organizations/${organizationId}/staff-import`, `/admin/organizations/${organizationId}/staff-import`, '/identity', '/identity/responsibilities', '/security', '/security/history',
       '/security/recovery-key', '/recovery/request'];
     for (const width of [320, 390, 768, 1024, 1920]) {
       await page.setViewportSize({ width, height: 900 });
@@ -1387,7 +1401,7 @@ try {
   await check('an outage never reads as empty, and a refusal never reads as an outage', async () => {
     sectionsUnavailable = true;
     try {
-      for (const path of [...agentPaths, '/account', '/contexts', '/apps', '/apps/access', '/apps/connected', '/apps/connected/connected-sample-app/organization', '/apps/manage', `/apps/manage/${appId}`,
+      for (const path of [...agentPaths, '/account', '/contexts', '/apps', '/apps/access', '/apps/connected', '/apps/connected/connected-sample-app/organization', '/apps/enter/stock-room', '/apps/manage', `/apps/manage/${appId}`,
         `/apps/manage/${appId}/grants`, `/apps/manage/${appId}/insights`, '/apps/manage/agents', '/apps/manage/groups', '/apps/manage/tests', `/apps/manage/agents/${agentId}`, '/apps/sharing', sharingUrl, companyUrl, stoppedUrl, workUrl, `/apps/manage/${appId}/connection`, `/apps/manage/${appId}/change`, `/apps/manage/${appId}/keys`, `/apps/manage/${appId}/support`, `/apps/manage/${appId}/listing`, '/switch', '/security', '/security/history', `/organizations/${organizationId}`, structure, `${structure}/${unitIds[1]}`]) {
         await page.goto(`${origin}${path}`);
         await page.getByText(/could not be (checked|loaded|confirmed)|cannot be checked/).filter({ visible: true }).first().waitFor();
@@ -1616,6 +1630,35 @@ try {
     });
     await page.waitForURL(`**/apps/manage/${appId}/grants?notice=revoked`);
     assert.equal(mutations.length, 2); assert.equal(mutations[1].method, 'DELETE'); assert.equal(mutations[1].path, `/v1/applications/${appId}/grants/${otherId}`);
+  });
+  await check('a refused person asks an app, sees each answer, and its manager lets them in with one confirmed press', async () => {
+    const before = mutations.length, ask = `${origin}/apps/enter/stock-room`;
+    await page.goto(ask);
+    await page.getByRole('heading', { name: 'Stock room has not let you in yet' }).waitFor();
+    if (axeSource) assert.deepEqual(await scanAccessibility(), []);
+    await page.screenshot({ path: resolve(artifacts, 'entry-ask.png'), fullPage: true });
+    await page.getByLabel('Your name').fill('Ama Mensah'); await page.getByRole('button', { name: 'Ask for access', exact: true }).click();
+    await page.waitForURL(`${ask}?notice=asked`);
+    await page.getByRole('heading', { name: 'Waiting for an answer' }).waitFor(); await page.getByText('5555-5555').filter({ visible: true }).first().waitFor();
+    assert.deepEqual([mutations.at(-1).path, mutations.at(-1).body], ['/v1/entry-requests/stock-room', { name: 'Ama Mensah' }]);
+    if (axeSource) assert.deepEqual(await scanAccessibility(), []);
+    await page.screenshot({ path: resolve(artifacts, 'entry-waiting.png'), fullPage: true });
+    for (const width of [320, 1366]) {
+      await page.setViewportSize({ width, height: 900 }); await page.goto(`${origin}/apps/manage/${appId}/grants`);
+      await page.getByRole('button', { name: /^Let Ama Mensah/ }).waitFor();
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+      if (axeSource) assert.deepEqual(await scanAccessibility(), []);
+      await page.screenshot({ path: resolve(artifacts, `entry-manager-${width}.png`), fullPage: true });
+    }
+    await page.getByRole('button', { name: /^Not now for Ama/ }).click(); await page.waitForURL('**/grants?notice=declined');
+    await page.goto(ask); await page.getByRole('heading', { name: 'Not now', exact: true }).waitFor();
+    entryState = 'waiting'; await page.goto(`${origin}/apps/manage/${appId}/grants`);
+    await page.getByRole('button', { name: /^Let Ama Mensah/ }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Confirm change', exact: true }).click();
+    await page.waitForURL('**/grants?notice=granted');
+    assert.equal(mutations.at(-1).body.personId, askerId); assert.equal(mutations.length, before + 3);
+    await page.goto(ask); await page.getByRole('link', { name: 'Open Stock room' }).waitFor();
+    entryState = 'can_ask'; mutations.length = before;
   });
   await check('organization role UI and destructive actions retain permission boundaries', async () => {
     organizationRole = 'member'; await page.goto(`${origin}/organizations/${organizationId}`);

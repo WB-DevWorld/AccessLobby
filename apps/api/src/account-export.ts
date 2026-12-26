@@ -77,6 +77,9 @@ export class AccountExportStore extends AccountSessionsStore {
       const grants = await db.query<{ application_id: string; name: string; status: string; granted_at: Date; expires_at: Date | null; revoked_at: Date | null }>(
         `SELECT g.application_id,a.name,g.status,g.granted_at,g.expires_at,g.revoked_at FROM application_grants g
           JOIN applications a ON a.id=g.application_id WHERE g.person_id=$1 ORDER BY g.granted_at,g.application_id LIMIT $2`, [personId, limit]);
+      const entryRequests = await db.query<{ application_id: string; app_name: string; name: string | null; requested_at: Date; declined_at: Date | null }>(
+        `SELECT r.application_id,a.name AS app_name,r.name,r.requested_at,r.declined_at FROM application_entry_requests r
+          JOIN applications a ON a.id=r.application_id WHERE r.person_id=$1 ORDER BY r.requested_at,r.application_id LIMIT $2`, [personId, limit]);
       const members = await db.query<{ application_id: string; name: string; first_entered_at: Date }>(
         `SELECT m.application_id,a.name,m.first_entered_at FROM application_members m
           JOIN applications a ON a.id=m.application_id WHERE m.person_id=$1 ORDER BY m.first_entered_at,m.application_id LIMIT $2`, [personId, limit]);
@@ -151,7 +154,7 @@ export class AccountExportStore extends AccountSessionsStore {
       await db.query('COMMIT');
       if (actor.expiresAt! <= Math.floor(Date.now() / 1000)) return fail(401, 'account_session_unauthorized');
       const list = <T, R>(rows: T[], map: (row: T) => R) => rows.slice(0, accountExportListLimit).map(map);
-      const truncated = [links, memberships, units, invitations, names, memberNames, reports, contacts, connections, favourites, grants, members, owned, sessions, events, roles, recoveryKeys, recoveryRequests, choices, accessRequests, jobs, participation, delegations, machines, agentPermissions, agentChanges, sharing, identityChecks, acceptedTerms]
+      const truncated = [links, memberships, units, invitations, names, memberNames, reports, contacts, connections, favourites, grants, entryRequests, members, owned, sessions, events, roles, recoveryKeys, recoveryRequests, choices, accessRequests, jobs, participation, delegations, machines, agentPermissions, agentChanges, sharing, identityChecks, acceptedTerms]
         .some(result => result.rows.length > accountExportListLimit);
       return {
         contract: accountExportContract,
@@ -177,6 +180,8 @@ export class AccountExportStore extends AccountSessionsStore {
           email: row.email, updatedAt: iso(row.updated_at) })),
         connectedApps: list(connections.rows, row => ({ clientId: row.client_id, name: row.name,
           firstConnectedAt: iso(row.first_connected_at), lastSignedInAt: iso(row.last_signed_in_at), disconnectedAt: iso(row.disconnected_at) })),
+        entryRequests: list(entryRequests.rows, row => ({ applicationId: row.application_id, applicationName: row.app_name, name: row.name,
+          askedAt: iso(row.requested_at), declinedAt: iso(row.declined_at) })),
         favouriteApps: list(favourites.rows, row => ({ applicationId: row.application_id, applicationName: row.name, addedAt: iso(row.added_at) })),
         appEntryGrants: list(grants.rows, row => ({ applicationId: row.application_id, applicationName: row.name, status: row.status,
           grantedAt: iso(row.granted_at), expiresAt: iso(row.expires_at), revokedAt: iso(row.revoked_at) })),

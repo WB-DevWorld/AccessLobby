@@ -7,7 +7,7 @@ import {
   applications, testApplications, applicationLifecycle, organizationDirectory, pageView,
   applicationTransfers, organizationInstallations, applicationGrants, ownedApplicationPage, ownerApplicationProgress,
   applicationSignup, applicationInsights, applicationKeys, applicationChanges, noticeEndpoints,
-  applicationSupport, applicationGroups, applicationConnection, machineApps, sharingPermissions,
+  applicationSupport, entryRequests, applicationGroups, applicationConnection, machineApps, sharingPermissions,
   applicationDirectory, applicationPictures, marketInsights
 } from '../services.js';
 import { RequestHandling } from './request-handling.js';
@@ -384,6 +384,29 @@ export class ApplicationsController extends RequestHandling {
   @HttpCode(200)
   ownerResubmitApplication(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string, @Body() body: any) {
     return this.withPerson(req, res, (id, _requestId, actor) => applicationLifecycle.resubmit(id, appId, body, actor), true);
+  }
+
+  // ENT-001: a person who was not let in asks, and the app's managers see it. Saying yes is the grant below.
+  @Get('v1/entry-requests/:clientId')
+  myEntryRequest(@Req() req: any, @Res() res: any, @Param('clientId') clientId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => entryRequests.mine(id, clientId, actor), true);
+  }
+
+  @Post('v1/entry-requests/:clientId')
+  @HttpCode(200)
+  askForEntry(@Req() req: any, @Res() res: any, @Param('clientId') clientId: string, @Body() body: unknown) {
+    return this.withPerson(req, res, (id, _requestId, actor) => entryRequests.ask(id, clientId, body, actor), true);
+  }
+
+  @Get('v1/applications/:applicationId/entry-requests')
+  applicationEntryRequests(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => entryRequests.list(id, appId, actor), true);
+  }
+
+  @Post('v1/applications/:applicationId/entry-requests/:personId/decline')
+  @HttpCode(200)
+  declineEntryRequest(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string, @Param('personId') personId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => entryRequests.decline(id, appId, personId, actor), true);
   }
 
   @Post('v1/applications/:applicationId/grants')
