@@ -1,0 +1,295 @@
+ALL scim/v2/*path public unmetered
+DELETE v1/applications/:applicationId/grants/:personId accesslobby-web invitation-write
+DELETE v1/applications/:applicationId/pictures/:pictureId accesslobby-web invitation-write
+DELETE v1/organizations/:organizationId/email-invitations/:invitationId accesslobby-web invitation-write
+DELETE v1/organizations/:organizationId/invitations/:invitationId accesslobby-web invitation-write
+DELETE v1/organizations/:organizationId/members/:personId accesslobby-web invitation-write
+DELETE v1/organizations/:organizationId/staff-import/keys/:keyId accesslobby-web invitation-write
+GET health/alerts public unmetered
+GET health/live public unmetered
+GET health/ready public unmetered
+GET v1/account/agents accesslobby-web private-read
+GET v1/account/agents/:agentId accesslobby-web private-read
+GET v1/account/application-access accesslobby-web private-read
+GET v1/account/connections accesslobby-web private-read
+GET v1/account/connections/:clientId/organization accesslobby-web private-read
+GET v1/account/deletion-request accesslobby-web private-read
+GET v1/account/export accesslobby-web expensive-export
+GET v1/account/recovery accesslobby-web private-read
+GET v1/account/responsibilities accesslobby-web private-read
+GET v1/account/security-events accesslobby-web private-read
+GET v1/account/sessions accesslobby-web private-read
+GET v1/account/sharing-record accesslobby-web private-read
+GET v1/account/terms accesslobby-web private-read
+GET v1/account/verification accesslobby-web private-read
+GET v1/admin/access operator private-read
+GET v1/admin/activation-jobs operator private-read
+GET v1/admin/activation-jobs/:jobId operator private-read
+GET v1/admin/ai operator private-read
+GET v1/admin/application-changes operator private-read
+GET v1/admin/application-signups operator private-read
+GET v1/admin/applications operator private-read
+GET v1/admin/applications/:applicationId operator private-read
+GET v1/admin/applications/:applicationId/launch operator private-read
+GET v1/admin/applications/:applicationId/logo operator private-read
+GET v1/admin/applications/:applicationId/pictures operator private-read
+GET v1/admin/applications/:applicationId/pictures/:pictureId operator private-read
+GET v1/admin/applications/:applicationId/readiness operator private-read
+GET v1/admin/applications/:applicationId/signup operator private-read
+GET v1/admin/applications/:applicationId/suspension operator private-read
+GET v1/admin/approvals operator private-read
+GET v1/admin/audit operator private-read
+GET v1/admin/audit/export operator expensive-export
+GET v1/admin/billing operator private-read
+GET v1/admin/company-checks operator private-read
+GET v1/admin/deletion-requests operator private-read
+GET v1/admin/directory operator private-read
+GET v1/admin/invitation-reports operator private-read
+GET v1/admin/legal-links operator private-read
+GET v1/admin/machine-identities operator private-read
+GET v1/admin/operators operator private-read
+GET v1/admin/organizations operator private-read
+GET v1/admin/organizations/:organizationId operator private-read
+GET v1/admin/organizations/:organizationId/events operator private-read
+GET v1/admin/organizations/:organizationId/invitations operator private-read
+GET v1/admin/organizations/:organizationId/members operator private-read
+GET v1/admin/organizations/:organizationId/staff-import operator private-read
+GET v1/admin/page-speed operator private-read
+GET v1/admin/people operator private-read
+GET v1/admin/people/:personId operator private-read
+GET v1/admin/people/:personId/relationships/applications operator private-read
+GET v1/admin/people/:personId/relationships/memberships operator private-read
+GET v1/admin/people/:personId/roles operator private-read
+GET v1/admin/people/:personId/sessions operator private-read
+GET v1/admin/recovery-requests operator private-read
+GET v1/admin/registration operator private-read
+GET v1/admin/terms-versions operator private-read
+GET v1/admin/waiting operator private-read
+GET v1/app-logos/:clientId public unmetered
+GET v1/app-support/:clientId public unmetered
+GET v1/application-entry any-client private-read
+GET v1/application-groups accesslobby-web private-read
+GET v1/application-tests accesslobby-web private-read
+GET v1/applications/:applicationId accesslobby-web private-read
+GET v1/applications/:applicationId/authority-notices any-client private-read
+GET v1/applications/:applicationId/change accesslobby-web private-read
+GET v1/applications/:applicationId/connection accesslobby-web private-read
+GET v1/applications/:applicationId/grants accesslobby-web private-read
+GET v1/applications/:applicationId/grants/export accesslobby-web expensive-export
+GET v1/applications/:applicationId/insights accesslobby-web private-read
+GET v1/applications/:applicationId/installations accesslobby-web private-read
+GET v1/applications/:applicationId/keys accesslobby-web private-read
+GET v1/applications/:applicationId/listing accesslobby-web private-read
+GET v1/applications/:applicationId/machine-access accesslobby-web private-read
+GET v1/applications/:applicationId/market accesslobby-web private-read
+GET v1/applications/:applicationId/pictures/:pictureId accesslobby-web private-read
+GET v1/applications/:applicationId/progress accesslobby-web private-read
+GET v1/applications/:applicationId/signup accesslobby-web private-read
+GET v1/applications/:applicationId/support accesslobby-web private-read
+GET v1/applications/:applicationId/transfer accesslobby-web private-read
+GET v1/applications/directory accesslobby-web private-read
+GET v1/applications/directory/:clientId accesslobby-web private-read
+GET v1/applications/mine accesslobby-web private-read
+GET v1/applications/mine-page accesslobby-web private-read
+GET v1/applications/visible accesslobby-web private-read
+GET v1/consumer-capabilities public capability
+GET v1/contexts accesslobby-web private-read
+GET v1/directory accesslobby-web private-read
+GET v1/directory/organizations/:publicId accesslobby-web private-read
+GET v1/directory/pictures/:pictureId accesslobby-web private-read
+GET v1/invitations/:invitationId accesslobby-web private-read
+GET v1/legal-links public capability
+GET v1/machine-changes/:changeId machine private-read
+GET v1/machine-entry machine-or-pass private-read
+GET v1/machine-identities accesslobby-web private-read
+GET v1/machine-identities/:identityId accesslobby-web private-read
+GET v1/me any-client private-read
+GET v1/my-organizations any-client private-read
+GET v1/organization-installations/:installationId/access-requests accesslobby-web private-read
+GET v1/organization-installations/:installationId/access-reviews accesslobby-web private-read
+GET v1/organization-installations/:installationId/access-reviews/:reviewId accesslobby-web private-read
+GET v1/organization-installations/:installationId/assignments accesslobby-web private-read
+GET v1/organization-installations/:installationId/delegations accesslobby-web private-read
+GET v1/organization-installations/:installationId/job-rules accesslobby-web private-read
+GET v1/organization-installations/:installationId/members/:personId/term accesslobby-web private-read
+GET v1/organizations/:organizationId accesslobby-web private-read
+GET v1/organizations/:organizationId/access-report accesslobby-web private-read
+GET v1/organizations/:organizationId/application-transfers accesslobby-web private-read
+GET v1/organizations/:organizationId/billing accesslobby-web private-read
+GET v1/organizations/:organizationId/company-apps accesslobby-web private-read
+GET v1/organizations/:organizationId/company-checks accesslobby-web private-read
+GET v1/organizations/:organizationId/departures accesslobby-web private-read
+GET v1/organizations/:organizationId/email-invitations accesslobby-web private-read
+GET v1/organizations/:organizationId/installations accesslobby-web private-read
+GET v1/organizations/:organizationId/invitations accesslobby-web private-read
+GET v1/organizations/:organizationId/listing accesslobby-web private-read
+GET v1/organizations/:organizationId/member-changes accesslobby-web private-read
+GET v1/organizations/:organizationId/member-jobs accesslobby-web private-read
+GET v1/organizations/:organizationId/member-names accesslobby-web private-read
+GET v1/organizations/:organizationId/members accesslobby-web private-read
+GET v1/organizations/:organizationId/notices accesslobby-web private-read
+GET v1/organizations/:organizationId/outside-apps accesslobby-web private-read
+GET v1/organizations/:organizationId/overview accesslobby-web private-read
+GET v1/organizations/:organizationId/participants accesslobby-web private-read
+GET v1/organizations/:organizationId/sharing-stops accesslobby-web private-read
+GET v1/organizations/:organizationId/staff-import accesslobby-web private-read
+GET v1/organizations/:organizationId/units accesslobby-web private-read
+GET v1/organizations/:organizationId/units/:unitId/app-rules accesslobby-web private-read
+GET v1/organizations/:organizationId/units/:unitId/people accesslobby-web private-read
+GET v1/platform-applications/:clientId machine private-read
+GET v1/public/applications public directory
+GET v1/public/applications/:clientId public directory
+GET v1/public/directory public directory
+GET v1/public/directory/organizations/:publicId public directory
+GET v1/public/directory/pictures/:pictureId public directory
+GET v1/public/registration public unmetered
+GET v1/sharing-permissions accesslobby-web private-read
+GET v1/sharing-permissions/:applicationId/:purposeCode accesslobby-web private-read
+PATCH v1/applications/:applicationId accesslobby-web invitation-write
+PATCH v1/organizations/:organizationId/members/:personId accesslobby-web invitation-write
+PATCH v1/organizations/:organizationId/profile accesslobby-web invitation-write
+PATCH v1/organizations/:organizationId/units/:unitId accesslobby-web invitation-write
+POST v1/account/agent-changes/:changeId/answer accesslobby-web invitation-write 200
+POST v1/account/agent-permissions/:permissionId/stop accesslobby-web invitation-write 200
+POST v1/account/agents/:agentId/permissions accesslobby-web invitation-write 200
+POST v1/account/connections/:clientId/disconnect accesslobby-web invitation-write 200
+POST v1/account/connections/:clientId/organization accesslobby-web invitation-write 200
+POST v1/account/deletion-request accesslobby-web invitation-write 200
+POST v1/account/deletion-request/cancel accesslobby-web invitation-write 200
+POST v1/account/devices/end-others accesslobby-web invitation-write 200
+POST v1/account/recovery/cancel accesslobby-web invitation-write 200
+POST v1/account/recovery/key accesslobby-web invitation-write 200
+POST v1/account/recovery/key/remove accesslobby-web invitation-write 200
+POST v1/account/sessions/:handle/end accesslobby-web invitation-write 200
+POST v1/account/terms accesslobby-web invitation-write 200
+POST v1/admin/activation-automation operator invitation-write 200
+POST v1/admin/activation-jobs/:jobId/retry operator invitation-write 202
+POST v1/admin/ai operator invitation-write 200
+POST v1/admin/ai/descriptions/:applicationId/retry operator invitation-write 200
+POST v1/admin/application-changes/:changeId/decision operator invitation-write 200
+POST v1/admin/applications/:applicationId/activation-jobs operator invitation-write 202
+POST v1/admin/applications/:applicationId/launch operator invitation-write 200
+POST v1/admin/applications/:applicationId/logo operator invitation-write 200
+POST v1/admin/applications/:applicationId/pictures operator invitation-write 200
+POST v1/admin/applications/:applicationId/review operator invitation-write 200
+POST v1/admin/applications/:applicationId/signup operator invitation-write 200
+POST v1/admin/applications/:applicationId/suspension operator invitation-write 200
+POST v1/admin/approvals/:approvalId/close operator invitation-write 200
+POST v1/admin/billing/invoices operator invitation-write 200
+POST v1/admin/billing/invoices/:invoiceId/settle operator invitation-write 200
+POST v1/admin/billing/plans operator invitation-write 200
+POST v1/admin/billing/plans/:planId/retire operator invitation-write 200
+POST v1/admin/company-checks/:checkId/decision operator invitation-write 200
+POST v1/admin/deletion-requests/:requestId/decision operator invitation-write 200
+POST v1/admin/deletion-requests/:requestId/fulfilment operator invitation-write 200
+POST v1/admin/directory operator invitation-write 200
+POST v1/admin/invitation-reports/:reportId/decision operator invitation-write 200
+POST v1/admin/legal-links operator invitation-write 200
+POST v1/admin/machine-identities/:identityId/decision operator invitation-write 200
+POST v1/admin/machine-identities/:identityId/stop operator invitation-write 200
+POST v1/admin/organizations/:organizationId/directory operator invitation-write 200
+POST v1/admin/organizations/:organizationId/staff-import operator invitation-write 200
+POST v1/admin/outside-apps/:applicationId/decision operator invitation-write 200
+POST v1/admin/people/:personId/roles operator invitation-write 200
+POST v1/admin/people/:personId/sessions/:handle/end operator invitation-write 200
+POST v1/admin/people/:personId/status operator invitation-write 200
+POST v1/admin/people/email-lookup operator invitation-write 200
+POST v1/admin/recovery-requests/:requestId/decision operator invitation-write 200
+POST v1/admin/registration operator invitation-write 200
+POST v1/admin/sharing-requests/:requestId/decision operator invitation-write 200
+POST v1/admin/terms-versions operator invitation-write 200
+POST v1/application-groups accesslobby-web invitation-write 200
+POST v1/application-groups/:groupId accesslobby-web invitation-write 200
+POST v1/application-tests accesslobby-web app-registration-write
+POST v1/application-tests/:applicationId/end accesslobby-web app-registration-write
+POST v1/application-transfers/:transferId/decision accesslobby-web invitation-write 200
+POST v1/applications accesslobby-web app-registration-write
+POST v1/applications/:applicationId/authority-notices accesslobby-web invitation-write 200
+POST v1/applications/:applicationId/cancel accesslobby-web invitation-write 200
+POST v1/applications/:applicationId/change accesslobby-web invitation-write 200
+POST v1/applications/:applicationId/change/:changeId/proof accesslobby-web invitation-write 200
+POST v1/applications/:applicationId/change/:changeId/switch accesslobby-web invitation-write 200
+POST v1/applications/:applicationId/change/:changeId/withdraw accesslobby-web invitation-write 200
+POST v1/applications/:applicationId/favourite accesslobby-web invitation-write 200
+POST v1/applications/:applicationId/grants accesslobby-web invitation-write
+POST v1/applications/:applicationId/group accesslobby-web invitation-write 200
+POST v1/applications/:applicationId/installations accesslobby-web invitation-write
+POST v1/applications/:applicationId/key-requirement accesslobby-web invitation-write 200
+POST v1/applications/:applicationId/keys accesslobby-web invitation-write 200
+POST v1/applications/:applicationId/keys/:keyId/remove accesslobby-web invitation-write 200
+POST v1/applications/:applicationId/listing accesslobby-web invitation-write 200
+POST v1/applications/:applicationId/long-description accesslobby-web invitation-write 200
+POST v1/applications/:applicationId/machine-access/:permissionId/answer accesslobby-web invitation-write 200
+POST v1/applications/:applicationId/pictures accesslobby-web invitation-write 200
+POST v1/applications/:applicationId/resubmit accesslobby-web invitation-write 200
+POST v1/applications/:applicationId/sharing-requests accesslobby-web invitation-write
+POST v1/applications/:applicationId/signup accesslobby-web invitation-write 200
+POST v1/applications/:applicationId/support accesslobby-web invitation-write 200
+POST v1/applications/:applicationId/transfer accesslobby-web invitation-write
+POST v1/applications/:applicationId/transfer/cancel accesslobby-web invitation-write 200
+POST v1/applications/:applicationId/verify-origin accesslobby-web invitation-write
+POST v1/backchannel-logout public unmetered
+POST v1/invitations/:invitationId/report accesslobby-web invitation-write 200
+POST v1/invitations/:invitationId/respond accesslobby-web invitation-write
+POST v1/machine-changes machine private-read 200
+POST v1/machine-identities accesslobby-web app-registration-write
+POST v1/machine-identities/:identityId/app-requests accesslobby-web invitation-write 200
+POST v1/machine-identities/:identityId/app-requests/:permissionId/end accesslobby-web invitation-write 200
+POST v1/machine-identities/:identityId/key accesslobby-web invitation-write 200
+POST v1/machine-identities/:identityId/responsible-person accesslobby-web invitation-write 200
+POST v1/machine-identities/:identityId/stop accesslobby-web invitation-write 200
+POST v1/machine-passes machine private-read 200
+POST v1/my-organization-access/check any-client private-read 200
+POST v1/organization-installations/:installationId/access-requests accesslobby-web invitation-write
+POST v1/organization-installations/:installationId/access-requests/:requestId/cancel accesslobby-web invitation-write 200
+POST v1/organization-installations/:installationId/access-requests/:requestId/decision accesslobby-web invitation-write 200
+POST v1/organization-installations/:installationId/access-review-schedule accesslobby-web invitation-write 200
+POST v1/organization-installations/:installationId/access-review-schedule/end accesslobby-web invitation-write 200
+POST v1/organization-installations/:installationId/access-reviews accesslobby-web invitation-write
+POST v1/organization-installations/:installationId/access-reviews/:reviewId/items/:assignmentId/decision accesslobby-web invitation-write 200
+POST v1/organization-installations/:installationId/assignments accesslobby-web invitation-write
+POST v1/organization-installations/:installationId/assignments/:assignmentId/end accesslobby-web invitation-write 200
+POST v1/organization-installations/:installationId/confirmation accesslobby-web invitation-write 200
+POST v1/organization-installations/:installationId/delegations accesslobby-web invitation-write
+POST v1/organization-installations/:installationId/delegations/:delegationId/end accesslobby-web invitation-write 200
+POST v1/organization-installations/:installationId/end accesslobby-web invitation-write 200
+POST v1/organization-installations/:installationId/groups accesslobby-web invitation-write
+POST v1/organization-installations/:installationId/groups/:groupId/membership accesslobby-web invitation-write 200
+POST v1/organization-installations/:installationId/job-rules accesslobby-web invitation-write
+POST v1/organization-installations/:installationId/job-rules/:ruleId/renew accesslobby-web invitation-write 200
+POST v1/organization-installations/:installationId/job-rules/:ruleId/retire accesslobby-web invitation-write 200
+POST v1/organizations accesslobby-web invitation-write
+POST v1/organizations/:organizationId/company-checks accesslobby-web invitation-write
+POST v1/organizations/:organizationId/email-invitations accesslobby-web invitation-write
+POST v1/organizations/:organizationId/email-invitations/batch accesslobby-web invitation-write 200
+POST v1/organizations/:organizationId/invitations accesslobby-web invitation-write
+POST v1/organizations/:organizationId/listing accesslobby-web invitation-write 200
+POST v1/organizations/:organizationId/member-changes accesslobby-web invitation-write 200
+POST v1/organizations/:organizationId/members/:personId/job accesslobby-web invitation-write 200
+POST v1/organizations/:organizationId/members/:personId/participation accesslobby-web invitation-write 200
+POST v1/organizations/:organizationId/sharing-decisions accesslobby-web invitation-write 200
+POST v1/organizations/:organizationId/sharing-stops/confirmation accesslobby-web invitation-write 200
+POST v1/organizations/:organizationId/staff-import/keys accesslobby-web invitation-write
+POST v1/organizations/:organizationId/staff-import/people/:staffId/invite accesslobby-web invitation-write 200
+POST v1/organizations/:organizationId/units accesslobby-web invitation-write
+POST v1/organizations/:organizationId/units/:unitId/app-rules accesslobby-web invitation-write
+POST v1/organizations/:organizationId/units/:unitId/app-rules/:ruleId/renew accesslobby-web invitation-write 200
+POST v1/organizations/:organizationId/units/:unitId/app-rules/:ruleId/retire accesslobby-web invitation-write 200
+POST v1/organizations/:organizationId/units/:unitId/close accesslobby-web invitation-write 200
+POST v1/organizations/:organizationId/units/:unitId/people accesslobby-web invitation-write 200
+POST v1/peer-sessions/end peer-receipt capability
+POST v1/peer-sessions/status peer-receipt capability
+POST v1/platform-applications machine app-registration-write 200
+POST v1/platform-applications/:clientId/check-address machine app-registration-write 200
+POST v1/public/account-recovery recovery-key auth-resolution 200
+POST v1/public/account-recovery/status recovery-key auth-resolution 200
+POST v1/public/page-speed public capability
+POST v1/session/end bearer auth-resolution
+POST v1/sharing-permissions/:applicationId/:purposeCode accesslobby-web invitation-write 200
+POST v1/sharing-permissions/:applicationId/:purposeCode/withdrawal accesslobby-web invitation-write 200
+POST v1/standing machine private-read 200
+POST v1/verification-results machine app-registration-write 200
+PUT v1/admin/billing/organizations/:organizationId/plan operator invitation-write
+PUT v1/organizations/:organizationId/contacts/:kind accesslobby-web invitation-write
+PUT v1/organizations/:organizationId/member-list accesslobby-web invitation-write
+PUT v1/organizations/:organizationId/my-name accesslobby-web invitation-write
