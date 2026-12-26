@@ -34,7 +34,7 @@ export default function MoveYourUsersIn() {
       <ol className="developer-steps">
         <li><strong>Start signed in.</strong> The person is signed in to your app the old way. On your server, remember that session, <code>state</code>, <code>nonce</code> and the time.</li>
         <li><strong>Ask for a fresh sign-in.</strong> Send them to AccessLobby with <code>prompt=login</code> and <code>max_age=0</code>.</li>
-        <li><strong>Check what comes back.</strong> Do all the usual token, <code>/v1/me</code> and <code>/v1/application-entry</code> checks. <code>auth_time</code> must not be before the start; allow 5 seconds of clock difference.</li>
+        <li><strong>Check what comes back.</strong> Do all the usual token, <code>/v1/me</code> and <code>/v1/application-entry</code> checks. <code>auth_time</code> must not be before the start; allow 5 seconds of clock difference. Allow them only when you asked with <code>prompt=login</code> yourself. Otherwise a password typed in another app a moment ago would count as fresh in yours.</li>
         <li><strong>Check the old session again.</strong> It must still be the same one, for the same user.</li>
         <li><strong>Confirm.</strong> Show both accounts and let the person say yes.</li>
         <li><strong>Save the link</strong> in one database transaction, and note it in your security log.</li>
