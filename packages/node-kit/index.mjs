@@ -22,6 +22,7 @@ const outcomes = {
   ended: { status: 401, title: 'Your sign-in ended', message: 'It ended before we could finish. Please sign in again.' },
   expired: { status: 400, title: 'This sign-in took too long', message: 'It was already finished, or it was open too long. Please sign in again.' },
   cancelled: { status: 400, title: 'Sign-in was not finished', message: 'Nothing was changed. You can try again.' },
+  not_fresh: { status: 400, title: 'Please sign in once more', message: 'This page needs you to enter your password or use your passkey again. Go back and try once more.' },
   busy: { status: 429, title: 'Too many tries', message: 'Please wait a minute, then try again.' },
   unavailable: { status: 503, title: 'Sign-in is not available right now', message: 'We could not reach the sign-in service. This does not affect your access. Please try again soon.' },
   signed_in_elsewhere: { status: 503, title: 'You are signed out of this app only', message: 'We could not reach AccessLobby, so other apps in this browser may still be signed in. Open AccessLobby and sign out there.' },
@@ -82,8 +83,14 @@ export function createAccessLobby(options) {
   if (!/^[a-z0-9_-]{1,80}$/.test(clientId ?? '')) throw new TypeError('AccessLobby: clientId is missing or malformed');
   if (typeof cookieSecret !== 'string' || cookieSecret.length < 32) throw new TypeError('AccessLobby: cookieSecret must be a random value of at least 32 characters');
   if (localPath(callbackPath) !== callbackPath) throw new TypeError('AccessLobby: callbackPath must be a path');
-  const secure = origin.startsWith('https:'), prefix = secure ? '__Host-' : '';
-  const sessionCookie = `${prefix}al-session`, flowCookie = `${prefix}al-flow`, redirectUri = origin + callbackPath;
+  // Several apps can share one host name. Each then needs its own cookie name, and a path keeps its cookies to its own pages.
+  const cookieName = options.cookieName ?? 'al', cookiePath = options.cookiePath ?? '/';
+  if (typeof cookieName !== 'string' || !/^[a-z0-9_-]{1,40}$/.test(cookieName)) throw new TypeError('AccessLobby: cookieName must be 1 to 40 of a-z, 0-9, _ and -');
+  if (typeof cookiePath !== 'string' || !/^\/(?:[A-Za-z0-9._~-]+(?:\/[A-Za-z0-9._~-]+)*)?$/.test(cookiePath) || localPath(cookiePath) !== cookiePath) throw new TypeError('AccessLobby: cookiePath must be a path without a slash at the end');
+  if (cookiePath !== '/' && !callbackPath.startsWith(`${cookiePath}/`)) throw new TypeError('AccessLobby: callbackPath must be inside cookiePath');
+  // Browsers accept the stricter __Host- name only for the whole host.
+  const secure = origin.startsWith('https:'), prefix = !secure ? '' : cookiePath === '/' ? '__Host-' : '__Secure-';
+  const sessionCookie = `${prefix}${cookieName}-session`, flowCookie = `${prefix}${cookieName}-flow`, redirectUri = origin + callbackPath;
 
   // ---- Encrypted cookies. Each kind has its own audience, so one can never stand in for the other. ----
   let sealingKey;
@@ -96,7 +103,7 @@ export function createAccessLobby(options) {
       return (await jwtDecrypt(value, await key(), { issuer: clientId, audience: kind, currentDate: new Date(now()), keyManagementAlgorithms: ['dir'], contentEncryptionAlgorithms: ['A256GCM'] })).payload;
     } catch { return null; }
   };
-  const cookie = (name, value, maxAge) => `${name}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${secure ? '; Secure' : ''}`;
+  const cookie = (name, value, maxAge) => `${name}=${value}; Path=${cookiePath}; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${secure ? '; Secure' : ''}`;
   const redirect = (location, cookies = []) => {
     const headers = new Headers({ location, 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' });
     for (const item of cookies) headers.append('set-cookie', item);
@@ -205,6 +212,8 @@ export function createAccessLobby(options) {
     }
     if (id.nonce !== flow.nonce || (id.azp !== undefined && id.azp !== clientId) || (Array.isArray(id.aud) && id.aud.length > 1 && id.azp !== clientId) ||
         access.azp !== clientId || access.sub !== id.sub || access.sid !== id.sid) throw new SignInError('expired', 'token_mismatch');
+    // A fresh sign-in was asked for. The address could have been changed by hand on the way, so only the signed time counts.
+    if (flow.freshFrom !== undefined && !(Number.isSafeInteger(id.auth_time) && id.auth_time >= flow.freshFrom - 5)) throw new SignInError('not_fresh', 'sign_in_not_fresh');
     return { flow, id, access, accessToken: tokens.access_token };
   }
 
@@ -221,8 +230,9 @@ export function createAccessLobby(options) {
       name: typeof id.name === 'string' ? id.name : null };
     const organization = website ? await sharedOrganization(authorization, me.person.id) : undefined;
     // Whatever the app returns here comes back with every session: its own user ID, for example.
-    const data = onSignIn ? await onSignIn(person, organization) ?? null : null;
-    const sealed = await seal('session', { person, data, ...(organization ? { organization } : {}), receipt: peer.receipt, checkedAt: askedAt, check: Math.min(peer.checkAfterSeconds, maximumCheckSeconds),
+    const signedInAt = Number.isSafeInteger(id.auth_time) && id.auth_time > 0 ? id.auth_time : null;
+    const data = onSignIn ? await onSignIn(person, organization, { signedInAt: signedInAt && new Date(signedInAt * 1000), fresh: flow.freshFrom !== undefined }) ?? null : null;
+    const sealed = await seal('session', { person, data, ...(signedInAt ? { signedInAt } : {}), ...(organization ? { organization } : {}), receipt: peer.receipt, checkedAt: askedAt, check: Math.min(peer.checkAfterSeconds, maximumCheckSeconds),
       grace: Math.min(peer.offlineGraceSeconds, maximumGraceSeconds) }, peer.expiresAt);
     if (sealed.length > cookieLimit) throw new SignInError('setup', 'session_data_too_large');
     return redirect(new URL(localPath(flow.returnTo), origin).href,
@@ -244,7 +254,7 @@ export function createAccessLobby(options) {
     const active = () => {
       if (known.ended || now() >= claims.exp * 1000) return { state: 'signed-out' };
       const age = now() - known.checkedAt;
-      return age >= 0 && age < claims.grace * 1000 ? { state: 'active', person: claims.person, data: claims.data, ...(website ? { organization: claims.organization ?? { state: 'unavailable' } } : {}), expiresAt: new Date(claims.exp * 1000) } : { state: 'unavailable' };
+      return age >= 0 && age < claims.grace * 1000 ? { state: 'active', person: claims.person, data: claims.data, signedInAt: claims.signedInAt ? new Date(claims.signedInAt * 1000) : null, ...(website ? { organization: claims.organization ?? { state: 'unavailable' } } : {}), expiresAt: new Date(claims.exp * 1000) } : { state: 'unavailable' };
     };
     const started = now();
     if (known.ended || (started - known.checkedAt >= 0 && started - known.checkedAt < claims.check * 1000)) return active();
@@ -277,14 +287,17 @@ export function createAccessLobby(options) {
   return {
     sessionCookie,
 
-    /** Send the person to AccessLobby. `?returnTo=/path` brings them back there; `?create=1` opens "Create account". */
+    /** Send the person to AccessLobby. `?returnTo=/path` brings them back there; `?create=1` opens "Create account".
+     * `?fresh=1` asks for the password or passkey again, also from somebody who is signed in, and `callback` refuses anything older. */
     async signIn(request) {
       try {
         const query = new URL(request.url).searchParams, { authorization_endpoint: endpoint } = await discover();
-        const flow = { state: random(), nonce: random(), verifier: random(), returnTo: localPath(query.get('returnTo') ?? '/') };
+        const create = query.get('create') === '1', fresh = query.get('fresh') === '1';
+        const flow = { state: random(), nonce: random(), verifier: random(), returnTo: localPath(query.get('returnTo') ?? '/'),
+          ...(fresh ? { freshFrom: Math.floor(now() / 1000) } : {}) };
         const target = new URL(endpoint);
         for (const [name, value] of Object.entries({ response_type: 'code', client_id: clientId, redirect_uri: redirectUri, scope: 'openid profile email', state: flow.state, nonce: flow.nonce,
-          code_challenge: await digest(flow.verifier), code_challenge_method: 'S256', ...(query.get('create') === '1' ? { prompt: 'create' } : {}) })) target.searchParams.set(name, value);
+          code_challenge: await digest(flow.verifier), code_challenge_method: 'S256', ...(create ? { prompt: 'create' } : fresh ? { prompt: 'login' } : {}), ...(fresh ? { max_age: '0' } : {}) })) target.searchParams.set(name, value);
         return redirect(target.href, [cookie(flowCookie, await seal('flow', flow, Math.floor(now() / 1000) + flowSeconds), flowSeconds)]);
       } catch (error) { return failed(error, request); }
     },

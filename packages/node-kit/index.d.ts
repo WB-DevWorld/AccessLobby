@@ -13,14 +13,22 @@ export type OrganizationState =
   | { state: 'unavailable' };
 export type Session<Data = unknown> =
   | { state: 'active'; person: Person; data: Data | null; expiresAt: Date;
+      /** When the person last entered a password or used a passkey, maybe for another app. `null` if AccessLobby did not say. */
+      signedInAt: Date | null;
       /** Only with the `organization` option. As it was at sign-in. */
       organization?: OrganizationState }
   | { state: 'signed-out' }
   /** The check could not be made. Say "try again", never "no access". */
   | { state: 'unavailable' };
-export type SignInErrorKind = 'denied' | 'suspended' | 'signup_closed' | 'ended' | 'expired' | 'cancelled' | 'busy' | 'unavailable' | 'signed_in_elsewhere' | 'setup';
+export type SignInErrorKind = 'denied' | 'suspended' | 'signup_closed' | 'ended' | 'expired' | 'cancelled' | 'not_fresh' | 'busy' | 'unavailable' | 'signed_in_elsewhere' | 'setup';
 export class SignInError extends Error {
   readonly kind: SignInErrorKind; readonly code: string; readonly status: number; readonly title: string; readonly detail: string; readonly requestId?: string;
+}
+export interface SignInDetails {
+  /** When the person last entered a password or used a passkey. */
+  signedInAt: Date | null;
+  /** This sign-in was asked for with `?fresh=1`, and the time was checked. */
+  fresh: boolean;
 }
 export interface AccessLobbyOptions<Data = unknown> {
   issuer: string; api: string; clientId: string;
@@ -35,12 +43,16 @@ export interface AccessLobbyOptions<Data = unknown> {
   /** Default `origin/`. Must be the registered sign-out return address. */
   logoutUri?: string;
   signedOutPath?: string;
+  /** Starts the name of both cookies. Default `al`. Give each app its own when several share one host name. */
+  cookieName?: string;
+  /** Default `/`. For example `/shop`: the browser then sends the cookies only to pages of this app. `callbackPath` must be inside it. */
+  cookiePath?: string;
   /** Read the one organization the person chose to share with this app. Needs `website`. */
   organization?: boolean;
   /** The AccessLobby website, where people choose. */
   website?: string;
   /** Find or create your own user here. A small result comes back as `session.data`. */
-  onSignIn?(person: Person, organization?: OrganizationState): Data | null | undefined | Promise<Data | null | undefined>;
+  onSignIn?(person: Person, organization: OrganizationState | undefined, details: SignInDetails): Data | null | undefined | Promise<Data | null | undefined>;
   /** Every value except `cause` is safe to log. */
   onError?(error: { kind: SignInErrorKind; code: string; requestId?: string; cause?: unknown }): void;
   errorPage?(error: SignInError, request: Request): Response | Promise<Response>;
