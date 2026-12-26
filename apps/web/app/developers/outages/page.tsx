@@ -40,6 +40,7 @@ Please try again in a moment.
     <section id="open"><h2>What should keep working</h2>
       <ul className="check-list">
         <li>Public pages, search and prices</li>
+        <li>Buying in a shop: anyone can order and pay as a guest. Tell a customer who was signed in that you cannot confirm their account right now, and what that changes, such as their own prices or their order list</li>
         <li>Payments and orders that were already accepted</li>
         <li>Messages from your payment provider and other systems</li>
         <li>Scheduled jobs that do not act for a signed-in person</li>
