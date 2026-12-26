@@ -26,7 +26,8 @@ function inline(text: string): ReactNode {
     if (/^`.+`$/.test(part)) return <code key={index}>{part.slice(1, -1)}</code>;
     const link = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(part);
     if (link) return legalFilePath[link[2]!] ? <a key={index} href={legalFilePath[link[2]!]}>{link[1]}</a> : link[1];
-    return <Fragment key={index}>{part}</Fragment>;
+    // An email address is written in two pieces, so that Cloudflare does not hide it from visitors without scripts.
+    return <Fragment key={index}>{...part.split(/(?=@)/)}</Fragment>;
   });
 }
 
