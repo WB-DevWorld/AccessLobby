@@ -27,7 +27,7 @@ export const applicationLogoNotices: Record<string, string> = {
   saved: 'Logo saved. Sign-in pages show it within about five minutes.', removed: 'Logo removed. Sign-in pages stop showing it within about five minutes.',
   invalid_application_logo: 'Choose a PNG image no larger than 256 KB.',
   invalid_application_logo_size: 'Use a PNG between 64 and 2048 pixels on each side, and no more than four times as wide as it is tall.',
-  stale_application_logo: 'This app or logo changed. Check the current logo and submit again.',
+  stale_application_logo: 'This app or logo changed. Nothing was saved. Check the current logo and submit again.',
   application_logo_unavailable: 'Only active first-party apps can have a logo.',
   protected_application: 'Core AccessLobby services use AccessLobby branding.',
   unavailable: 'The update could not be confirmed. Check the current logo before retrying.',

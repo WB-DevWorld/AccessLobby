@@ -126,7 +126,7 @@ export function adminNextHref(kind: AdminListKind, q: unknown, after: string, st
 export const adminNotices: Record<string, string> = {
   approved: 'First-party review approved. The application is still inactive until the private operator completes domain and Keycloak checks.',
   rejected: 'Application review rejected. This configuration cannot be activated.',
-  stale_application_review: 'This application changed while you were reviewing it. Check the current details before deciding.',
+  stale_application_review: 'This application changed while you were reviewing it. Nothing was saved. Check the current details before deciding.',
   application_review_unavailable: 'This application cannot be reviewed in its current state.',
   independent_reviewer_required: 'The application owner cannot review their own request. Ask another authorized reviewer.',
   origin_proof_required: 'The application owner must verify the callback domain before approval.',

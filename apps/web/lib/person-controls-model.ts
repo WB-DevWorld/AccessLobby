@@ -27,7 +27,7 @@ export const personControlNotices: Record<string, string> = {
   suspended: 'Person suspended. Current AccessLobby requests are denied and existing peer-session receipts have ended.',
   reenabled: 'Person re-enabled. A fresh authentication response is required before this person can use AccessLobby again.',
   unchanged: 'This person already has that status. No new change was recorded.',
-  stale_person_change: 'This record changed after the page loaded. Review its current status before trying again.',
+  stale_person_change: 'This record changed after the page loaded. Nothing was saved. Review its current status before trying again.',
   protected_operator_person: 'This person holds a platform operator role. Use the protected operator offboarding process.',
   self_status_change_forbidden: 'You cannot change your own person status here.',
   invalid_person_change: 'Check the change reference and current page before submitting again.',

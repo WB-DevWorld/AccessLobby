@@ -1,10 +1,10 @@
 {
   "contract": "accesslobby.wordpress-plugin.v1",
-  "version": "0.2.0-beta.1",
-  "package": "https://app.accesslobby.com/downloads/wordpress/accesslobby-sso-0.2.0-beta.1.zip",
-  "sha256": "d7a12c116d21e9695c5cea53e1d81109a6eaf72a5216f4f535eb3d8009cf7325",
+  "version": "0.2.0-beta.2",
+  "package": "https://app.accesslobby.com/downloads/wordpress/accesslobby-sso-0.2.0-beta.2.zip",
+  "sha256": "b95db06daebdeeb3e093bab4af2401bfd50b57c9d0cca0fc2ea3614ba41cc6bb",
   "requires": "6.9",
   "requires_php": "8.3",
-  "tested": "7.1",
-  "notes": "Longer sign-ins (up to 12 hours), setup in four steps, a site check, plain error pages, privacy tools and updates from AccessLobby."
+  "tested": "7.2",
+  "notes": "Clearer message in AccessLobby only mode. Tested with WordPress 7.2 and WooCommerce 11.4."
 }

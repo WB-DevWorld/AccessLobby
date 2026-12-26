@@ -114,7 +114,7 @@ export const legalLinksNotices: Record<string, string> = {
   invalid_legal_link_url: 'Use a public HTTPS page address, for example https://your-domain/privacy. Leave it blank to use the text on this website.',
   invalid_support_contact: 'Use an email address (for example support@your-domain) or a public HTTPS page. Leave it blank to remove the support contact.',
   invalid_legal_link_text: 'Use 2 to 80 characters of plain link text, without angle brackets.',
-  stale_legal_links: 'The links changed since you opened this page. Review the current values and submit again.',
+  stale_legal_links: 'The links changed since you opened this page. Nothing was saved. Review the current values and submit again.',
   invalid_legal_links: 'Check the addresses, link text and change reference.',
   unavailable: 'The update could not be confirmed. Check the current links before retrying.',
 };

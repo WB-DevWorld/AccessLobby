@@ -26,11 +26,11 @@ function job(value: unknown) {
   const label = value.trim().replace(/\s+/g, ' ');
   return label.length >= 2 && label.length <= 60 && !/[\u0000-\u001f\u007f]/.test(label) ? { label, key: label.toLowerCase() } : null;
 }
+const instant = (value: unknown) => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(value) && Number.isFinite(Date.parse(value));
 function jobInput(value: unknown) {
   const body = object(value);
-  if (!body || !keysWithin(body, ['job'])) return fail(400, 'invalid_member_job');
-  if (body.job === null) return null;
-  return job(body.job) ?? fail(400, 'invalid_member_job');
+  if (!body || !keysWithin(body, ['job'], ['seenAt']) || ('seenAt' in body && !instant(body.seenAt))) return fail(400, 'invalid_member_job');
+  return { job: body.job === null ? null : job(body.job) ?? fail(400, 'invalid_member_job'), seenAt: body.seenAt as string | undefined };
 }
 function ruleInput(value: unknown) {
   const body = object(value);
@@ -89,9 +89,11 @@ export class JobRuleStore extends OrganizationAssignmentStore {
       WHERE r.organization_id=$1 AND r.job_key=$2 AND r.ended_at IS NULL ORDER BY r.created_at,r.id`, [organizationId, jobKey])).rows;
   }
 
-  /** Set, change or clear (job: null) a member's job. Owners and administrators only. */
+  /** Set, change or clear (job: null) a member's job. Owners and administrators only.
+   * With seenAt (the asOf of the list the person was looking at), a job that
+   * changed after it is not overwritten. */
   async setJob(actor: string, organizationId: string, personId: string, value: unknown, auth?: AuthenticatedSubject) {
-    const input = jobInput(value);
+    const { job: input, seenAt } = jobInput(value);
     if (!validId(organizationId) || !validId(personId)) return fail(404, 'member_not_found');
     return this.transaction(actor, auth, async db => {
       const active = await db.query("SELECT 1 FROM organizations WHERE id=$1 AND status='active' FOR SHARE", [organizationId]);
@@ -107,6 +109,9 @@ export class JobRuleStore extends OrganizationAssignmentStore {
       if ((current?.job ?? null) === (input?.label ?? null)) {
         return { contract: jobRulesContract, personId: personId.toLowerCase(), termId: term.id, job: current?.job ?? null, changed: false };
       }
+      // Read after the lock above, so a change that was still being saved counts too.
+      if (seenAt && (await db.query('SELECT 1 FROM organization_member_jobs WHERE term_id=$1 AND greatest(started_at,ended_at)>$2 LIMIT 1',
+        [term.id, seenAt])).rowCount) return fail(409, 'stale_member_job');
       if (current) {
         await db.query(`UPDATE organization_member_jobs SET ended_at=clock_timestamp(),ended_by=$2,end_reason=$3 WHERE id=$1`,
           [current.id, actor, input ? 'changed' : 'cleared']);
@@ -188,10 +193,12 @@ export class JobRuleStore extends OrganizationAssignmentStore {
     if (!validId(organizationId)) return fail(404, 'organization_not_found');
     return this.transaction(actor, auth, async db => {
       if (!await lockApplicationManager(db, { owner_person_id: '', owner_organization_id: organizationId }, actor)) return fail(404, 'organization_not_found');
+      // The database's own clock, read before the list: setJob compares it with the times the database wrote.
+      const asOf = (await db.query<{ now: Date }>('SELECT clock_timestamp() AS now')).rows[0]!.now.toISOString();
       const rows = (await db.query<{ person_id: string; term_id: string; job: string; started_at: Date }>(`SELECT p.person_id,j.term_id,j.job,j.started_at
         FROM organization_member_jobs j JOIN organization_membership_periods p ON p.id=j.term_id AND p.ended_at IS NULL
         WHERE j.organization_id=$1 AND j.ended_at IS NULL ORDER BY lower(j.job),p.person_id LIMIT 500`, [organizationId])).rows;
-      return { contract: jobRulesContract, organizationId: organizationId.toLowerCase(),
+      return { contract: jobRulesContract, organizationId: organizationId.toLowerCase(), asOf,
         jobs: rows.map(row => ({ personId: row.person_id, termId: row.term_id, job: row.job, since: row.started_at.toISOString() })) };
     });
   }

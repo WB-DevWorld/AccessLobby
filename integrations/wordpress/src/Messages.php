@@ -7,6 +7,9 @@ final class Messages {
 	public static function visitor( string $code ): string {
 		switch ( $code ) {
 			case 'account_link_required':
+				if ( 'enforced' === Config::get()['mode'] ) {
+					return __( 'This site already has an account with your email address, and it is not connected to your AccessLobby account. Contact the site administrator.', 'accesslobby-sso' );
+				}
 				return __( 'This site already has an account that needs to be connected first. Sign in to that account with your site password, open your profile or account page and choose Connect AccessLobby. If you cannot, contact the site administrator.', 'accesslobby-sso' );
 			case 'verified_email_required':
 				return __( 'Your AccessLobby email address is not verified yet. Open your AccessLobby account, choose Verify email and follow the link in the email. Then sign in here again.', 'accesslobby-sso' );
