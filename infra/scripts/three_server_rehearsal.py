@@ -19,7 +19,6 @@ images in the local Docker engine, about 12 GB of memory and root for the test
 addresses.
 """
 import contextlib
-import gzip
 import json
 import os
 import pathlib
@@ -30,6 +29,7 @@ import subprocess
 import sys
 import threading
 import time
+import zlib
 from urllib.parse import parse_qs, urlencode, urlsplit
 
 for name in ("HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy", "ALL_PROXY", "all_proxy"):
@@ -430,10 +430,72 @@ def in_database(name, service, script, data=None):
     return result.stdout
 
 
+def restore_beside(service, digits, data):
+    """The runbook's way: Dokploy's own restore, into a new and empty database beside the one in use.
+    A file that was cut short is unpacked as far as it goes, as `gunzip` does."""
+    user, database = SERVICES[service]
+    beside = f"{database}_at_{digits}"
+    in_postgres(service, f'CREATE DATABASE "{beside}" TEMPLATE template0')
+    result = subprocess.run(["docker", "exec", "-i", f"{PREFIX}-db", "docker", "exec", "-e", f"DB_NAME={beside}", "-e", f"DB_USER={user}",
+                             "-i", f"database-{service}-1", "bash", "-c", RESTORE], input=zlib.decompressobj(31).decompress(data),
+                            capture_output=True, timeout=600)
+    return beside, result.returncode
+
+
+def in_postgres(service, statement, database="postgres"):
+    return compose("db", "database", "exec", "-T", service, "psql", "-U", SERVICES[service][0], "-d", database, "-qAtc", statement).strip()
+
+
+def tables(service, database=None):
+    return in_postgres(service, "SELECT string_agg(schemaname || '.' || tablename, ' ' ORDER BY schemaname, tablename) FROM pg_tables "
+                       "WHERE schemaname NOT IN ('pg_catalog', 'information_schema')", database or SERVICES[service][1])
+
+
+def test_restore(results):
+    """Restore the backup of an older release, a file that was cut short and the wrong file, for both databases and without the archive."""
+    count = "SELECT count(*) FROM restored_people WHERE active"
+    for service in SERVICES:
+        sql("db", service, "CREATE TABLE restored_people (id int PRIMARY KEY, active boolean, note text); "
+            "INSERT INTO restored_people SELECT n, true, md5(n::text) FROM generate_series(1, 20000) n; CREATE TABLE only_in_%s ()" % service[:3])
+    wait(lambda: sql("app2", "identity-db", count) == "20000", 30, "the live copy")
+    older = {service: tables(service) for service in SERVICES}
+    backups = {service: in_database("app2", service, BACKUP) for service in SERVICES}
+    for service in SERVICES:
+        # A newer release's table points at an older one, and then everybody is lost.
+        sql("db", service, "CREATE TABLE newer_release (id int REFERENCES restored_people); INSERT INTO newer_release VALUES (1); "
+            "UPDATE restored_people SET active = false")
+
+    outcomes = {}
+    for service, other in (("iam-db", "identity-db"), ("identity-db", "iam-db")):
+        cut, cut_code = restore_beside(service, "1", backups[service][:len(backups[service]) * 9 // 10])
+        wrong, wrong_code = restore_beside(service, "2", backups[other])
+        outcomes[service] = {"cut_file": cut_code, "wrong_file": wrong_code,
+                             "wrong_file_seen": f"\nonly_in_{service[:3]} none 0" in archive("db", service, "compare", wrong, ARCHIVE_S3_PREFIX="")[1],
+                             "in_use_untouched": sql("db", service, "SELECT count(*) FROM restored_people") == "20000"}
+        for database in (cut, wrong):
+            archive("db", service, "drop", database, ARCHIVE_S3_PREFIX="")
+    record(results, "a cut backup file fails and the wrong file is seen, and neither touches the database in use",
+           all(seen["cut_file"] and seen["wrong_file_seen"] and seen["in_use_untouched"] for seen in outcomes.values()), **outcomes)
+
+    good = True
+    for service in SERVICES:
+        beside, code = restore_beside(service, "3", backups[service])
+        good &= code == 0 and tables(service, beside) == older[service]
+        former = archive("db", service, "use", beside, ARCHIVE_S3_PREFIX="")[1].split(" is kept as ")[1].split(":")[0]
+        good &= sql("db", service, count) == "20000"
+        wait(lambda: sql("app2", service, count) == "20000", 30, "the live copy after the swap")
+        restored = archive("db", service, "use", former, ARCHIVE_S3_PREFIX="")[1].split(" is kept as ")[1].split(":")[0]
+        good &= sql("db", service, count) == "0"
+        archive("db", service, "drop", restored, ARCHIVE_S3_PREFIX="")
+        sql("db", service, "DROP TABLE newer_release, restored_people, only_in_%s" % service[:3])
+    record(results, "an older release's backup is complete beside the database in use, and the swap works without the archive and can be undone", good)
+
+
 def test_backup(results):
     """Back up on the live copy, damage both databases, and put them back."""
+    sign_in()
     backups = {service: in_database("app2", service, BACKUP) for service in SERVICES}
-    people = {"iam-db": "SELECT count(*) FROM user_entity", "identity-db": "SELECT count(*) FROM persons"}
+    people = {"iam-db": "SELECT count(*) FROM user_entity", "identity-db": "SELECT count(*) FROM persons WHERE status = 'active'"}
     before = {service: sql("db", service, statement) for service, statement in people.items()}
     record(results, "a backup is taken on the live copy, the way Dokploy does it", all(len(data) > 10_000 for data in backups.values()),
            bytes={service: len(data) for service, data in backups.items()})
@@ -442,10 +504,14 @@ def test_backup(results):
     for name in ("app1", "app2"):
         compose(name, "app", "stop", *APPLICATIONS)
     sql("db", "iam-db", "DELETE FROM user_role_mapping; DELETE FROM credential; DROP TABLE user_attribute CASCADE")
-    sql("db", "identity-db", "DROP SCHEMA public CASCADE; CREATE SCHEMA public")
+    # A newer release was installed since the backup: restoring over this database would bring nobody back.
+    sql("db", "identity-db", "CREATE TABLE newer_release (person uuid REFERENCES persons); UPDATE persons SET status = 'suspended'")
     started = time.monotonic()
     for service, data in backups.items():
-        in_database("db", service, RESTORE, gzip.decompress(data))
+        beside, code = restore_beside(service, time.strftime("%Y%m%d%H%M%S", time.gmtime()), data)
+        if code:
+            raise SystemExit(f"{service}: the backup could not be restored")
+        archive("db", service, "use", beside, ARCHIVE_S3_PREFIX="")
     restored = time.monotonic() - started
     # A backup holds no permissions. The release's own migration job gives them back.
     for name in ("app1", "app2"):
@@ -744,6 +810,7 @@ def test(databases_only):
     if databases_only:
         test_archive(results)
         test_archive_in_trouble(results)
+        test_restore(results)
         test_databases(results, None)
     else:
         test_applications(results)

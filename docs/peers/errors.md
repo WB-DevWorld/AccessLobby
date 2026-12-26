@@ -26,6 +26,14 @@ This page lists every status code and `error` value that a peer app can receive 
 | 400 | `invalid_agent_change` | `POST /v1/machine-changes` | The body is not exactly `clientId`, `permissionId` and `summary`, or the summary is not one line of 10 to 300 characters (`agent-changes.ts`). | A client fault. Fix the request. |
 | 400 | `invalid_machine_entry_query` | `/v1/machine-entry` | The query is not exactly one valid `clientId`. | A client fault. Send your own client ID and nothing else. |
 | 400 | `invalid_standing_query` | `/v1/standing` | No questions, more than 100, an unknown field or something that is not an ID (`standing.ts`). | A client fault. Send 1 to 100 questions. |
+| 400 | `invalid_platform_application` | `POST /v1/platform-applications` | A field is missing or unknown (`platform-applications.ts`). | A client fault. The organization comes from the service and is never sent. |
+| 400 | `invalid_client_id` | `POST /v1/platform-applications` | Not 1 to 80 lower-case letters, numbers, `-` or `_`, or a reserved name (`applications.ts`). | A client fault. Choose another. |
+| 400 | `invalid_application_name` | `POST /v1/platform-applications` | Not 2 to 120 characters. | A client fault. |
+| 400 | `invalid_application_description` | `POST /v1/platform-applications` | Not one line of 10 to 280 characters. | Shorten it or leave it out. |
+| 400 | `invalid_application_url` | `POST /v1/platform-applications` | An address is not exact https, or has a query or fragment. | A client fault. Send the address the app really uses. |
+| 400 | `application_origin_mismatch` | `POST /v1/platform-applications` | The addresses are on different origins. | Use one https origin. |
+| 400 | `invalid_visibility` | `POST /v1/platform-applications` | Neither `discoverable` nor `hidden`. | A client fault. |
+| 400 | `invalid_admission` | `POST /v1/platform-applications` | Neither `authenticated_open` nor `grant_required`. | A client fault. |
 | 401 | `unauthorized` | Bearer routes | The `Authorization: Bearer` header is missing or malformed, or the token failed verification. Verification covers signature, issuer, audience, expiry, `azp` admission, `iat` and `sid` shape (`main.ts:167`, `:174`, `auth.ts:22-49`). For `POST /v1/session/end`, any request body also gives this code (`main.ts:119`, `:125`). | Do not retry with the same token. At sign-in, show "no access" (PR #148 classes it with access refusals). Later, end the local session and sign in again. |
 | 401 | `session_ended` | Bearer routes | Several conditions give this code (`main.ts:179-184`, `request-authentication.ts:13-49`, `applications.ts:245`):<br>• the token's `sid` was signed out<br>• the token predates the person's cutoff<br>• the subject link no longer matches<br>• the token expired during the request<br>• the app's registry row stopped being active | End the local session and send the person to sign in again. |
 | 401 | `missing_session` | `POST /v1/session/end` (any client); `/v1/me` etc. only for `accesslobby-web` | The bearer has no `sid` claim (`main.ts:127`, `:178`). | Peers: your client's access tokens must carry `sid`. Treat this as session ended. |
@@ -39,14 +47,21 @@ This page lists every status code and `error` value that a peer app can receive 
 | 403 | `not_a_current_member` | `POST /v1/my-organization-access/check` | The person is not a current member of the company that confirmed this installation. | Refuse the change. Do not show the company's data to this person. |
 | 403 | `participation_ended` | `POST /v1/my-organization-access/check` | The person is the company's guest or supplier and their end date has passed. | Refuse the change. Say their access to this company has ended. |
 | 403 | `capability_not_assigned` | `POST /v1/my-organization-access/check` | The person holds no reason for this capability in this installation now: none given, ended, expired or lent and taken back. | Refuse the change. Say who decides: the company's owners and administrators. |
-| 403 | `machine_access_denied` | `/v1/machine-passes`, `/v1/machine-changes`, `/v1/machine-entry`, `/v1/standing` | The service or agent may not do this now. Every reason gives this one code, including an unknown, ended or wrong-app pass. | **App:** refuse the request.<br>**Service:** ask for a new pass once, then look at its page in developer tools. |
+| 403 | `machine_access_denied` | `/v1/machine-passes`, `/v1/machine-changes`, `/v1/machine-entry`, `/v1/standing`, `/v1/platform-applications` | The service or agent may not do this now. Every reason gives this one code, including an unknown, ended or wrong-app pass. | **App:** refuse the request.<br>**Service:** ask for a new pass once, then look at its page in developer tools. |
 | 404 | `installation_not_found` | `POST /v1/my-organization-access/check` | Not your app's confirmed installation for an active company, or it has ended. Nothing more is said. | Refuse the change. Check the installation ID you stored when the company confirmed. |
+| 404 | `platform_application_not_found` | `/v1/platform-applications/{clientId}` | No service of the organization asked for this app, or the app has another owner now. | Check the client ID. |
 | 409 | `term_changed` | `POST /v1/my-organization-access/check` | `expectedTermId` is not the person's current membership period in that company: they left and rejoined. | Treat them as a new member of that company: drop what you kept from the earlier period, then ask again without `expectedTermId`. |
 | 409 | `agent_change_not_needed` | `POST /v1/machine-changes` | The person's permission does not ask before changes. | Use the pass as it is. It says whether you may only read or also change things. |
+| 409 | `client_id_taken` | `POST /v1/platform-applications` | The client ID is used, or was sent earlier with other values. Client IDs stay reserved for good. | Read the earlier request, or choose another. |
+| 409 | `origin_proof_missing` | `POST /v1/platform-applications/{clientId}/check-address` | The TXT record is not visible yet. | Try again after a minute or more. DNS can take hours. |
+| 409 | `public_domain_required` | `POST /v1/platform-applications/{clientId}/check-address` | The address is an IP address, `localhost` or not https. | Register the real domain. |
+| 409 | `application_verification_unavailable` | `POST /v1/platform-applications/{clientId}/check-address` | The request no longer waits for a proof, or it changed during the lookup. | Read its status. |
+| 429 | `too_many_application_requests` | `POST /v1/platform-applications` | 20 apps of this organization, asked for by its services, already wait. | Finish or cancel some first. |
 | 429 | `agent_change_limit` | `POST /v1/machine-changes` | 5 questions are open, or 50 were asked in the last day, for this permission. | Wait for answers. Do not split one change into many questions. |
 | 429 | `request_budget_exceeded` | All peer-facing `/v1` routes | A bounded request budget refused the call before any work. The limits are per server socket for authentication and capability attempts, and per verified person and client for private reads (`main.ts:96`, `:120`, `:149`, `:168`, `:185-186`). | Wait for `Retry-After`. Do not retry in a tight loop. For receipt status, this counts as an outage within the 90 s grace. |
 | 429 | `session_receipt_limit` | `/v1/me` with the receipt header | This browser session already has 64 live receipts for your client (`peer-sessions.ts:40-42`). | Usually a retry loop or many tabs. Do not request receipts repeatedly. Ask the person to close other tabs or sign out, then retry later. |
 | 503 | `identity_unavailable` | `/v1/me`, `/v1/application-entry`, `/v1/my-organizations`, `/v1/my-organization-access/check`, `/v1/machine-*`, `/v1/standing` | The client registry or the database is unavailable, or another unexpected server failure occurred (`main.ts:172`, `:205-206`). | Fail **new** sign-in closed. For existing sessions, apply your outage policy: with a receipt, the less-than-90-seconds grace applies. |
+| 503 | `origin_verification_unavailable` | `POST /v1/platform-applications/{clientId}/check-address` | The DNS lookup did not answer within 5 seconds. | Try again after a minute. |
 | 503 | `session_service_unavailable` | `/v1/peer-sessions/*`, `/v1/session/end` | The session store or client registry is unavailable (`main.ts:125`, `:137`, `:154-155`). | **Status:** outage; apply the grace.<br>**Sign-out:** still clear your local session, tell the person that shared sign-out may be incomplete, and let them retry. |
 | 503 | `legal_links_unavailable` | `/v1/legal-links` | The legal-link setting could not be read (`main.ts`, `publicLegalLinks`). | Link to the repository drafts listed in the [quick start](README.md#14-legal-documents) and try again later. |
 | 503 | (`status: "unavailable"`) | `/health/ready` | Database check failed (`main.ts:88-91`). | Report as not ready. |
@@ -139,6 +154,21 @@ An app calls `/v1/machine-entry` with the pass it received. A service or AI agen
 | 409 | `agent_change_not_needed` |
 | 429 | `request_budget_exceeded` or `agent_change_limit` |
 | 503 | `identity_unavailable` |
+
+### /v1/platform-applications
+
+Only a service that was approved to ask for new apps ([PLT-001](../handoff/decisions/PLT-001.md)) calls these, with its own token.
+
+| Status | Codes |
+| --- | --- |
+| 200 | `accesslobby.platform-application.v0.1` |
+| 400 | `invalid_platform_application`, `invalid_client_id`, `invalid_application_name`, `invalid_application_description`, `invalid_application_url`, `application_origin_mismatch`, `invalid_visibility` or `invalid_admission` |
+| 401 | `unauthorized` |
+| 403 | `machine_access_denied` |
+| 404 | `platform_application_not_found` |
+| 409 | `client_id_taken`; for the address check `origin_proof_missing`, `public_domain_required` or `application_verification_unavailable` |
+| 429 | `request_budget_exceeded` or `too_many_application_requests` |
+| 503 | `identity_unavailable` or `origin_verification_unavailable` |
 
 ### GET /v1/consumer-capabilities
 

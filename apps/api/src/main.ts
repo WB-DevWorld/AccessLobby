@@ -101,6 +101,7 @@ import { outsideAppsEnabled, SharingPermissionStore } from './sharing-permission
 import { MachineAppRequestStore } from './machine-app-permissions.js';
 import { readAgentChange, requestAgentChange } from './agent-changes.js';
 import { isMachinePass, issueMachinePass, machinePassEntry } from './machine-passes.js';
+import { PlatformApplicationStore } from './platform-applications.js';
 import { MachineSignInStore, machineClientId, machineEntry, machineTokenVerifier, type VerifiedMachine } from './machine-sign-in.js';
 import { MarketInsightsStore } from './market-insights.js';
 import { PersonAgentStore } from './person-agents.js';
@@ -125,6 +126,7 @@ const jwksUri = await awaitDiscovery(settings.issuer, {
   waitMs: (settings.discoveryWaitSeconds ?? 180) * 1000, log: event => console.error(JSON.stringify(event))
 });
 const applications = new ApplicationStore(pool, settings.allowedClients);
+const platformApplications = new PlatformApplicationStore(pool, applications);
 const verify = tokenVerifier(settings, jwksUri, clientId => applications.allowedClient(clientId));
 const verifyLogout = logoutVerifier(settings.issuer, jwksUri, 'accesslobby-web');
 const store = new PostgresIdentityStore(pool);
@@ -1606,6 +1608,24 @@ class ApiController {
   @HttpCode(200)
   standing(@Req() req: any, @Res() res: any, @Body() body: any) {
     return this.withMachine(req, res, machine => standing(pool, machine, body));
+  }
+
+  /** PLT-001: a platform's own service asks for the sign-in of one new app, and follows it. Never a person route. */
+  @Post('v1/platform-applications')
+  @HttpCode(200)
+  platformApplicationRequest(@Req() req: any, @Res() res: any, @Body() body: any) {
+    return this.withMachine(req, res, machine => platformApplications.request(machine, body), undefined, 'app-registration-write');
+  }
+
+  @Get('v1/platform-applications/:clientId')
+  platformApplication(@Req() req: any, @Res() res: any, @Param('clientId') clientId: string) {
+    return this.withMachine(req, res, machine => platformApplications.read(machine, clientId));
+  }
+
+  @Post('v1/platform-applications/:clientId/check-address')
+  @HttpCode(200)
+  platformApplicationAddress(@Req() req: any, @Res() res: any, @Param('clientId') clientId: string) {
+    return this.withMachine(req, res, machine => platformApplications.checkAddress(machine, clientId), undefined, 'app-registration-write');
   }
 
   /** The caller is a machine's own token, or a pass where the route takes one. A person's token is refused. */

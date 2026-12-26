@@ -60,7 +60,7 @@ export interface AccessLobbyOptions<Data = unknown> {
 }
 export interface AccessLobby<Data = unknown> {
   readonly sessionCookie: string;
-  signIn(request: Request): Promise<Response>;
+  signIn(request: Request, options?: { /** Fills in the address on AccessLobby's page. Not proof of anything: read `person.email` and `emailVerified` afterwards. */ email?: string | null }): Promise<Response>;
   callback(request: Request): Promise<Response>;
   session(request: Request): Promise<Session<Data>>;
   sessionFrom(cookie: string | undefined): Promise<Session<Data>>;

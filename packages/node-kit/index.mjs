@@ -7,7 +7,9 @@ import { EncryptJWT, SignJWT, calculateJwkThumbprint, createRemoteJWKSet, custom
 
 const encoder = new TextEncoder();
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const flowSeconds = 600, maximumCheckSeconds = 30, maximumGraceSeconds = 90, retryMs = 15_000, cookieLimit = 4000;
+/** As long as the link in AccessLobby's confirmation email works: a new person leaves to open it and comes back here. */
+const flowSeconds = 1800;
+const maximumCheckSeconds = 30, maximumGraceSeconds = 90, retryMs = 15_000, cookieLimit = 4000;
 const base64url = bytes => btoa(String.fromCharCode(...bytes)).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
 const random = () => base64url(crypto.getRandomValues(new Uint8Array(32)));
 const digest = async value => base64url(new Uint8Array(await crypto.subtle.digest('SHA-256', encoder.encode(value))));
@@ -288,8 +290,9 @@ export function createAccessLobby(options) {
     sessionCookie,
 
     /** Send the person to AccessLobby. `?returnTo=/path` brings them back there; `?create=1` opens "Create account".
-     * `?fresh=1` asks for the password or passkey again, also from somebody who is signed in, and `callback` refuses anything older. */
-    async signIn(request) {
+     * `?fresh=1` asks for the password or passkey again, also from somebody who is signed in, and `callback` refuses anything older.
+     * `email` fills in the address, for a shopper who already typed it. It proves nothing. Take it from your server, never from the page's address. */
+    async signIn(request, { email } = {}) {
       try {
         const query = new URL(request.url).searchParams, { authorization_endpoint: endpoint } = await discover();
         const create = query.get('create') === '1', fresh = query.get('fresh') === '1';
@@ -297,7 +300,7 @@ export function createAccessLobby(options) {
           ...(fresh ? { freshFrom: Math.floor(now() / 1000) } : {}) };
         const target = new URL(endpoint);
         for (const [name, value] of Object.entries({ response_type: 'code', client_id: clientId, redirect_uri: redirectUri, scope: 'openid profile email', state: flow.state, nonce: flow.nonce,
-          code_challenge: await digest(flow.verifier), code_challenge_method: 'S256', ...(create ? { prompt: 'create' } : fresh ? { prompt: 'login' } : {}), ...(fresh ? { max_age: '0' } : {}) })) target.searchParams.set(name, value);
+          code_challenge: await digest(flow.verifier), code_challenge_method: 'S256', ...(create ? { prompt: 'create' } : fresh ? { prompt: 'login' } : {}), ...(fresh ? { max_age: '0' } : {}), ...(typeof email === 'string' && email.length <= 254 && /^[^\s@]+@[^\s@]+$/.test(email) ? { login_hint: email } : {}) })) target.searchParams.set(name, value);
         return redirect(target.href, [cookie(flowCookie, await seal('flow', flow, Math.floor(now() / 1000) + flowSeconds), flowSeconds)]);
       } catch (error) { return failed(error, request); }
     },

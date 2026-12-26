@@ -106,7 +106,7 @@ class KitTest(WithWorld):
         kit = self.kit(on_sign_in=lambda person, organization: {"user": f"local-{person.subject}"})
         sent, _, reply = self.start(kit, "create=1")
         self.assertEqual((sent["code_challenge_method"], sent["redirect_uri"], sent["scope"], sent["prompt"]), ("S256", f"{ORIGIN}/auth/callback", "openid profile email", "create"))
-        self.assertRegex(dict(reply.headers)["Set-Cookie"], r"^__Host-al-flow=[A-Za-z0-9_-]+; Path=/; HttpOnly; SameSite=Lax; Max-Age=600; Secure$")
+        self.assertRegex(dict(reply.headers)["Set-Cookie"], r"^__Host-al-flow=[A-Za-z0-9_-]+; Path=/; HttpOnly; SameSite=Lax; Max-Age=1800; Secure$")
         reply = self.enter(kit)
         self.assertEqual(location(reply), f"{ORIGIN}/reports?x=1")
         self.assertNotIn("client_assertion", self.world.sent)
@@ -134,7 +134,7 @@ class KitTest(WithWorld):
         for query in ("code=c&state=other", "code=c", f"code=c&state={sent['state']}&state={sent['state']}", f"code=c&state={sent['state']}&iss=https://other.test", "code=c&state=%C3%A9"):
             self.assertEqual(kit.callback(query, cookies).status, 400, query)
         self.assertEqual(kit.callback(f"code=c&state={sent['state']}", {}).status, 400)
-        self.world.clock += 601
+        self.world.clock += 1801
         self.assertEqual(kit.callback(f"code=c&state={sent['state']}", cookies).status, 400, "open too long")
         for change in ({"id": {"nonce": "other"}}, {"id": {"azp": "other"}}, {"access": {"azp": "other"}}, {"access": {"sub": "other"}}, {"access": {"sid": "other"}}, {"id": {"exp": 1}},
                        {"id": {"iss": "https://other.test"}}, {"id": {"iat": int(self.world.clock) + 9000}}, {"id": {"aud": [CLIENT, "x"], "azp": None}}):

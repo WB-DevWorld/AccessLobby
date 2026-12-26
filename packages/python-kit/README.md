@@ -11,7 +11,7 @@ It is not published on PyPI. Install it from this repository.
 
 ## What it checks
 
-- Sign-in uses PKCE, `state` and `nonce`, held in an encrypted cookie for 10 minutes.
+- Sign-in uses PKCE, `state` and `nonce`, held in an encrypted cookie for 30 minutes.
 - Both tokens: signature, issuer, audience, expiry, client, and that they belong to the same person and sign-in.
 - Entry is asked **before** `on_sign_in` runs, so someone who may not enter never gets an account in your app.
 - The session is checked when the person does something and 30 seconds have passed, once for all requests waiting in a process. During an outage it holds for less than 90 seconds after the last good check, then `state` is `unavailable`.

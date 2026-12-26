@@ -68,11 +68,12 @@ export async function handleMachineIdentityAction(request: Request, expectedOrig
   let path: string, body: object, done: string;
   if (intent === 'create') {
     const choices = names.filter(name => name.startsWith('app-')), owner = form.get('organizationId') ?? '';
-    if (!only('intent', 'kind', 'name', 'purpose', 'days', 'organizationId', ...choices) || (owner && !machineId(owner)) ||
+    if (!only('intent', 'kind', 'name', 'purpose', 'days', 'organizationId', 'requestsApps', ...choices) || (owner && !machineId(owner)) ||
         choices.some(name => !machineId(name.slice(4)) || !['', 'read', 'write'].includes(form.get(name)!))) return error('Invalid agent action', 400);
     path = '/v1/machine-identities'; done = 'created';
     body = { kind: form.get('kind'), name: form.get('name'), purpose: form.get('purpose')?.replace(/\s+/g, ' '), days: Number(form.get('days')), organizationId: owner || null,
-      applications: choices.filter(name => form.get(name)).map(name => ({ id: name.slice(4), access: form.get(name) })) };
+      applications: choices.filter(name => form.get(name)).map(name => ({ id: name.slice(4), access: form.get(name) })),
+      ...(form.get('requestsApps') === 'yes' ? { requestsApps: true } : {}) };
   } else if (intent === 'key' && only('intent', 'id', 'expectedVersion', 'publicKey') && Number.isSafeInteger(version)) {
     const parsed = await machineKeyFromText(form.get('publicKey') ?? '');
     if ('problem' in parsed) return back(parsed.problem);

@@ -32,7 +32,7 @@ from cryptography.hazmat.primitives.serialization import load_pem_private_key
 from .errors import SignInError
 
 UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", re.IGNORECASE)
-FLOW_SECONDS, LONGEST_CHECK, LONGEST_GRACE, RETRY_SECONDS, KEYS_SECONDS, COOKIE_LIMIT, LARGEST_REPLY = 600, 30, 90, 15, 300, 4000, 65_536
+FLOW_SECONDS, LONGEST_CHECK, LONGEST_GRACE, RETRY_SECONDS, KEYS_SECONDS, COOKIE_LIMIT, LARGEST_REPLY = 1800, 30, 90, 15, 300, 4000, 65_536
 
 #: Method, address, headers, body and seconds in; status and body out.
 Http = Callable[[str, str, Mapping[str, str], "bytes | None", int], "tuple[int, bytes]"]

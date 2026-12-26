@@ -183,15 +183,19 @@ Dokploy runs `pg_dump` inside the container at `localhost`, without a password. 
 2. Find the main copy: `patronictl list`, section 6. A restore works only there. The live copy follows by itself.
 3. On that server, make an empty database beside each one. The digits are the time of the backup, such as `accesslobby_at_20261224180000`: `docker exec <container> psql -h /var/run/postgresql -U <user> -d postgres -c 'CREATE DATABASE "<name>_at_<digits>" TEMPLATE template0'`.
 4. In Dokploy, on the database service of that server, choose **Restore backup** for each database and give the **new** name as the database name. Never the name in use: that can [bring nothing back, or empty it](recovery.md#never-restore-over-the-database-in-use). Read the log to its end. After any error, delete the new database and take another backup.
-5. Compare the tables, and the number of people and apps, with what you expect. Then swap the names: `docker exec <container> bash /opt/accesslobby/archive.sh use <new name>`. The former database is kept as `<name>_before_<time>`; `use` with that name undoes the swap.
+5. Compare: `docker exec <container> bash /opt/accesslobby/archive.sh compare <new name>` lists every table with another number of rows, then and now. A table that only one of them has shows `none`. Many of those mean the wrong file; a few can come from a newer release. Look for one person you know. Then swap the names: `docker exec <container> bash /opt/accesslobby/archive.sh use <new name>`. The former database is kept as `<name>_before_<time>`; `use` with that name undoes the swap.
 6. Deploy the application on server 1, wait until `node-health` runs, then server 2. **Do not skip this:** a backup holds no permissions, and the release's migration job gives them back.
 7. Check one sign-in. Once all is well, `drop` the databases that are not in use.
 
 **If all three servers are lost**, do the first install (section 3) with the secrets from the password manager. Then restore as above.
 
-**Steps 3 to 5 are new since 25 December 2026** and not rehearsed on the simulated or real servers yet. Restoring beside the database and swapping was tried with the same tool on a small local database.
+**Rehearsed on 25 December 2026** on simulated servers with PostgreSQL 17, the exact restore command of Dokploy 0.31.13 and test data:
 
-**Rehearsed on 24 December 2026** on simulated servers, restoring over the database in use, with the exact commands of Dokploy 0.31.13: a backup taken on the live copy, both databases then damaged, and put back. The restore took 2 seconds with test data and 2 minutes 21 seconds until both servers served again. The live copy was complete, and a person signed in. The test had emptied the AccessLobby database first and used a backup of the same release, so it could not show the fault above. On the real servers, Dokploy's backup command works on all four databases, and a dump of each was restored into a trial database without a difference. **Not proven yet:** the transfer to and from the storage, a full restore on the real servers, and the time with real data.
+- Both databases were damaged, restored beside the ones in use and swapped, and the application was deployed again. A person signed in, 2 minutes 22 seconds after the start. The live copy followed.
+- A backup from a release with 64 migrations, after migration 083 was installed and the person suspended. Restored over the database in use: 37 errors, and the person stayed suspended. Restored beside it: complete, the person active, and the newer migrations ran on it.
+- A cut file failed with an error. The wrong file did **not**: only `compare` showed it. The database in use stayed untouched, and the swap could be undone.
+
+On the real servers, Dokploy's backup command works on all four databases, and a dump of each was restored into a trial database without a difference. **Not proven yet:** Dokploy's restore screen itself, the transfer to and from the storage, a full restore on the real servers, and the time with real data.
 
 ## Go back to a chosen minute
 
@@ -256,7 +260,7 @@ At the switch, the public addresses in `PROBE_URLS` and `ALARM_URLS` stay the sa
 
 `infra/scripts/three_server_rehearsal.py` builds three simulated servers on one computer from the real Compose files and loses each in turn. Run `up`, `test`, then `down`. `up databases` and `test databases` leave the applications out; the `Production database image` workflow runs those on every change to the databases.
 
-On 24 December 2026 all 23 checks passed with the change archive on, and so did all 19 of the databases-only version. No saved change was lost in any of them. It does not cover OVH's load balancer, Cloudflare, Dokploy itself, load, or a server that stays away for hours.
+On 24 December 2026 all 23 checks passed with the change archive on, and so did all 19 of the databases-only version. Two more restore checks were added on 25 December and passed. No saved change was lost in any of them. It does not cover OVH's load balancer, Cloudflare, Dokploy itself, load, or a server that stays away for hours.
 
 ## Request limits on two copies
 
