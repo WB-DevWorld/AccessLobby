@@ -92,7 +92,7 @@ test('/legal shows our own text, sends people to a linked page and never to itse
     process.env.API_INTERNAL_URL = 'http://api.internal.example.test:3001';
     globalThis.fetch = (async () => Response.json({ ...configured, terms: { url: 'https://accesslobby.com/legal/terms', anchorText: 'Terms', source: 'configured' } })) as typeof fetch;
     resetLegalLinksCache();
-    await assert.rejects(open('privacy'), (error: { digest?: string }) => (error.digest ?? '').includes(privacyUrl));
+    await assert.rejects(open('privacy'), (error: { digest?: string }) => { assert.equal(error.digest?.split(';')[2], privacyUrl); return true; });
     assert.match(renderToStaticMarkup(await open('terms')), /AccessLobby terms of service/);
   } finally {
     globalThis.fetch = previous.fetch; resetLegalLinksCache();
