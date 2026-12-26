@@ -21,6 +21,7 @@ The security rules the code follows, and where each is enforced. Compared with t
 - Passwords have 12 to 128 characters and may not equal the username or email address. 10,000 widely used ones are refused ([list](../infra/keycloak/common-passwords.txt)). Keycloak hashes them and slows down guessing.
 - Changing a password asks for the current one first, however recent the sign-in ([SEC-006](handoff/decisions/SEC-006.md)).
 - Signing out ends the website's session on the server as well as in the browser.
+- Switching account ends the earlier sign-in before the next one starts. The remembered list is a sealed cookie with names and email addresses only, and grants nothing ([ACC-002](handoff/decisions/ACC-002.md)).
 - The sign-in service's cookies have names that start with `__Secure-`, so a browser accepts them only over HTTPS ([SEC-007](handoff/decisions/SEC-007.md)).
 - The account pages and AccessLobby's own apps return people to exact addresses, never to a pattern.
 - An app in use moves to a new address only after a DNS proof and an independent review, both checked again at the moment of the switch. Exactly one callback address is valid at any time ([CHG-001](handoff/decisions/CHG-001.md)).

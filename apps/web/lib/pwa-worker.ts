@@ -155,7 +155,9 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET' || url.origin !== self.location.origin) return;
 
   if (request.mode === 'navigate') {
-    event.respondWith(fetch(request, { cache: 'no-store' }).catch(async () => {
+    // No options here: any would turn it into an ordinary fetch, and the website could no longer
+    // see that a person opened the page (SES-009). The pages themselves say no-store.
+    event.respondWith(fetch(request).catch(async () => {
       try {
         // Another same-origin app may own a cache with this URL. Only this
         // worker's neutral shell generations are eligible for offline pages.

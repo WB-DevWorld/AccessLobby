@@ -174,6 +174,8 @@ test('without a session on this site an existing sign-in is looked for once, and
       assert.deepEqual([location.pathname, location.searchParams.get('intent'), location.searchParams.get('returnTo')], ['/auth/login', 'renew', path.toLowerCase()]);
       assert.match(first.headers.get('set-cookie')!, /^al-asked=1;.*Max-Age=600;.*HttpOnly/i);
       for (const cookie of ['al-asked=1', 'al-flow=pending']) assert.equal((await visit(path, cookie)).headers.get('x-middleware-next'), '1', `${path} ${cookie}`);
+      assert.equal((await visit(path, '', { 'sec-fetch-mode': 'navigate', 'sec-fetch-dest': 'empty' })).status, 303, 'passed on by the service worker');
+      for (const mode of ['same-origin', 'cors']) assert.equal((await visit(path, '', { 'sec-fetch-mode': mode, 'sec-fetch-dest': 'empty' })).headers.get('x-middleware-next'), '1', mode);
       assert.equal((await visit(path, '', {})).headers.get('x-middleware-next'), '1', 'not a browser navigation');
       assert.equal((await visit(path, '', { 'sec-fetch-mode': 'navigate', 'sec-fetch-dest': 'document', 'sec-purpose': 'prefetch' })).headers.get('x-middleware-next'), '1');
     }

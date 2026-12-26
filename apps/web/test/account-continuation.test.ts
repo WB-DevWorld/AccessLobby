@@ -62,7 +62,7 @@ test('signed-out and restricted account gates preserve only a validated read des
   assert.doesNotMatch(restricted, /continue to your app sessions/);
   assert.match(restricted, /href="\/help#support">Get help</);
   assert(!signedOut.includes('Get help'));
-  assert.match(restricted, /href="\/auth\/login\?intent=switch&amp;returnTo=%2Fsecurity"/);
+  assert.match(restricted, /href="\/accounts\?returnTo=%2Fsecurity"/);
   const applicationId = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';
   assert.equal(accountLoginDestination(`/apps/manage/${applicationId}`), 'the application request');
   assert.equal(accountLoginDestination(`/organizations/${applicationId}`), 'the organization page');

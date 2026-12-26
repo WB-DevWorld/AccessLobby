@@ -22,6 +22,15 @@ const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export function accountLoginReturn(value: unknown): string | null {
   if (typeof value !== 'string') return null;
   if (accountPages.has(value)) return value;
+  // ACC-001: the account list, opened by a connected app or with the page to go back to.
+  if (value === '/accounts' || /^\/accounts\?client_id=[a-z0-9_-]{1,80}$/.test(value) && !value.endsWith('\n')) return value;
+  if (value.startsWith('/accounts?returnTo=') && value.length <= 400) {
+    const page = new URLSearchParams(value.slice('/accounts?'.length)).get('returnTo');
+    const known = page?.startsWith('/accounts') ? null : invitationLoginReturn(page) ?? accountLoginReturn(page) ?? operatorLoginReturn(page);
+    return known && value === `/accounts?${new URLSearchParams({ returnTo: known })}` ? value : null;
+  }
+  const open = /^\/apps\/open\/[a-z0-9_-]{1,80}$/.exec(value);
+  if (open) return open[0] === value ? value : null;
   const agent = /^\/apps\/(?:manage\/)?agents\/([0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12})$/.exec(value);
   if (agent && agent[0] === value) return value.toLowerCase();
   const permission = /^\/apps\/sharing\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\/[a-z][a-z0-9_]{1,39}(?:\?continue=[A-Za-z0-9_-]{10,64})?$/.exec(value);
@@ -67,6 +76,8 @@ export function accountLoginDestination(value: unknown): string {
   if (path?.startsWith('/organizations/')) return 'the organization page';
   if (path?.endsWith('/grants')) return 'the app’s entry grants';
   if (path?.startsWith('/apps/enter/')) return 'your question to the app';
+  if (path?.startsWith('/accounts')) return 'your accounts in this browser';
+  if (path?.startsWith('/apps/open/')) return 'the app you came from';
   if (path?.startsWith('/apps/connected/')) return 'your choice of organization';
   if (path?.endsWith('/insights')) return 'the app’s insights';
   if (path?.endsWith('/market')) return 'the market insights';

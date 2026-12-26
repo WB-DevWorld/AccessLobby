@@ -322,13 +322,13 @@ A reference consumer proves interoperability. It does not prove that a named pro
 
 ## 13. When a different person signs in
 
-Only **one AccessLobby account is signed in per browser** at a time. The sign-in engine (Keycloak) cannot hold two, and it ignores `prompt=select_account`. A person who wants another account switches: AccessLobby signs the current account out of AccessLobby and connected apps in that browser, then signs the other account in. A proposed account chooser that remembers accounts on the device is described in [ADR 027](../adr/027-more-than-one-account-in-a-browser.md). These rules apply today, because the same browser can always be handed to someone else.
+Only **one AccessLobby account is signed in per browser** at a time. The sign-in engine (Keycloak) cannot hold two, and it ignores `prompt=select_account`. A person who wants another account switches at `/accounts` ([ACC-002](../handoff/decisions/ACC-002.md)): AccessLobby signs the current account out of AccessLobby and connected apps in that browser, then signs the other account in. These rules apply today, because the same browser can always be handed to someone else.
 
 1. **Compare on every callback.** If you already have a local session and the callback resolves a different `sub` or `person.id`, end the old local session completely before you create the new one. This includes silent sign-ins.
 2. **Never merge.** Do not move carts, drafts, uploads, roles or links between the two people. To offer "keep this cart", ask the new person explicitly.
-3. **Expect the old person's ending.** A switch ends the old browser session: back-channel logout for the old `sid` (if you registered one) and `active: false` on the old receipt. Treat both as sign-out.
+3. **Expect the old person's ending.** A switch ends the old browser session: back-channel logout for the old `sid` (if you registered one) and `active: false` on the old receipt. Treat both as sign-out. Without a back-channel address your app learns it at its next session check, so for up to 30 seconds it may still show the earlier person.
 4. **`login_hint` is only a suggestion.** You may send it, for example to pre-fill the expected email during re-authentication. It never proves who signed in. Always check the returned `sub`.
-5. **Do not rely on `prompt=select_account`.** It is ignored today. To let the person choose another account, link to AccessLobby's account chooser once it ships.
+5. **Do not rely on `prompt=select_account`.** It is ignored today. To let the person choose another account, link to `/accounts?client_id={your client ID}` on the AccessLobby website, for example as "Not you? Switch account". After the switch the person returns to your app's registered entry; then start your ordinary sign-in, which completes without another password. Do not add a return address: it is refused.
 6. **Re-authentication must return the same person.** If a `max_age` or `acr_values` request returns a different `sub`, cancel the pending action and end the local session.
 7. **Other tabs.** A tab still showing the old person must fail its next request cleanly and reload as the new person.
 

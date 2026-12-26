@@ -1,11 +1,14 @@
 import Link from 'next/link';
 import { Suspense, type ReactNode } from 'react';
 import { ThemeToggle } from '@/components/theme-toggle';
+import { AccountGuard } from '@/components/account-guard';
 import { AccountMenu } from '@/components/account-menu';
 import { BrandMark, SkipLink } from '@/components/ui';
 import { LegalLink } from '@/components/public-shell';
 import { OperatorConsoleLink, operatorNavigationVisible } from '@/components/operator-console-link';
 import { TwoStepPrompt } from '@/components/two-step-prompt';
+import { getCurrentAccessToken } from '@/lib/current-identity';
+import { accountFromToken } from '@/lib/remembered-accounts';
 
 type ActiveSection = 'overview' | 'identity' | 'contexts' | 'apps' | 'security' | 'recovery' | 'admin';
 const enabledNavigation = [
@@ -35,6 +38,11 @@ function AccountLinks({ active, itemClassName, mobile = false }: { active: Activ
       href={item.href} aria-current={active === item.key ? 'page' : undefined}>
       <NavigationIcon name={item.icon} /><span>{item.label}</span>
     </Link>);
+}
+
+async function CurrentAccountGuard() {
+  const account = accountFromToken(await getCurrentAccessToken().catch(() => null));
+  return account && <AccountGuard handle={account.handle} />;
 }
 
 export function AppShell({ active, title, description, children, actions, contextName, loading = false, operatorVisible, returnTo }: {
@@ -75,6 +83,7 @@ export function AppShell({ active, title, description, children, actions, contex
       </header>
       <nav className="tablet-nav" aria-label="Account sections"><AccountLinks active={active} itemClassName="tablet-nav-item" /></nav>
       <main className="app-main" id="main-content">{children}</main>
+      {!loading && <Suspense fallback={null}><CurrentAccountGuard /></Suspense>}
       {!loading && <Suspense fallback={null}><TwoStepPrompt returnTo={returnTo ?? enabledNavigation.find(item => item.key === active)?.href ?? '/account'} /></Suspense>}
     </div>
     <nav className="mobile-nav" aria-label="Mobile account navigation"><AccountLinks active={active} itemClassName="mobile-nav-item" mobile /><AccountMenu mobile operatorLink={operatorLink} /></nav>

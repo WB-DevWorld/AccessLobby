@@ -42,7 +42,7 @@ export default async function RecoveryPage() {
         <p>You may be signed in with a different account. Compare the ID on your identity page with the one you used before, if you saved it.</p>
         <Link className="text-link" href="/identity">Check which account this is →</Link>
         <p>If it is another account, sign in again with the email address you used before.</p>
-        <a className="text-link" href="/auth/login?intent=switch">Sign in with another account →</a>
+        <Link className="text-link" prefetch={false} href="/accounts">Switch to another account →</Link>
         <p>If it is the right account, check whether you are using the app for yourself or for an organization. Each app keeps its own information, so ask the team that runs the app if something is still missing there.</p>
       </RecoveryChoice>
       <RecoveryChoice title="Do you have two accounts?" id="two-accounts">

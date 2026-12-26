@@ -36,7 +36,7 @@ export function AccountMenu({ mobile = false, operatorLink }: { mobile?: boolean
       <Link prefetch={false} href="/help">Help</Link>
       <Link prefetch={false} href="/help#display">Display and data use</Link>
       <Link prefetch={false} href="/privacy">Privacy information</Link>
-      <a href="/auth/login?intent=switch">Sign in as another person</a>
+      <Link prefetch={false} href="/accounts">Switch account</Link>
       <Link prefetch={false} className="menu-sign-out" href="/sign-out">Sign out</Link>
     </nav>
   </details>;

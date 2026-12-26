@@ -102,7 +102,8 @@ Payload  { "iss": "your-client-id", "sub": "your-client-id", "aud": "{issuer}",
       <p>Deploy this first, check sign-in, then choose “Require a key”. To replace a key, add the new one, deploy it, then remove the old one. Both work in between.</p>
       <p>Apps that run only in a browser or on a phone cannot keep a key private. They use PKCE alone.</p></section>
     <section id="switch"><h2>9. Let people switch apps</h2>
-      <p>Link to <code>/switch</code> on the AccessLobby website, for example as “Your apps” in your account menu. It shows the apps that person can open. Your app never learns which ones.</p></section>
+      <p>Link to <code>/switch</code> on the AccessLobby website, for example as “Your apps” in your account menu. It shows the apps that person can open. Your app never learns which ones.</p>
+      <p>For “Not you? Switch account”, link to <code>/accounts?client_id=your-client-id</code>. The person comes back to your app’s registered entry as the account they chose. When a callback brings a different <code>sub</code>, end the old session first and never move carts, drafts or roles across.</p></section>
 
     <section id="company-access"><h2>If companies use your app</h2>
       <p>An app that belongs to an organization can be given to another company’s staff. In <Link href="/apps/manage">developer tools</Link>, open your app and choose
