@@ -64,7 +64,7 @@ export const errorHelp: Record<string, ErrorHelp> = {
   term_changed: { meaning: 'The person left the company and joined again since you stored their membership period.',
     action: 'Treat them as new to that company: drop what you kept from before, then ask again without expectedTermId.' },
   application_entry_denied: { meaning: 'Your app needs an entry grant and this person has no current one.',
-    action: 'Say they do not have access yet and who to ask. Create no account.' },
+    action: 'Say they do not have access yet, and link to /apps/enter/your-client-id on the AccessLobby website, where they can ask. Create no account.' },
   application_signup_closed: { meaning: 'Sign-up for your app is closed and this person has never entered it.',
     action: 'Say the app is not taking new members. Create no account.' },
   application_unavailable: { meaning: 'Your app is not active in AccessLobby.', action: 'Refuse entry and check your app in developer tools.' },

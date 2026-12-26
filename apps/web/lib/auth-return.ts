@@ -37,6 +37,8 @@ export function accountLoginReturn(value: unknown): string | null {
   if (unit && unit.slice(1).every(id => id === undefined || uuid.test(id))) return value.toLowerCase();
   const choice = /^\/apps\/connected\/[a-z0-9_-]{1,80}\/organization$/.exec(value);
   if (choice) return choice[0] === value ? value : null;
+  const enter = /^\/apps\/enter\/[a-z0-9_-]{1,80}$/.exec(value);
+  if (enter) return enter[0] === value ? value : null;
   const apps = /^\/organizations\/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})\/apps(?:\/(people|report|([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})(\/reviews|\/rules)?))?$/.exec(value);
   if (apps) return `/organizations/${apps[1]!.toLowerCase()}/apps${apps[2] ? '/' + apps[2].toLowerCase() : ''}`;
   const detail = /^\/(organizations|apps\/manage)\/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})(\/(?:grants|insights|market|agents|change|connection|keys|notices|support|listing|companies|staff-import|leavers|billing))?$/.exec(value);
@@ -64,6 +66,7 @@ export function accountLoginDestination(value: unknown): string {
   if (path?.endsWith('/listing') && path.startsWith('/organizations/')) return 'the organization’s public listing';
   if (path?.startsWith('/organizations/')) return 'the organization page';
   if (path?.endsWith('/grants')) return 'the app’s entry grants';
+  if (path?.startsWith('/apps/enter/')) return 'your question to the app';
   if (path?.startsWith('/apps/connected/')) return 'your choice of organization';
   if (path?.endsWith('/insights')) return 'the app’s insights';
   if (path?.endsWith('/market')) return 'the market insights';

@@ -54,6 +54,7 @@ export function applicationGrantsExportHref(appId: unknown): string | null {
 }
 export const applicationGrantNotices: Record<string, string> = {
   granted: 'Entry granted or renewed.', revoked: 'Entry revoked. Existing sessions follow the app’s checks and expiry.',
+  declined: 'Not let in. Their name was removed, and they can ask again after a day.', entry_request_not_found: 'That person is no longer waiting. Check the list below.',
   invalid_expiry: 'Use a future UTC date such as 2027-01-01T18:30:00Z, or leave blank for no expiry.',
   person_not_found: 'That active AccessLobby person was not found.', application_not_found: 'This app is unavailable to you.',
   application_grants_unavailable: 'Entry grants require an active, restricted first-party app.', grant_not_found: 'No active grant was found for this person.',
