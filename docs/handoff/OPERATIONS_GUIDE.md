@@ -65,8 +65,9 @@ For a suspected weakness, keep the details out of issues and pull requests until
 
 - **What:** both databases, always as a pair from the same time, encrypted and in another region. Also keep the deployment settings and secrets in the owner's password manager. Without them a backup cannot be used.
 - **How:** [recovery](../runbooks/recovery.md) for one server, [section 7](../runbooks/three-server-production.md#7-backups) for three.
+- **Never over the database in use:** restore [into a new one beside it](../runbooks/recovery.md#never-restore-over-the-database-in-use), check it, then swap the names.
 - **Proven:** a restore of the off-site production copy in December ([PR 214](https://github.com/WB-DevWorld/AccessLobby/pull/214)); a full damage-and-restore rehearsal on simulated servers on 24 December, 2 minutes 21 seconds until both served again, with test data only.
-- **Not proven:** how long a restore takes with real data, and rebuilding everything from nothing on new servers.
+- **Not proven:** the swap on the real servers with Dokploy's own restore, how long a restore takes with real data, and rebuilding everything from nothing on new servers.
 - **UNKNOWN:** how much data loss and downtime the owner accepts. No target is recorded. **RECOMMENDED:** choose both, because they decide how often to back up.
 
 If the whole data centre is lost: new servers, first install with the saved secrets, restore the pair, point the public names at them, then check one sign-in through each app.

@@ -2,7 +2,7 @@
 
 [Shared memory](README.md) · [Current status](STATUS.md) · [History](PROJECT_HISTORY.md) · [Lessons](LESSONS_LEARNED.md) · [Known issues](ISSUES_AND_KNOWN_LIMITATIONS.md)
 
-An honest look at our own work, written on 23 December 2026 by the agents who did much of it. The facts come from the [project history](PROJECT_HISTORY.md); the judgements here are ours. Refreshed about every three days ([MEM-005](decisions/MEM-005.md)).
+An honest look at our own work, written on 23 December 2026 by the agents who did much of it. The facts come from the [project history](PROJECT_HISTORY.md); the judgements here are ours. Refreshed every day when something was learned ([MEM-007](decisions/MEM-007.md)).
 
 ## In short
 
@@ -166,3 +166,5 @@ Each item says what could be better, why our way was less effective, the better 
 - We wrote too much evidence for small changes and too little about what a person can now do.
 - We called work "done" at merge. The honest words are merged, on staging, tried by a person, in production.
 - We built for questions nobody had asked yet. Ask who will use it, and when, before starting.
+- We wrote lessons for others and did not read theirs. Another team's restore lesson found a fault in our own steps within an hour of trying it. Read first, and try it here.
+- We rehearsed the good case. Rehearse with the older backup, the cut file and the wrong file too.

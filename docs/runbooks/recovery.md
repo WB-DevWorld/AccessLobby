@@ -4,9 +4,28 @@ Back up **both** Keycloak and AccessLobby PostgreSQL independently with encrypte
 
 Restore drill: create isolated empty staging databases; restore each dump with `pg_restore --clean --if-exists --no-owner` to its corresponding store; launch the pinned IAM and API versions against these isolated copies without public routing; verify person/link counts, issuer mapping and login with a test account. Never restore production dumps into a public test endpoint. Record date, source backup ID, checksum, versions, test results and elapsed recovery time.
 
+## Never restore over the database in use
+
+Restore into a **new, empty database beside it**, check that, then swap the names. `pg_restore --clean --if-exists` removes only what the backup itself contains, and it goes on after an error. We tried it on 25 December 2026 with our own migrations and small test data, on a throwaway PostgreSQL 16:
+
+| Restored over the database in use | What happened |
+| --- | --- |
+| A backup from an older release than the one installed | 48 errors. **No row came back:** newer tables point at the older ones, so these could not be replaced. The next deployment ran without an error and hid it |
+| A backup file that was cut short | An error, and the table of people was **empty** afterwards |
+| The backup of another database | **Success**, exit code 0. Its tables stood beside ours, and nothing of ours was restored |
+
+The first backup restored into a new, empty database was complete, and the newer migrations ran on it without an error.
+
+1. Make the new database from `template0`, with a name that says the time of the backup.
+2. Restore into it. Any error means: delete it and try another backup. Do not repair it by hand.
+3. Compare the list of **all** tables with the release that made the backup, and the number of people, apps and links with what you expect. Look for one person you know.
+4. Rename the database in use to `<name>_before_<time>`, and the new one to `<name>`. Keep the old one until all is well.
+
+If you must use `pg_restore` on a database that holds data, add `--single-transaction --exit-on-error`: with a cut file, all test data stayed.
+
 ## After a restore, repeat what people stopped
 
-A backup also brings back permissions that people withdrew, and accounts they asked to delete, after it was taken ([RST-002](../handoff/decisions/RST-002.md)). These steps belong to every restore of the AccessLobby database that people use. A drill in an isolated copy can leave them out.
+A backup also brings back permissions that people withdrew, accounts they asked to delete ([RST-002](../handoff/decisions/RST-002.md)), staff who were removed and access that was ended ([RST-003](../handoff/decisions/RST-003.md)) after it was taken. These steps belong to every restore of the AccessLobby database that people use. A drill in an isolated copy can leave them out.
 
 1. **Close the door, keep the API running.** Stop `web` and `iam-gateway`, on both servers if there are two. Nobody can change anything now.
 2. **Take the record from the damaged database**, before anything replaces it. On the server, as an administrator:
@@ -17,7 +36,7 @@ A backup also brings back permissions that people withdrew, and accounts they as
    ```
 
    It only reads. If it fails, try the live copy, or a server that still has the data. With no readable copy there is no record: go on without it, and follow the last paragraph of this section.
-3. **Restore**, as in the runbook of that installation. Deploy with `OUTSIDE_APPS_ENABLED=false`, whatever it was. Stop `web` and `iam-gateway` again as soon as the deployment ends.
+3. **Restore**, as in the runbook of that installation, and [beside the database in use](#never-restore-over-the-database-in-use). Deploy with `OUTSIDE_APPS_ENABLED=false`, whatever it was. Stop `web` and `iam-gateway` again as soon as the deployment ends.
 4. **Look first, then apply.** `<ID>` is the AccessLobby ID of an active identity operator, `<ticket>` the reference of this restore:
 
    ```sh
@@ -26,15 +45,25 @@ A backup also brings back permissions that people withdrew, and accounts they as
    ```
 
    `check` changes nothing. `apply` does everything or nothing, and can be repeated.
-5. **Decide what is listed under `needsAttention`.** `current_operator`: the backup gave this person an operator role back. Check whether it was taken away, revoke it, then run `apply` again. `other_open_request`: the person has another open deletion request; handle that one.
-6. **Compare the operator roles by hand** at `/admin/operators` with what they should be. The record does not repeat changes to roles, memberships, app keys or app permissions, and it does not reactivate an account that was suspended in the backup.
+5. **Decide what is listed under `needsAttention`,** before anyone can sign in.
+
+   | Listed | Meaning | What to do |
+   | --- | --- | --- |
+   | `last_owner` | This person was removed or lost the owner role, but is the only owner the backup knows. The handover to somebody else is lost | Suspend the person's account until the organization's new owner is confirmed and in place, then run `apply` again |
+   | `last_platform_owner` | The same for the last platform owner | Give the role to the right person, then run `apply` again |
+   | `current_operator` | An account to suspend still holds an operator role | Check the role, revoke it, then run `apply` again |
+   | `other_open_request` | The person has another open deletion request | Handle that one |
+   | `app_without_key` | The app's removed key is gone again, and the backup does not know its newer one. The app cannot sign people in | Ask its manager to add the current key |
+   | `suspended_app` | This app was suspended and the backup has it active | Suspend it again in the console |
+
+6. **Compare the end dates of operator roles by hand** at `/admin/operators`. The record repeats what ended, not a date that was brought forward and has not come yet, and nothing that was given: new members, higher roles and new keys since the backup must be given again. A record made by a release before RST-003 says `accessIncluded: false`; then also compare every operator role, and tell organization owners to check their members and access.
 7. Start `iam-gateway` and `web`, check one sign-in, and put `OUTSIDE_APPS_ENABLED` back with the next deployment if the owner had opened it.
 8. **Remove the sign-in accounts again.** The restored sign-in service holds them once more. They wait at `/admin/deletion-requests`, under removals that are not confirmed ([steps](account-deletion.md)).
 9. Delete `restore-record.json`. It holds IDs and dates, no names.
 
 **Without a record**, keep outside apps switched off until the owner decides, and go through the deletion and suspension tickets since the time of the backup.
 
-Rehearse: `node --import tsx --test test/restore-record.integration.test.ts` in `apps/api`, with `TEST_DATABASE_URL`. Add `RESTORE_REHEARSAL_TOOLS=pg_dump` to use the real backup tools.
+Rehearse: `node --import tsx --test test/restore-*.integration.test.ts` in `apps/api`, with `TEST_DATABASE_URL`. Add `RESTORE_REHEARSAL_TOOLS=pg_dump` to use the real backup tools.
 
 ## Rollback
 

@@ -281,7 +281,7 @@ export class MachineIdentityStore extends AccountSessionsStore {
   }
 }
 
-async function stopIdentity(db: PoolClient, id: string, actor: string, action: 'stopped' | 'stopped_by_operator') {
+export async function stopIdentity(db: PoolClient, id: string, actor: string, action: 'stopped' | 'stopped_by_operator') {
   await db.query(`UPDATE machine_identities SET status='stopped',stopped_by=$2,stopped_at=clock_timestamp(),version=version+1 WHERE id=$1`, [id, actor]);
   await event(db, id, actor, action);
 }

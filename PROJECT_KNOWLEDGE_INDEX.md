@@ -72,6 +72,7 @@
 | Question | Document |
 | --- | --- |
 | What did we learn? | [Lessons learned](docs/handoff/LESSONS_LEARNED.md) |
+| What did we take over from other teams, and where do all teams share news? | [Lessons from other teams](docs/handoff/LESSONS_FROM_OTHER_TEAMS.md), [shared page](https://github.com/WB-DevWorld/POII/issues/446) |
 | What would we do differently? | [Retrospective](docs/handoff/PROJECT_RETROSPECTIVE.md) |
 | What can another team reuse, adopt or avoid? | [Knowledge for other teams](docs/handoff/KNOWLEDGE_TRANSFER.md) |
 | How do we compare with recognised standards? | [Standards assessment](docs/handoff/STANDARDS_ASSESSMENT.md) |
