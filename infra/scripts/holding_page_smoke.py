@@ -74,7 +74,7 @@ def main():
         run(*COMPOSE, "up", "-d", "--wait", env=ENV)
         (_, headers, body), _ = until(503)
         assert headers["Retry-After"] == "60" and headers["Cache-Control"] == "no-store" and "text/html" in headers["Content-Type"]
-        assert "<h1>AccessLobby is unavailable right now</h1>" in body and "may not have been saved" in body
+        assert "<h1>AccessLobby is unavailable right now</h1>" in body and "may not have been saved" in body and 'href="https://status.accesslobby.com"' in body
         status, headers, body = ask(accept="application/json")
         assert status == 503 and headers["Retry-After"] == "60" and json.loads(body) == {"error": "temporarily_unavailable"}
         assert ask(method="POST")[0] == 503, "A form sent during an install gets the page too"

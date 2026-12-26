@@ -1,6 +1,7 @@
 import { PublicNavigationLink as Link } from '@/components/browsing-preferences';
 import { DeveloperPage } from '@/components/developer-docs';
 import { developerEnvironments } from '@/lib/developer-docs';
+import { statusPageUrl } from '@/lib/status-page';
 
 export const metadata = { title: 'Developers', description: 'Let people sign in to your app with AccessLobby: how to register, connect and go live.' };
 
@@ -36,6 +37,7 @@ export default function Developers() {
     <section><h2>Using WordPress?</h2>
       <p>Use the <Link href="/developers/wordpress">WordPress plugin</Link>. No code is needed, and it works with WooCommerce.</p></section>
     <section><h2>Need help?</h2>
+      <p>If something stops working, look at the <a href={statusPageUrl}>status page</a> first. It covers production and staging.</p>
       <p>Note the request ID from the API’s answer and the time it happened, then see <Link href="/help#support">support</Link>. Never send a token, key or receipt.</p></section>
   </DeveloperPage>;
 }
