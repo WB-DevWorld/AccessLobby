@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "POT-Creation-Date: \n"
-"Project-Id-Version: AccessLobby SSO for WordPress 0.2.0-beta.1\n"
+"Project-Id-Version: AccessLobby SSO for WordPress 0.2.0-beta.2\n"
 "Report-Msgid-Bugs-To: https://app.accesslobby.com/developers/wordpress\n"
 "X-Domain: accesslobby-sso\n"
 "X-Generator: WP-CLI 3.0.1\n"
@@ -31,8 +31,8 @@ msgstr ""
 
 #. Author of the plugin
 #: accesslobby-sso.php:9
-#: src/Admin.php:195
-#: src/Admin.php:267
+#: src/Admin.php:196
+#: src/Admin.php:268
 #: src/Controller.php:315
 #: src/Links.php:201
 #: src/Surfaces.php:123
@@ -43,314 +43,314 @@ msgstr ""
 msgid "Settings were not changed. "
 msgstr ""
 
-#: src/Admin.php:96
+#: src/Admin.php:97
 #: src/Links.php:130
 msgid "Forbidden"
 msgstr ""
 
-#: src/Admin.php:136
+#: src/Admin.php:137
 msgid "Settings"
 msgstr ""
 
-#: src/Admin.php:143
+#: src/Admin.php:144
 msgid "Sign-in return address"
 msgstr ""
 
-#: src/Admin.php:144
+#: src/Admin.php:145
 msgid "Sign-out return address"
 msgstr ""
 
-#: src/Admin.php:145
+#: src/Admin.php:146
 msgid "Sign-out notice address"
 msgstr ""
 
-#: src/Admin.php:204
+#: src/Admin.php:205
 msgid "Save Changes"
 msgstr ""
 
-#: src/Admin.php:210
+#: src/Admin.php:211
 msgid "About this plugin"
 msgstr ""
 
 #. translators: %s: version number.
-#: src/Admin.php:212
+#: src/Admin.php:213
 #, php-format
 msgid "Version %s. No password or client secret is stored or shown here. Roles, orders and guest checkout stay under this site’s control."
 msgstr ""
 
-#: src/Admin.php:213
+#: src/Admin.php:214
 msgid "Setup guide"
 msgstr ""
 
-#: src/Admin.php:221
+#: src/Admin.php:222
 msgid "AccessLobby is not connected yet. Follow the steps below; nothing changes for visitors until you save step 2."
 msgstr ""
 
-#: src/Admin.php:224
+#: src/Admin.php:225
 msgid "These settings have not been checked. Use “Check this site” in step 4."
 msgstr ""
 
-#: src/Admin.php:227
+#: src/Admin.php:228
 msgid "The last check found a problem that stops sign-in or sign-out. See step 4."
 msgstr ""
 
-#: src/Admin.php:230
+#: src/Admin.php:231
 msgid "Connected. Everyone signs in with AccessLobby."
 msgstr ""
 
-#: src/Admin.php:230
+#: src/Admin.php:231
 msgid "Connected. People can sign in with AccessLobby or their site password."
 msgstr ""
 
-#: src/Admin.php:236
+#: src/Admin.php:237
 msgid "1. Register this site at AccessLobby"
 msgstr ""
 
-#: src/Admin.php:237
+#: src/Admin.php:238
 msgid "AccessLobby needs these three addresses exactly as shown. A person at AccessLobby approves each site before sign-in works."
 msgstr ""
 
-#: src/Admin.php:240
+#: src/Admin.php:241
 msgid "Open the request form with these filled in"
 msgstr ""
 
-#: src/Admin.php:241
+#: src/Admin.php:242
 msgid "(opens in a new tab)"
 msgstr ""
 
-#: src/Admin.php:250
+#: src/Admin.php:251
 msgid "Copied"
 msgstr ""
 
-#: src/Admin.php:250
+#: src/Admin.php:251
 msgid "Press Ctrl+C or ⌘C to copy"
 msgstr ""
 
-#: src/Admin.php:251
+#: src/Admin.php:252
 msgid "Copy"
 msgstr ""
 
-#: src/Admin.php:259
+#: src/Admin.php:260
 msgid "2. Enter what AccessLobby gave you"
 msgstr ""
 
-#: src/Admin.php:260
+#: src/Admin.php:261
 msgid "Client ID"
 msgstr ""
 
-#: src/Admin.php:260
+#: src/Admin.php:261
 msgid "Shown on your app’s page at AccessLobby. It is not a secret."
 msgstr ""
 
-#: src/Admin.php:263
+#: src/Admin.php:264
 #: src/Privacy.php:39
 msgid "AccessLobby service"
 msgstr ""
 
-#: src/Admin.php:268
+#: src/Admin.php:269
 msgid "AccessLobby staging (testing only)"
 msgstr ""
 
-#: src/Admin.php:269
-#: src/Admin.php:275
+#: src/Admin.php:270
+#: src/Admin.php:276
 msgid "Other addresses"
 msgstr ""
 
-#: src/Admin.php:273
+#: src/Admin.php:274
 msgid "Choose staging only for a test site. Accounts on staging are separate."
 msgstr ""
 
-#: src/Admin.php:276
+#: src/Admin.php:277
 msgid "Used only when “Other addresses” is chosen above."
 msgstr ""
 
-#: src/Admin.php:277
+#: src/Admin.php:278
 msgid "Sign-in service (issuer)"
 msgstr ""
 
-#: src/Admin.php:277
+#: src/Admin.php:278
 msgid "Starts with https:// and ends with /realms/ and a name."
 msgstr ""
 
-#: src/Admin.php:278
+#: src/Admin.php:279
 msgid "API address"
 msgstr ""
 
-#: src/Admin.php:278
+#: src/Admin.php:279
 msgid "Starts with https://, with nothing after the host name."
 msgstr ""
 
-#: src/Admin.php:283
+#: src/Admin.php:284
 msgid "3. Choose how people sign in"
 msgstr ""
 
-#: src/Admin.php:286
+#: src/Admin.php:287
 msgid "Ways to sign in"
 msgstr ""
 
-#: src/Admin.php:290
+#: src/Admin.php:291
 msgid "WordPress + AccessLobby"
 msgstr ""
 
-#: src/Admin.php:291
+#: src/Admin.php:292
 msgid "AccessLobby only"
 msgstr ""
 
-#: src/Admin.php:295
+#: src/Admin.php:296
 msgid "Start with WordPress + AccessLobby. Site passwords keep working while people connect their accounts."
 msgstr ""
 
-#: src/Admin.php:299
+#: src/Admin.php:300
 msgid "Subscriber"
 msgstr ""
 
-#: src/Admin.php:300
+#: src/Admin.php:301
 msgid "Customer"
 msgstr ""
 
-#: src/Admin.php:306
+#: src/Admin.php:307
 msgid "New people"
 msgstr ""
 
-#: src/Admin.php:307
+#: src/Admin.php:308
 msgid "Create an account here when someone new signs in with AccessLobby"
 msgstr ""
 
-#: src/Admin.php:308
+#: src/Admin.php:309
 msgid "Their AccessLobby email must be verified. An existing account with the same email is never taken over; its owner connects it."
 msgstr ""
 
-#: src/Admin.php:311
+#: src/Admin.php:312
 msgid "Role for new accounts"
 msgstr ""
 
-#: src/Admin.php:313
+#: src/Admin.php:314
 msgid "A plugin gave this role extra permissions, so new accounts are refused. People already connected still sign in."
 msgstr ""
 
-#: src/Admin.php:313
+#: src/Admin.php:314
 msgid "You decide every other role on the Users screen."
 msgstr ""
 
-#: src/Admin.php:319
+#: src/Admin.php:320
 msgid "Your own sign-in pages"
 msgstr ""
 
-#: src/Admin.php:319
+#: src/Admin.php:320
 msgid "Select pages made only for signing in. With AccessLobby only, they go straight to AccessLobby. Hold Ctrl or ⌘ to select more than one."
 msgstr ""
 
-#: src/Admin.php:320
+#: src/Admin.php:321
 msgid "Apps and scripts"
 msgstr ""
 
-#: src/Admin.php:321
+#: src/Admin.php:322
 msgid "Keep Application Passwords, the REST API, XML-RPC, WP-CLI and scheduled jobs working"
 msgstr ""
 
-#: src/Admin.php:330
+#: src/Admin.php:331
 msgid "Your own account is connected to AccessLobby"
 msgstr ""
 
-#: src/Admin.php:331
+#: src/Admin.php:332
 msgid "“Check this site” passed in the last 10 minutes"
 msgstr ""
 
-#: src/Admin.php:332
+#: src/Admin.php:333
 msgid "The host set up emergency access for an administrator"
 msgstr ""
 
 #. translators: 1: connected accounts, 2: all accounts.
-#: src/Admin.php:334
+#: src/Admin.php:335
 #, php-format
 msgid "Accounts connected: %1$d of %2$d"
 msgstr ""
 
 #. translators: %d: number of accounts.
-#: src/Admin.php:336
+#: src/Admin.php:337
 #, php-format
 msgid "Administrators, editors and other staff not connected: %d"
 msgstr ""
 
-#: src/Admin.php:338
+#: src/Admin.php:339
 msgid "Before you choose AccessLobby only"
 msgstr ""
 
-#: src/Admin.php:339
+#: src/Admin.php:340
 msgid "Site passwords stop working in that mode, so the plugin asks for proof that nobody is locked out by surprise. Skip this part while you use WordPress + AccessLobby."
 msgstr ""
 
-#: src/Admin.php:341
+#: src/Admin.php:342
 msgid "Done:"
 msgstr ""
 
-#: src/Admin.php:341
+#: src/Admin.php:342
 msgid "Open:"
 msgstr ""
 
-#: src/Admin.php:344
+#: src/Admin.php:345
 msgid "Backup you can return to"
 msgstr ""
 
-#: src/Admin.php:344
+#: src/Admin.php:345
 msgid "Its name or date, at least 8 characters."
 msgstr ""
 
-#: src/Admin.php:345
+#: src/Admin.php:346
 msgid "Emergency access test"
 msgstr ""
 
-#: src/Admin.php:345
+#: src/Admin.php:346
 msgid "When and by whom it was tried, at least 8 characters."
 msgstr ""
 
-#: src/Admin.php:346
+#: src/Admin.php:347
 msgid "Confirm"
 msgstr ""
 
-#: src/Admin.php:348
+#: src/Admin.php:349
 msgid "I have a plan for the accounts that are not connected yet"
 msgstr ""
 
-#: src/Admin.php:349
+#: src/Admin.php:350
 msgid "I accept that staff accounts that are not connected cannot sign in"
 msgstr ""
 
-#: src/Admin.php:350
+#: src/Admin.php:351
 msgid "I accept that everyone is signed out once and signs in again with AccessLobby"
 msgstr ""
 
-#: src/Admin.php:361
+#: src/Admin.php:362
 msgid "Good:"
 msgstr ""
 
-#: src/Admin.php:362
+#: src/Admin.php:363
 msgid "Note:"
 msgstr ""
 
-#: src/Admin.php:363
+#: src/Admin.php:364
 msgid "Fix:"
 msgstr ""
 
-#: src/Admin.php:365
+#: src/Admin.php:366
 msgid "4. Check this site"
 msgstr ""
 
-#: src/Admin.php:366
+#: src/Admin.php:367
 msgid "Looks for the usual causes of failed sign-ins: HTTPS, the server clock, caching, security plugins and the registration. It signs nobody in and changes nothing. Save your changes first."
 msgstr ""
 
 #. translators: %s: how long ago, for example "5 minutes".
-#: src/Admin.php:369
+#: src/Admin.php:370
 #, php-format
 msgid "Last checked %s ago."
 msgstr ""
 
-#: src/Admin.php:374
+#: src/Admin.php:375
 msgid "Then do one real sign-in and sign-out in a private window."
 msgstr ""
 
-#: src/Admin.php:378
+#: src/Admin.php:379
 msgid "Check this site"
 msgstr ""
 
@@ -595,123 +595,127 @@ msgstr ""
 msgid "Remove link"
 msgstr ""
 
-#: src/Messages.php:10
+#: src/Messages.php:11
+msgid "This site already has an account with your email address, and it is not connected to your AccessLobby account. Contact the site administrator."
+msgstr ""
+
+#: src/Messages.php:13
 msgid "This site already has an account that needs to be connected first. Sign in to that account with your site password, open your profile or account page and choose Connect AccessLobby. If you cannot, contact the site administrator."
 msgstr ""
 
-#: src/Messages.php:12
+#: src/Messages.php:15
 msgid "Your AccessLobby email address is not verified yet. Open your AccessLobby account, choose Verify email and follow the link in the email. Then sign in here again."
 msgstr ""
 
-#: src/Messages.php:15
+#: src/Messages.php:18
 msgid "This site is not creating new accounts right now. Contact the site administrator to get an account."
 msgstr ""
 
-#: src/Messages.php:19
+#: src/Messages.php:22
 msgid "Your AccessLobby account does not have entry to this site yet. Contact the site administrator to ask for it."
 msgstr ""
 
-#: src/Messages.php:21
+#: src/Messages.php:24
 msgid "This site is not accepting new members right now. People who already joined can still sign in."
 msgstr ""
 
-#: src/Messages.php:23
+#: src/Messages.php:26
 msgid "Your AccessLobby account is not active. Open AccessLobby to see what to do next."
 msgstr ""
 
-#: src/Messages.php:26
+#: src/Messages.php:29
 msgid "Your AccessLobby sign-in on this device has ended. Sign in with your password to continue."
 msgstr ""
 
-#: src/Messages.php:28
+#: src/Messages.php:31
 msgid "The sign-in was cancelled, so nothing changed. You can try again."
 msgstr ""
 
-#: src/Messages.php:34
+#: src/Messages.php:37
 msgid "This sign-in took too long or was opened in another browser. Start again from this page. If it keeps happening, allow cookies for this site."
 msgstr ""
 
-#: src/Messages.php:37
+#: src/Messages.php:40
 msgid "There were too many sign-in attempts. Wait a minute, then try again."
 msgstr ""
 
-#: src/Messages.php:41
+#: src/Messages.php:44
 msgid "AccessLobby cannot be reached right now, so nothing changed. Wait a few minutes, then try again."
 msgstr ""
 
-#: src/Messages.php:44
+#: src/Messages.php:47
 msgid "Your sign-in on this site changed while you were at AccessLobby, so nothing was connected. Sign in here again, then start again from your profile or account page."
 msgstr ""
 
-#: src/Messages.php:46
+#: src/Messages.php:49
 msgid "Connecting an account needs your AccessLobby password, even if you are already signed in. Start again and type it when asked."
 msgstr ""
 
-#: src/Messages.php:48
+#: src/Messages.php:51
 msgid "This site accepts only AccessLobby sign-in, so this connection can be removed only by the site host."
 msgstr ""
 
-#: src/Messages.php:50
+#: src/Messages.php:53
 msgid "Only a site administrator can remove this connection."
 msgstr ""
 
-#: src/Messages.php:52
+#: src/Messages.php:55
 msgid "This AccessLobby account or this site account is already connected to another one. Nothing was changed. Contact the site administrator."
 msgstr ""
 
-#: src/Messages.php:59
+#: src/Messages.php:62
 msgid "Sign-in with AccessLobby is not set up correctly on this site. Contact the site administrator."
 msgstr ""
 
-#: src/Messages.php:61
+#: src/Messages.php:64
 msgid "AccessLobby could not complete this request. No new sign-in was established. Try again or contact the site administrator."
 msgstr ""
 
-#: src/Messages.php:73
+#: src/Messages.php:76
 msgid "It was already gone."
 msgstr ""
 
-#: src/Messages.php:75
+#: src/Messages.php:78
 msgid "You cannot remove your own link while the site accepts only AccessLobby sign-in, because you could not sign in again."
 msgstr ""
 
-#: src/Messages.php:77
+#: src/Messages.php:80
 msgid "Use the Remove link button."
 msgstr ""
 
-#: src/Messages.php:79
+#: src/Messages.php:82
 msgid "Another change was running. Try again."
 msgstr ""
 
-#: src/Messages.php:81
+#: src/Messages.php:84
 msgid "The database did not accept the change. Try again."
 msgstr ""
 
-#: src/Messages.php:89
+#: src/Messages.php:92
 msgid "The AccessLobby addresses and this site’s own address must start with https://. Check Settings → General for the site address."
 msgstr ""
 
-#: src/Messages.php:91
+#: src/Messages.php:94
 msgid "Enter the client ID exactly as AccessLobby shows it: lowercase letters, numbers, hyphens and underscores."
 msgstr ""
 
-#: src/Messages.php:93
+#: src/Messages.php:96
 msgid "WordPress Multisite is not supported."
 msgstr ""
 
-#: src/Messages.php:95
+#: src/Messages.php:98
 msgid "Choose published pages only as sign-in pages."
 msgstr ""
 
-#: src/Messages.php:97
+#: src/Messages.php:100
 msgid "New accounts cannot use the chosen role, because a plugin gave that role extra permissions. Choose the other role or turn new accounts off."
 msgstr ""
 
-#: src/Messages.php:99
+#: src/Messages.php:102
 msgid "People are already connected on this site, so its AccessLobby service and client ID cannot be changed here."
 msgstr ""
 
-#: src/Messages.php:101
+#: src/Messages.php:104
 msgid "AccessLobby only is not ready yet. Complete every item in the list under “Before you choose AccessLobby only”."
 msgstr ""
 
@@ -719,15 +723,15 @@ msgstr ""
 msgid "AccessLobby requires a standalone WordPress installation, PHP 8.3+, OpenSSL and Sodium. Network/multisite activation is not supported yet."
 msgstr ""
 
-#: src/Plugin.php:32
+#: src/Plugin.php:34
 msgid "AccessLobby is inactive on this unsupported environment. Review its PHP extension and standalone-site requirements."
 msgstr ""
 
-#: src/Plugin.php:42
+#: src/Plugin.php:44
 msgid "AccessLobby sign-in is disabled because its database tables could not be created or verified. Check the database, then reload this page or reactivate the plugin."
 msgstr ""
 
-#: src/Plugin.php:125
+#: src/Plugin.php:127
 msgid "Authentication is unavailable on this environment. Contact the host operator for recovery."
 msgstr ""
 
