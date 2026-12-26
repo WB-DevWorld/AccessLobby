@@ -3,7 +3,7 @@ import { cache, Suspense } from 'react';
 import { StructuredData } from '@/components/structured-data';
 import { LegalLink, PublicShell } from '@/components/public-shell';
 import { getLegalLinks } from '@/lib/legal-links';
-import { getDirectory } from '@/lib/directory';
+import { worksWithNames } from '@/lib/works-with';
 import { HomeNotice } from '@/components/home-notice';
 import { getCurrentIdentity } from '@/lib/current-identity';
 import { isRegistrationOpen } from '@/lib/registration';
@@ -18,13 +18,10 @@ async function EntryActions({ compact = false }: { compact?: boolean }) {
   return <a className={`button button-primary ${compact ? 'button-compact' : ''}`} href="/auth/login">Sign in <span aria-hidden="true">→</span></a>;
 }
 
-/** Real apps, by name: only those whose owners chose the public directory. Nothing when there are none to name. */
 async function WorksWith() {
-  // Read as nobody and without the page-view mark: opening the home page is not a visit to the directory.
-  const directory = await getDirectory({ q: '', kind: 'apps', category: null, after: null }, async () => null);
-  const apps = directory && directory !== 'sign_in' ? directory.applications?.items ?? [] : [];
-  if (!apps.length) return null;
-  return <p className="works-with"><span>Works with</span> {apps.slice(0, 4).map(app => <strong key={app.name}>{app.name}</strong>)} <Link className="text-link" href="/directory">See the directory →</Link></p>;
+  const names = await worksWithNames();
+  if (!names.length) return null;
+  return <p className="works-with"><span>Works with</span> {names.map(name => <strong key={name}>{name}</strong>)} <Link className="text-link" href="/directory">See the directory →</Link></p>;
 }
 
 export default async function Home({ searchParams }: { searchParams: Promise<{ error?: string | string[]; notice?: string | string[]; returnTo?: string | string[] }> }) {
