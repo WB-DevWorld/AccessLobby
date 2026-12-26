@@ -6,7 +6,7 @@
 
 ## Known issues and technical debt, 26 December 2026
 
-Read from main at `e917e94`, the open issues, the [experience audit](../ui/EXPERIENCE-AUDIT.md) and [STATUS.md](STATUS.md). Refreshed every day ([MEM-007](decisions/MEM-007.md)). Remove a row when it is fixed; its pull request keeps the evidence.
+Read from main at `7cb861a`, the open issues, the [experience audit](../ui/EXPERIENCE-AUDIT.md) and [STATUS.md](STATUS.md). Refreshed every day ([MEM-007](decisions/MEM-007.md)). Remove a row when it is fixed; its pull request keeps the evidence.
 
 ### Not proven yet
 

@@ -1,4 +1,4 @@
-"""Actions stay pinned to a commit, and only pull request runs may be cancelled by newer ones."""
+"""Actions stay pinned to a commit, only pull request runs may be cancelled by newer ones, and checks can fail."""
 from pathlib import Path
 import re
 import unittest
@@ -24,6 +24,13 @@ class WorkflowPinTests(unittest.TestCase):
             for value in re.findall(r"cancel-in-progress:\s*(.+)", path.read_text()):
                 with self.subTest(workflow=path.name):
                     self.assertIn(value.strip(), ("false", "${{ github.event_name == 'pull_request' }}"))
+
+    def test_no_check_starts_with_an_exclamation_mark(self):
+        # Bash does not stop at a failing `! command`, unless it is the step's last line.
+        for path in sorted(WORKFLOWS.glob("*.y*ml")):
+            for number, line in enumerate(path.read_text().splitlines(), 1):
+                with self.subTest(workflow=path.name, line=number):
+                    self.assertNotRegex(line, r"^\s*(?:(?:- )?run:\s*)?! ", "write: if command; then exit 1; fi")
 
 
 if __name__ == "__main__":

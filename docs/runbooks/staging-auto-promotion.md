@@ -68,7 +68,7 @@ Before marking an install complete it checks the API/web source, actual runtime 
 Compose replaces every container of the new release first and starts the `migrate` job afterwards. If that job fails, the new API, website and workers are never started, and the old ones are already gone. The databases keep running. The sign-in service and its gateway keep running only if their images did not change.
 
 1. Read the log of `migrate`. It prints `migration.failed` with the database's error code and nothing private.
-2. Put the previous release back: its Git reference, image digests and `GIT_SHA`, as in [rollback](go-live-accesslobby-com.md#7-rollback). Check first that the older release fits the database, because migrations before the failed one may be in place.
+2. Put the previous release back: its Git reference, image digests and `GIT_SHA`, as in [rollback](go-live-accesslobby-com.md#7-rollback). All migration files run in one transaction ([`migration-runner.ts`](../../apps/api/src/migration-runner.ts)), so a file that fails leaves the database as it was. If `migrate` succeeded and a later step failed, check first that the older release fits the database.
 3. Repair the migration, and test it over data like that of the environment where it failed.
 
 Tried on 26 December 2026 with Docker Compose 5.8.1 and small stand-in containers in the same order as [`compose.dokploy.yaml`](../../compose.dokploy.yaml): the API and the website stood at "Created", never started, and putting the first version back brought both up. **Not tried:** AccessLobby's own images, Dokploy, or the Compose version on our servers.
