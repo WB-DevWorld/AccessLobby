@@ -149,6 +149,24 @@ class RealmAccountSafetyTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("mismatch for the exact addresses of account", result.stderr)
 
+    def test_no_app_takes_a_password_directly(self):
+        template = json.loads((ROOT / "infra/keycloak/realm.template.json").read_text())
+        self.assertEqual({row["clientId"]: row["directAccessGrantsEnabled"] for row in template["clients"]},
+                         {"accesslobby-web": False, "accesslobby-api": False, "admin-cli": False})
+        clients = [{"id": "id-" + name, "clientId": name, "standardFlowEnabled": False, "fullScopeAllowed": False,
+                    "directAccessGrantsEnabled": direct}
+                   for name, direct in (("admin-cli", True), ("accesslobby-api", False), ("old-job", True))]
+        result, calls = run_reconciliation(self, clients=clients)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        written = {call["path"]: call["sets"] for call in calls if call["command"] == "client-update"}
+        self.assertEqual(written, {"clients/id-admin-cli": ["directAccessGrantsEnabled=false"],
+                                   "clients/id-old-job": ["directAccessGrantsEnabled=false"]})
+        for state in ({"clientUpdateExit": 1}, {"clientUpdateIgnored": True}):
+            with self.subTest(state=state):
+                result, _ = run_reconciliation(self, clients=clients, **state)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertNotIn("Realm reconciled:", result.stdout)
+
     def test_apps_learn_how_a_person_signed_in(self):
         # ADR 035: pwd, otp and hwk references on the sign-in steps, and the amr
         # claim on every app that signs people in, for apps' two-step reminders.
