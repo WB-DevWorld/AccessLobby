@@ -1,6 +1,6 @@
 import { errors } from 'jose';
 import { NextRequest, NextResponse } from 'next/server';
-import { clearCookie, clientId, discover, flowCookie, origin, sessionCookie, unseal } from '@/lib/oidc';
+import { askedCookie, clearCookie, clientId, discover, flowCookie, origin, secureCookie, sessionCookie, sessionCookieSeconds, unseal } from '@/lib/oidc';
 import { contextCookie } from '@/lib/contexts';
 import { recordSharedSessionEnd } from '@/lib/shared-logout';
 import { endWebSession, normalizeWebSession } from '@/lib/session-receipt';
@@ -40,5 +40,7 @@ export async function POST(request: NextRequest) {
   clearCookie(response, sessionCookie());
   clearCookie(response, flowCookie());
   clearCookie(response, contextCookie());
+  // Signed out here means signed out here: do not sign them in again quietly, even while an app keeps them signed in.
+  response.cookies.set(askedCookie(), '1', { httpOnly: true, secure: secureCookie(), sameSite: 'lax', path: '/', maxAge: sessionCookieSeconds });
   return response;
 }

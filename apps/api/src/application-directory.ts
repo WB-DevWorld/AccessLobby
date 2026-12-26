@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { Pool, PoolClient } from 'pg';
 import type { AuthenticatedSubject } from './auth.js';
-import { applicationLaunchUrl } from './application-launch.js';
+import { applicationEntryUrl } from './application-launch.js';
 import { lockApplicationManager } from './application-managers.js';
 import { authenticateApplicationOwnerRead, lockApplicationOwnerReadClient } from './application-owner-read.js';
 import { aiSetting } from './ai-spending.js';
@@ -86,9 +86,8 @@ export function parseDirectoryQuery(value: unknown): { q: string; after: { key: 
 
 export interface PublicRow { client_id: string; name: string; description: string; category: string | null; signup_open: boolean; redirect_uri: string; launch_url: string | null; logo: boolean }
 export function publicFields(row: PublicRow) {
-  let launchUrl: string | null = null;
-  try { if (row.launch_url) launchUrl = applicationLaunchUrl(row.launch_url, row.redirect_uri); } catch { /* Obsolete metadata supplies no link. */ }
-  return { clientId: row.client_id, name: row.name, description: row.description, category: row.category, signupOpen: row.signup_open, logo: row.logo, launchUrl };
+  return { clientId: row.client_id, name: row.name, description: row.description, category: row.category, signupOpen: row.signup_open, logo: row.logo,
+    launchUrl: applicationEntryUrl(row.launch_url, row.redirect_uri) };
 }
 
 /** SQL: what publicFields needs, for applications a. */

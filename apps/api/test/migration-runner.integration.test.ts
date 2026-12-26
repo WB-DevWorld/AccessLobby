@@ -58,6 +58,24 @@ test('real full manifest reruns preserve original ledger timestamps and durable 
   } finally { await f.close(); }
 });
 
+test('the files run again, and those of the previous release too, over a live test app and removed history', { skip: !enabled }, async () => {
+  const f = await fixture(), pool = f.pool(), person = randomUUID();
+  // What going back to the release before these did: its files, on this data.
+  const added = /^(084|086|087|088|089|090|091|092)_/, previous = manifest.filter(row => !added.test(row.name) && row.name < '093');
+  try {
+    await applyMigrations(pool, manifest);
+    await pool.query("INSERT INTO persons(id,status) VALUES($1,'active')", [person]);
+    await pool.query(`INSERT INTO applications(id,client_id,name,owner_person_id,redirect_uri,logout_uri,visibility,admission,origin_challenge,test_only,status,trust_class,activated_at,origin_verified_at)
+      VALUES(gen_random_uuid(),'test-0123456789abcdef','Orders (test)',$1,'http://localhost:3000/cb','http://localhost:3000/','hidden','grant_required',$2,true,'active','first_party',now(),now())`, [person, 'c'.repeat(43)]);
+    await pool.query("INSERT INTO application_events(application_id,action,occurred_at) SELECT id,'application.requested',at FROM applications,unnest(ARRAY[now()-interval '9 years',now()]) at");
+    await pool.query('INSERT INTO history_period(years) VALUES(7)');
+    assert.equal((await pool.query('SELECT remove_old_history(100) AS gone')).rows[0].gone, 1);
+    for (const files of [manifest, previous, manifest]) await applyMigrations(pool, files);
+    assert.deepEqual((await pool.query('SELECT client_id,status,test_only FROM applications')).rows, [{ client_id: 'test-0123456789abcdef', status: 'active', test_only: true }]);
+    assert.equal((await pool.query('SELECT count(*)::int AS count FROM application_events')).rows[0].count, 1);
+  } finally { await f.close(); }
+});
+
 test('middle-of-manifest SQL failure rolls back schema and ledger together and permits a full retry', { skip: !enabled }, async () => {
   const f = await fixture(), pool = f.pool();
   try {

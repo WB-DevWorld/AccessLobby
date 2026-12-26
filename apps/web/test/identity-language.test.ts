@@ -8,6 +8,11 @@ const help = readFileSync(new URL('../app/help/page.tsx', import.meta.url), 'utf
 const signOut = readFileSync(new URL('../components/sign-out-choices.tsx', import.meta.url), 'utf8');
 const shell = readFileSync(new URL('../components/app-shell.tsx', import.meta.url), 'utf8');
 
+test('home greets the person first and never interrupts a day-old account (REG-002)', () => {
+  assert.ok(account.indexOf('Hello, ${name}') < account.indexOf('<AvailableApps') && account.indexOf('<AvailableApps') < account.indexOf('<CopyIdentifier'));
+  assert.match(readFileSync(new URL('../components/two-step-prompt.tsx', import.meta.url), 'utf8'), /person\.newAccount\) return null/);
+});
+
 test('stable AccessLobby ID remains visible to its owner', () => {
   assert.match(account, /label="AccessLobby ID"/);
   assert.match(identity, /label="AccessLobby ID"/);

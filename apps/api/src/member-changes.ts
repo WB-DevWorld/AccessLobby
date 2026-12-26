@@ -72,10 +72,14 @@ export class MemberChangesStore {
         FROM organization_assignments a JOIN organization_membership_periods t ON t.id=a.term_id JOIN organization_installations i ON i.id=a.installation_id
         JOIN applications p ON p.id=i.application_id
         WHERE a.organization_id=$1 AND t.person_id=ANY($2::uuid[]) AND a.ended_at IS NULL AND a.expires_at>clock_timestamp() ORDER BY application,permission`, [orgId, ids])).rows;
+      // LEAVE-001: entry to the organization's own apps that was given to the person one by one ends too.
+      const entry = change !== 'remove' ? [] : (await db.query<{ person_id: string; name: string }>(`SELECT g.person_id,a.name FROM application_grants g
+        JOIN applications a ON a.id=g.application_id WHERE a.owner_organization_id=$1 AND g.person_id=ANY($2::uuid[]) AND g.status='active'
+        ORDER BY lower(a.name),a.id`, [orgId, ids])).rows;
       const list = ids.map(personId => {
         const row = rows.find(item => item.person_id === personId);
         const refuse = (blocked: MemberChangeBlock) => ({ personId, role: row?.role ?? null, joinedAt: row?.joined_at.toISOString() ?? null, blocked,
-          invitationsWithdrawn: 0, stopsManagingApps: false, unitsLeft: [], companyAccess: [] });
+          invitationsWithdrawn: 0, stopsManagingApps: false, unitsLeft: [], companyAccess: [], entryEnds: [] });
         if (!row) return refuse('not_a_member');
         if (personId === self && (ids.length > 1 || change !== 'remove')) return refuse('yourself');
         if (personId !== self && viewerRole !== 'owner' && (change !== 'remove' || row.role !== 'member')) return refuse('permission');
@@ -90,7 +94,8 @@ export class MemberChangesStore {
         return { personId, role: row.role, joinedAt: row.joined_at.toISOString(), blocked: null, invitationsWithdrawn,
           stopsManagingApps: apps.length > 0 && row.role !== 'member' && (change === 'remove' || change === 'member'),
           unitsLeft: units.filter(unit => unit.person_id === personId).map(unit => unit.name),
-          companyAccess: access.filter(entry => entry.person_id === personId).map(({ application, permission }) => ({ application, permission })) };
+          companyAccess: access.filter(entry => entry.person_id === personId).map(({ application, permission }) => ({ application, permission })),
+          entryEnds: entry.filter(item => item.person_id === personId).map(item => item.name) };
       });
       return { contract: memberChangesContract, organizationId: orgId.toLowerCase(), viewerRole, change, people: list,
         organizationApps: { total: apps[0]?.total ?? 0, names: apps.map(app => app.name) } };

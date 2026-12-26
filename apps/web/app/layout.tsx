@@ -1,7 +1,8 @@
 import type { Metadata, Viewport } from 'next';
 import { headers } from 'next/headers';
 import { connection } from 'next/server';
-import { publicBaseUrl, searchIndexingAllowed } from '@/lib/search-indexing';
+import { canonicalPath, publicBaseUrl, searchIndexingAllowed } from '@/lib/search-indexing';
+import { PageSpeed } from '@/components/page-speed';
 import { PwaLifecycle } from '@/components/pwa-lifecycle';
 import { BrowsingPreferences } from '@/components/browsing-preferences';
 import { PwaStatus } from '@/components/pwa-status';
@@ -33,11 +34,16 @@ export async function generateMetadata(): Promise<Metadata> {
   await connection();
   const base = publicBaseUrl();
   const indexable = searchIndexingAllowed();
+  const canonical = canonicalPath((await headers()).get('x-public-path'));
   return {
     ...baseMetadata,
     ...(base ? { metadataBase: base } : {}),
     robots: indexable ? { index: true, follow: true } : { index: false, follow: false },
-    openGraph: { type: 'website', siteName: 'AccessLobby', locale: 'en_GB' },
+    ...(base && canonical ? { alternates: { canonical } } : {}),
+    // The picture and words people see when the address is shared in a chat.
+    openGraph: { type: 'website', siteName: 'AccessLobby', locale: 'en_GB', ...(canonical ? { url: canonical } : {}),
+      images: [{ url: '/icons/share.png', width: 1200, height: 630, alt: 'AccessLobby: one account for your apps' }] },
+    twitter: { card: 'summary_large_image' },
   };
 }
 
@@ -57,5 +63,5 @@ export default async function Layout({ children }: Readonly<{ children: React.Re
   await connection();
   // The no-script rule is an inline style, so it carries the request's CSP nonce.
   const nonce = (await headers()).get('x-nonce') ?? undefined;
-  return <html lang="en"><body><noscript><div className="noscript-notice">Some account pages need JavaScript to finish loading. Turn it on and reload to use all account controls.</div><style nonce={nonce}>{'.skeleton-section, .skeleton-identity { display: none !important; }'}</style></noscript><BrowsingPreferences>{children}</BrowsingPreferences><PwaLifecycle /><PwaStatus /></body></html>;
+  return <html lang="en"><body><noscript><div className="noscript-notice">Some account pages need JavaScript to finish loading. Turn it on and reload to use all account controls.</div><style nonce={nonce}>{'.skeleton-section, .skeleton-identity { display: none !important; }'}</style></noscript><BrowsingPreferences>{children}</BrowsingPreferences><PwaLifecycle /><PageSpeed /><PwaStatus /></body></html>;
 }

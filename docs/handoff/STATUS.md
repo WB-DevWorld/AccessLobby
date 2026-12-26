@@ -54,6 +54,8 @@ Workstreams that span several pull requests, one bullet each, with a blank line 
 
 - **Seven product families** ([PRD-002](decisions/PRD-002.md)). Named on the home page, the signed-in home page and `/products`, each with its real state. The public directory at `/directory` shows only apps ([DIR-001](decisions/DIR-001.md)) and organizations ([DIR-004](decisions/DIR-004.md)) whose owner chose to be listed, with one search across both. App owners can add a category and pictures, and each app's page shows related apps ([DIR-005](decisions/DIR-005.md), 081). Owners see how often their listing was shown and opened ([INS-003](decisions/INS-003.md), 069). Long descriptions written by AI are built but switched off ([DIR-002](decisions/DIR-002.md)); operators watch, limit and switch AI at `/admin/ai` ([AIC-001](decisions/AIC-001.md)). A person's app list starts with their favourites and recently used apps ([DIR-003](decisions/DIR-003.md)). Next: a first staging run of the AI writer.
 
+- **Fixes from the product audit of 25 December.** Names in teams ([NAM-001](decisions/NAM-001.md)), then one group of changes: finding people by email, shorter sign-up, a page for businesses, shorter pages ([UI-001](decisions/UI-001.md)), proof when someone leaves ([LEAVE-001](decisions/LEAVE-001.md)), faster search and database separation between companies ([SEC-008](decisions/SEC-008.md)). Our own pages for the privacy notice and the terms ([LEG-004](decisions/LEG-004.md)), still drafts. A period for the general history ([HIS-001](decisions/HIS-001.md), off until the owner chooses) and page speed for real visits ([SPD-001](decisions/SPD-001.md)). Next: staging installs them, then a signed-in look there. Then test apps without a review ([TST-001](decisions/TST-001.md)), and plans and invoices, switched off ([BILL-001](decisions/BILL-001.md)).
+
 - **Developer documentation and tools.** Public guide and API reference at `/developers` ([DEV-001](decisions/DEV-001.md)), with pages for services and AI agents, moving existing users in, and outages ([DEV-009](decisions/DEV-009.md)). Code kits for Node.js and Next.js ([DEV-005](decisions/DEV-005.md)), and for PHP, Laravel, Flask, Django and FastAPI ([DEV-008](decisions/DEV-008.md)), in `packages/`; none is on a public package registry. Other apps link to `/switch` for switching apps ([DEV-007](decisions/DEV-007.md)). App managers see their app's connection at `/apps/manage/[id]/connection` (migration 057, [DEV-002](decisions/DEV-002.md)) and set its public keys at `/apps/manage/[id]/keys` (migration 058, [DEV-003](decisions/DEV-003.md)); the activation worker copies keys to the sign-in service, so keys wait while automatic activation is off. Sign-in pages link Help to `/help/app/[clientId]`, with the support contact managers set at `/apps/manage/[id]/support` (migration 059, [DEV-004](decisions/DEV-004.md)). Managers keep the live and test versions of an app together at `/apps/manage/groups` (migration 060, [DEV-006](decisions/DEV-006.md)). Next: a full sign-in with the kit on staging, which waits on the staging test account below.
 
 - **WordPress sites** ([WPP-001](decisions/WPP-001.md), [SES-008](decisions/SES-008.md), issue #59). Plugin 0.2.0-beta.1 with a guide and download at `/developers/wordpress`; tested on disposable WordPress and WooCommerce sites only. Next: the owner names the first live site and agrees, then a trial there. Updates reach sites only after a production install.
@@ -90,11 +92,15 @@ Workstreams that span several pull requests, one bullet each, with a blank line 
 
 - Legal text for the terms box and for the first published version of the terms ([LEG-003](decisions/LEG-003.md)), the support address at `/admin/legal` (recovery also needs it), an authenticator for the owner's operator account, and a yes to search indexing on production.
 
+- How many years the general history is kept (`HISTORY_KEEP_YEARS`, [HIS-001](decisions/HIS-001.md)). Until then it is kept without an end.
+
 - The [second app study](../runbooks/second-app-study.md) with real people (EA-002), and a screen reader and phone pass (EA-003).
 
 - The mail account for invitation emails: four `MAIL_*` values in Dokploy, for staging and later production ([steps](../runbooks/go-live-accesslobby-com.md#8-mail-forward-email-then-enable-sign-up-verification-and-reset), step 6). Until then invitations are shared as links.
 
 - A lawyer's check of the outside-company rules ([PRV-001](decisions/PRV-001.md)) before any outside company joins.
+
+- A Cloudflare cache rule for the public pages ([steps](../runbooks/public-page-cache.md), [PERF-001](decisions/PERF-001.md)).
 
 - Old staging retirement, after its remaining sites move.
 

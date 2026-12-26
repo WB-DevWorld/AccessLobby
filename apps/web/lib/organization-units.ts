@@ -19,7 +19,7 @@ export type UnitPeople = { people: UnitPerson[]; nextCursor: string | null };
 export type UnitAppRule = { id: string; applicationName: string; capabilities: Capability[]; days: number; renews: boolean; endingSoon: number;
   firstEnd: string | null };
 export type UnitApps = { rules: UnitAppRule[]; available: { installationId: string; applicationName: string }[] };
-export type UnitPeopleFilters = { after?: string; personIdPrefix?: string };
+export type UnitPeopleFilters = { after?: string; personIdPrefix?: string; name?: string };
 export type UnitLoad<T> = { state: 'ready'; data: T } | { state: 'signed-out' | 'not-found' | 'unavailable' };
 
 const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -110,9 +110,11 @@ export function parseUnitPageQuery(value: Record<string, string | string[] | und
     if (key === 'notice') { query.notice = source; continue; }
     if (!['find', 'after', 'addFind', 'addAfter'].includes(key)) return null;
     if (!source) continue;
-    const item = source.trim().toLowerCase(), target = key.startsWith('add') ? query.candidates : query.people;
-    if (key === 'after' || key === 'addAfter') { if (!id(item)) return null; target.after = item; }
-    else { if (!personPrefix(item)) return null; target.personIdPrefix = item; }
+    const item = source.trim(), target = key.startsWith('add') ? query.candidates : query.people;
+    if (key === 'after' || key === 'addAfter') { if (!id(item)) return null; target.after = item.toLowerCase(); }
+    // One box: a piece of an ID has a digit in it, anything else is a name.
+    else if (/\d/.test(item) && personPrefix(item.toLowerCase())) target.personIdPrefix = item.toLowerCase();
+    else { if ([...item].length > 80 || /[\u0000-\u001f\u007f]/.test(item)) return null; target.name = item; }
   }
   return query;
 }

@@ -45,7 +45,8 @@ export const sameAddress = `(redirect_uri,logout_uri,backchannel_logout_uri) IS 
 export const movesAddress = (change: ApplicationChangeRow) => change.redirect_uri !== change.from_redirect_uri ||
   change.logout_uri !== change.from_logout_uri || change.backchannel_logout_uri !== change.from_backchannel_logout_uri;
 const movesSite = (change: ApplicationChangeRow) => new URL(change.redirect_uri).origin !== new URL(change.from_redirect_uri).origin;
-const canChange = (app: ReviewApplicationRow) => app.status === 'active' && app.trust_class === 'first_party' && !protectedSuspensionClients.has(app.client_id);
+/** A test app stays on its maker's own computer (TST-001), so it has no address to move. */
+const canChange = (app: ReviewApplicationRow) => !app.test_only && app.status === 'active' && app.trust_class === 'first_party' && !protectedSuspensionClients.has(app.client_id);
 
 function note(value: unknown): string | null {
   if (typeof value !== 'string' || value.length > 2000) return null;

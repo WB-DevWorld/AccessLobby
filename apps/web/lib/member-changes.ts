@@ -2,6 +2,7 @@ import { actionFailurePage } from './action-failure';
 import { actionNotSavedRedirect } from './auth-return';
 import type { CurrentIdentityResult } from './current-identity-model';
 import { readInvitationForm } from './organization-invitation-action';
+import { departuresPath } from './organization-departures';
 import { workspaceHref, workspacePath, workspaceUuid, type OrganizationRole } from './organization-workspace';
 
 /** MBR-001: see what removing people or changing their role does, then confirm. */
@@ -9,7 +10,7 @@ export const memberChangeLimit = 25;
 export type MemberChange = 'remove' | OrganizationRole;
 export type MemberChangeBlock = 'not_a_member' | 'permission' | 'last_owner' | 'no_change' | 'person_unavailable' | 'yourself';
 export type MemberChangePerson = { personId: string; role: OrganizationRole | null; joinedAt: string | null; blocked: MemberChangeBlock | null;
-  invitationsWithdrawn: number; stopsManagingApps: boolean; unitsLeft: string[]; companyAccess: { application: string; permission: string }[] };
+  invitationsWithdrawn: number; stopsManagingApps: boolean; unitsLeft: string[]; entryEnds: string[]; companyAccess: { application: string; permission: string }[] };
 export type MemberChangePreview = { viewerRole: OrganizationRole; change: MemberChange; people: MemberChangePerson[];
   organizationApps: { total: number; names: string[] } };
 
@@ -52,9 +53,9 @@ export function parseMemberChangePreview(value: unknown, organizationId: string,
         !(item.joinedAt === null || typeof item.joinedAt === 'string' && Number.isFinite(Date.parse(item.joinedAt))) ||
         !(item.blocked === null || typeof item.blocked === 'string' && Object.hasOwn(memberChangeBlocks, item.blocked)) ||
         item.blocked === null && item.role === null || !count(item.invitationsWithdrawn) || typeof item.stopsManagingApps !== 'boolean' ||
-        !Array.isArray(item.unitsLeft) || !item.unitsLeft.every(text) || !Array.isArray(item.companyAccess) || !item.companyAccess.every(entry => record(entry) && text(entry.application) && text(entry.permission))) return null;
+        !Array.isArray(item.unitsLeft) || !item.unitsLeft.every(text) || !Array.isArray(item.entryEnds) || !item.entryEnds.every(text) || !Array.isArray(item.companyAccess) || !item.companyAccess.every(entry => record(entry) && text(entry.application) && text(entry.permission))) return null;
     people.push({ personId: asked.people[index]!, role: item.role, joinedAt: item.joinedAt, blocked: item.blocked as MemberChangeBlock | null,
-      invitationsWithdrawn: item.invitationsWithdrawn, stopsManagingApps: item.stopsManagingApps, unitsLeft: item.unitsLeft,
+      invitationsWithdrawn: item.invitationsWithdrawn, stopsManagingApps: item.stopsManagingApps, unitsLeft: item.unitsLeft, entryEnds: item.entryEnds,
       companyAccess: item.companyAccess.map(entry => ({ application: entry.application as string, permission: entry.permission as string })) });
   }
   return { viewerRole: value.viewerRole, change: asked.change, people, organizationApps: { total: value.organizationApps.total, names: value.organizationApps.names } };
@@ -110,6 +111,8 @@ export async function handleMemberChangeAction(request: Request, expectedOrigin:
     const changed = value.results.filter(item => (item as { status: string }).status === 'changed').length;
     if (leaving) return changed ? redirect('/contexts?notice=leave') : failure('action_unconfirmed');
     if (changed < people.length) return redirect(`${members}&error=${changed ? 'members_partly_changed' : 'action_unconfirmed'}`);
-    return redirect(`${members}&notice=${wanted === 'remove' ? people.length > 1 ? 'members_removed' : 'remove' : people.length > 1 ? 'members_role' : 'role'}`);
+    // LEAVE-001: a removal ends on the page that says, for each app, whether it is closed.
+    if (wanted === 'remove') return redirect(departuresPath(id, { ...(people.length === 1 ? { person: people[0]!.personId } : {}), notice: 'removed' }));
+    return redirect(`${members}&notice=${people.length > 1 ? 'members_role' : 'role'}`);
   } catch { return failure('action_unconfirmed'); }
 }

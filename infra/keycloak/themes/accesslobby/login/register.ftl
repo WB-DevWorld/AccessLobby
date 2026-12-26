@@ -2,7 +2,7 @@
   Derived from Keycloak26.8.4 theme/keycloak.v2/login/register.ftl.
   SPDX-License-Identifier: Apache-2.0
   Upstream: https://github.com/keycloak/keycloak/blob/26.8.4/themes/src/main/resources/theme/keycloak.v2/login/register.ftl
-  Only gate the password validators with the existing password-field condition.
+  Changes: the password validators follow the password-field condition, and the marked short sign-up block.
 -->
 <#import "template.ftl" as layout>
 <#import "field.ftl" as field>
@@ -20,15 +20,25 @@
         </#if>
     <#elseif section = "form">
         <form id="kc-register-form" class="${properties.kcFormClass!}" action="${url.registrationAction}" method="post" novalidate="novalidate">
-            <@userProfileCommons.userProfileFormFields; callback, attribute>
-                <#if callback = "afterField">
-                <#-- render password fields just under the username or email (if used as username) -->
-                    <#if passwordRequired?? && (attribute.name == 'username' || (attribute.name == 'email' && realm.registrationEmailAsUsername))>
-                        <@field.password name="password" required=true label=msg("password") autocomplete="new-password" />
-                        <@field.password name="password-confirm" required=true label=msg("passwordConfirm") autocomplete="new-password" />
-                    </#if>
+            <#-- accesslobby-short-sign-up:start: email, password and one name (REG-002). A second name field shows only if the realm requires it. -->
+            <#list profile.attributes as attribute>
+                <#if attribute.name != 'lastName' || attribute.required>
+                    <@field.group name=attribute.name label=(attribute.name == 'firstName')?then(msg("accesslobbyYourName"), advancedMsg(attribute.displayName!'')) error=messagesPerField.get('${attribute.name}') required=attribute.required>
+                        <div class="${properties.kcInputWrapperClass!}"><@userProfileCommons.inputFieldByType attribute=attribute/></div>
+                    </@field.group>
                 </#if>
-            </@userProfileCommons.userProfileFormFields>
+                <#if passwordRequired?? && (attribute.name == 'username' || (attribute.name == 'email' && realm.registrationEmailAsUsername))>
+                    <@field.password name="password" required=true label=msg("password") autocomplete="new-password">
+                        <#if (passwordPolicies.length!-1) gt 0>
+                            <div class="${properties.kcInputHelperTextItemClass!}"><span class="${properties.kcInputHelperTextItemTextClass!}" id="al-password-rule"
+                                data-minimum="${passwordPolicies.length?c}" data-enough="${msg("accesslobbyPasswordEnough")}">${msg("accesslobbyPasswordRule", passwordPolicies.length?c)}</span></div>
+                        </#if>
+                    </@field.password>
+                    <div id="al-password-confirm"><@field.password name="password-confirm" required=true label=msg("passwordConfirm") autocomplete="new-password" /></div>
+                </#if>
+            </#list>
+            <script src="${url.resourcesPath}/js/accesslobby-register.js?v=f2dd0ed0d0e2" defer></script>
+            <#-- accesslobby-short-sign-up:end -->
 
             <@registerCommons.termsAcceptance/>
 

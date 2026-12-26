@@ -1,4 +1,5 @@
 import { ActionForm } from '@/components/action-form';
+import { OwnNameField } from '@/components/member-name';
 import { AvailabilityPanel, DataRow, StatusBadge, SurfaceCard } from '@/components/ui';
 import { organizationTypeLabel, organizationTypeOptions, typeStatusDetails, typeStatusLabels, type OrganizationProfile } from '@/lib/organization-profile';
 
@@ -22,10 +23,11 @@ function OrganizationTypeFields({ prefix, profile }: { prefix: string; profile?:
   </>;
 }
 
-export function OrganizationCreateForm() {
+export function OrganizationCreateForm({ suggestedName }: { suggestedName: string | null }) {
   return <ActionForm action="/organizations/create/action" method="post" className="context-form">
     <label htmlFor="organization-name">Organization name</label>
     <input id="organization-name" name="name" type="text" minLength={2} maxLength={120} required />
+    <OwnNameField id="organization-own-name" name="memberName" suggested={suggestedName} />
     <OrganizationTypeFields prefix="organization-create" />
     <button className="button button-primary" type="submit">Create organization</button>
   </ActionForm>;

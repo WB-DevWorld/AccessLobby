@@ -66,7 +66,7 @@ function profileFields(form: URLSearchParams, typeField = 'organizationType', ca
 async function signedIn(dependencies: Dependencies): Promise<CurrentIdentityResult | Response> {
   try { return await dependencies.getIdentity(); } catch { return error('Account unavailable', 503); }
 }
-const knownErrors = new Set(['invalid_organization_name', 'invalid_organization_type', 'invalid_business_category',
+const knownErrors = new Set(['invalid_organization_name', 'invalid_organization_type', 'invalid_business_category', 'invalid_member_name',
   'membership_permission_denied', 'organization_not_found', 'stale_organization_profile']);
 
 /** Native create form: a name plus optional type and category. Success always
@@ -82,15 +82,15 @@ export async function handleOrganizationCreateAction(request: Request, expectedO
   if (identity.state === 'restricted') return error('Current account access required', 403);
   if (identity.state !== 'ready' || identity.person.status !== 'active' || !workspaceUuid(identity.person.id)) return error('Account unavailable', 503);
   const form = await readForm(request);
-  if (!exact(form, ['name', 'organizationType', 'businessCategory'])) return error('Invalid organization form', 400);
+  if (!exact(form, ['name', 'organizationType', 'businessCategory', ...(form?.has('memberName') ? ['memberName'] : [])])) return error('Invalid organization form', 400);
   const failure = (code: string) => redirect(`/contexts?error=${encodeURIComponent(code)}`);
-  const name = form.get('name')!.trim(), profile = profileFields(form);
+  const name = form.get('name')!.trim(), memberName = form.get('memberName')?.trim(), profile = profileFields(form);
   if (name.length < 2 || name.length > 120 || /[\x00-\x1f\x7f]/.test(name)) return failure('invalid_organization_name');
   if (!profile) return failure(isOrganizationType(form.get('organizationType')) || form.get('organizationType') === ''
     ? 'invalid_business_category' : 'invalid_organization_type');
   // Unset optional fields are omitted so the request matches the existing name-only contract.
   const body = { name, ...(profile.organizationType ? { organizationType: profile.organizationType } : {}),
-    ...(profile.businessCategory ? { businessCategory: profile.businessCategory } : {}) };
+    ...(profile.businessCategory ? { businessCategory: profile.businessCategory } : {}), ...(memberName ? { memberName } : {}) };
   try {
     const response = await dependencies.api('/v1/organizations', { method: 'POST', body });
     if (response.status === 401) return actionNotSavedRedirect('/contexts', expectedOrigin);
@@ -131,7 +131,7 @@ export async function handleOrganizationProfileAction(request: Request, expected
   if (!exact(form, ['organizationType', 'businessCategory', ...(expects ? ['expectedType', 'expectedCategory'] : [])])) return error('Invalid organization type form', 400);
   const expected = expects ? profileFields(form, 'expectedType', 'expectedCategory') : undefined;
   if (expected === null) return error('Invalid organization type form', 400);
-  const profile = profileFields(form), failure = (code: string) => redirect(`${path}?error=${encodeURIComponent(code)}`);
+  const profile = profileFields(form), failure = (code: string) => redirect(`${path}?section=settings&error=${encodeURIComponent(code)}`);
   if (!profile) return failure(isOrganizationType(form.get('organizationType')) || form.get('organizationType') === ''
     ? 'invalid_business_category' : 'invalid_organization_type');
   try {
@@ -147,6 +147,6 @@ export async function handleOrganizationProfileAction(request: Request, expected
     if (!saved || value === null || (value as Record<string, unknown>).organizationId !== id || saved.organizationType !== profile.organizationType ||
         saved.businessCategory !== profile.businessCategory) return failure('action_unconfirmed');
     // The next GET displays the stored profile and its current status.
-    return redirect(`${path}?notice=profile`);
+    return redirect(`${path}?section=settings&notice=profile`);
   } catch { return failure('action_unconfirmed'); }
 }

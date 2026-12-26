@@ -28,6 +28,19 @@ export function applicationLaunchUrl(value: unknown, callback: string): string {
     return exact;
   } catch { return fail(400, 'invalid_application_launch_url'); }
 }
+/**
+ * Where "Open" goes. Without a link chosen by an operator it is the front page
+ * of the address the app already proved and had reviewed for sign-in; for
+ * WordPress in a folder, that folder. A stored link that is no longer valid
+ * gives none, so that an operator notices.
+ */
+export function applicationEntryUrl(stored: string | null | undefined, callback: string): string | null {
+  try {
+    if (stored) return applicationLaunchUrl(stored, callback);
+    const url = new URL(callback);
+    return applicationLaunchUrl(url.origin + (url.pathname.endsWith('/wp-login.php') ? url.pathname.slice(0, -'wp-login.php'.length) : '/'), callback);
+  } catch { return null; }
+}
 function version(app: AppRow, launch: LaunchRow | undefined): string {
   return createHash('sha256').update(JSON.stringify([app.id, app.administration_version,
     launch?.revision ?? '0', launch?.launch_url ?? null])).digest('hex');
@@ -119,11 +132,11 @@ export class ApplicationLaunchStore {
     const links = new Map<string, string>();
     if (!appIds.length) return links;
     const rows = (await this.pool.query<AppRow & LaunchRow>(`SELECT a.id,a.client_id,a.status,a.trust_class,a.redirect_uri,l.launch_url
-      FROM applications a JOIN application_launches l ON l.application_id=a.id WHERE a.id=ANY($1::uuid[])
+      FROM applications a LEFT JOIN application_launches l ON l.application_id=a.id WHERE a.id=ANY($1::uuid[])
       AND a.status='active' AND a.trust_class='first_party'`, [appIds])).rows;
     for (const app of rows) {
-      if (!app.launch_url || protectedClients.has(app.client_id)) continue;
-      try { links.set(app.id, applicationLaunchUrl(app.launch_url, app.redirect_uri)); } catch { /* Invalid metadata has no public link. */ }
+      const entry = protectedClients.has(app.client_id) ? null : applicationEntryUrl(app.launch_url, app.redirect_uri);
+      if (entry) links.set(app.id, entry);
     }
     return links;
   }

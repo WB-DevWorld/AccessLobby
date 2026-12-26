@@ -15,6 +15,7 @@ import { Pool } from 'pg';
 import { databaseUrl } from './database-url.js';
 import { invitationMail } from './invitation-mail.js';
 import { removeOldStaffRecords } from './staff-import.js';
+import { hourlyHistoryRemoval } from './history-retention.js';
 import { hourlySharingRemoval } from './sharing-retention.js';
 import { mailConfig, smtpSender, type SendMail } from './mail-sender.js';
 
@@ -121,7 +122,7 @@ async function main() {
   process.on('SIGTERM', stop); process.on('SIGINT', stop);
   console.info(JSON.stringify({ worker: 'accesslobby-mail-worker', started: true, account: mail ? 'set' : 'not_set_up', hourlyLimit: config.hourlyLimit }));
   let last = '';
-  const removeEnded = hourlySharingRemoval();
+  const removeEnded = hourlySharingRemoval(), removeOldHistory = hourlyHistoryRemoval();
   while (!stopping) {
     let delay = passSeconds * 1000;
     try {
@@ -129,6 +130,8 @@ async function main() {
       writeFileSync(aliveFile, String(Date.now()), { mode: 0o600 });
       const removed = await removeEnded(config.pool);
       if (removed) console.info(JSON.stringify({ endedSharingRecordsRemoved: removed }));
+      const old = await removeOldHistory(config.pool);
+      if (old) console.info(JSON.stringify({ oldHistoryRemoved: old }));
       // State changes and outcomes only: never an address, a link, a host or exception text.
       const line = JSON.stringify(result);
       if (result.invitationId || line !== last) console.info(line);

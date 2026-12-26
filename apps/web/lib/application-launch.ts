@@ -58,7 +58,7 @@ export function parseApplicationLaunch(value: unknown): ApplicationLaunchDetail 
 }
 
 export const applicationLaunchNotices: Record<string, string> = {
-  saved: 'Launch link saved.', removed: 'Launch link removed.', unchanged: 'No new change. Review the current launch link below.',
+  saved: 'Launch link saved.', removed: 'Launch link removed. The app now opens at its front page.', unchanged: 'No new change. Review the current launch link below.',
   invalid_application_launch_url: 'Use an HTTPS entry URL on the registered callback origin, without query parameters or a fragment.',
   stale_application_launch: 'This app or link changed. Review the current details and submit again.',
   application_launch_reference_conflict: 'This reference already identifies a different request. Use a new change reference.',

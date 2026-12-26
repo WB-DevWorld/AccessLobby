@@ -294,8 +294,8 @@ try {
   await check('native focused runner tests prove blocked serialization timeout process-loss rollback and full retry', async () => {
     const result = await command(['--import', 'tsx', '--test', '--test-reporter=tap', 'test/migration-runner.integration.test.ts'], api);
     const count = key => Number(new RegExp('^# ' + key + ' (\\d+)$', 'm').exec(result.stdout)?.[1] ?? -1);
-    assert.equal(result.code, 0); assert.equal(count('tests'), 5); assert.equal(count('pass'), 5); assert.equal(count('fail'), 0); assert.equal(count('skipped'), 0);
-    return { tests: 5, passed: 5, failed: 0, skipped: 0 };
+    assert.equal(result.code, 0); assert.equal(count('tests'), 6); assert.equal(count('pass'), 6); assert.equal(count('fail'), 0); assert.equal(count('skipped'), 0);
+    return { tests: 6, passed: 6, failed: 0, skipped: 0 };
   });
   report.after = await snapshot(); assert.deepEqual(report.after, expected); report.result = 'PASS';
 } catch (error) {

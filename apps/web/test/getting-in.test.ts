@@ -27,7 +27,7 @@ test('the way in is offered only where asking can help', () => {
 
 test('signing in again can return to every signed-in page', () => {
   // Public pages, which need no sign-in, and the sign-out choice.
-  const excluded = new Set(['/', '/products', '/directory', '/directory/sample-app', `/directory/organizations/${id}`, '/help', '/privacy', '/trust', '/recovery', '/recovery/request', '/sign-out', '/apps/sharing/return',
+  const excluded = new Set(['/', '/business', '/products', '/directory', '/directory/sample-app', `/directory/organizations/${id}`, '/help', '/privacy', '/legal/[document]', '/trust', '/recovery', '/recovery/request', '/sign-out', '/apps/sharing/return',
     '/developers', '/developers/connect', '/developers/kits', '/developers/kits/php', '/developers/kits/python', '/developers/services', '/developers/moving', '/developers/outages', '/developers/wordpress', '/developers/api', '/help/app/sample-app']);
   const pages = readdirSync(new URL('../app', import.meta.url), { recursive: true, encoding: 'utf8' })
     .map(file => file.replaceAll('\\', '/')).filter(file => /(^|\/)page\.tsx$/.test(file))

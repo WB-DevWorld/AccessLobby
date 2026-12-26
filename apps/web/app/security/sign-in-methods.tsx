@@ -1,10 +1,11 @@
 import Link from 'next/link';
+import { LocalTime } from '@/components/local-time';
 import { AvailabilityPanel, StatusBadge, SurfaceCard } from '@/components/ui';
 import { signInActionHref } from '@/lib/sign-in-actions';
 import { hasSecondStep, type SignInCredential, type SignInMethods } from '@/lib/sign-in-methods';
 
 function Added({ value }: { value: string | null }) {
-  return value ? <>Added <time dateTime={value}>{new Date(value).toLocaleDateString('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric' })}</time></> : null;
+  return value ? <>Added <LocalTime value={value} dateOnly /></> : null;
 }
 
 /** One person's own credentials. Remove opens the engine's confirmation page; nothing is removed from here. */

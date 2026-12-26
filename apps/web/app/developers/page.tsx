@@ -19,6 +19,7 @@ export default function Developers() {
       <p>Signing in never gives anyone a role in your app. Accounts, permissions, payments and content stay in your app.</p></section>
     <section><h2>From request to live</h2>
       <ol className="developer-steps">
+        <li><strong>Try it.</strong> Make a <Link href="/apps/manage/tests">test app</Link>. It works on your own computer in about a minute, without a review.</li>
         <li><strong>Register.</strong> Open <Link href="/apps/manage">developer tools</Link> and enter a client ID, your exact callback address and your sign-out return address.</li>
         <li><strong>Prove your domain.</strong> Add the DNS record we show you, then choose “Verify DNS record”.</li>
         <li><strong>Get reviewed.</strong> Someone other than you reviews the request. Changing an address later needs a new review.</li>

@@ -2,17 +2,20 @@ import Link from 'next/link';
 import { Suspense } from 'react';
 import { AppShell } from '@/components/app-shell';
 import { CopyIdentifier } from '@/components/copy-identifier';
-import { AccountAccessState, ArrowLink, AvailabilityPanel, StatusBadge, SurfaceCard } from '@/components/ui';
+import { AccountAccessState, ArrowLink, AvailabilityPanel, SurfaceCard } from '@/components/ui';
 import { SectionSkeleton } from '@/components/skeleton';
 import { RecoveryAlert } from '@/components/recovery-alert';
 import { AccountTermsNotice } from '@/components/terms-notice';
 import { RetryButton } from '@/components/retry-button';
 import { EmailVerificationNotice } from '@/components/email-verification-notice';
-import { ProductFamilyList } from '@/components/product-families';
 import { AvailableApps } from '@/components/available-apps';
 import { getCurrentIdentity } from '@/lib/current-identity';
-import { formatIdentityStatus } from '@/lib/current-identity-model';
 import { getContexts, selectedContext } from '@/lib/contexts';
+import { getAvailableApplications } from '@/lib/applications';
+import { applicationLaunchLink } from '@/lib/application-launch';
+import { continueApplication } from '@/lib/application-order';
+import { currentPersonName } from '@/lib/current-name';
+import { greetingName } from '@/lib/two-step';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Your account', robots: { index: false, follow: false } };
@@ -31,26 +34,33 @@ async function WorkingContext({ personId }: { personId: string }) {
   </SurfaceCard>;
 }
 
+/** The one thing most people came for: back into the app they used last. */
+async function ContinueToApp() {
+  const app = continueApplication(await getAvailableApplications() ?? []);
+  return app ? <a className="button button-primary" href={applicationLaunchLink(app)!} rel="noreferrer">Continue to {app.name}</a> :
+    <Link className="button button-primary" href="/apps">See your apps</Link>;
+}
+
 export default async function Account() {
   const identity = await getCurrentIdentity();
   if (identity.state !== 'ready') return <AccountAccessState result={identity} returnTo="/account" />;
-  return <AppShell active="overview" title="Your account" description="Your identity, organizations and apps." personStatus={identity.person.status}>
+  const name = greetingName(await currentPersonName());
+  return <AppShell active="overview" title="Your account" description="Your apps and organizations." personStatus={identity.person.status}>
     <RecoveryAlert person={identity.person} />
     <Suspense fallback={null}><EmailVerificationNotice /></Suspense>
     <Suspense fallback={null}><AccountTermsNotice /></Suspense>
     <section className="identity-hero compact-identity">
-      <div className="identity-avatar" aria-hidden="true">AL</div>
-      <div className="identity-hero-copy"><p className="eyebrow">Your personal identity</p><h2>You&apos;re signed in</h2><StatusBadge>{formatIdentityStatus(identity.person.status)}</StatusBadge></div>
-      <CopyIdentifier label="AccessLobby ID" value={identity.person.id} description="Your lasting ID across apps." />
+      <div className="identity-avatar" aria-hidden="true">{name ? name.slice(0, 1).toUpperCase() : 'AL'}</div>
+      <div className="identity-hero-copy"><h2>{name ? `Hello, ${name}` : <>You&apos;re signed in</>}</h2><p>One account for your apps. Choose where to go.</p></div>
+      <div className="hero-continue"><Suspense fallback={null}><ContinueToApp /></Suspense></div>
     </section>
     <section className="dashboard-grid account-overview">
-      <Suspense fallback={<SectionSkeleton label="Loading organizations and invitations" rows={2} />}><WorkingContext personId={identity.person.id} /></Suspense>
       <Suspense fallback={<SectionSkeleton label="Loading available apps" />}><AvailableApps compact /></Suspense>
+      <Suspense fallback={<SectionSkeleton label="Loading organizations and invitations" rows={2} />}><WorkingContext personId={identity.person.id} /></Suspense>
       <SurfaceCard title="Useful next steps"><div className="action-list"><ArrowLink href="/identity">View identity</ArrowLink><ArrowLink href="/security">Review app sessions</ArrowLink><ArrowLink href="/recovery">Recovery & help</ArrowLink><ArrowLink href="/help">Get help</ArrowLink></div></SurfaceCard>
+      <SurfaceCard title="Your AccessLobby ID">
+        <CopyIdentifier label="AccessLobby ID" value={identity.person.id} description="Give this to an app’s team if they ask for it." /></SurfaceCard>
     </section>
-    <SurfaceCard className="account-products" title="What AccessLobby offers" id="products">
-      <ProductFamilyList />
-    </SurfaceCard>
     <div id="sign-out" className="account-sign-out"><span>Finished here?</span><Link className="text-link" href="/sign-out">Choose how to sign out →</Link></div>
   </AppShell>;
 }

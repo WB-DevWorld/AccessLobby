@@ -210,6 +210,8 @@ services:
     memswap_limit: 256m
     cpus: 0.5
     environment:
+      # How many years the general history is kept, 1 to 20 (HIS-001). Empty keeps everything.
+      HISTORY_KEEP_YEARS: ${HISTORY_KEEP_YEARS:-}
       DATABASE_URL: postgres://accesslobby:${IDENTITY_DB_PASSWORD:?}@identity-db:5433/accesslobby?sslmode=verify-full&sslrootcert=/opt/accesslobby/private-ca.crt
       # The API's least-privilege role (SEC-002). This job makes its password and
       # keeps the connection on a volume only the API also reads (SEC-004).
@@ -245,6 +247,8 @@ services:
       NODE_EXTRA_CA_CERTS: /opt/accesslobby/private-ca.crt
       ALLOWED_CLIENT_IDS: ${ALLOWED_CLIENT_IDS:?}
       OPERATOR_MFA_REQUIRED: ${OPERATOR_MFA_REQUIRED:-false}
+      # Two app servers answer beside each other; each takes half of every request limit.
+      API_COPIES: ${API_COPIES:-2}
       # Only whether the description writer has its key, never the key (DIR-002).
       DESCRIPTION_WRITER_ENABLED: ${ANTHROPIC_API_KEY:+true}
       # Same value as iam-config's: the registration answer never exceeds the realm (ADR 031/033).
@@ -254,6 +258,10 @@ services:
       STAFF_IMPORT_ENABLED: ${STAFF_IMPORT_ENABLED:-false}
       # Apps from outside companies (EXT-003), as in iam-config.
       OUTSIDE_APPS_ENABLED: ${OUTSIDE_APPS_ENABLED:-false}
+      # The website, for the addresses of its legal pages (LEG-004).
+      WEB_BASE_URL: ${WEB_BASE_URL:?}
+      # Plans and invoices (BILL-001). Off unless exactly "true", which needs the owner's prices and yes.
+      BILLING_ENABLED: ${BILLING_ENABLED:-false}
       AUTHORITY_NOTICES_ENABLED: ${AUTHORITY_NOTICES_ENABLED:-false}
       API_PUBLIC_ORIGIN: ${API_PUBLIC_ORIGIN:-}
       # The registered service that may send identity and business check results (VER-001). Empty: nobody may.
@@ -418,6 +426,8 @@ services:
       WEB_SEARCH_INDEXING: ${WEB_SEARCH_INDEXING:-}
       # Apps from outside companies (EXT-003), as in iam-config.
       OUTSIDE_APPS_ENABLED: ${OUTSIDE_APPS_ENABLED:-false}
+      # Plans and invoices (BILL-001). Off unless exactly "true", which needs the owner's prices and yes.
+      BILLING_ENABLED: ${BILLING_ENABLED:-false}
       OUTSIDE_SIGN_IN_ORIGIN: ${OUTSIDE_SIGN_IN_ORIGIN:-}
     volumes: ["../files/private-tls/ca.crt:/opt/accesslobby/private-ca.crt:ro"]
     mem_limit: 512m

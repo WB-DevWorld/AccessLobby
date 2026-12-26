@@ -1,6 +1,7 @@
 import { Pool } from 'pg';
 import { applyMigrations, loadMigrationManifest } from './migration-runner.js';
 import { newRuntimePassword, storedRuntimePassword, storeRuntimeUrl } from './database-url.js';
+import { historyYears, setHistoryPeriod } from './history-retention.js';
 import { ensureWorkerSecret } from './worker-secret.js';
 import { ensureRuntimeLogin, grantRuntimeAccess, runtimeRoleName } from './runtime-role.js';
 
@@ -19,11 +20,13 @@ try {
   const runtimePassword = process.env.RUNTIME_DATABASE_PASSWORD
     || (runtimeRole && urlFile ? storedRuntimePassword(urlFile, runtimeRole) ?? newRuntimePassword() : '');
   if (runtimeRole && runtimePassword.length < 24) throw new Error('invalid_runtime_password');
+  const years = historyYears();
   const migrations = loadMigrationManifest();
   const options = { lockTimeoutMs: milliseconds(process.env.MIGRATION_LOCK_TIMEOUT_MS),
     statementTimeoutMs: milliseconds(process.env.MIGRATION_STATEMENT_TIMEOUT_MS) };
   pool = new Pool({ connectionString: process.env.DATABASE_URL });
   const result: Record<string, unknown> = { ...await applyMigrations(pool, migrations, options) };
+  await setHistoryPeriod(pool, years);
   // Optional least-privilege role for the API (SEC-002). Unset keeps the
   // single owner role; once set, the API's DATABASE_URL should use this role.
   if (runtimeRole) {
@@ -50,7 +53,7 @@ try {
   // Driver errors may include connection details or actual failing-row data.
   // Retain only a fixed event and SQLSTATE, never raw error/SQL/URL values.
   const code = error && typeof error === 'object' && 'code' in error && typeof error.code === 'string' && /^[0-9A-Z]{5}$/.test(error.code) ? error.code : null;
-  const reason = error instanceof Error && /^(invalid_runtime_role|invalid_runtime_password|runtime_role_is_owner|invalid_worker_switch|invalid_worker_secret)$/.test(error.message) ? error.message : undefined;
+  const reason = error instanceof Error && /^(invalid_runtime_role|invalid_runtime_password|runtime_role_is_owner|invalid_worker_switch|invalid_worker_secret|invalid_history_period)$/.test(error.message) ? error.message : undefined;
   console.error(JSON.stringify({ event: 'migration.failed', sqlState: code, ...(reason ? { reason } : {}) }));
   process.exitCode = 1;
 } finally { await pool?.end(); }

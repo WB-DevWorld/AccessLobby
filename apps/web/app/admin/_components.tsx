@@ -2,12 +2,14 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { AppShell } from '@/components/app-shell';
 import { RetryButton } from '@/components/retry-button';
+import { LocalTime } from '@/components/local-time';
 import { AvailabilityPanel, BrandMark, SkipLink } from '@/components/ui';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { OperatorStepUp } from './_step-up';
 import type { AdminContext } from '@/lib/admin';
 import { adminNextHref, type AdminListKind, type AdminRecordMissing } from '@/lib/admin-model';
 import { consoleLoginHref } from '@/lib/auth-return';
+import { billingEnabled } from '@/lib/billing';
 import { outsideAppsEnabled } from '@/lib/sharing-permissions';
 import './admin.css';
 
@@ -27,6 +29,8 @@ const sections = [
   { key: 'registration', href: '/admin/registration', label: 'Sign-up' },
   { key: 'directory', href: '/admin/directory', label: 'Directory' },
   { key: 'ai', href: '/admin/ai', label: 'AI' },
+  { key: 'billing', href: '/admin/billing', label: 'Plans and invoices' },
+  { key: 'speed', href: '/admin/speed', label: 'Speed' },
   { key: 'legal', href: '/admin/legal', label: 'Legal links' },
   { key: 'reports', href: '/admin/invitation-reports', label: 'Reported invitations' },
   { key: 'deletions', href: '/admin/deletion-requests', label: 'Deletion requests' },
@@ -43,7 +47,7 @@ export function AdminFrame({ active, title, description, children }: {
   // navigation hint needs no second /v1/admin/access call.
   return <AppShell active="admin" title={title} description={description} operatorVisible>
     <nav className="admin-sections" aria-label="Operator console sections">
-      {sections.filter(section => section.key !== 'outside' || outsideAppsEnabled()).map(section => <Link key={section.key} href={section.href} className={`button button-secondary button-compact${section.key === active ? ' admin-section-active' : ''}`}
+      {sections.filter(section => (section.key !== 'outside' || outsideAppsEnabled()) && (section.key !== 'billing' || billingEnabled())).map(section => <Link key={section.key} href={section.href} className={`button button-secondary button-compact${section.key === active ? ' admin-section-active' : ''}`}
         aria-current={section.key === active ? 'page' : undefined}>{section.label}</Link>)}
     </nav>
     {children}
@@ -92,7 +96,7 @@ export function AdminTable({ label, children }: { label: string; children: React
   return <div className="admin-table-wrap" role="region" aria-label={label} tabIndex={0}><table className="admin-table">{children}</table></div>;
 }
 export function AdminDate({ value }: { value: string }) {
-  return <time dateTime={value}>{new Date(value).toLocaleString('en-GB', { timeZone: 'UTC' })} UTC</time>;
+  return <LocalTime value={value} />;
 }
 /** Why one record is not shown. `name` reads after "This", for example "person". */
 export function AdminRecordUnavailable({ name, missing }: { name: string; missing: AdminRecordMissing }) {
