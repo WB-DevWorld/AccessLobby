@@ -26,7 +26,7 @@ p { text-wrap: pretty; }
 .hero-lede { margin-top: 1.3rem; max-width: 31rem; font-size: 1.1rem; line-height: 1.7; }
 .hero-copy .eyebrow { letter-spacing: .06em; margin-bottom: 1rem; font-size: .7rem; }
 .eyebrow-dot { display: inline-block; width: .42rem; height: .42rem; background: var(--primary); border-radius: 50%; margin-right: .45rem; }
-.hero-actions { margin-top: 1.5rem; }
+.hero-actions { margin-top: 1.5rem; align-items: center; }
 .hero-actions .button { padding-inline: 1.5rem; min-height: 48px; }
 .page-tabs { display: flex; gap: .25rem; margin-bottom: 1.25rem; border-bottom: 1px solid var(--border); overflow-x: auto; }
 .page-tabs a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 .9rem; color: var(--text-soft); font-weight: 650; font-size: .92rem; text-decoration: none; border-bottom: 3px solid transparent; white-space: nowrap; }
@@ -98,6 +98,7 @@ p { text-wrap: pretty; }
 .product-list p { margin: 0; color: var(--text-soft); font-size: .88rem; }
 .account-products { margin-top: 1.25rem; }
 .products-heading { max-width: 46rem; }
+.products-heading .hero-actions { margin-bottom: 2.5rem; justify-content: flex-start; }
 .products-heading h1 { margin: 0; font-size: clamp(2rem, 4vw, 3.5rem); line-height: 1.16; letter-spacing: -.05em; }
 .product-sections { margin-block: 2rem 4rem; }
 .product-sections section { display: grid; grid-template-columns: 1fr 2fr; gap: 4rem; padding-block: 2.25rem; border-top: 1px solid var(--border); scroll-margin-top: 1rem; }

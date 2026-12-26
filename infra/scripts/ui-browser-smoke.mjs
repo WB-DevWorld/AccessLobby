@@ -1560,6 +1560,14 @@ try {
       assert(total <= budget, `${path} transferred ${total} bytes, budget ${budget}`);
     }
   });
+  await check('legal pages keep their contact address readable behind Cloudflare', async () => {
+    for (const path of ['/legal/privacy', '/legal/terms']) {
+      const html = (await (await page.request.get(origin + path)).text()).replace(/<script\b[\s\S]*?<\/script>/g, '');
+      // Cloudflare replaces an unbroken address, and our script rules block the script that restores it.
+      assert.doesNotMatch(html, /[\w.+-]+@[\w-]+\.\w/, path);
+      await page.goto(origin + path); await page.getByText('support@accesslobby.com').first().waitFor();
+    }
+  });
   await check('native validation, unsaved guard and request submitter transport', async () => {
     await openAppManagement(page);
     const applicationAccess = page.getByRole('region', { name: 'Application access', exact: true }); await applicationAccess.getByRole('button', { name: 'Save app request', exact: true }).click();
