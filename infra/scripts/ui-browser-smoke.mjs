@@ -1661,6 +1661,29 @@ try {
     await page.goto(ask); await page.getByRole('link', { name: 'Open Stock room' }).waitFor();
     entryState = 'can_ask'; mutations.length = before;
   });
+  await check('install, update and connection boxes never cover the end of a page', async () => {
+    const before = page.viewportSize();
+    for (const [name, path, last] of [['public', '/', '.public-footer a'], ['account', '/account', 'main a, main button']]) for (const width of [390, 1366]) {
+      await page.setViewportSize({ width, height: 800 }); await page.goto(`${origin}${path}`);
+      // The browser decides when to offer installing, so send its event until the page listens.
+      await page.waitForFunction(() => { dispatchEvent(new Event('beforeinstallprompt', { cancelable: true })); return document.querySelector('.install-offer'); });
+      // The update box needs a second release, so its place is checked with a copy of its markup.
+      const covered = await page.evaluate(selector => {
+        const update = document.createElement('aside'); update.className = 'pwa-update';
+        for (const [tag, text] of [['strong', 'Update ready'], ['span', 'A newer version of AccessLobby is available.'], ['button', 'Update now'], ['button', 'Later']]) update.append(Object.assign(document.createElement(tag), { textContent: text }));
+        document.querySelector('.floating-notices').prepend(update);
+        document.documentElement.style.scrollBehavior = 'auto'; scrollTo(0, document.documentElement.scrollHeight);
+        const hit = item => { const box = item.getClientRects()[0]; return document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2); };
+        const ends = [...document.querySelectorAll(selector)].filter(item => item.getClientRects().length && item.checkVisibility()).slice(-3);
+        const nav = [...document.querySelectorAll('.mobile-nav > a')].filter(item => item.checkVisibility());
+        const boxes = [...document.querySelectorAll('.floating-notices button')];
+        return { checked: ends.filter(hit).length, covered: [...ends, ...nav, ...boxes].filter(item => { const top = hit(item); return top && !item.contains(top) && !top.contains(item); }).map(item => item.textContent) };
+      }, last);
+      assert(covered.checked > 0); assert.deepEqual(covered.covered, [], `${name} at ${width}px`);
+      await page.screenshot({ path: resolve(artifacts, `floating-boxes-${name}-${width}.png`) });
+    }
+    await page.setViewportSize(before);
+  });
   await check('organization role UI and destructive actions retain permission boundaries', async () => {
     organizationRole = 'member'; await page.goto(`${origin}/organizations/${organizationId}`);
     assert.equal(await page.getByRole('button', { name: 'Save role', exact: true }).count(), 0);
