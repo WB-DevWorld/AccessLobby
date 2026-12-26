@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.0-beta.2 — 2026-12-26 (not installed on a live site)
+
+- **Error pages in AccessLobby-only mode** no longer say to sign in with a site password.
+- **Tested** with WordPress 7.2 and WooCommerce 11.4.1, and that WooCommerce REST keys keep reading and writing in AccessLobby-only mode.
+
 ## 0.2.0-beta.1 — 2026-12-22 (published on the AccessLobby website; not installed on a live site)
 
 - **Sessions follow the AccessLobby sign-in** (SES-008). When the API lists `accesslobby.peer-session.v0.2`, the plugin asks for it: up to 12 hours, or 2 hours without a visit. The 30-second check, the grace of under 90 seconds and backchannel sign-out are unchanged. Heartbeat requests are marked as background and do not count as a visit. With an older API, sessions stay as before.
