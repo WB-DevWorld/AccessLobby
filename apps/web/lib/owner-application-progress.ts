@@ -55,15 +55,15 @@ export function parseOwnerApplicationProgress(value: unknown, app: Pick<OwnerApp
 }
 
 export const ownerProgressCopy: Record<OwnerProgressPhase, { title: string; description: string }> = {
-  active: { title: 'Registration active', description: 'The app is registered. Test its sign-in and local permissions separately.' },
-  suspended: { title: 'Registration suspended', description: 'Contact your platform operator about this existing connection.' },
-  cancelled: { title: 'Request cancelled', description: 'Resubmit below when you are ready. It will need new domain verification and review.' },
-  operator_required: { title: 'Operator attention required', description: 'Contact your platform operator to check this connection.' },
-  domain_required: { title: 'Verify your domain', description: 'Add the TXT record below, then choose Verify DNS record.' },
-  review_required: { title: 'Independent review required', description: 'Ask your platform operator to arrange a current review. A recorded approval may no longer be current.' },
-  review_rejected: { title: 'Review needs changes', description: 'Edit or cancel the request below. Changes need domain verification and a new review.' },
-  ready_for_operator: { title: 'Ready for the operator’s activation step', description: 'Current recorded prerequisites are present. The operator must recheck DNS and IAM before activation.' },
-  activation_queued: { title: 'Activation queued', description: 'The private operator worker has not completed activation. This does not grant anyone app entry.' },
-  activation_running: { title: 'Activation marked in progress', description: 'The latest job is recorded as running. Refresh for its stored result, or contact your operator if it does not change.' },
-  activation_attention: { title: 'Activation needs operator attention', description: 'Contact your operator to check the recorded activation result. Do not create a replacement request.' },
+  active: { title: 'Your app is on', description: 'People can sign in to it with AccessLobby. Try it once yourself.' },
+  suspended: { title: 'Your app is paused', description: 'Nobody can sign in to it now. Contact support to ask why.' },
+  cancelled: { title: 'Request cancelled', description: 'Send it again below when you are ready. You prove the web address again and it gets a new review.' },
+  operator_required: { title: 'This needs our help', description: 'Contact support so that we can check this app.' },
+  domain_required: { title: 'Prove your web address', description: 'Add the TXT record below, then choose Verify DNS record.' },
+  review_required: { title: 'Waiting for our review', description: 'A person at AccessLobby looks at your app next. You need to do nothing.' },
+  review_rejected: { title: 'The review asks for changes', description: 'Change or cancel the request below. After a change you prove the web address again.' },
+  ready_for_operator: { title: 'Approved, and waiting to be switched on', description: 'AccessLobby switches the app on next. You need to do nothing.' },
+  activation_queued: { title: 'Being switched on', description: 'This is in the queue. Nobody can enter yet.' },
+  activation_running: { title: 'Being switched on now', description: 'Refresh in a minute. Contact support if this does not change.' },
+  activation_attention: { title: 'Switching on did not finish', description: 'Contact support. Do not send a second request.' },
 };

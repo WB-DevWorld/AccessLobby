@@ -13,7 +13,7 @@ function validTarget(base, username) {
     const url = new URL(base);
     return url.protocol === 'http:' && ['iam', 'localhost', '127.0.0.1'].includes(url.hostname) &&
       url.port === '8080' && url.pathname === '/' && !url.username && !url.password &&
-      !url.search && !url.hash && /^al-qual-[a-z0-9][a-z0-9-]{0,79}$/.test(username);
+      !url.search && !url.hash && /^al-qual-[a-z0-9][a-z0-9-]{0,79}(@[a-z0-9][a-z0-9.-]{0,120})?$/.test(username);
   } catch { return false; }
 }
 
@@ -106,7 +106,7 @@ export async function main(argv = process.argv.slice(2), input = process.stdin, 
       options: { base: { type: 'string', default: 'http://iam:8080' }, username: { type: 'string' }, help: { type: 'boolean' } } }).values;
   } catch { write(failure('invalid_options')); return 2; }
   if (options.help) {
-    write({ usage: 'Private operator token on stdin | node iam-email-diagnostics.mjs --base http://iam:8080 --username al-qual-name',
+    write({ usage: 'Private operator token on stdin | node iam-email-diagnostics.mjs --base http://iam:8080 --username al-qual-name[@domain]',
       scope: 'GET-only metadata; no mail, mutation, raw configuration or delivery claim' });
     return 0;
   }

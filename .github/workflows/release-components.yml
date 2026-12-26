@@ -75,6 +75,7 @@ jobs:
           TRIVY_USERNAME: ${{ github.actor }}
           TRIVY_PASSWORD: ${{ github.token }}
         run: |
+          set -euo pipefail
           python3 infra/scripts/release_components.py \
             --identity "$RUNNER_TEMP/accesslobby-identity/release-identity.json" \
             --scanner "$RUNNER_TEMP/accesslobby-image-audit-tool/bin/trivy" \

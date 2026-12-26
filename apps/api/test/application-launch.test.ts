@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { openIsolatedDatabase } from './isolated-database.js';
-import { ApplicationLaunchStore, applicationLaunchUrl } from '../src/application-launch.js';
+import { applicationEntryUrl, ApplicationLaunchStore, applicationLaunchUrl } from '../src/application-launch.js';
 import { OperatorError, OperatorStore } from '../src/operators.js';
 import { manageOperatorRole } from '../src/manage-operator.js';
 import { applicationConfigurationHash } from '../src/application-reviews.js';
@@ -75,6 +75,15 @@ test('launch inspection and writes use current explicit platform authority and r
   } finally { await f.close(); }
 });
 
+test('an app without a chosen link opens at the front page of its reviewed address', () => {
+  assert.equal(applicationEntryUrl(null, 'https://shop.example.com/auth/callback'), 'https://shop.example.com/');
+  assert.equal(applicationEntryUrl(undefined, 'https://example.com/blog/wp-login.php?action=accesslobby'), 'https://example.com/blog/');
+  assert.equal(applicationEntryUrl('https://shop.example.com/start', 'https://shop.example.com/callback'), 'https://shop.example.com/start');
+  for (const [stored, callback] of [['https://other.example.com/', 'https://shop.example.com/callback'], [null, 'http://localhost:3000/callback'], [null, 'nonsense']] as const) {
+    assert.equal(applicationEntryUrl(stored, callback), null);
+  }
+});
+
 test('setting and removing launch metadata audits atomically and preserves all OIDC, review, visibility and grant facts', enabled, async () => {
   const f = await fixture(); try {
     const before = (await f.pool.query('SELECT * FROM applications WHERE id=$1', [f.appId])).rows[0];
@@ -88,7 +97,8 @@ test('setting and removing launch metadata audits atomically and preserves all O
     assert.equal((await f.store.forApplications([])).size, 0);
     const removed = await f.store.set(f.operator, f.appId, { launchUrl: null, expectedVersion: saved.launch.version, reference: 'issue:round4-remove' });
     assert.equal(removed.changed, true); assert.equal(removed.launch.launchUrl, null);
-    assert.notEqual(removed.launch.version, saved.launch.version); assert.equal((await f.store.forApplications([f.appId])).size, 0);
+    assert.notEqual(removed.launch.version, saved.launch.version);
+    assert.equal((await f.store.forApplications([f.appId])).get(f.appId), 'https://launch.example.test/', 'without a chosen link the app opens at its front page');
     const after = (await f.pool.query('SELECT * FROM applications WHERE id=$1', [f.appId])).rows[0];
     assert.deepEqual(after, before); assert.equal(applicationConfigurationHash(after), hash);
     assert.deepEqual((await f.pool.query('SELECT * FROM application_grants WHERE application_id=$1', [f.appId])).rows, grants);

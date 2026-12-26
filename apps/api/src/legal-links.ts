@@ -10,8 +10,16 @@ export const adminLegalLinksContract = 'accesslobby.admin-legal-links.v0.1' as c
 export const legalDocuments = ['privacy', 'terms'] as const;
 export type LegalDocument = typeof legalDocuments[number];
 
-/** Until an operator links an externally hosted page, readers use the
- * reviewed Markdown drafts published in the public repository. */
+/** Whether the text in docs/legal is still a draft. A test compares this with
+ * the files, so it changes in the same pull request as the reviewed text. */
+export const legalTextIsDraft: Record<LegalDocument, boolean> = { privacy: true, terms: true };
+
+/** The website shows the text of docs/legal at these addresses (LEG-004). */
+export function ownLegalPage(document: LegalDocument, webBaseUrl = process.env.WEB_BASE_URL): string | null {
+  try { return legalLinkUrl(new URL(`/legal/${document}`, webBaseUrl).href); } catch { return null; }
+}
+
+/** Without a public website address, readers use the same text in the repository. */
 export const legalLinkDefaults: Record<LegalDocument, { url: string; anchorText: string }> = {
   privacy: { url: 'https://github.com/WB-DevWorld/AccessLobby/blob/main/docs/legal/privacy-notice.md', anchorText: 'Privacy notice' },
   terms: { url: 'https://github.com/WB-DevWorld/AccessLobby/blob/main/docs/legal/terms-of-service.md', anchorText: 'Terms of service' },
@@ -76,7 +84,7 @@ function version(rows: Stored): string {
 export function resolvedLegalLinks(rows: Stored) {
   const resolve = (document: LegalDocument) => {
     const url = legalLinkUrl(rows[document]?.url), anchorText = legalAnchorText(rows[document]?.anchor_text);
-    return { url: url ?? legalLinkDefaults[document].url, anchorText: anchorText ?? legalLinkDefaults[document].anchorText,
+    return { url: url ?? ownLegalPage(document) ?? legalLinkDefaults[document].url, anchorText: anchorText ?? legalLinkDefaults[document].anchorText,
       source: url ? 'configured' as const : 'default' as const };
   };
   // No default: until an operator sets one, pages say where else to get help.

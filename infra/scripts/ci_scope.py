@@ -75,8 +75,13 @@ def reuse(api, sha, sleep=time.sleep):
     need(str(run["head_branch"]).startswith(QUEUE), "the run is not from main's queue")
     need(same_repository(run["repository"]) and same_repository(run["head_repository"]), "the run is from another repository")
     need(run["status"] == "completed" and run["conclusion"] == "success", "the queue run did not pass")
-    listed = api.get(f"/actions/runs/{int(run['id'])}/jobs", {"filter": "latest", "per_page": 100})
-    jobs = listed["jobs"]
+    for attempt in range(ATTEMPTS):
+        listed = api.get(f"/actions/runs/{int(run['id'])}/jobs", {"filter": "latest", "per_page": 100})
+        jobs = listed["jobs"]
+        # GitHub can mark the run finished a moment before its last job.
+        if all(job["status"] == "completed" for job in jobs) or attempt + 1 == ATTEMPTS:
+            break
+        sleep(PAUSE_SECONDS)
     need(listed["total_count"] == len(jobs), "the list of jobs is incomplete")
     names = [job["name"] for job in jobs]
     need(len(names) == len(set(names)) and set(names) - {SCOPE_JOB} == JOBS, "the queue run's jobs are not the expected ones")

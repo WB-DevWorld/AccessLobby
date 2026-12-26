@@ -22,6 +22,8 @@ export type MachineIdentity = { id: string; kind: 'service' | 'ai_agent'; name: 
   applications: { id: string; name: string; access: 'read' | 'write'; available: boolean }[];
   /** MID-003: apps of other owners it asked for. */
   otherApplications: { id: string; clientId: string; name: string; access: 'read' | 'write'; state: OtherAppState; expiresAt: string | null }[];
+  /** PLT-001: it may ask for the sign-in of new apps of its organization. */
+  requestsApps: boolean;
   signIn: { clientId: string; status: typeof signInStates[number]; keyId: string; problem: string | null } | null };
 
 export function parseMachineIdentity(value: unknown): MachineIdentity | null {
@@ -30,7 +32,8 @@ export function parseMachineIdentity(value: unknown): MachineIdentity | null {
       (value.owner.type === 'organization' && !words(value.owner.name, 120)) || !machineId(value.responsiblePersonId) || !oneOf(value.state, states) ||
       !Number.isSafeInteger(value.version) || !when(value.createdAt) || !when(value.expiresAt) || !(value.decidedAt === null || when(value.decidedAt)) ||
       !(value.stoppedAt === null || when(value.stoppedAt)) || !Array.isArray(value.applications) || value.applications.length > 20 ||
-      !Array.isArray(value.otherApplications) || value.otherApplications.length > 1000) return null;
+      !Array.isArray(value.otherApplications) || value.otherApplications.length > 1000 ||
+      !(value.requestsApps === undefined || typeof value.requestsApps === 'boolean')) return null;
   const applications: MachineIdentity['applications'] = [];
   for (const item of value.applications) {
     if (!record(item) || !machineId(item.id) || !words(item.name, 120) || !oneOf(item.access, ['read', 'write']) || typeof item.available !== 'boolean') return null;
@@ -52,7 +55,7 @@ export function parseMachineIdentity(value: unknown): MachineIdentity | null {
   return { id: value.id, kind: value.kind, name: value.name, purpose: value.purpose,
     owner: { type: value.owner.type, id: value.owner.id, name: value.owner.type === 'organization' ? value.owner.name as string : null },
     responsiblePersonId: value.responsiblePersonId, state: value.state, version: value.version as number, createdAt: value.createdAt, expiresAt: value.expiresAt,
-    decidedAt: value.decidedAt, stoppedAt: value.stoppedAt, applications, otherApplications, signIn };
+    decidedAt: value.decidedAt, stoppedAt: value.stoppedAt, applications, otherApplications, requestsApps: value.requestsApps === true, signIn };
 }
 
 export type MachineOwner = { organizationId: string | null; name: string | null; applications: { id: string; name: string }[] };
@@ -132,7 +135,7 @@ export const machineNotices: Record<string, { text: string; good?: true }> = {
   stopped: { good: true, text: 'Stopped. It can no longer sign in or use any app.' },
   responsibility_taken: { good: true, text: 'You are now the responsible person.' },
   unchanged: { good: true, text: 'Nothing needed to change.' },
-  invalid_machine_identity: { text: 'Not saved. Give it a name, a purpose of at least 10 characters, and at least one app if it is yours personally.' },
+  invalid_machine_identity: { text: 'Not saved. Give it a name, a purpose of at least 10 characters, and at least one app if it is yours personally. Only a service, not an AI agent, can ask for the sign-in of new apps.' },
   machine_identity_app_unavailable: { text: 'Not saved. One of those apps is no longer available to this owner.' },
   machine_identity_name_in_use: { text: 'Not saved. This owner already has one with that name.' },
   machine_identity_limit_reached: { text: 'Not saved. This owner already has 20. Stop one you no longer need first.' },

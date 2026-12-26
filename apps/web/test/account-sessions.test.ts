@@ -9,7 +9,7 @@ const handle = '11111111-1111-4111-8111-111111111111';
 const person = '22222222-2222-4222-8222-222222222222';
 const expectedState = 'a'.repeat(64);
 const row = { handle, clientId: 'recorded-app', applicationName: 'Recorded app', createdAt: '2026-11-28T10:00:00.000Z',
-  expiresAt: '2026-11-28T10:05:00.000Z', receiptCount: 2, expectedState, currentBrowser: true };
+  expiresAt: '2026-11-28T10:05:00.000Z', receiptCount: 2, expectedState, currentBrowser: true, signIn: 'b'.repeat(64) };
 const payload = { contract: accountSessionsContract, sessions: [row], nextCursor: null };
 const identity: CurrentIdentityResult = { state: 'ready', person: { id: person, status: 'active' } };
 const fields = () => new URLSearchParams({ intent: 'end-recorded-session', handle, expectedState, confirmEnd: 'yes' });

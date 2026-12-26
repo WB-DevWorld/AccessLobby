@@ -157,9 +157,10 @@ try {
   console.info('SCOPED_CLIENT_PROVISIONER_PASS client-management-scope no-human-access temporary-client-cleanup');
 
   for (let index = 0; index < 2; index++) {
-    const username = `ci-onboarding-${randomUUID()}`;
+    // The email address is the username (REG-002).
+    const username = `ci-onboarding-${randomUUID()}@example.test`;
     const created = await admin('/users', { method: 'POST', body: JSON.stringify({ username, enabled: true,
-      email: `${username}@example.test`, emailVerified: true, firstName: 'CI', lastName: 'Fixture',
+      email: username, emailVerified: true, firstName: 'CI', lastName: 'Fixture',
       credentials: [{ type: 'password', value: password, temporary: false }], requiredActions: [],
     }) });
     const id = created.headers.get('location')?.split('/').at(-1);

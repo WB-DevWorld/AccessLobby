@@ -56,7 +56,16 @@ Authorization: Bearer {access token}
 
 { "contract": "accesslobby.app-entry.v0.1",
   "clientId": "your-client-id", "admitted": true, … }`}</Code>
-      <p>Do this before you create a local account. A refusal means no account and no session. Tell the person why, using the <Link href="/developers/api#errors">error list</Link>, and never show an outage as “no access”. After entry, your own permission rules still apply.</p></section>
+      <p>Do this before you create a local account. A refusal means no account and no session. Tell the person why, using the <Link href="/developers/api#errors">error list</Link>, and never show an outage as “no access”. After entry, your own permission rules still apply.</p>
+      <p>On <code>application_entry_denied</code>, link to <code>/apps/enter/your-client-id</code> on the AccessLobby website. There the person can ask your app’s managers, who answer in developer tools. AccessLobby sends nobody a message about it. Keep a “Try again” link on your own page that still knows where the person was going.</p></section>
+
+    <section id="return"><h2>Bring people back to their work</h2>
+      <ul>
+        <li><strong>Remember the page in your sign-in record, on your server,</strong> for at least 30 minutes. A confirmation email from AccessLobby works that long. Accept only paths of your own site.</li>
+        <li><strong>Keep it when a sign-in fails.</strong> After a cancelled, late or refused sign-in, “Try again” starts a new one for the same page.</li>
+        <li><strong>Check permission again on that page.</strong> A person’s rights may have changed, or somebody else may have signed in.</li>
+        <li><strong>On a shared computer, let the next person be themselves.</strong> If somebody only leaves your app, AccessLobby still knows them, and the next press of “Sign in” may let the next person in under their name. Offer “AccessLobby and connected apps” when people sign out there, or start each sign-in with <code>prompt=login</code>. That page has a “Not you?” link.</li>
+      </ul></section>
 
     <section id="session"><h2>5. Keep the session honest</h2>
       <p>When the person makes a request and 30 seconds have passed since the last check, ask whether the sign-in still stands:</p>

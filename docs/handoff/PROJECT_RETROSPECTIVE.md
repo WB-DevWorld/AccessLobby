@@ -81,7 +81,7 @@ Each item says what could be better, why our way was less effective, the better 
 *Code organisation and component design*
 
 - **Better:** each feature has its own routes, data access, page list and export section.
-- **Why ours was weaker:** [`apps/api/src/main.ts`](../../apps/api/src/main.ts) held 1,842 lines and 221 routes on 23 December. A planned split waited for features, and each feature made it larger. [`ui-browser-smoke.mjs`](../../infra/scripts/ui-browser-smoke.mjs), about 1,450 lines, collides in the same way.
+- **Why ours was weaker:** [`apps/api/src/main.ts`](../../apps/api/src/main.ts) held 1,842 lines and 221 routes on 23 December. A planned split waited for features, and each feature made it larger. It was split on 25 December, by a script and a side-by-side comparison ([CTL-001](decisions/CTL-001.md)). [`ui-browser-smoke.mjs`](../../infra/scripts/ui-browser-smoke.mjs), about 1,450 lines, collides in the same way.
 - **Improved approach:** one controller file per feature, small registers collected automatically, and a size limit that CI checks.
 - **Benefits:** parallel work without conflicts, and code a new person can find.
 - **When:** now, as the first quiet slot after the 26 December launch, with no other API change in the queue.

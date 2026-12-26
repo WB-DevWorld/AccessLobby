@@ -12,7 +12,8 @@ const base = 'http://127.0.0.1:8080';
 // This start-dev fixture derives its issuer from the token request's actual host.
 const issuer = `${base}/realms/accesslobby-first-party`;
 const realm = `${base}/admin/realms/accesslobby-first-party`;
-const username = `al-qual-email-${randomUUID()}`;
+// The email address is the username (REG-002).
+const username = `al-qual-email-${randomUUID()}@example.test`;
 let id, passed = false, phase = 'fixture';
 const admin = async (path, init = {}) => {
   const response = await fetch(realm + path, { ...init, headers: { authorization: `Bearer ${token}`,
@@ -23,7 +24,7 @@ const admin = async (path, init = {}) => {
 try {
   const before = await (await admin('')).json();
   const created = await admin('/users', { method: 'POST', body: JSON.stringify({ username,
-    email: `${username}@example.test`, enabled: true, emailVerified: false, requiredActions: ['VERIFY_EMAIL'] }) });
+    email: username, enabled: true, emailVerified: false, requiredActions: ['VERIFY_EMAIL'] }) });
   id = created.headers.get('location')?.split('/').at(-1);
   assert.ok(id && /^[a-f0-9-]{36}$/i.test(id));
   phase = 'metadata';

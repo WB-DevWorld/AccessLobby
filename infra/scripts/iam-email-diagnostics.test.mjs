@@ -54,7 +54,7 @@ test('only exact private targets, synthetic labels and header-safe tokens can ma
   for (const options of [
     { base: 'https://iam.example.test' }, { base: 'http://iam:8080/path' },
     { base: 'http://iam:8080?private=x' }, { base: 'http://user:pass@iam:8080' },
-    { base: 'http://iam:8081' }, { username: 'owner' }, { username: 'al-qual-x&email=other' },
+    { base: 'http://iam:8081' }, { username: 'owner' }, { username: 'al-qual-x&email=other' }, { username: 'al-qual-x@example.test&max=9' }, { username: 'owner@example.test' },
     { token: 'secret\nheader' }, { token: '' },
   ]) {
     const report = await diagnoseIamEmail({ base: 'http://iam:8080', username, token, fetcher, ...options });

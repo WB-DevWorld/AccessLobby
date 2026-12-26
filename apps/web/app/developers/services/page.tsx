@@ -10,7 +10,8 @@ export default function ServicesAndAgents() {
     <nav className="developer-contents" aria-label="On this page"><ol>
       <li><a href="#register">Register it</a></li><li><a href="#token">Get a token</a></li>
       <li><a href="#pass">Get a pass for one app</a></li><li><a href="#check">Check a pass in your app</a></li>
-      <li><a href="#person">Act for a person</a></li><li><a href="#standing">Ask about people who are away</a></li></ol></nav>
+      <li><a href="#person">Act for a person</a></li><li><a href="#standing">Ask about people who are away</a></li>
+      <li><a href="#new-apps">Add sign-in for each new shop</a></li></ol></nav>
 
     <section id="register"><h2>1. Register it</h2>
       <p>Open <Link href="/apps/manage/agents">Services and agents</Link>. Say what it is for, which apps it may use, whether it may only read or also change things, and when it ends. Someone at AccessLobby reviews it.</p>
@@ -100,5 +101,34 @@ Authorization: Bearer {token}
         <li><strong>Unknown:</strong> AccessLobby does not tell you, for example because they disconnected your app. Never a reason to delete.</li>
       </ul>
       <p>All fields and errors are in the <Link href="/developers/api#v1-standing">API list</Link>.</p></section>
+
+    <section id="new-apps"><h2>7. Add sign-in for each new shop</h2>
+      <p>A platform that runs many shops or sites can ask for the sign-in of each new one itself. Register a service for your organization and tick “It may ask for sign-in for new shops”. Then, with its token:</p>
+      <Code label="Request for one new shop">{`POST {api}/v1/platform-applications
+Authorization: Bearer {token}
+Content-Type: application/json
+
+{ "clientId": "shop-ama", "name": "Ama Shoes",
+  "description": "Shoes and bags from Accra.",
+  "redirectUri": "https://ama.example.com/auth/callback",
+  "logoutUri": "https://ama.example.com/",
+  "visibility": "hidden", "admission": "authenticated_open" }
+
+{ "contract": "accesslobby.platform-application.v0.1", "created": true,
+  "application": { "clientId": "shop-ama", "status": "address_proof_needed",
+    "addressProof": { "type": "TXT", "host": "_accesslobby-verify.ama.example.com",
+      "value": "accesslobby-verify=…", "verifiedAt": null }, … } }`}</Code>
+      <ol>
+        <li>Add the TXT record to the shop’s domain. Keep other records on the same name.</li>
+        <li>Call <code>POST {'{api}'}/v1/platform-applications/{'{clientId}'}/check-address</code>. Until the record is visible it answers <code>origin_proof_missing</code>; wait a minute between tries.</li>
+        <li>A person at AccessLobby reviews the shop. Read <code>GET {'{api}'}/v1/platform-applications/{'{clientId}'}</code> every few minutes until <code>status</code> is <code>active</code>, then show the sign-in button.</li>
+      </ol>
+      <ul>
+        <li>The shops belong to your organization. Its owners and administrators see and manage them on the website.</li>
+        <li>Sending the same request again is safe: it returns the first one, with <code>created: false</code>.</li>
+        <li>Up to 20 shops can wait at a time.</li>
+        <li><strong>not_approved</strong> is final for that client ID. Ask us why, then send a new request.</li>
+        <li>Asking sets up sign-in only. It tells you nothing about people.</li>
+      </ul></section>
   </DeveloperPage>;
 }

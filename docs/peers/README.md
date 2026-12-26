@@ -336,7 +336,7 @@ Only **one AccessLobby account is signed in per browser** at a time. The sign-in
 
 AccessLobby's own [privacy notice](../legal/privacy-notice.md) and [terms of service](../legal/terms-of-service.md) are drafts awaiting legal review. They cover only what AccessLobby holds. Your app needs its own privacy notice and terms for the data it keeps.
 
-If you show AccessLobby's documents next to your "Sign in with AccessLobby" button, read the links from `GET /v1/legal-links` (anonymous, contract `accesslobby.legal-links.v0.1`, cache for up to 60 seconds). Each document has `url`, `anchorText` and `source`. `source` is `configured` when an AccessLobby operator has linked an externally hosted page, and `default` when it falls back to the Markdown files in this repository. Escape `anchorText`; it is plain text. If the call fails, link to the repository files above. The AccessLobby web portal also serves stable addresses, `/legal/privacy` and `/legal/terms`, that redirect to the current page.
+If you show AccessLobby's documents next to your "Sign in with AccessLobby" button, read the links from `GET /v1/legal-links` (anonymous, contract `accesslobby.legal-links.v0.1`, cache for up to 60 seconds). Each document has `url`, `anchorText` and `source`. `source` is `configured` when an AccessLobby operator has linked an externally hosted page, and `default` for AccessLobby's own page. Escape `anchorText`; it is plain text. If the call fails, link to the stable addresses below. The AccessLobby web portal also serves stable addresses, `/legal/privacy` and `/legal/terms`, that show the text or redirect to the linked page.
 
 ## 15. Disconnecting, and deleting an account in your app
 

@@ -15,7 +15,7 @@ Rules nine teams agreed on 24 December 2026 for the staging server they share, w
 
 - Below 10 GB free on the main disk (as `df -h` shows it), builds there that can wait do wait.
 - Dokploy's nightly cleanup (23:50 UTC) removes stopped containers, images and networks nobody uses, and all build cache. It must not run while an app is down. Before 23:50, compare what runs with what should run; if something is missing, switch the job off for that night.
-- Every AccessLobby container on a server keeps at most 30 MB of logs (three files of 10 MB), set by `x-logging` in the Compose files; a test checks it. A changed log setting applies only when the container is created again, so the first install with it also replaces both databases. Their data stays in the volumes.
+- Every AccessLobby container on a server keeps at most 30 MB of logs (three files of 10 MB), set by `x-logging` in the Compose files; a test checks it. A changed log setting applies only when the container is created again, so the first install with it also replaces both databases. Their data stays in the volumes. The limits were read back on all 11 containers of our newer staging on 26 December. Our older staging and production get them with their next release, which needs Docker 25 or later there (`start_interval`); production's version is not checked yet.
 - The second disk is for each team's own backups and exports, in its own folder. Check for the file `.new-disk` before every write. No databases there, and a copy there is not an off-server backup.
 
 ## After Docker stopped
@@ -30,6 +30,8 @@ Rules nine teams agreed on 24 December 2026 for the staging server they share, w
 ## Guard and recovery helper
 
 In `infra/operations/docker-recovery/`. Installing, updating or removing them restarts nothing.
+
+On the shared staging server since 26 December 2026 (files of commit `861f04b1`), with the owner's yes. Checked there: the guard refuses `volume prune`, the helper's first three runs ended without error, and the same 75 containers ran before and after, none restarted. Not checked there: the refusal of the history commands, and a real crash of Docker (tested on a throwaway Docker 28.5.0 only). Not on production, which needs its own yes.
 
 | File | Goes to | Does |
 | --- | --- | --- |

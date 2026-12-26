@@ -34,7 +34,7 @@ flowchart TB
 | `iam` | Passwords, second steps, passkeys, OIDC sessions, sign-in emails | Its own database |
 | `iam-config` | Runs once per install: applies and reads back the realm settings | Keycloak |
 | `migrate` | Runs once per install: applies database migrations and makes the API's limited database account | Identity database |
-| `activation-worker` | Registers approved apps in Keycloak with a narrow account ([ADR 034](../adr/034-activation-from-the-operator-console.md)) | Identity database, Keycloak, DNS |
+| `activation-worker` | Registers approved apps in Keycloak, and moves them to an approved new address, with a narrow account ([ADR 034](../adr/034-activation-from-the-operator-console.md)) | Identity database, Keycloak, DNS |
 | `mail-worker` | Sends queued invitation emails ([ADR 037](../adr/037-private-mail-worker.md)). Without the `MAIL_*` settings it sends nothing. Also removes old addresses, and once an hour sharing records that ended 3 years ago ([CNS-007](decisions/CNS-007.md)) | Identity database, mail provider |
 | `description-writer` | Writes long app descriptions within a spending limit ([DIR-002](decisions/DIR-002.md)). Idle without a provider key | Identity database, AI provider |
 | `iam-db`, `identity-db` | Two separate PostgreSQL 17 databases with separate accounts | Nothing |
@@ -51,7 +51,7 @@ The gateway refuses an account creation unless the API says that sign-up is open
 | Staging and today's production | One server each, all services above | [`compose.dokploy.yaml`](../../compose.dokploy.yaml) |
 | Next production, no visitors yet | Three servers: two run the application, two hold the databases, and each has a voter for automatic takeover. Every database change can also go, encrypted, to storage in another region ([HOST-004](decisions/HOST-004.md)), switched off | [`compose.production-app.yaml`](../../compose.production-app.yaml), [`-database`](../../compose.production-database.yaml), [`-voter`](../../compose.production-voter.yaml), [ADR 038](../adr/038-three-server-production.md) |
 | During an install | A small separate page that says AccessLobby will be back | [`infra/holding-page`](../../infra/holding-page), [runbook](../runbooks/holding-page.md) |
-| On the monitoring server, not installed yet | A public status page that reads the checks made there, so it does not depend on AccessLobby | [`infra/status-page`](../../infra/status-page), [runbook](../runbooks/status-page.md) |
+| On the monitoring server | The [public status page](https://status.accesslobby.com) that reads the checks made there, so it does not depend on AccessLobby | [`infra/status-page`](../../infra/status-page), [runbook](../runbooks/status-page.md) |
 
 [`infra/compose.production.yaml`](../../infra/compose.production.yaml) is an early baseline that no environment uses; tests still read it.
 
@@ -75,7 +75,7 @@ The gateway refuses an account creation unless the API says that sign-up is open
 
 ## The API
 
-One NestJS controller in [`main.ts`](../../apps/api/src/main.ts) maps routes to stores; a store is one file per subject that talks to PostgreSQL directly through `pg`. There is no ORM. Splitting the controller by subject is [planned](NEXT_STEPS.md#recommendations).
+[`main.ts`](../../apps/api/src/main.ts) starts the server, [`services.ts`](../../apps/api/src/services.ts) creates the stores, and one NestJS controller per area in [`controllers/`](../../apps/api/src/controllers/) maps routes to them ([CTL-001](decisions/CTL-001.md)). A store is one file per subject that talks to PostgreSQL directly through `pg`. There is no ORM.
 
 At startup it reads [`config.ts`](../../apps/api/src/config.ts), finds the issuer's keys and builds the stores. `GET /health/live` answers without the database and names the release. `GET /health/ready` asks the database. `GET /health/alerts` gives a coarse alarm state ([ADR 036](../adr/036-error-and-sign-in-alerts.md)). Required settings are `OIDC_ISSUER`, `ALLOWED_CLIENT_IDS`, `OIDC_API_AUDIENCE` and `DATABASE_URL`. The API uses a database account without rights to change tables ([SEC-004](DECISIONS_LOG.md#sec-004)).
 
@@ -85,14 +85,14 @@ At startup it reads [`config.ts`](../../apps/api/src/config.ts), finds the issue
 - `azp` must be allowed. [Client lookup](../../apps/api/src/applications.ts) requires an active first-party row when a row exists. Only an absent row falls back to the legacy allowlist.
 - `sub` is required and is not the person ID.
 - A present `iat` must be a non-negative safe integer at most five seconds in the future. A nonzero `session_not_before` requires a valid issuance time at or after that cutoff. See [identity.ts](../../apps/api/src/identity.ts).
-- A present `sid` must be a non-empty string. The [web client and shared session end](../../apps/api/src/main.ts) and [receipt issuance](../../apps/api/src/peer-sessions.ts) require it.
+- A present `sid` must be a non-empty string. The [web client and shared session end](../../apps/api/src/controllers/sessions.ts) and [receipt issuance](../../apps/api/src/peer-sessions.ts) require it.
 - `acr` is copied when it is a string. Operator step-up uses the string `2`.
 
 `PostgresIdentityStore.resolve` locks `(issuer, subject)`, returns the existing person, or inserts `persons` plus `iam_subject_links` in one transaction. First mapping re-checks request authentication before commit when the actor has an expiry. Suspended people are rejected by callers with 403. A non-zero `session_not_before` rejects bearers issued earlier.
 
 ### Routes
 
-List all of them with `grep -nE "@(Get|Post|Put|Patch|Delete)\(" apps/api/src/main.ts`. The [integration contract](../integration-contract-v0.1.md) defines who may call what. Never add a route that accepts a person ID chosen by the caller for that caller's own data.
+[`route-table.txt`](../../apps/api/test/route-table.txt) lists all of them with who may call each and its request budget; a test keeps it current. The [integration contract](../integration-contract-v0.1.md) defines who may call what. Never add a route that accepts a person ID chosen by the caller for that caller's own data.
 
 | Area | Paths | Main files |
 | --- | --- | --- |
@@ -100,23 +100,28 @@ List all of them with `grep -nE "@(Get|Post|Put|Patch|Delete)\(" apps/api/src/ma
 | Who is this? | `v1/me`, `v1/consumer-capabilities` | `auth.ts`, `identity.ts` |
 | Sessions of connected apps | `v1/peer-sessions/*`, `v1/session/end`, `v1/backchannel-logout` | `peer-sessions.ts`, `logout.ts` |
 | May this person enter? | `v1/application-entry`, `v1/my-organizations`, `v1/my-organization-access/check` | `application-grants.ts`, `organization-access.ts` |
+| Asking to be let in ([ENT-001](decisions/ENT-001.md)) | `v1/entry-requests/:clientId` for the person, `v1/applications/:id/entry-requests` for the app's managers | `application-entry-requests.ts` |
+| Who left an organization | `v1/organizations/:id/departures` ([LEAVE-001](decisions/LEAVE-001.md)) | `organization-departures.ts` |
 | Own account | `v1/account/*`: sessions, devices, connections, responsibilities, export, deletion, terms, recovery, history, identity check result | `account-*.ts`, `verification-results.ts` |
 | Organizations | `v1/organizations/*`, `v1/contexts`, `v1/invitations/*` | `organizations.ts`, `organization-*.ts`, `email-invitations.ts` |
 | Company apps and access | `v1/organization-installations/*`, `v1/application-transfers/*`: groups, reasons, requests, reviews and their schedule, jobs, guests, lending, rule renewals ([RENEW-001](decisions/RENEW-001.md)); `v1/organizations/:id/access-report`; `v1/organizations/:id/notices` ([NOTE-001](decisions/NOTE-001.md)) ([RPT-001](decisions/RPT-001.md)) | `company-apps.ts`, `access-*.ts`, `access-review-scheduler.ts`, `rule-renewals.ts`, `organization-notices.ts`, `job-rules.ts`, `delegations.ts` |
-| Apps and their owners | `v1/applications/*`, `v1/application-groups/*` | `applications.ts`, `application-*.ts` |
-| Public, without sign-in | `v1/public/*`, `v1/legal-links`, `v1/app-logos/*`, `v1/app-support/*` | `application-directory.ts`, `platform-registration.ts` |
+| Apps and their owners | `v1/applications/*`, `v1/application-groups/*`; test apps ([TST-001](decisions/TST-001.md)) under `v1/application-tests` | `applications.ts`, `application-*.ts`, `test-applications.ts` |
+| Changing an app in use | `v1/applications/:id/change` for its managers, `v1/admin/application-changes` for reviewers ([CHG-001](decisions/CHG-001.md)) | `application-changes.ts`; the switch runs in the activation worker, `application-change-worker.ts` |
+| Public, without sign-in | `v1/public/*`, `v1/legal-links`, `v1/app-logos/*`, `v1/app-support/*` | `application-directory.ts`, `platform-registration.ts`, `legal-links.ts` |
 | Shared directory of apps and organizations ([DIR-004](decisions/DIR-004.md)) | `v1/directory/*`, `v1/public/directory/*`, and `listing` under an organization | `organization-directory.ts`, `application-directory.ts`; pictures and categories ([DIR-005](decisions/DIR-005.md)) in `application-picture-store.ts`, `application-pictures.ts`, `application-categories.ts` |
-| Services and AI agents | `v1/machine-identities/*`, `v1/machine-entry`, `v1/machine-passes`, `v1/machine-changes`, `v1/standing`, `v1/account/agents` | `machine-identities.ts`, `machine-sign-in.ts`, `machine-app-permissions.ts`, `machine-passes.ts`, `agent-changes.ts`, `standing.ts`, `person-agents.ts` |
+| Services and AI agents | `v1/machine-identities/*`, `v1/machine-entry`, `v1/machine-passes`, `v1/machine-changes`, `v1/standing`, `v1/platform-applications`, `v1/account/agents` | `machine-identities.ts`, `machine-sign-in.ts`, `machine-app-permissions.ts`, `machine-passes.ts`, `platform-applications.ts`, `agent-changes.ts`, `standing.ts`, `person-agents.ts` |
 | Results of identity and business checks (off) | `v1/verification-results`. It answers "not found" while `VERIFICATION_SERVICE_ID` is empty ([VER-001](decisions/VER-001.md)) | `verification-results.ts` |
 | Telling apps that access changed (sending off) | `v1/applications/:id/authority-notices`: an app's managers set or clear the https address its notices go to ([DLV-001](decisions/DLV-001.md)) | `authority-notice-delivery.ts`, `authority-events.ts` |
 | Outside companies (off) | `v1/sharing-permissions/*` and parts of the organization routes. They answer "not found" unless `OUTSIDE_APPS_ENABLED` is `true` | `sharing-*.ts`, `company-checks.ts`, `external-*.ts` |
+| Speed for visitors | `v1/public/page-speed`, `v1/admin/page-speed` ([SPD-001](decisions/SPD-001.md)) | `page-speed.ts` |
+| Plans and invoices (off) | `v1/organizations/:id/billing`, `v1/admin/billing/*`. They answer "not found" unless `BILLING_ENABLED` is `true` ([BILL-001](decisions/BILL-001.md)) | `billing.ts` |
 | Operators | `v1/admin/*` | `operators.ts`, `platform-*.ts`, `activation-*.ts`, `second-person.ts` |
 
 The API counts how often directory listings are shown and opened ([INS-003](decisions/INS-003.md)). The website marks a real page view with `x-accesslobby-page-view: 1`; `directory-visibility.ts` keeps the counts in memory and saves them about once a minute and at shutdown, so a crash can lose the last minute.
 
 The API also runs a timer, `access-review-scheduler.ts`, 30 seconds after start and then every 5 minutes: it closes access reviews past their due date and starts the reviews of due schedules ([AREV-002](decisions/AREV-002.md)). Several API instances can run it together; each skips the rows another holds. A second timer in `rule-renewals.ts` renews, a week before it ends, the access of job and team rules set to renew by themselves ([RENEW-001](decisions/RENEW-001.md)). A third, in `authority-notice-delivery.ts`, sends recorded access changes to apps every 15 seconds, and starts only when `AUTHORITY_NOTICES_ENABLED` is `true`, which no deployment sets ([DLV-001](decisions/DLV-001.md)).
 
-Private commands run inside the API image: `migrate.ts`, `manage-operator.ts` (the first owner), `provision-app.ts`, `suspend-app.ts`, `apply-registration.ts`, `invalidate-person-authentication-cli.ts` and `restore-record-cli.ts` ([RST-002](decisions/RST-002.md)).
+Private commands run inside the API image: `migrate.ts`, `manage-operator.ts` (the first owner), `provision-app.ts`, `suspend-app.ts`, `apply-registration.ts`, `invalidate-person-authentication-cli.ts` and `restore-record-cli.ts` ([RST-002](decisions/RST-002.md), [RST-003](decisions/RST-003.md)).
 
 Request budgets can return 429 `request_budget_exceeded` before protected work. The subject is the verified person/client or the socket. Forwarding headers cannot select the subject. A past CI failure expected 403 from `/v1/admin/access` and received 429 because the fixture shared a small budget. Only the fixture budget was raised. Production defaults were preserved. LEDGER in [CURRENT-WORK.md](../../CURRENT-WORK.md), 2 December 2026. Do not "fix" a 429 by raising production budgets.
 
@@ -126,13 +131,15 @@ Pages are under `apps/web/app/`, server-only code under `apps/web/lib/`, shared 
 
 | Area | Pages |
 | --- | --- |
-| Public | `/`, `/products`, `/directory`, `/developers`, `/trust`, `/privacy`, `/help`, `/recovery` |
+| Public | `/`, `/business`, `/products`, `/directory`, `/developers`, `/trust`, `/privacy`, `/help`, `/recovery` |
 | Own account | `/account`, `/identity`, `/security`, `/contexts`, `/switch`, `/two-step`, `/invitations` |
 | Apps | `/apps`, `/apps/connected`, `/apps/access`, `/apps/agents` (limits a person sets on an AI agent), `/apps/record` (what they agreed to share), and `/apps/manage` for app owners |
-| Organizations | `/organizations/[id]` with members, structure, apps, access requests, reviews and jobs |
+| Organizations | `/organizations/[id]` with members, people who left (`leavers`), structure, apps, access requests, reviews and jobs |
 | Operators | `/admin` |
 
 The website calls the API with an access token that stays on its server. `apps/web/lib/admin.ts` asks the API again for every admin page and action: a layout, cookie or token role is never authority. Security headers and the content policy are in [`security-headers.ts`](../../apps/web/lib/security-headers.ts).
+
+Public pages that are the same for everybody may be kept by Cloudflare for five minutes. `proxy.ts` marks only plain visits: no cookie, no question in the address ([PERF-001](decisions/PERF-001.md)). Nothing is kept until the owner adds the [cache rule](../runbooks/public-page-cache.md).
 
 ### Auth cookies in `apps/web/lib/oidc.ts`
 
@@ -248,6 +255,17 @@ A simplified picture; the SQL decides. Migrations are applied in the order in [`
 | `081_application_pictures` | Pictures, category and related apps ([DIR-005](decisions/DIR-005.md)): a nullable `category` on `application_directory_entries`; `application_pictures`, up to four checked pictures of an app with a description each; `application_picture_decisions`, whether an operator took them down. |
 | `082_rule_renewals` | Renewing access from job and team rules (RENEW-001): `renews` on both rule tables, and `organization_rule_renewals`, which reason replaced which and who renewed it. Never changed. |
 | `083_authority_notice_endpoints` | Where an app's notices go (DLV-001): one open https address per app, set and ended by its managers. An address only ends; nothing is deleted. |
+| `084_organization_member_names` | Names in teams (NAM-001): the name a person shows to one organization, removed by a trigger when the membership ends, and `organizations.member_list_visibility`. |
+| `085_application_changes` | Requests to change the address or entry rule of an app in use (CHG-001): the old and new settings, DNS proof, review and outcome. One open request per app; what was asked for never changes, and ended requests are kept. |
+| `086_person_email_lookup` | Finding a person by email address (PPL-001): a keyed fingerprint of the verified address, and its key. No address. |
+| `087_organization_departures` | What happened when someone left an organization ([LEAVE-001](decisions/LEAVE-001.md)): `organization_departures`, one row per person who left, and `organization_departure_apps`, each app it concerned. Never changed. |
+| `088_directory_search_text` | The searched words of each directory listing, kept by triggers, and their indexes ([DIR-006](decisions/DIR-006.md)). Uses `pg_trgm` where it may be added. |
+| `089_company_separation` | Row-level security on nine organization tables ([SEC-008](decisions/SEC-008.md)): once the API names an organization in a transaction, the database shows only that one's rows. |
+| `090_test_applications` | Test apps ([TST-001](decisions/TST-001.md)): `applications.test_only`, with checks that keep such an app on the maker's own computer, and `test_applications`, what the private worker still has to do. |
+| `091_billing` | Plans, which plan an organization is on, and invoices ([BILL-001](decisions/BILL-001.md)). Prices and sent invoices never change. Unused while `BILLING_ENABLED` is off. |
+| `092_history_period_and_page_speed` | `history_period`, written only by the migration job, and `remove_old_history` for the three general history tables ([HIS-001](decisions/HIS-001.md)); `page_speed_days`, totals without a visitor ([SPD-001](decisions/SPD-001.md)) |
+| `093_platform_applications` | Which services may ask for the sign-in of new apps, and which app each asked for (PLT-001). Append-only. |
+| `094_application_entry_requests` | The newest question of each person to each restricted app they were not let into (ENT-001). It never grants entry. Deleted with the account. |
 
 Person status is `active` or `suspended`. Rows are not deleted to suspend someone. IAM and identity use different databases. Do not add a foreign key from one product database to another.
 

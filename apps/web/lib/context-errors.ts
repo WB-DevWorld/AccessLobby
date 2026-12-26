@@ -26,6 +26,7 @@ const messages: Record<string, string> = {
   action_unconfirmed: 'The change could not be confirmed. Check the current page before trying again.',
   invalid_organization_contact: 'Enter one complete email address. The person or team is optional: 2 to 80 characters without a link, email address or phone number.',
   stale_organization_contact: 'This contact was changed after you opened the page, so your change was not saved. Check it below, then try again.',
+  invalid_member_name: 'Enter your name in 2 to 80 characters, without a link, email address or phone number.',
   invalid_organization_type: 'Choose one of the listed organization types, or leave it not set.',
   invalid_business_category: 'Enter a business category between 2 and 80 characters, or leave it blank.',
 };
@@ -35,5 +36,7 @@ const notices: Record<string, string> = { selected: 'Account view updated.', cre
   members_removed: 'Members removed.', members_role: 'Roles updated.', invited_all: 'Everyone on your list was invited.',
   invited_some: 'Invitations created. Addresses that already had one waiting, and your own, were left out.',
   invited_none: 'No new invitations. Every address already has one waiting, or is your own.',
-  contact: 'Contact saved.', contact_removed: 'Contact removed.' };
+  contact: 'Contact saved.', contact_removed: 'Contact removed.',
+  member_name: 'Your name is saved. Members now see it here.', member_name_removed: 'Your name is removed. Members now see only part of your ID.',
+  member_list: 'Your choice of who sees the member list is saved.' };
 export function contextNotice(code?: string): string | null { return typeof code === 'string' && Object.hasOwn(notices, code) ? notices[code]! : null; }

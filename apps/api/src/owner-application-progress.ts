@@ -1,4 +1,4 @@
-import type { Pool } from 'pg';
+import type { Pool, PoolClient } from 'pg';
 import { currentOperatorRole } from './operator-role-status.js';
 import type { AuthenticatedSubject } from './auth.js';
 import { ApplicationError, exactApplicationUrl } from './applications.js';
@@ -14,18 +14,12 @@ interface Review { decision: 'approved' | 'rejected'; configuration_hash: string
 interface Job { status: 'queued' | 'running' | 'failed' | 'succeeded'; configuration_hash: string; review_matches: boolean; authority_current: boolean }
 interface ProgressRow extends ReviewApplicationRow { review: Review | null; job: Job | null }
 
-/** Owner-safe stored progress only. This never queries DNS/IAM or runs a worker. */
-export class OwnerApplicationProgressStore {
-  constructor(private readonly pool: Pool) {}
+export type ApplicationPhase = 'active' | 'suspended' | 'cancelled' | 'operator_required' | 'domain_required' | 'review_required' | 'review_rejected' |
+  'ready_for_operator' | 'activation_queued' | 'activation_running' | 'activation_attention';
 
-  async detail(owner: string, appId: string, actor: AuthenticatedSubject) {
-    if (!validId(owner) || !validId(appId)) throw new ApplicationError(404, 'application_not_found');
-    const db = await this.pool.connect();
-    try {
-      await db.query('BEGIN');
-      await db.query("SET LOCAL statement_timeout='5000ms'");
-      await lockApplicationOwnerReadClient(db, actor);
-      const row = (await db.query<ProgressRow>(`SELECT a.*,
+/** Where a request stands now, from stored records. With `manager`, only an app that person manages, and its row is locked. */
+export async function applicationProgress(db: Pool | PoolClient, appId: string, manager?: string) {
+  const row = (await db.query<ProgressRow>(`SELECT a.*,
         CASE WHEN r.id IS NULL THEN NULL ELSE json_build_object('decision',r.decision,
           'configuration_hash',r.configuration_hash,'independent',r.reviewer_person_id<>a.owner_person_id,
           'authorization_current',COALESCE(reviewer.status='active' AND reviewer.status_version=r.reviewer_person_version
@@ -48,38 +42,54 @@ export class OwnerApplicationProgressStore {
           FROM application_activation_jobs WHERE application_id=a.id ORDER BY created_at DESC,id DESC LIMIT 1) j ON true
         LEFT JOIN persons requester ON requester.id=j.requested_by
         LEFT JOIN platform_operator_roles ar ON ar.person_id=requester.id AND ar.role='application_operator'
-        WHERE a.id=$1 AND ${managedApplicationPredicate('a', '$2')} FOR SHARE OF a`, [appId, owner])).rows[0];
-      if (!row || !await lockApplicationManager(db, row, owner)) throw new ApplicationError(404, 'application_not_found');
+        WHERE a.id=$1 ${manager ? `AND ${managedApplicationPredicate('a', '$2')} FOR SHARE OF a` : ''}`, manager ? [appId, manager] : [appId])).rows[0];
+  if (!row) return null;
+  const hash = applicationConfigurationHash(row);
+  let proofMatches = false, configurationValid = false;
+  try {
+    const callback = new URL(exactApplicationUrl(row.redirect_uri, row.platform, 'callback'));
+    proofMatches = row.origin_verified_at !== null && verifiableOrigin(row.redirect_uri) && row.origin_verified_host === proofHost(row.redirect_uri);
+    const logout = new URL(exactApplicationUrl(row.logout_uri, row.platform, 'logout'));
+    configurationValid = callback.origin === logout.origin && (row.platform !== 'wordpress' || callback.pathname === logout.pathname) &&
+      (!row.backchannel_logout_uri || new URL(exactApplicationUrl(row.backchannel_logout_uri, row.platform, 'backchannel')).origin === callback.origin);
+  } catch { /* Invalid stored configuration cannot be a current recorded proof. */ }
+  const review = row.review ? { recordedDecision: row.review.decision,
+    configurationMatches: row.review.configuration_hash === hash,
+    independent: row.review.independent, authorizationCurrent: row.review.authorization_current } : null;
+  const approvalCurrent = review?.recordedDecision === 'approved' && review.configurationMatches && review.independent && review.authorizationCurrent;
+  const activation = row.job ? { state: row.job.status, configurationMatches: row.job.configuration_hash === hash,
+    current: row.job.configuration_hash === hash && row.job.review_matches && row.job.authority_current && approvalCurrent } : null;
+  let phase: ApplicationPhase;
+  if (row.status === 'cancelled') phase = 'cancelled';
+  else if (row.status === 'suspended') phase = 'suspended';
+  else if (!configurationValid) phase = 'operator_required';
+  else if (row.status === 'active' && row.trust_class === 'first_party') phase = 'active';
+  else if (row.status !== 'requested' || row.trust_class !== 'unreviewed') phase = 'operator_required';
+  else if (review?.recordedDecision === 'rejected' && review.configurationMatches) phase = 'review_rejected';
+  else if (!proofMatches) phase = 'domain_required';
+  else if (!approvalCurrent) phase = 'review_required';
+  else if (!activation || !activation.current) phase = 'ready_for_operator';
+  else if (activation.state === 'queued') phase = 'activation_queued';
+  else if (activation.state === 'running') phase = 'activation_running';
+  else phase = 'activation_attention';
+  return { row, hash, phase, proofMatches, configurationValid, review, approvalCurrent, activation };
+}
+
+/** Owner-safe stored progress only. This never queries DNS/IAM or runs a worker. */
+export class OwnerApplicationProgressStore {
+  constructor(private readonly pool: Pool) {}
+
+  async detail(owner: string, appId: string, actor: AuthenticatedSubject) {
+    if (!validId(owner) || !validId(appId)) throw new ApplicationError(404, 'application_not_found');
+    const db = await this.pool.connect();
+    try {
+      await db.query('BEGIN');
+      await db.query("SET LOCAL statement_timeout='5000ms'");
+      await lockApplicationOwnerReadClient(db, actor);
+      const progress = await applicationProgress(db, appId, owner);
+      if (!progress || !await lockApplicationManager(db, progress.row, owner)) throw new ApplicationError(404, 'application_not_found');
       await authenticateApplicationOwnerRead(db, owner, actor);
-      const hash = applicationConfigurationHash(row);
-      let proofMatches = false, configurationValid = false;
-      try {
-        const callback = new URL(exactApplicationUrl(row.redirect_uri, row.platform, 'callback'));
-        proofMatches = row.origin_verified_at !== null && verifiableOrigin(row.redirect_uri) && row.origin_verified_host === proofHost(row.redirect_uri);
-        const logout = new URL(exactApplicationUrl(row.logout_uri, row.platform, 'logout'));
-        configurationValid = callback.origin === logout.origin && (row.platform !== 'wordpress' || callback.pathname === logout.pathname) &&
-          (!row.backchannel_logout_uri || new URL(exactApplicationUrl(row.backchannel_logout_uri, row.platform, 'backchannel')).origin === callback.origin);
-      } catch { /* Invalid stored configuration cannot be a current recorded proof. */ }
-      const review = row.review ? { recordedDecision: row.review.decision,
-        configurationMatches: row.review.configuration_hash === hash,
-        independent: row.review.independent, authorizationCurrent: row.review.authorization_current } : null;
-      const approvalCurrent = review?.recordedDecision === 'approved' && review.configurationMatches && review.independent && review.authorizationCurrent;
-      const activation = row.job ? { state: row.job.status, configurationMatches: row.job.configuration_hash === hash,
-        current: row.job.configuration_hash === hash && row.job.review_matches && row.job.authority_current && approvalCurrent } : null;
-      let phase: 'active' | 'suspended' | 'cancelled' | 'operator_required' | 'domain_required' | 'review_required' | 'review_rejected' |
-        'ready_for_operator' | 'activation_queued' | 'activation_running' | 'activation_attention';
-      if (row.status === 'cancelled') phase = 'cancelled';
-      else if (row.status === 'suspended') phase = 'suspended';
-      else if (!configurationValid) phase = 'operator_required';
-      else if (row.status === 'active' && row.trust_class === 'first_party') phase = 'active';
-      else if (row.status !== 'requested' || row.trust_class !== 'unreviewed') phase = 'operator_required';
-      else if (review?.recordedDecision === 'rejected' && review.configurationMatches) phase = 'review_rejected';
-      else if (!proofMatches) phase = 'domain_required';
-      else if (!approvalCurrent) phase = 'review_required';
-      else if (!activation || !activation.current) phase = 'ready_for_operator';
-      else if (activation.state === 'queued') phase = 'activation_queued';
-      else if (activation.state === 'running') phase = 'activation_running';
-      else phase = 'activation_attention';
+      const { row, hash, phase, proofMatches, configurationValid, review, approvalCurrent, activation } = progress;
       const response = { contract: ownerApplicationProgressContract, applicationId: row.id, configurationHash: hash,
         registryStatus: row.status, phase, configurationValid, recordedProof: { recordedAt: row.origin_verified_at?.toISOString() ?? null, matchesCurrentCallback: proofMatches },
         review, approvalCurrent, activation,

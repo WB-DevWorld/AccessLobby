@@ -2,8 +2,9 @@ import { NextRequest, NextResponse } from 'next/server';
 import { errors } from 'jose';
 import { actionFailurePage, sessionUnavailablePage } from './lib/action-failure';
 import { accountLoginReturn, operatorLoginReturn } from './lib/auth-return';
-import { flowCookie, origin, sessionCookie, unseal } from './lib/oidc';
+import { askedCookie, askedSeconds, flowCookie, origin, secureCookie, sessionCookie, unseal } from './lib/oidc';
 import { normalizeWebSession, protectedWebSession } from './lib/session-receipt';
+import { publicIndexablePaths } from './lib/search-indexing';
 import { contentSecurityPolicy, createNonce, proxyHandlesPath, strictTransportSecurity } from './lib/security-headers';
 
 const noStore = 'private, no-store, max-age=0';
@@ -12,6 +13,20 @@ const protectedPrefixes = ['/account', '/admin', '/organizations', '/apps', '/se
 /** The same set of routes as the earlier protected matcher (`/account/:path*` etc.). */
 export function protectedPath(pathname: string): boolean {
   return protectedPrefixes.some(prefix => pathname === prefix || pathname.startsWith(prefix + '/'));
+}
+
+/**
+ * PERF-001: a public page that is the same for everybody. Only Cloudflare reads
+ * the header, and only where a cache rule makes these addresses eligible; browsers
+ * keep asking. Never with a cookie or a question in the address, because such an
+ * answer could belong to one person. The page's one-time script code (the CSP
+ * nonce) is then shared for these minutes, which is why the page must repeat
+ * nothing from the request. /directory counts its visitors, so it is left out.
+ */
+export const sharedPageSeconds = 300;
+export function sharedPublicPage(request: NextRequest): boolean {
+  return request.method === 'GET' && !request.url.includes('?') && !request.headers.get('cookie') && !request.headers.has('authorization') &&
+    !request.headers.has('rsc') && request.nextUrl.pathname !== '/directory' && (publicIndexablePaths as readonly string[]).includes(request.nextUrl.pathname);
 }
 
 /** Queryless account pages, plus the one query the finite list accepts: an unfinished outside sign-in. */
@@ -28,18 +43,29 @@ function resumableAccountGet(request: NextRequest): boolean {
 /** Protected-route session gate. `next` continues the request with the CSP request header. */
 async function sessionGate(request: NextRequest, next: () => NextResponse): Promise<NextResponse> {
   const cookie = request.cookies.get(sessionCookie())?.value;
-  // Existing signed-out pages/actions retain their own normal response.
-  if (!cookie) return next();
+  // Only a real top-level browser navigation renews: scripts, fetches and
+  // non-browser clients keep the existing signed-out page.
+  const navigation = request.headers.get('sec-fetch-mode') === 'navigate' &&
+    request.headers.get('sec-fetch-dest') === 'document';
+  if (!cookie) {
+    // SES-009. Someone who came in through an app is already signed in, only
+    // not on this site yet: ask the sign-in service once, without any screen.
+    // Never after they signed out here, and never twice in a row.
+    const returnTo = navigation && resumableAccountGet(request) && !request.cookies.has(askedCookie()) && !request.cookies.has(flowCookie())
+      ? accountReturn(request) : null;
+    // Existing signed-out pages/actions retain their own normal response.
+    if (!returnTo) return next();
+    const response = NextResponse.redirect(new URL(`/auth/login?${new URLSearchParams({ intent: 'renew', returnTo })}`, origin()), 303);
+    response.headers.set('cache-control', noStore);
+    response.cookies.set(askedCookie(), '1', { httpOnly: true, secure: secureCookie(), sameSite: 'lax', path: '/', maxAge: askedSeconds });
+    return response;
+  }
   // An authentic envelope whose token has expired (the browser keeps it for
   // sessionCookieSeconds). An account page renews the sign-in silently; a
   // console page shows its own sign-in state, as with no cookie. Other requests
   // keep the denial below. Never while another sign-in is pending.
   let expired = false;
   try { await unseal(cookie); } catch (error) { expired = error instanceof errors.JWTExpired; }
-  // Only a real top-level browser navigation renews: scripts, fetches and
-  // non-browser clients keep the existing signed-out page.
-  const navigation = request.headers.get('sec-fetch-mode') === 'navigate' &&
-    request.headers.get('sec-fetch-dest') === 'document';
   if (expired && navigation && resumableAccountGet(request)) {
     const returnTo = accountReturn(request);
     if (returnTo && !request.cookies.has(flowCookie())) {
@@ -99,12 +125,14 @@ export async function proxy(request: NextRequest) {
     const headers = new Headers(request.headers);
     headers.set('content-security-policy', policy);
     headers.set('x-nonce', nonce); // For the root layout's no-script style.
+    headers.set('x-public-path', pathname); // For the canonical address of a public page.
     return NextResponse.next({ request: { headers } });
   };
   const response = protectedPath(pathname) ? await sessionGate(request, next) : next();
   response.headers.set('content-security-policy', policy);
   const hsts = https ? strictTransportSecurity(process.env.WEB_BASE_URL) : null;
   if (hsts) response.headers.set('strict-transport-security', hsts);
+  if (sharedPublicPage(request)) response.headers.set('cloudflare-cdn-cache-control', `max-age=${sharedPageSeconds}`);
   return response;
 }
 

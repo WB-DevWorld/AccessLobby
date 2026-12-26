@@ -58,7 +58,7 @@ class ProductionTopologyTests(unittest.TestCase):
         self.assertEqual(changed("iam"), {"KC_DB_URL", "KC_CACHE_EMBEDDED_NETWORK_BIND_ADDRESS",
                                           "KC_CACHE_EMBEDDED_NETWORK_EXTERNAL_ADDRESS"})
         self.assertEqual(changed("migrate"), {"DATABASE_URL", "RUNTIME_DATABASE_PASSWORD", "ACTIVATION_WORKER_SECRET"})
-        self.assertEqual(changed("api"), {"NODE_EXTRA_CA_CERTS"})
+        self.assertEqual(changed("api"), {"NODE_EXTRA_CA_CERTS", "API_COPIES"})
         self.assertEqual(changed("web"), {"NODE_EXTRA_CA_CERTS"})
 
     def test_website_and_api_reach_sign_in_on_their_own_server(self):

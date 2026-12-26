@@ -54,7 +54,7 @@ These commands were prepared for authorized operators. No actual live grants, re
 | `/admin/applications` | Find applications across owners by name or client ID |
 | `/admin/applications/APPLICATION_UUID` | Inspect exact requested configuration, proof and review; authorized independent reviewer records a decision |
 | `/admin/audit` | Page through operator role changes, application reviews and updated private-provisioner activations |
-| `/admin/legal` | See and, with `application_operator`, change the page address (HTTPS) and link text for the privacy notice and terms of service. Blank fields fall back to the drafts in `docs/legal/`. Each change needs a change reference and is recorded in operator history as `platform.legal_link_set` or `platform.legal_link_reset` (`target_type` `legal_link`). Public pages pick up a change within about a minute. The same page publishes the version of the terms that people agree to, once both reviewed pages are saved ([LEG-003](../handoff/decisions/LEG-003.md)). |
+| `/admin/legal` | See and, with `application_operator`, change the page address (HTTPS) and link text for the privacy notice and terms of service. Blank fields use our own pages, `/legal/privacy` and `/legal/terms`, which show `docs/legal/` ([LEG-004](../handoff/decisions/LEG-004.md)). Each change needs a change reference and is recorded in operator history as `platform.legal_link_set` or `platform.legal_link_reset` (`target_type` `legal_link`). Public pages pick up a change within about a minute. The same page publishes the version of the terms that people agree to, once both reviewed pages are saved ([LEG-003](../handoff/decisions/LEG-003.md)). |
 
 List pages return at most 25 records at a time. Use their next-page controls instead of treating one page as the full inventory. The round-one directory is read-only. Round two adds eligible person status controls and private activation progress; merge, delete, credential-reset and organization-owner takeover remain outside these increments.
 
@@ -143,6 +143,18 @@ Console rules: no self-change; only an owner grants or revokes `platform_admin` 
 Roles are changed on one person's page, `/admin/people/:id/roles` ([ROL-001](../handoff/decisions/ROL-001.md)). It shows the result before anything is saved. A grant can have a last day; the role stops at the end of that day (UTC) by itself, except the owner role, which never ends. `/admin/operators` lists ended roles under **Ended by date**. The CLI takes the last day as an optional final argument: `node dist/manage-operator.js PERSON_UUID grant support_reader CHANGE_REFERENCE 2027-01-31`. Granting again without a last day removes the end date. Before rolling the API back to a release without ROL-001, remove every role listed under **Ended by date**: the older release does not know end dates.
 
 **Second operator ([ROL-002](../handoff/decisions/ROL-002.md)).** Giving the owner, administrator or identity operator role (or giving it for longer), removing an owner, and completing an account deletion need two operators. The first one's attempt waits under **Approvals** (`/admin/approvals`) for up to 7 days and changes nothing. The second opens it with **Review** and makes the same change, which completes it. The asker can withdraw it; another operator who could approve it can decline it. The rule is off while nobody else could approve. If the second operator cannot be reached, a change can still be made with the CLI, which does not ask for one.
+
+### Review a change to an app in use
+
+An app's owner can ask for a new address or entry rule ([CHG-001](../handoff/decisions/CHG-001.md)). The first console page counts the requests that are ready.
+
+1. An `application_reviewer` who does not own or manage the app opens **App changes** (`/admin/changes`) and compares **Now** with **New**. The DNS record proves control of the domain, not who is behind it, so check that the new address belongs to the same business.
+2. Enter a change reference and select **Approve change**, or open **Decline this request** and say why. The app's owner reads the reason.
+3. A new entry rule starts at once. For a new address the owner then presses **Switch to the new address**, and the activation worker moves the app, normally within a minute. The worker must be **On** at `/admin/activations`.
+
+If a switch does not finish, the app keeps its old address and the owner's page says why. "Sign-in settings differ" means somebody changed the client by hand in Keycloak: set its addresses back to what the register shows, then the owner switches again.
+
+Decisions are in `/admin/audit` as `application.change_approved` and `application.change_declined`.
 
 ### Show or hide the directory for visitors
 

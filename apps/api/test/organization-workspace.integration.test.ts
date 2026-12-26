@@ -39,7 +39,7 @@ test('organization workspace pages a real roster with viewer authority independe
     assert.equal(new Set([...first.members, ...second.members].map(row => row.personId)).size, 33);
     assert.equal((await f.workspace.overview(f.people.owner, f.organization.id, f.actors.owner)).viewerRole, 'owner');
     const filtered = await f.workspace.members(f.people.member, f.organization.id, { role: 'administrator', personIdPrefix: '2000' }, f.actors.member);
-    assert.equal(filtered.viewerRole, 'member'); assert.deepEqual(filtered.members, [{ personId: f.people.admin, role: 'administrator' }]);
+    assert.equal(filtered.viewerRole, 'member'); assert.deepEqual(filtered.members, [{ personId: f.people.admin, role: 'administrator', name: null }]);
     assert.equal((await f.store.detail(f.people.owner, f.organization.id)).members.length, 33);
     await assert.rejects(f.workspace.overview(f.people.outside, f.organization.id, f.actors.outside), denied(404, 'organization_not_found'));
     await assert.rejects(f.workspace.invitations(f.people.member, f.organization.id, {}, f.actors.member), denied(403, 'membership_permission_denied'));
@@ -121,7 +121,7 @@ test('every new organization view refuses a SID revoked after its actual selecti
         (db as any).query = async (...args: any[]) => {
           const result = await execute(...args), text = typeof args[0] === 'string' ? args[0] : '';
           const dataRead = kind === 'overview' ? /^SELECT id,name\b[^;]* FROM organizations/.test(text) :
-            kind === 'members' ? text.startsWith('SELECT person_id,role') : text.startsWith('SELECT i.id,i.invited_person_id');
+            kind === 'members' ? text.startsWith('SELECT m.person_id,m.role') : text.startsWith('SELECT i.id,i.invited_person_id');
           if (dataRead && !selected++) await f.pool.query(`INSERT INTO revoked_oidc_sessions(issuer,sid,expires_at)
             VALUES($1,$2,clock_timestamp()+interval '1 hour')`, [f.actors.owner!.issuer, f.actors.owner!.sid]);
           return result;

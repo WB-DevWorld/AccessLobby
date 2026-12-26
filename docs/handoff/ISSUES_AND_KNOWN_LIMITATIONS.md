@@ -17,7 +17,6 @@ Read from main at `8e165cb`, the open issues, the [experience audit](../ui/EXPER
 | No study with real people, screen reader or real phone (EA-002, EA-003) | We do not know whether people understand it | The [second app study](../runbooks/second-app-study.md) and one pass on each device |
 | Handoffs between AccessLobby and apps are not shown on one release (EA-011) | Each side can pass alone and fail together | One recorded journey with both sides |
 | Recovery and a completed deletion are not shown on production (EA-012) | People must be able to rely on both | [Issue 10](https://github.com/WB-DevWorld/AccessLobby/issues/10) |
-| The corrected restore steps were not rehearsed with Dokploy | [Restoring over the database in use](../runbooks/recovery.md#never-restore-over-the-database-in-use) can bring nothing back; the new way was tried on a small local database only | One rehearsal on the simulated servers, with a backup from an older release, a cut file and the wrong file |
 | No test searches every table after an account deletion | Deletion is tested for each known place. A new table that holds a name or address could be missed | A test person with an unmistakable name in every text field, a completed deletion, the clean-up times passed, then a search of every text column |
 | Signed-in load is measured on a local copy only (EA-009) | The limits of the real servers are unknown | The same test on staging, agreed with those who share the server |
 | Large-company sign-in, staff import and outside-company sharing were never used | Written against documents, not a real partner | One test directory, one trial company and a lawyer's check, each with the owner's yes |
@@ -26,7 +25,6 @@ Read from main at `8e165cb`, the open issues, the [experience audit](../ui/EXPER
 
 | Debt | Effect | Suggested repair |
 | --- | --- | --- |
-| [`main.ts`](../../apps/api/src/main.ts) holds more than 220 routes in 1,850 lines | Conflicts, and hard to review | One controller per feature, with no other API change in the queue |
 | Shared lists: [`migration-files.ts`](../../apps/api/src/migration-files.ts), [`account-export.ts`](../../apps/api/src/account-export.ts), [`ui-browser-smoke.mjs`](../../infra/scripts/ui-browser-smoke.mjs), [ARCHITECTURE.md](ARCHITECTURE.md) | Parallel changes collide | One small file per feature, collected automatically |
 | Request limits are kept in memory, per server | With two servers a person may get up to twice the limit ([ADR 038](../adr/038-three-server-production.md)) | A shared counter, if measurements show a need |
 | Several ways to receive company access: direct, group, job, unit, guest, lent | Hard to explain why someone has access | Watch real use, then merge what overlaps |

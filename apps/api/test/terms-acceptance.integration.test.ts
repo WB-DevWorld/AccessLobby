@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { test } from 'node:test';
 import { AccountExportStore } from '../src/account-export.js';
 import { PostgresIdentityStore } from '../src/identity.js';
-import { legalLinkDefaults, LegalLinksStore } from '../src/legal-links.js';
+import { legalLinkDefaults, legalTextIsDraft, LegalLinksStore } from '../src/legal-links.js';
 import { manageOperatorRole } from '../src/manage-operator.js';
 import { OperatorError, OperatorStore } from '../src/operators.js';
 import { TermsAcceptanceStore, TermsVersionsStore, termsVersionName } from '../src/terms-acceptance.js';
@@ -43,6 +43,23 @@ test('nobody is asked for anything until reviewed pages are hosted and a version
       await f.host(termsUrl, privacyUrl);
       assert.equal((await f.versions.list(f.operator)).pagesReady, false);
       await assert.rejects(f.publish('1.0', null), refused(409, 'legal_pages_not_hosted'));
+    }
+    // Our own pages show the text of docs/legal, so they count only once that text is no longer a draft.
+    const { WEB_BASE_URL } = process.env;
+    process.env.WEB_BASE_URL = 'https://accesslobby.com';
+    try {
+      for (const own of [null, 'https://accesslobby.com/legal/terms', 'https://accesslobby.com/legal/terms/?v=1#top']) {
+        await f.host(own, privacy);
+        assert.equal((await f.versions.list(f.operator)).pagesReady, false);
+        await assert.rejects(f.publish('1.0', null), refused(409, 'legal_pages_not_hosted'));
+      }
+      legalTextIsDraft.terms = false;
+      assert.equal((await f.versions.list(f.operator)).pagesReady, true);
+      await f.host(null, privacy);
+      assert.equal((await f.versions.list(f.operator)).pagesReady, true);
+    } finally {
+      legalTextIsDraft.terms = true;
+      if (WEB_BASE_URL === undefined) delete process.env.WEB_BASE_URL; else process.env.WEB_BASE_URL = WEB_BASE_URL;
     }
     await f.host();
     assert.equal((await f.versions.list(f.reader)).pagesReady, true); assert.equal((await f.versions.list(f.reader)).canManage, false);

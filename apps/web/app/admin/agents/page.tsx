@@ -57,7 +57,8 @@ export default async function AdminAgents({ searchParams }: { searchParams: Prom
             <DataRow label="Responsible person"><Link className="text-link" href={`/admin/people/${agent.responsiblePersonId}`}><code>{agent.responsiblePersonId}</code></Link></DataRow>
             {agent.applications.map(app => <DataRow label="App" key={app.id}><Link className="text-link" href={`/admin/applications/${app.id}`}>{app.name}</Link> · {machineAccess(app.access)}</DataRow>)}
             {agent.otherApplications.map(app => <DataRow label="App of another owner" key={app.id}>{app.name} · {machineAccess(app.access)} · {otherAppLabel[app.state]}</DataRow>)}
-            {!agent.applications.length && !agent.otherApplications.length && <DataRow label="App">None yet. Its owner asks other apps’ owners after your approval.</DataRow>}
+            {!agent.requestsApps && !agent.applications.length && !agent.otherApplications.length && <DataRow label="App">None yet. Its owner asks other apps’ owners after your approval.</DataRow>}
+            {agent.requestsApps && <DataRow label="New apps">May ask for sign-in for new apps of this organization. You still review each one.</DataRow>}
             <DataRow label="Ends"><AdminDate value={agent.expiresAt} /></DataRow>
             {agent.decisionReference && <DataRow label="Change reference" mono>{agent.decisionReference}</DataRow>}
           </dl>

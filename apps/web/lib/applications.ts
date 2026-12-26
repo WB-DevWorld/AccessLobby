@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import { identityApi } from '@/lib/current-identity';
 import { validDescription } from '@/lib/application-directory';
 import { safeApplicationLaunchUrl } from '@/lib/application-launch';
@@ -36,10 +37,11 @@ export function parseAvailableApplications(value: unknown): AvailableApplication
   return result;
 }
 
-export async function getAvailableApplications(): Promise<AvailableApplication[] | null> {
+/** One read per page, however many parts of it show the apps. */
+export const getAvailableApplications = cache(async (): Promise<AvailableApplication[] | null> => {
   try {
     const response = await identityApi('/v1/applications/visible');
     if (response.status !== 200) return null;
     return parseAvailableApplications(await response.json());
   } catch { return null; }
-}
+});

@@ -15,18 +15,17 @@ Both drafts were written from the source code and design records on main at `5ca
 
 ## Hosting and linking
 
-1. Host the reviewed text on a public HTTPS page, for example on the AccessLobby website or a documentation site.
-2. In the operator console, open **Legal links** (`/admin/legal`). An operator with the `application_operator` role enters the page address and, optionally, the link text for each document, plus a change reference. The change is recorded in operator history.
-3. Until an address is saved, every link points to the Markdown file in this folder on GitHub.
+1. The website shows both files at `/legal/privacy` and `/legal/terms` ([LEG-004](../handoff/decisions/LEG-004.md)). After any change here, run `node infra/scripts/sync-legal-text.mjs`; a test fails if you forget. When a file loses its draft box, set its flag in `legalTextIsDraft` (`apps/api/src/legal-links.ts`) to `false`.
+2. To use a page somewhere else instead, open **Legal links** (`/admin/legal`) in the operator console. An operator with the `application_operator` role enters the page address and, optionally, the link text for each document, plus a change reference. The change is recorded in operator history.
 
-The links appear in the website footer, on the home page next to sign-in and account creation, on the privacy information page and in the signed-in sidebar. Two stable addresses, `/legal/privacy` and `/legal/terms` on the AccessLobby website, redirect to the current page. Connected apps read the same values from `GET /v1/legal-links` (see the [peer guide](../peers/README.md#14-legal-documents)).
+The links appear in the website footer, on the home page next to sign-in and account creation, on the privacy information page and in the signed-in sidebar. Two stable addresses, `/legal/privacy` and `/legal/terms` on the AccessLobby website, show the text or redirect to the page an operator linked. Connected apps read the same values from `GET /v1/legal-links` (see the [peer guide](../peers/README.md#14-legal-documents)).
 
 ## Recording who agreed to which version
 
 Nobody is asked to agree to anything until an operator publishes a version ([LEG-003](../handoff/decisions/LEG-003.md)). Do this only with the reviewed text, after the steps above:
 
 1. Write the version and effective date on the page itself. Save a dated PDF of both pages in the owner's private storage: AccessLobby keeps the address, not the text.
-2. In **Legal links**, under **Terms people agree to**, enter the same version, one paragraph on what is new, and a change reference. A version cannot be changed or taken back. The form stays closed while either link leads to a draft in this repository.
+2. In **Legal links**, under **Terms people agree to**, enter the same version, one paragraph on what is new, and a change reference. A version cannot be changed or taken back. The form stays closed while either text is a draft.
 3. People see a notice when they open their account and agree at `/identity/terms`. The console shows how many agreed. Nobody is locked out.
 
 For a later version, give people the notice that the terms promise before you publish it: asking starts at once. If the text moves to a new address, save the address first.

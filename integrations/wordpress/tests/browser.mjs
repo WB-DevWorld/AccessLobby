@@ -301,12 +301,11 @@ try {
     const count = Number(wp(a, 'echo count_users()["total_users"];'));
     await joined.goto(a.base + '/wp-login.php?action=al_start&intent=join&redirect_to=' + encodeURIComponent(a.protected));
     await joined.locator('#kc-register-form').waitFor();
-    for (const [name, value] of Object.entries({ username: 'joinedvisitor', firstName: 'New', lastName: 'Visitor', email: 'joinedvisitor@example.test' })) {
-      await joined.locator('[name="' + name + '"]').fill(value);
-    }
-    if (await joined.locator('[name="password"]').count()) {
-      await joined.locator('[name="password"]').fill(fixture.password);
-      await joined.locator('[name="password-confirm"]').fill(fixture.password);
+    // Sign-up asks for an email, a password and one name (REG-002): a visitor fills in what is on the screen, and nothing hidden.
+    const fields = { username: 'joinedvisitor', firstName: 'New', lastName: 'Visitor', email: 'joinedvisitor@example.test', password: fixture.password, 'password-confirm': fixture.password };
+    for (const [name, value] of Object.entries(fields)) {
+      const field = joined.locator('#kc-register-form [name="' + name + '"]');
+      if (await field.isVisible()) await field.fill(value);
     }
     await joined.locator('#kc-register-form input[type="submit"]').click();
     await joined.waitForURL(url => url.port === '8083' && url.pathname.includes('login-actions'));

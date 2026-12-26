@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { openIsolatedDatabase } from './isolated-database.js';
-import { legalAnchorText, legalLinkDefaults, legalLinkUrl, LegalLinksStore, resolvedLegalLinks, supportContactUrl } from '../src/legal-links.js';
+import { legalAnchorText, legalLinkDefaults, legalLinkUrl, legalTextIsDraft, LegalLinksStore, ownLegalPage, resolvedLegalLinks, supportContactUrl } from '../src/legal-links.js';
 import { OperatorError, OperatorStore } from '../src/operators.js';
 import { manageOperatorRole } from '../src/manage-operator.js';
 
@@ -133,4 +134,16 @@ test('an operator sets and clears the support contact; earlier web releases that
     // The database refuses a mailto link for a legal document.
     await assert.rejects(f.pool.query("UPDATE platform_legal_links SET url='mailto:support@accesslobby.com' WHERE document='terms'"), (error: any) => error.code === '23514');
   } finally { await f.close(); }
+});
+
+test('the default pages are on our own website, and the draft flags match docs/legal', () => {
+  assert.equal(ownLegalPage('privacy', 'https://accesslobby.com'), 'https://accesslobby.com/legal/privacy');
+  for (const local of [undefined, '', 'http://localhost:3000']) assert.equal(ownLegalPage('terms', local as string), null);
+  const { WEB_BASE_URL } = process.env;
+  process.env.WEB_BASE_URL = 'https://accesslobby.com';
+  try {
+    assert.deepEqual(resolvedLegalLinks({}).terms, { url: 'https://accesslobby.com/legal/terms', anchorText: 'Terms of service', source: 'default' });
+  } finally { if (WEB_BASE_URL === undefined) delete process.env.WEB_BASE_URL; else process.env.WEB_BASE_URL = WEB_BASE_URL; }
+  const draft = (file: string) => readFileSync(new URL(`../../../docs/legal/${file}.md`, import.meta.url), 'utf8').includes('DRAFT — NOT YET IN FORCE');
+  assert.deepEqual(legalTextIsDraft, { privacy: draft('privacy-notice'), terms: draft('terms-of-service') });
 });

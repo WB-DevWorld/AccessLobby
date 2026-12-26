@@ -31,11 +31,13 @@ Navigation items whose products are not implemented must be hidden, disabled wit
 | `/directory` | Public app directory, search by name | Public ([DIR-001](../handoff/decisions/DIR-001.md)) | `GET /v1/public/applications`; `GET /v1/applications/directory` when it is closed to visitors |
 | `/directory/[clientId]` | One listed app, its long description and sources | Public ([DIR-002](../handoff/decisions/DIR-002.md)) | `GET /v1/public/applications/:clientId` |
 | `/admin/directory` | Show or hide the app directory for people who are not signed in | Operators; three roles may change it | `/v1/admin/directory` |
+| `/admin/changes` | Review the changes owners ask for | Operators; an independent application reviewer decides ([CHG-001](../handoff/decisions/CHG-001.md)) | `/v1/admin/application-changes` |
 | `/admin/ai` | AI health, spending, the switch and monthly limit, and the long descriptions AI wrote | Operators; three roles may change it | `/v1/admin/ai` |
 | `/apps/manage/[id]/listing` | An app's descriptions and public listing | App owner | `/v1/applications/:id/listing`, `.../long-description` |
 | `/switch` | Open another app quickly; other apps link here | Signed-in; own openable apps ([DEV-007](../handoff/decisions/DEV-007.md)) | `/v1/applications/visible` |
 | `/apps/manage/[id]/connection` | How the app is using AccessLobby, and what AccessLobby can control in it | Current app managers ([DEV-002](../handoff/decisions/DEV-002.md)) | `GET /v1/applications/:id/connection` |
 | `/apps/manage/[id]/keys` | Add, require, replace and remove the app's public keys | Current app managers ([DEV-003](../handoff/decisions/DEV-003.md)) | `/v1/applications/:id/keys`, `/key-requirement` |
+| `/apps/manage/[id]/change` | Ask for a new address or entry rule for an active app, prove the address, and switch | Current app managers ([CHG-001](../handoff/decisions/CHG-001.md)) | `/v1/applications/:id/change` |
 | `/apps/manage/[id]/support` | Set where people get help with the app | Current app managers ([DEV-004](../handoff/decisions/DEV-004.md)) | `/v1/applications/:id/support` |
 | `/apps/manage/groups` | Keep the live and test versions of one app together | Signed-in; own managed apps ([DEV-006](../handoff/decisions/DEV-006.md)) | `/v1/application-groups` |
 | `/help/app/[clientId]` | Sign-in help and the app's support contact | Public | `GET /v1/app-support/:clientId` |

@@ -14,7 +14,7 @@ export type AdminPerson = { id: string; status: 'active' | 'suspended'; createdA
 export type AdminOrganization = { id: string; name: string; status: 'active' | 'suspended'; createdAt: string; memberCount: number; ownerCount: number };
 export type AdminApplication = { id: string; clientId: string; name: string; ownerPersonId: string; status: 'requested' | 'active' | 'suspended' | 'cancelled'; trustClass: string; platform: string; originVerifiedAt: string | null; reviewDecision: 'approved' | 'rejected' | null };
 export type ApplicationReview = { decision: 'approved' | 'rejected'; reference: string; reviewerPersonId: string; reviewedAt: string; configurationHash: string; authorizationCurrent?: boolean };
-export type AdminApplicationDetail = Omit<AdminApplication, 'reviewDecision'> & { redirectUri: string; logoutUri: string; backchannelLogoutUri: string | null; visibility: string; admission: string; originVerifiedHost: string | null; configurationHash: string; review: ApplicationReview | null };
+export type AdminApplicationDetail = Omit<AdminApplication, 'reviewDecision'> & { redirectUri: string; logoutUri: string; backchannelLogoutUri: string | null; visibility: string; admission: string; originVerifiedHost: string | null; configurationHash: string; review: ApplicationReview | null; requestedByService: { id: string; name: string } | null };
 export type AdminAuditEvent = { id: string; actorPersonId: string | null; action: string; targetType: string; targetId: string; reference: string; occurredAt: string };
 export type AdminPage<T> = { items: T[]; nextCursor: string | null };
 
@@ -94,7 +94,9 @@ export function parseAdminApplication(value: unknown): AdminApplicationDetail | 
   const { reviewDecision: _unused, ...detail } = base;
   return { ...detail, redirectUri: source.redirectUri, logoutUri: source.logoutUri, backchannelLogoutUri: source.backchannelLogoutUri,
     visibility: source.visibility as string, admission: source.admission as string, originVerifiedHost: source.originVerifiedHost,
-    configurationHash: source.configurationHash, review };
+    configurationHash: source.configurationHash, review,
+    requestedByService: record(source.requestedByService) && adminUuid(source.requestedByService.id) && text(source.requestedByService.name, 80)
+      ? { id: source.requestedByService.id, name: source.requestedByService.name } : null };
 }
 export function parseAdminAudit(value: unknown) {
   return page<AdminAuditEvent>(value, 'events', item => record(item) && text(item.id, 20) && /^\d+$/.test(item.id) &&

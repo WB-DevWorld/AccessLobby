@@ -24,7 +24,8 @@ const { createRemoteJWKSet, jwtVerify } = await import(pathToFileURL(require.res
 const tag = randomUUID(), realm = `al-human-${tag}`, clientId = 'accesslobby-human-fixture';
 // The apostrophe proves the name survives message formatting and HTML escaping.
 const appName = "Ama's Shop";
-const username = `al-human-${tag}`, recipient = `${username}@example.test`;
+// Sign-up makes the email address the username (REG-002).
+const recipient = `al-human-${tag}@example.test`, username = recipient;
 const password = 'Human1!' + randomBytes(20).toString('hex'), nextPassword = 'Human2!' + randomBytes(20).toString('hex');
 const pilotPassword = 'Human3!' + randomBytes(20).toString('hex');
 const adminPassword = randomBytes(32).toString('hex');
@@ -369,9 +370,12 @@ try {
   assert.equal(await signup.locator('#al-app-name').innerText(), appName);
   await signup.locator('#kc-header').screenshot({ path: join(output, 'app-header.png') });
   phase = 'registration_signup_fields';
-  for (const [field, value] of Object.entries({ username, email: recipient, firstName: 'Human', lastName: 'Fixture', password, 'password-confirm': password })) {
-    const input = signup.locator(`#kc-register-form [name="${field}"]`); if (await input.count()) await input.fill(value);
+  // This realm verifies the address first, so the engine asks for the password after the emailed link.
+  for (const [field, value] of Object.entries({ email: recipient, firstName: 'Human Fixture' })) {
+    await signup.locator(`#kc-register-form [name="${field}"]`).fill(value);
   }
+  for (const field of ['username', 'lastName', 'password', 'password-confirm'])
+    assert.equal(await signup.locator(`#kc-register-form [name="${field}"]`).filter({ visible: true }).count(), 0, `Sign-up still asks for ${field}`);
   await diagnose('registration_signup_after_fields', signup);
   phase = 'registration_signup_submission'; await clickNavigation(signup, registerSubmit); await diagnose(phase, signup);
   phase = 'registration_verification_screen';

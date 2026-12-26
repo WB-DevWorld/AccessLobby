@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ActionForm } from '@/components/action-form';
+import { MemberIdField, MemberName } from '@/components/member-name';
 import { AppShell } from '@/components/app-shell';
 import { LocalTime } from '@/components/local-time';
 import { RetryButton } from '@/components/retry-button';
@@ -13,18 +14,17 @@ import { workspacePath, workspaceUuid } from '@/lib/organization-workspace';
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Jobs, guests and suppliers', robots: { index: false, follow: false } };
 const successNotices = ['job_set', 'job_cleared', 'participation_set', 'participation_cleared'];
-const idPattern = '[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}';
 
 /** JOB-001: each member's job drives the job rules of every app. */
-function Jobs({ action, jobs, person }: { action: string; jobs: MemberJob[]; person: string | null }) {
+function Jobs({ org, action, jobs, person }: { org: string; action: string; jobs: MemberJob[]; person: string | null }) {
   return <SurfaceCard title="Jobs" id="jobs">
     <p>Each app’s job rules give people what their job needs. Changing or clearing a job ends what the old one gave.</p>
     {jobs.length === 0 ? <p>No jobs set yet.</p> :
-      <ul className="plain-list">{jobs.map(item => <li key={item.personId}><code>{item.personId}</code> · <strong>{item.job}</strong> · since <LocalTime value={item.since} /></li>)}</ul>}
+      <ul className="plain-list">{jobs.map(item => <li key={item.personId}><MemberName organizationId={org} id={item.personId} /> · <strong>{item.job}</strong> · since <LocalTime value={item.since} /></li>)}</ul>}
     <ActionForm className="context-form" action={action} method="post" pendingLabel="Saving job…">
       <input type="hidden" name="intent" value="job" />
-      <label htmlFor="job-person">AccessLobby ID</label>
-      <input id="job-person" name="personId" required pattern={idPattern} autoComplete="off" defaultValue={person ?? undefined} />
+      <label htmlFor="job-person">Person</label>
+      <MemberIdField organizationId={org} id="job-person" defaultValue={person ?? undefined} />
       <label htmlFor="job-name">Job</label>
       <input id="job-name" name="job" maxLength={60} aria-describedby="job-help" defaultValue={person ? jobs.find(item => item.personId === person)?.job : undefined} />
       <small id="job-help">For example “Sales”. Leave empty to clear their job.</small>
@@ -34,14 +34,14 @@ function Jobs({ action, jobs, person }: { action: string; jobs: MemberJob[]; per
 }
 
 /** GUEST-001: guests and suppliers always have a sponsor and an end date. */
-function Guests({ action, self, participants, person }: { action: string; self: string; participants: Participant[]; person: string | null }) {
+function Guests({ org, action, self, participants, person }: { org: string; action: string; self: string; participants: Participant[]; person: string | null }) {
   return <SurfaceCard title="Guests and suppliers" id="guests">
     <p>Guests and suppliers are members with an end date and a sponsor who answers for them. At the end date, their access to every app stops.</p>
     {participants.length === 0 ? <p>No guests or suppliers.</p> :
       <ul className="context-list">{participants.map(item => <li key={item.personId}>
-        <div><code>{item.personId}</code> · {item.kind === 'supplier' ? <>Supplier from <strong>{item.supplierName}</strong></> : 'Guest'}{' '}
+        <div><MemberName organizationId={org} id={item.personId} /> · {item.kind === 'supplier' ? <>Supplier from <strong>{item.supplierName}</strong></> : 'Guest'}{' '}
           {item.ended ? <StatusBadge tone="neutral">Ended</StatusBadge> : <StatusBadge tone="warning">Until <LocalTime value={item.endsAt} /></StatusBadge>}<br />
-          Sponsor <code>{item.sponsorPersonId}</code>{item.sponsorPersonId === self ? ' · You' : ''}</div>
+          Sponsor <MemberName organizationId={org} id={item.sponsorPersonId} />{item.sponsorPersonId === self ? ' · You' : ''}</div>
         <ActionForm action={action} method="post" pendingLabel="Saving…">
           <input type="hidden" name="intent" value="participation" /><input type="hidden" name="personId" value={item.personId} />
           <input type="hidden" name="kind" value="member" />
@@ -50,8 +50,8 @@ function Guests({ action, self, participants, person }: { action: string; self: 
       </li>)}</ul>}
     <ActionForm className="context-form" action={action} method="post" pendingLabel="Saving…">
       <input type="hidden" name="intent" value="participation" />
-      <label htmlFor="guest-person">Member’s AccessLobby ID</label>
-      <input id="guest-person" name="personId" required pattern={idPattern} autoComplete="off" defaultValue={person ?? undefined} />
+      <label htmlFor="guest-person">Member</label>
+      <MemberIdField organizationId={org} id="guest-person" defaultValue={person ?? undefined} />
       <fieldset className="choice-group">
         <legend>They are</legend>
         <label><input type="radio" name="kind" value="guest" defaultChecked /> A guest</label>
@@ -59,9 +59,9 @@ function Guests({ action, self, participants, person }: { action: string; self: 
       </fieldset>
       <label htmlFor="guest-supplier">Supplier name (suppliers only)</label>
       <input id="guest-supplier" name="supplierName" maxLength={100} />
-      <label htmlFor="guest-sponsor">Sponsor’s AccessLobby ID</label>
-      <input id="guest-sponsor" name="sponsorPersonId" required pattern={idPattern} autoComplete="off" defaultValue={self} aria-describedby="guest-sponsor-help" />
-      <small id="guest-sponsor-help">An owner or administrator other than the person. Yours is filled in.</small>
+      <label htmlFor="guest-sponsor">Sponsor</label>
+      <MemberIdField organizationId={org} id="guest-sponsor" name="sponsorPersonId" defaultValue={self} />
+      <small>An owner or administrator other than the person. Yours is filled in.</small>
       <label htmlFor="guest-ends">Access ends on</label>
       <input id="guest-ends" name="endsOn" type="date" required aria-describedby="guest-ends-help" />
       <small id="guest-ends-help">Up to a year from today. You can extend it later.</small>
@@ -100,8 +100,8 @@ export default async function PeoplePage({ params, searchParams }: {
     description="Jobs decide what people get in each app. Guests and suppliers have an end date." personStatus={identity.person.status} actions={back}>
     {key && <p className={`context-alert${success ? ' context-success' : ''}`} role={success ? 'status' : 'alert'}>{companyAccessNotices[key]}</p>}
     <section className="context-grid">
-      <Jobs action={action} jobs={jobs.data} person={person} />
-      <Guests action={action} self={identity.person.id} participants={participants.data} person={person} />
+      <Jobs org={id} action={action} jobs={jobs.data} person={person} />
+      <Guests org={id} action={action} self={identity.person.id} participants={participants.data} person={person} />
     </section>
   </AppShell>;
 }

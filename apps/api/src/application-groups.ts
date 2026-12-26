@@ -79,7 +79,7 @@ export class ApplicationGroupStore {
         FROM applications a LEFT JOIN organizations o ON o.id=a.owner_organization_id
         LEFT JOIN application_group_members m ON m.application_id=a.id
         LEFT JOIN application_groups g ON g.id=m.group_id AND ${sameOwner('a', 'g')}
-        WHERE a.status<>'cancelled' AND ${managedApplicationPredicate('a', '$1')}
+        WHERE a.status<>'cancelled' AND NOT a.test_only AND ${managedApplicationPredicate('a', '$1')}
         ORDER BY lower(g.name),g.id,m.environment,lower(a.name),a.id LIMIT ${maximumApps + 1}`, [manager]);
       const view = (row: Row) => ({ id: row.id, clientId: row.client_id, name: row.name, status: row.status, visibility: row.visibility, environment: row.environment });
       const owner = (row: Row) => row.organization_id ? { id: row.organization_id, name: row.organization_name } : null;

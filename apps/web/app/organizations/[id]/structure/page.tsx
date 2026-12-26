@@ -1,7 +1,7 @@
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ActionForm } from '@/components/action-form';
 import { AppShell } from '@/components/app-shell';
+import { OrganizationTabs } from '@/components/organization-tabs';
 import { StructureProblem, UnitNotice, UnitTree } from '@/components/organization-units';
 import { AccountAccessState, SurfaceCard } from '@/components/ui';
 import { getCurrentIdentity, identityApi } from '@/lib/current-identity';
@@ -25,7 +25,8 @@ export default async function StructurePage({ params, searchParams }: {
   const { organizationName, viewerRole } = structure.data, units = arrangeUnits(structure.data.units), manager = viewerRole !== 'member';
   const inside = units.find(unit => unit.id === query.inside)?.id ?? '';
   return <AppShell active="contexts" title="Branches, departments and teams" description={`How ${organizationName} is arranged.`}
-    personStatus={identity.person.status} actions={<Link className="button button-secondary button-compact" href={workspacePath(id)!}>Back to {organizationName}</Link>}>
+    personStatus={identity.person.status}>
+    <OrganizationTabs id={id} active="teams" />
     <UnitNotice code={typeof query.notice === 'string' ? query.notice : undefined} />
     <section className="context-grid">
       <SurfaceCard title="Structure">

@@ -13,7 +13,7 @@ PUBLISHED = ROOT / "apps/web/lib/peer-openapi.json"
 CATALOGUE = ROOT / "docs/peers/errors.md"
 QUICK_START = ROOT / "docs/peers/README.md"
 API_SRC = ROOT / "apps/api/src"
-MAIN = API_SRC / "main.ts"
+CONTROLLERS = API_SRC / "controllers"
 METHODS = {"get", "post", "put", "patch", "delete"}
 
 
@@ -23,13 +23,13 @@ def load_spec():
 
 def api_routes():
     """(METHOD, /path) pairs from the Nest controller decorators."""
-    text = MAIN.read_text(encoding="utf-8")
+    text = "\n".join(path.read_text(encoding="utf-8") for path in sorted(CONTROLLERS.glob("*.ts")))
     return {(method.upper(), "/" + path.lstrip("/"))
             for method, path in re.findall(r"@(Get|Post|Put|Patch|Delete)\('([^']*)'\)", text)}
 
 
 def source_literals():
-    text = "\n".join(p.read_text(encoding="utf-8") for p in sorted(API_SRC.glob("*.ts")) if not p.name.endswith(".test.ts"))
+    text = "\n".join(p.read_text(encoding="utf-8") for p in sorted(API_SRC.rglob("*.ts")) if not p.name.endswith(".test.ts"))
     return set(re.findall(r"'([^'\n]+)'", text))
 
 
@@ -67,7 +67,7 @@ class PeerOpenApiTests(unittest.TestCase):
         self.assertTrue(routes, "no controller decorators found")
         for path, method, _ in operations(load_spec()):
             controller_path = re.sub(r"\{(\w+)\}", r":\1", path)
-            self.assertTrue((method.upper(), controller_path) in routes, f"{method.upper()} {path} is not a route in main.ts")
+            self.assertTrue((method.upper(), controller_path) in routes, f"{method.upper()} {path} is not a route in the controllers")
 
     def test_peer_surface_excludes_first_party_and_operator_routes(self):
         for path in load_spec()["paths"]:

@@ -49,6 +49,7 @@ export default async function AdminApplication({ params, searchParams }: {
         <DataRow label="State">{applicationState({ status: app.status, reviewDecision: currentReview?.decision==='approved'&&!reviewAuthorityCurrent?null:currentReview?.decision ?? null })}</DataRow>
         <DataRow label="Client ID" mono>{app.clientId}</DataRow>
         <DataRow label="Owner AccessLobby ID" mono>{app.ownerPersonId}</DataRow>
+        {app.requestedByService && <DataRow label="Requested by">The service {app.requestedByService.name}, for its organization</DataRow>}
         <DataRow label="Platform">{app.platform === 'wordpress' ? 'WordPress' : 'Web application'}</DataRow>
         <DataRow label="Classification">{app.trustClass === 'first_party' ? 'First party' : app.trustClass === 'external' ? 'External' : 'Unreviewed'}</DataRow>
       </dl><details className="information-details"><summary>Registration details</summary><dl className="admin-detail">

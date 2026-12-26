@@ -82,7 +82,7 @@ export default async function AppsPage({ searchParams }: { searchParams: Promise
               <p><code>{app.clientId}</code></p>
               <p>Owner: {app.organization ? <strong>{app.organization.name}</strong> : 'You'}</p>
               <p><Link className="text-link" href={`/apps/manage/${app.id}`}>{app.status === 'requested' || app.status === 'cancelled' ? 'Manage request and progress' : 'View connection'}</Link></p>
-              {app.status === 'active' && app.admission === 'grant_required' && <p><Link className="text-link" href={`/apps/manage/${app.id}/grants`}>Manage entry grants</Link></p>}
+              {app.status === 'active' && app.admission === 'grant_required' && <p><Link className="text-link" href={`/apps/manage/${app.id}/grants`}>Choose who can enter</Link></p>}
               <small>{app.platform === 'wordpress' ? 'WordPress' : 'Web application'} · {app.visibility === 'hidden' ? 'Hidden' : 'Discoverable'}</small>
             </SurfaceCard>)}</div>}
           <div className="context-actions" role="group" aria-label="Your application pages">
@@ -92,8 +92,12 @@ export default async function AppsPage({ searchParams }: { searchParams: Promise
         </>}
     </section>
     <section className="context-grid" aria-label="Application access" id="connect">
+      <SurfaceCard title="Try it first">
+        <p>Make a test app and sign in to it on your own computer in about a minute. No web address and no review needed.</p>
+        <Link className="button button-secondary" href="/apps/manage/tests">Open test apps</Link>
+      </SurfaceCard>
       <SurfaceCard title="Connect your app">
-        <p>Domain verification and first-party approval are required before activation.</p>
+        <p>You prove your web address, AccessLobby reviews the app, then it is switched on.</p>
         {prefill && <p className="context-alert" role="status">Filled in from your WordPress plugin. Check that these are your own site’s addresses, then save the request.</p>}
         <ActionForm className="context-form" action="/apps/action" method="post">
           <input type="hidden" name="intent" value="request" />

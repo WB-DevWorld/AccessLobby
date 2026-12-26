@@ -23,8 +23,10 @@ import { runActivationJob } from './activation-worker.js';
 import { internalBase } from './provision-app.js';
 import { databaseUrl } from './database-url.js';
 import { workerSecret } from './worker-secret.js';
+import { applicationChangesTick } from './application-change-worker.js';
 import { applicationKeysTick } from './application-keys-worker.js';
 import { machineSignInTick } from './machine-sign-in-worker.js';
+import { testApplicationsTick } from './test-applications.js';
 import { workerReportSeconds, type WorkerState } from './activation-automation.js';
 
 export const workerClientId = 'accesslobby-activation-worker';
@@ -164,9 +166,15 @@ async function main() {
       if (!['paused', 'not_set_up', 'iam_unavailable'].includes(result.state)) {
         const keys = await applicationKeysTick(config, () => workerToken(config));
         if (keys.keys !== 'idle') { console.info(JSON.stringify(keys)); delay = 1000; }
+        // CHG-001: and the addresses of apps whose owner is moving them.
+        const change = await applicationChangesTick(config, () => workerToken(config));
+        if (change.change !== 'idle') { console.info(JSON.stringify(change)); delay = 1000; }
         // MID-002: and services and AI agents.
         const machine = await machineSignInTick(config, () => workerToken(config));
         if (machine.machine !== 'idle') { console.info(JSON.stringify(machine)); delay = 1000; }
+        // TST-001: and test apps, which need no review.
+        const test = await testApplicationsTick(config, () => workerToken(config));
+        if (test.test !== 'idle') { console.info(JSON.stringify(test)); delay = 1000; }
       }
     } catch {
       console.error(JSON.stringify({ state: 'database_unavailable' }));

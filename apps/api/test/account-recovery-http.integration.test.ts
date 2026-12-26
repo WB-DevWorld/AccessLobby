@@ -61,6 +61,11 @@ test('recovery over HTTP: a signed-in key, a signed-out request, the warning, an
     assert.equal((await call('/v1/public/account-recovery/status', undefined, { recoveryKey: made.body.recoveryKey })).body.request.id, asked.body.request.id);
     assert.equal((await call('/v1/me', web)).body.accountRecoveryOpen, true);
     assert.equal((await call('/v1/me', other)).body.accountRecoveryOpen, undefined, 'Other apps are not told');
+    // REG-002: the same goes for a new account, and it stops being new after a day.
+    assert.equal((await call('/v1/me', web)).body.newAccount, true);
+    assert.equal((await call('/v1/me', other)).body.newAccount, undefined);
+    await db.pool.query("UPDATE persons SET created_at=now()-interval '25 hours' WHERE id=$1", [(await call('/v1/me', web)).body.person.id]);
+    assert.equal((await call('/v1/me', web)).body.newAccount, undefined);
     assert.equal((await call('/v1/admin/recovery-requests', web)).status, 403);
     assert.equal((await call(`/v1/admin/recovery-requests/${asked.body.request.id}/decision`, web, { action: 'decline', reference: 'ticket:1' })).status, 403);
     assert.equal((await call('/v1/account/recovery/cancel', web, { requestId: asked.body.request.id })).body.request.status, 'cancelled');

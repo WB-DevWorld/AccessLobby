@@ -5,7 +5,7 @@ import { originProofPresent, proofHost, proofValue, verifiableOrigin } from './o
 import type { AuthenticatedSubject } from './auth.js';
 import { isCurrentPersonAuthentication } from './identity.js';
 import { lockRequestAuthentication, lockRequestClientAuthentication, RequestAuthenticationError } from './request-authentication.js';
-import { applicationLaunchUrl } from './application-launch.js';
+import { applicationEntryUrl } from './application-launch.js';
 import { lockApplicationManager, managedApplicationPredicate } from './application-managers.js';
 
 export class ApplicationError extends Error {
@@ -39,6 +39,18 @@ export function exactApplicationUrl(value: unknown, platform: ApplicationPlatfor
     }
   } else if (platform !== 'web' || value.includes('?')) return fail(400, 'invalid_application_url');
   return value;
+}
+
+/** The three addresses of one app: exact, on one site, and one wp-login.php path for WordPress. */
+export function applicationAddresses(input: { redirectUri?: unknown; logoutUri?: unknown; backchannelLogoutUri?: unknown }, platform: ApplicationPlatform) {
+  const redirectUri = exactApplicationUrl(input.redirectUri, platform, 'callback');
+  const logoutUri = exactApplicationUrl(input.logoutUri, platform, 'logout');
+  if (new URL(redirectUri).origin !== new URL(logoutUri).origin) return fail(400, 'application_origin_mismatch');
+  if (platform === 'wordpress' && new URL(redirectUri).pathname !== new URL(logoutUri).pathname) return fail(400, 'application_path_mismatch');
+  const backchannelLogoutUri = input.backchannelLogoutUri === undefined || input.backchannelLogoutUri === null || input.backchannelLogoutUri === ''
+    ? null : exactApplicationUrl(input.backchannelLogoutUri, platform, 'backchannel');
+  if (backchannelLogoutUri && new URL(redirectUri).origin !== new URL(backchannelLogoutUri).origin) return fail(400, 'application_origin_mismatch');
+  return { redirectUri, logoutUri, backchannelLogoutUri };
 }
 
 /** Half of a surrogate pair is not text PostgreSQL can store. */
@@ -145,7 +157,9 @@ export class ApplicationStore {
     } catch { throw new ClientRegistryUnavailable('Client registry unavailable'); }
   }
 
-  async request(personId: string, input: RequestInput, auth?: AuthenticatedSubject) {
+  /** `service` is set when a platform's own service files the request (PLT-001). It then keeps its own limit instead of the person's. */
+  async request(personId: string, input: RequestInput, auth?: AuthenticatedSubject,
+    service?: { before: (db: PoolClient) => Promise<void>; after: (db: PoolClient, id: string) => Promise<void> }) {
     const clientId = input?.clientId;
     const name = typeof input?.name === 'string' ? input.name.trim() : '';
     if (typeof clientId !== 'string' || clientId.length > 80 || !/^[a-z0-9_-]+$/.test(clientId) ||
@@ -153,13 +167,7 @@ export class ApplicationStore {
     if (name.length < 2 || name.length > 120 || /[\x00-\x1f\x7f]/.test(name)) return fail(400, 'invalid_application_name');
     const platform = input.platform ?? 'web';
     if (platform !== 'web' && platform !== 'wordpress') return fail(400, 'invalid_application_platform');
-    const redirectUri = exactApplicationUrl(input.redirectUri, platform, 'callback');
-    const logoutUri = exactApplicationUrl(input.logoutUri, platform, 'logout');
-    if (new URL(redirectUri).origin !== new URL(logoutUri).origin) return fail(400, 'application_origin_mismatch');
-    if (platform === 'wordpress' && new URL(redirectUri).pathname !== new URL(logoutUri).pathname) return fail(400, 'application_path_mismatch');
-    const backchannelLogoutUri = input.backchannelLogoutUri === undefined || input.backchannelLogoutUri === null || input.backchannelLogoutUri === ''
-      ? null : exactApplicationUrl(input.backchannelLogoutUri, platform, 'backchannel');
-    if (backchannelLogoutUri && new URL(redirectUri).origin !== new URL(backchannelLogoutUri).origin) return fail(400, 'application_origin_mismatch');
+    const { redirectUri, logoutUri, backchannelLogoutUri } = applicationAddresses(input, platform);
     if (input.visibility !== 'discoverable' && input.visibility !== 'hidden') return fail(400, 'invalid_visibility');
     if (input.admission !== 'authenticated_open' && input.admission !== 'grant_required') return fail(400, 'invalid_admission');
     // OWN-001: absent or null registers a personal app, as before.
@@ -174,6 +182,7 @@ export class ApplicationStore {
       // with lifecycle mutations. The unique constraint still guards new races.
       const taken = await db.query('SELECT id FROM applications WHERE client_id=$1', [clientId]);
       if (taken.rowCount) return fail(409, 'client_id_taken');
+      await service?.before(db);
       // Serialize a person's requests and bound pending review work.
       await db.query('SELECT id FROM persons WHERE id = $1 FOR UPDATE', [personId]);
       await this.ownerAuthentication(db, personId, auth);
@@ -184,7 +193,7 @@ export class ApplicationStore {
       }
       const pending = await db.query<{ count: string }>(
         "SELECT count(*) FROM applications WHERE owner_person_id = $1 AND status = 'requested'", [personId]);
-      if (Number(pending.rows[0]?.count ?? 0) >= 10) return fail(429, 'too_many_application_requests');
+      if (!service && Number(pending.rows[0]?.count ?? 0) >= 10) return fail(429, 'too_many_application_requests');
       const id = randomUUID();
       const challenge = randomBytes(32).toString('base64url');
       try {
@@ -202,6 +211,7 @@ export class ApplicationStore {
       // Describing an app never lists it publicly: that is a separate choice.
       if (description !== null) await db.query('INSERT INTO application_directory_entries(application_id,description,changed_by) VALUES($1,$2,$3)', [id, description, personId]);
       await this.event(db, id, personId, 'application.requested');
+      await service?.after(db, id);
       await this.ownerAuthentication(db, personId, auth);
       return { id, clientId, name, platform, visibility: input.visibility, admission: input.admission, status: 'requested', backchannelLogoutUri,
         ...(description === null ? {} : { description }),
@@ -312,11 +322,8 @@ export class ApplicationStore {
         const membersOnly = row.admission === 'authenticated_open' && !row.signup_open && row.member;
         const grantEnded = row.admission === 'grant_required' && !granted && row.grant_status !== null
           ? row.grant_status === 'active' ? 'expired' : 'revoked' : undefined;
-        let launchUrl: string | undefined;
         const stored = launches.find(link => link.application_id === row.id)?.launch_url;
-        if (admitted && stored && !['accesslobby-web', 'accesslobby-api'].includes(row.clientId)) {
-          try { launchUrl = applicationLaunchUrl(stored, row.redirect_uri); } catch { /* Invalid navigation metadata supplies no link. */ }
-        }
+        const launchUrl = admitted && !['accesslobby-web', 'accesslobby-api'].includes(row.clientId) ? applicationEntryUrl(stored, row.redirect_uri) : null;
         return [{ id: row.id, clientId: row.clientId, name: row.name, platform: row.platform,
           visibility: row.visibility, admission: row.admission, admitted, ...(row.description ? { description: row.description } : {}), ...(!joinable && !granted ? { signupClosed: true } : {}),
           ...(membersOnly ? { membersOnly } : {}), ...(grantEnded ? { grantEnded } : {}),

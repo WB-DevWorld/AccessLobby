@@ -27,7 +27,7 @@ test('developer pages exist and the guide calls only described endpoints', () =>
   for (const page of developerPages) assert(existsSync(new URL(`../app${page.href}/page.tsx`, import.meta.url)), page.href);
   for (const page of ['connect', 'services', 'moving', 'outages']) {
     const guide = readFileSync(new URL(`../app/developers/${page}/page.tsx`, import.meta.url), 'utf8');
-    const called = [...guide.matchAll(/\/v1\/[a-z/-]+/g)].map(match => match[0]);
+    const called = [...guide.replaceAll("{'{", '{').replaceAll("}'}", '}').matchAll(/\/v1\/(?:[a-z/-]|\{clientId\})+/g)].map(match => match[0]);
     assert(called.length >= ({ connect: 4, outages: 0 }[page] ?? 1), page);
     for (const path of called) assert(endpoints.some(endpoint => endpoint.path === path), `${page}: ${path}`);
   }

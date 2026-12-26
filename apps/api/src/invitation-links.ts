@@ -3,6 +3,7 @@ import type { Pool, PoolClient } from 'pg';
 import type { AuthenticatedSubject } from './auth.js';
 import { lockSelfServiceClient, lockSelfServicePerson } from './account-application-access.js';
 import { organizationProfile, type OrganizationProfileRow } from './organization-profile.js';
+import { parseMemberName, saveMemberName } from './organization-member-names.js';
 import { OrganizationError, validId, type OrganizationRole } from './organizations.js';
 
 export const invitationLinkContract = 'accesslobby.invitation-link.v0.1' as const;
@@ -149,9 +150,11 @@ export class InvitationLinksStore {
   async respond(personId: string, actor: AuthenticatedSubject, id: string, input: unknown) {
     if (!input || typeof input !== 'object' || Array.isArray(input)) return fail(400, 'invalid_invitation_response');
     const body = input as Record<string, unknown>;
-    if (Object.keys(body).length !== 1 || !Object.hasOwn(body, 'decision') || (body.decision !== 'accept' && body.decision !== 'decline')) {
+    // NAM-001: whoever accepts may also give the name this organization sees.
+    if (Object.keys(body).some(key => key !== 'decision' && !(key === 'name' && body.decision === 'accept')) || !Object.hasOwn(body, 'decision') || (body.decision !== 'accept' && body.decision !== 'decline')) {
       return fail(400, 'invalid_invitation_response');
     }
+    const name = parseMemberName(body.name);
     return this.transaction(actor, async db => {
       const row = await this.invitation(db, personId, actor, id, true);
       if (row.organization_status !== 'active' || row.status !== 'pending' || row.expires_at.getTime() <= Date.now()) return fail(404, 'invitation_not_found');
@@ -172,6 +175,7 @@ export class InvitationLinksStore {
           ON CONFLICT(organization_id,person_id) DO UPDATE SET role=EXCLUDED.role,status='active',joined_at=clock_timestamp(),ended_at=NULL`,
         [row.organization_id, personId, row.role]);
       }
+      if (accept && name) await saveMemberName(db, row.organization_id, personId, name);
       await this.answer(db, row, personId, accept);
       // In particular, an event-table wait must not commit a response made with
       // authentication that ended during the write. Throwing rolls it all back.

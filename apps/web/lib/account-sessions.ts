@@ -11,7 +11,9 @@ export const recordedSessionHandle = (value: unknown): value is string => typeof
 const snapshot = (value: unknown): value is string => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
 const date = (value: unknown): value is string => typeof value === 'string' && value.length <= 40 && Number.isFinite(Date.parse(value));
 export type RecordedAppSession = { handle: string; clientId: string; applicationName: string | null;
-  createdAt: string; expiresAt: string; receiptCount: number; expectedState: string; currentBrowser: boolean };
+  createdAt: string; expiresAt: string; receiptCount: number; expectedState: string; currentBrowser: boolean;
+  /** SHA-256 of the sign-in this session came from, to look up the device it was made on. */
+  signIn: string | null };
 export type AccountSessions = { sessions: RecordedAppSession[]; nextCursor: string | null };
 export type AccountSecurityEvent = { id: string; action: 'app_session_ended' | 'app_disconnected' | 'other_devices_signed_out'; clientId: string; applicationName: string | null;
   occurredAt: string; receiptCount: number };
@@ -53,10 +55,10 @@ export function parseAccountSessions(value: unknown, after?: unknown): AccountSe
         !(item.applicationName === null || typeof item.applicationName === 'string' && item.applicationName.length >= 2 && item.applicationName.length <= 120 &&
           !/[\x00-\x1f\x7f]/.test(item.applicationName)) || !date(item.createdAt) || !date(item.expiresAt) ||
         typeof item.receiptCount !== 'number' || !Number.isSafeInteger(item.receiptCount) || item.receiptCount < 1 ||
-        !snapshot(item.expectedState) || typeof item.currentBrowser !== 'boolean') return null;
+        !snapshot(item.expectedState) || typeof item.currentBrowser !== 'boolean' || item.signIn !== undefined && !snapshot(item.signIn)) return null;
     sessions.push({ handle: item.handle, clientId: item.clientId, applicationName: item.applicationName,
       createdAt: item.createdAt, expiresAt: item.expiresAt, receiptCount: item.receiptCount,
-      expectedState: item.expectedState, currentBrowser: item.currentBrowser });
+      expectedState: item.expectedState, currentBrowser: item.currentBrowser, signIn: item.signIn ?? null });
     previous = item.handle;
   }
   // A continuation must refer to the final row on the full page just inspected.

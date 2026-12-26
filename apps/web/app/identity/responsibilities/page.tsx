@@ -31,7 +31,7 @@ export default async function MyResponsibilities() {
             {item.soleOwner && <p className="context-alert">You are the only owner. Make someone else an owner before you leave or delete your account.</p>}
             <dl><DataRow label="Your role">{item.role === 'owner' ? 'Owner' : 'Administrator'}</DataRow>
               <DataRow label="Apps it owns">{item.applicationCount === 0 ? 'None' : item.applicationCount}</DataRow></dl>
-            <Link className="text-link" href={`/organizations/${item.id}`} aria-label={`Open ${item.name}`}>Open organization →</Link>
+            <Link className="text-link" href={`/organizations/${item.id}`} aria-label={`Open organization → ${item.name}`}>Open organization →</Link>
           </SurfaceCard>)}</div>
         </section>}
         {data.applications.length > 0 && <section aria-labelledby="responsible-apps">
@@ -39,7 +39,7 @@ export default async function MyResponsibilities() {
           <p>Only you manage these. To share the work, hand an app to an organization from its page.</p>
           <div className="context-grid">{data.applications.map(item => <SurfaceCard title={item.name} key={item.id}>
             <dl><DataRow label="Status">{responsibleAppStatus[item.status]}</DataRow></dl>
-            <Link className="text-link" href={`/apps/manage/${item.id}`} aria-label={`Manage ${item.name}`}>Manage app →</Link>
+            <Link className="text-link" href={`/apps/manage/${item.id}`} aria-label={`Manage app → ${item.name}`}>Manage app →</Link>
           </SurfaceCard>)}</div>
         </section>}
         {data.operatorRoles.length > 0 && <section aria-labelledby="responsible-operator">

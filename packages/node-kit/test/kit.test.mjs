@@ -53,7 +53,7 @@ beforeEach(() => { clock = Date.now(); world = { calls: [], errors: [], active: 
 test('sign-in uses PKCE, state and nonce, and comes back to the page the person wanted', async () => {
   const app = kit({ onSignIn: person => ({ user: `local-${person.subject}` }) }), { query, headers } = await start(app);
   assert.deepEqual([query.get('code_challenge_method'), query.get('redirect_uri'), query.get('scope')], ['S256', `${origin}/auth/callback`, 'openid profile email']);
-  assert.match(headers.getSetCookie()[0], /^__Host-al-flow=.*; Path=\/; HttpOnly; SameSite=Lax; Max-Age=600; Secure$/);
+  assert.match(headers.getSetCookie()[0], /^__Host-al-flow=.*; Path=\/; HttpOnly; SameSite=Lax; Max-Age=1800; Secure$/);
   const response = await signIn(app);
   assert.equal(response.headers.get('location'), `${origin}/reports?x=1`);
   const current = await session(app, response);
@@ -190,4 +190,53 @@ test('a failure in the app is reported without its text, and unsafe settings are
   for (const bad of [{ cookieSecret: 'short' }, { issuer: 'http://id.test/realms/one' }, { origin: 'https://app.test/path' }, { clientId: 'A B' }, { callbackPath: '//evil.test' }]) assert.throws(() => kit(bad), TypeError);
   for (const path of ['//evil.test', '/\\evil.test', 'https://evil.test', '/a\nb', null, '/..//evil.test']) assert.equal(new URL(localPath(path), origin).origin, origin);
   assert.equal(localPath('/a?b=1#c'), '/a?b=1#c');
+});
+
+test('a fresh sign-in is asked for and proved by the signed time, not by the address', async () => {
+  const details = [], app = kit({ onSignIn: (...given) => { details.push(given[2]); } });
+  const fresh = async () => {
+    const { query, cookie } = await start(app, '/auth/sign-in?fresh=1');
+    assert.deepEqual([query.get('prompt'), query.get('max_age')], ['login', '0']);
+    return app.callback(request(`/auth/callback?code=c&state=${query.get('state')}`, cookie));
+  };
+  const at = Math.floor(clock / 1000);
+  world.id = { auth_time: at };
+  const good = await fresh();
+  assert.deepEqual([good.status, (await session(app, good)).signedInAt], [303, new Date(at * 1000)]);
+  for (const id of [{ auth_time: at - 60 }, {}, { auth_time: String(at) }]) {
+    Object.assign(world, { id, calls: [], errors: [] });
+    const refused = await fresh();
+    assert.deepEqual([refused.status, world.errors, cookieOf(refused, '__Host-al-session'), world.calls.includes('/v1/application-entry')], [400, ['sign_in_not_fresh'], '', false], JSON.stringify(id));
+  }
+  world.id = { auth_time: at - 60 };
+  assert.deepEqual((await session(app, await signIn(app))).signedInAt, new Date((at - 60) * 1000), 'an ordinary sign-in may be older, and says so');
+  world.id = {}; assert.equal((await session(app, await signIn(app))).signedInAt, null);
+  assert.deepEqual(details.map(item => item.fresh), [true, false, false]);
+  const both = (await start(app, '/auth/sign-in?fresh=1&create=1')).query, plain = (await start(app)).query;
+  assert.deepEqual([both.get('prompt'), both.get('max_age'), plain.has('prompt'), plain.has('max_age')], ['create', '0', false, false]);
+});
+
+test('a shopper who typed an address finds it filled in; it is only a suggestion', async () => {
+  const app = kit(), hint = async (email, path = '/auth/sign-in?create=1&email=other@example.test') => new URL((await app.signIn(request(path), { email })).headers.get('location')).searchParams;
+  const filled = await hint('ama@example.test');
+  assert.deepEqual([filled.get('prompt'), filled.get('login_hint')], ['create', 'ama@example.test']);
+  for (const wrong of [undefined, null, '', 'ama', 'a b@example.test', `${'a'.repeat(250)}@example.test`, ['ama@example.test']]) assert.equal((await hint(wrong)).has('login_hint'), false, String(wrong));
+});
+
+test('a new person has half an hour to open the email and come back', async () => {
+  const app = kit(), { query, cookie } = await start(app, '/auth/sign-in?create=1'), back = () => app.callback(request(`/auth/callback?code=c&state=${query.get('state')}`, cookie));
+  clock += 29 * 60_000; assert.equal((await back()).status, 303);
+  clock += 2 * 60_000; assert.equal((await back()).status, 400);
+});
+
+test('apps on one host name keep their cookies apart', async () => {
+  const shop = { cookieName: 'shop', cookiePath: '/shop', callbackPath: '/shop/auth/callback' }, app = kit(shop), { query, headers } = await start(app);
+  assert.match(headers.getSetCookie()[0], /^__Secure-shop-flow=.*; Path=\/shop; HttpOnly; SameSite=Lax; Max-Age=1800; Secure$/);
+  const response = await app.callback(request(`/shop/auth/callback?code=c&state=${query.get('state')}`, cookieOf({ headers }, '__Secure-shop-flow')));
+  assert.deepEqual(response.headers.getSetCookie().map(item => /Path=\/shop;/.test(item)), [true, true]);
+  const cookie = cookieOf(response, app.sessionCookie);
+  assert.equal(app.sessionCookie, '__Secure-shop-session');
+  assert.equal((await app.session(request('/shop', cookie))).state, 'active');
+  assert.equal((await kit().session(request('/shop', cookie))).state, 'signed-out', 'the app on the whole host does not read it');
+  for (const bad of [{ ...shop, cookiePath: '/shop/' }, { ...shop, cookiePath: '/other' }, { ...shop, cookiePath: '/shop; Domain=evil.test' }, { ...shop, cookiePath: '/a/../shop' }, { cookieName: 'A b' }, { cookieName: '' }]) assert.throws(() => kit(bad), TypeError, JSON.stringify(bad));
 });

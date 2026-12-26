@@ -29,14 +29,14 @@ test('a contact change makes one call with what the page showed, and never puts 
   const where = async (response: Promise<Response>) => (await response).headers.get('location');
   const saved = { contract: 'accesslobby.organization-contacts.v0.1', organizationId: org, kind: 'billing', contact: { name: 'Accounts', email: 'new@example.test' }, changed: true };
   const page = `${origin}/organizations/${org}`;
-  assert.equal(await where(run(form, saved)), `${page}?notice=contact`);
+  assert.equal(await where(run(form, saved)), `${page}?section=settings&notice=contact`);
   assert.deepEqual(calls, [{ path: `/v1/organizations/${org}/contacts/billing`, init: { method: 'PUT',
     body: { contact: { name: 'Accounts', email: 'new@example.test' }, expected: { name: null, email: 'billing@example.test' } } } }]);
-  assert.equal(await where(run({ ...form, intent: 'remove' }, { ...saved, contact: null })), `${page}?notice=contact_removed`);
+  assert.equal(await where(run({ ...form, intent: 'remove' }, { ...saved, contact: null })), `${page}?section=settings&notice=contact_removed`);
   assert.equal((calls[1]!.init.body as { contact: unknown }).contact, null);
-  assert.equal(await where(run(form, { ...saved, contact: null })), `${page}?error=action_unconfirmed`);
-  assert.equal(await where(run(form, { error: 'stale_organization_contact' }, 409)), `${page}?error=stale_organization_contact`);
-  assert.equal(await where(run({ ...form, email: '' }, saved)), `${page}?error=invalid_organization_contact`);
+  assert.equal(await where(run(form, { ...saved, contact: null })), `${page}?section=settings&error=action_unconfirmed`);
+  assert.equal(await where(run(form, { error: 'stale_organization_contact' }, 409)), `${page}?section=settings&error=stale_organization_contact`);
+  assert.equal(await where(run({ ...form, email: '' }, saved)), `${page}?section=settings&error=invalid_organization_contact`);
   assert.equal((await run({ ...form, kind: 'legal' }, saved)).status, 400);
   assert.equal(calls.length, 4);
 });

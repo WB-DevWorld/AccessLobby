@@ -14,6 +14,7 @@ import { CompanySignInSection } from './company-sign-in';
 import { companyNotices, readCompanyLinks } from '@/lib/company-sign-in';
 import { issuer } from '@/lib/oidc';
 import { accountSessionNotices, accountSessionsPath, parseAccountSessions, type AccountSessions } from '@/lib/account-sessions';
+import { readDeviceNames } from '@/lib/device-names';
 import { accountSessionFilters, accountSessionViewPath } from '@/lib/account-session-query';
 
 export const dynamic = 'force-dynamic';
@@ -32,6 +33,7 @@ export default async function Security({ searchParams }: { searchParams: Promise
   // The person's own token reads their own methods; unknown stays unknown.
   const methods = getCurrentAccessToken().then(token => token ? readSignInMethods(token) : null).catch(() => null);
   const companies = getCurrentAccessToken().then(token => readCompanyLinks(issuer(), token)).catch(() => null);
+  const devices = getCurrentAccessToken().then(token => readDeviceNames(issuer(), token)).catch(() => new Map<string, string>());
   let result: AccountSessions | null = null, cursorChanged = false;
   if (path) {
     try {
@@ -45,7 +47,8 @@ export default async function Security({ searchParams }: { searchParams: Promise
   const notice = typeof query.notice === 'string' && Object.hasOwn(accountSessionNotices, query.notice) ? accountSessionNotices[query.notice] : null;
   const methodNotice = typeof query.notice === 'string' && Object.hasOwn(signInMethodNotices, query.notice) ? signInMethodNotices[query.notice] :
     typeof query.notice === 'string' && Object.hasOwn(companyNotices, query.notice) ? companyNotices[query.notice] : null;
-  const ownMethods = await methods;
+  const ownMethods = await methods, deviceNames = await devices;
+  const deviceOf = (session: AccountSessions['sessions'][number]) => session.signIn && deviceNames.get(session.signIn);
   return <AppShell active="security" title="Security" description="Your sign-in methods and the sessions recorded by participating apps.">
     <RecoveryAlert person={identity.person} />
     {methodNotice && <p className="context-alert" role={methodNotice.role}>{methodNotice.text}</p>}
@@ -94,11 +97,11 @@ export default async function Security({ searchParams }: { searchParams: Promise
       <p aria-live="polite">{result.sessions.length} recorded app session{result.sessions.length === 1 ? '' : 's'} on this page.</p>
       {!result.sessions.length ? <p>{filters?.q || filters?.browser === 'current' ? 'No recorded app sessions match these filters.' : 'No unexpired app sessions are recorded.'}</p> : <section className="context-grid" aria-label="Your recorded app sessions">
         {result.sessions.map(session => <SurfaceCard title={session.applicationName ?? session.clientId} key={session.handle}>
-          {session.currentBrowser && <p className="hero-note">This browser’s sign-in</p>}
+          <p className="hero-note">{[deviceOf(session) ?? 'Device not known', session.currentBrowser && 'This browser’s sign-in'].filter(Boolean).join(' · ')}</p>
           <dl><DataRow label="Recorded"><SessionDate value={session.createdAt} /></DataRow>
             <DataRow label="Expires"><SessionDate value={session.expiresAt} /></DataRow></dl>
           <details className="information-details"><summary>End recorded session</summary>
-            <p id={`session-scope-${session.handle}`}>End this session for <strong>{session.applicationName ?? session.clientId}</strong>. This action applies only to the selected session.</p>
+            <p id={`session-scope-${session.handle}`}>End this session for <strong>{session.applicationName ?? session.clientId}</strong>{deviceOf(session) && ` in ${deviceOf(session)}`}. This action applies only to the selected session.</p>
             <ActionForm action="/security/action" method="post" className="context-form recorded-session-form" pendingLabel="Ending recorded session…"
               confirmMessage={`End this recorded session for ${session.applicationName ?? session.clientId}? The app applies this on its next session check. You can sign in again.`}>
               <input type="hidden" name="intent" value="end-recorded-session" /><input type="hidden" name="handle" value={session.handle} />

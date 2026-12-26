@@ -313,6 +313,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
   .hero-visual { order: -1; padding-top: .25rem; }
   .identity-core { width: 11rem; }
   .hero-copy { text-align: center; }
+  .hero-copy .works-with { justify-content: center; }
   .hero-copy h1, .hero-lede { margin-inline: auto; }
   .hero-actions { justify-content: center; }
   .foundation-grid { grid-template-columns: 1fr; }

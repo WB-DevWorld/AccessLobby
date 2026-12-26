@@ -36,7 +36,7 @@ function callback(options: { pending?: Record<string, unknown>; session?: string
         resolveAccountSession: async () => { resolutions++; return { destination: '/account' }; } };
       if (name === '@/lib/oidc') return {
         origin: () => 'http://localhost:3000', issuer: () => 'https://iam.example.test', secureCookie: () => false,
-        flowCookie: () => 'al-flow', sessionCookie: () => 'al-session',
+        flowCookie: () => 'al-flow', askedCookie: () => 'al-asked', askedSeconds: 600, sessionCookie: () => 'al-session',
         unseal: async (value: string) => {
           if (value === 'owned-pending-flow') return options.pending ?? { state: 'owned-state', verifier: 'owned-verifier', nonce: 'owned-nonce' };
           if (options.sessionReadable) return { accessToken: 'still-valid' };

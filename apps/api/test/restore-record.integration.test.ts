@@ -1,78 +1,41 @@
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
-import { randomBytes, randomUUID } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
 import { test } from 'node:test';
-import { fileURLToPath } from 'node:url';
-import { Pool } from 'pg';
+import type { Pool } from 'pg';
 import { AccountDeletionStore, AdminDeletionRequestsStore } from '../src/account-deletion.js';
 import { ApplicationStore } from '../src/applications.js';
 import { companyTerms } from '../src/company-checks.js';
 import { ExternalIdentityStore } from '../src/external-identities.js';
 import { PostgresIdentityStore } from '../src/identity.js';
 import { manageOperatorRole } from '../src/manage-operator.js';
-import { migrationFiles } from '../src/migration-files.js';
 import { OperatorStore } from '../src/operators.js';
 import { OrganizationInstallationStore } from '../src/organization-installations.js';
 import { OrganizationSharingStore } from '../src/organization-sharing.js';
 import { OrganizationStore } from '../src/organizations.js';
 import { PersonControlStore } from '../src/person-controls.js';
+import { noAccessChanges } from '../src/restore-record-access.js';
 import { parseRestoreRecord, restoreRecordContract } from '../src/restore-record.js';
-import { grantRuntimeAccess } from '../src/runtime-role.js';
 import { SharingPermissionStore } from '../src/sharing-permissions.js';
-import { testRuntimeRole } from './isolated-database.js';
+import { restoreDatabases } from './restore-databases.js';
 
 const now = () => Math.floor(Date.now() / 1000);
 
-/**
- * Two real databases: one that goes on after the backup, and the backup put
- * back. PostgreSQL copies the whole database as the backup. With
- * RESTORE_REHEARSAL_TOOLS=pg_dump, pg_dump and pg_restore make and restore it.
- */
-async function databases() {
-  const source = process.env.TEST_DATABASE_URL;
-  if (!source) throw new Error('TEST_DATABASE_URL is required');
-  const name = `alrestore_${randomBytes(6).toString('hex')}`, copy = `${name}_backup`, admin = new Pool({ connectionString: source, max: 1 });
-  const url = (database: string) => { const value = new URL(source); value.pathname = `/${database}`; if (testRuntimeRole) value.searchParams.set('options', `-c role=${testRuntimeRole}`); return value.href; };
-  const pools: Pool[] = [], open = (database: string) => { const pool = new Pool({ connectionString: url(database), max: 5 }); pool.on('error', () => {}); pools.push(pool); return pool; };
-  await admin.query(`CREATE DATABASE ${name}`);
-  const owner = new URL(source); owner.pathname = `/${name}`;
-  const migrator = new Pool({ connectionString: owner.href, max: 1 }), client = await migrator.connect();
-  try {
-    for (const file of migrationFiles) await client.query(readFileSync(fileURLToPath(new URL(`../migrations/${file}`, import.meta.url)), 'utf8'));
-    if (testRuntimeRole) {
-      await client.query(`DO $$ BEGIN CREATE ROLE ${testRuntimeRole} NOLOGIN NOINHERIT; EXCEPTION WHEN duplicate_object OR unique_violation THEN NULL; END $$`);
-      await grantRuntimeAccess(client, testRuntimeRole, 'public', { connect: false });
-    }
-  } finally { client.release(); await migrator.end(); }
-  return { live: open(name),
-    /** The copy needs a database without connections, as a quiet moment. */
-    backup: async (live: Pool) => { await live.end(); pools.splice(pools.indexOf(live), 1);
-      if (process.env.RESTORE_REHEARSAL_TOOLS === 'pg_dump') {
-        // The tools of a real backup, where they match the server's version.
-        await admin.query(`CREATE DATABASE ${copy}`);
-        const plain = (database: string) => { const value = new URL(source); value.pathname = `/${database}`; return value.href; };
-        const dump = spawnSync('pg_dump', ['-Fc', '--no-owner', '--no-acl', plain(name)], { maxBuffer: 1 << 28 });
-        const restore = spawnSync('pg_restore', ['--no-owner', '--exit-on-error', '-d', plain(copy)], { input: dump.stdout });
-        if (dump.status || restore.status) throw new Error(`pg_dump or pg_restore failed: ${dump.stderr}${restore.stderr}`);
-      } else await admin.query(`CREATE DATABASE ${copy} TEMPLATE ${name}`);
-      return { live: open(name), restored: open(copy) };
-    },
-    cli: (which: 'live' | 'restored', args: string[], input = '') => spawnSync(process.execPath, ['--import', 'tsx', 'src/restore-record-cli.ts', ...args], { cwd: fileURLToPath(new URL('..', import.meta.url)),
-      encoding: 'utf8', input, env: { ...process.env, DATABASE_URL: url(which === 'live' ? name : copy) } }),
-    close: async () => { await Promise.all(pools.map(pool => pool.end())); for (const database of [name, copy]) await admin.query(`DROP DATABASE IF EXISTS ${database} WITH (FORCE)`); await admin.end(); } };
-}
-
 test('a record that is cut short, or is something else, is refused', () => {
-  const record = { contract: restoreRecordContract, takenAt: '2026-12-24T10:00:00.123456+00:00', sharing: [], organizations: [], agents: [], suspended: [], deletions: [] };
+  const old = { contract: 'accesslobby.restore-record.v0.1', takenAt: '2026-12-24T10:00:00.123456+00:00', sharing: [], organizations: [], agents: [], suspended: [], deletions: [] };
+  const access = { memberships: [], roles: [], grants: [], installations: [], operatorRoles: [], machines: [], machinePermissions: [], applicationKeys: [], staffImportKeys: [], suspendedApplications: [],
+    ended: { organization_unit_app_rules: [], organization_job_rules: [], organization_unit_members: [], assignment_group_members: [], organization_assignments: [], organization_delegations: [] },
+    invitations: { organization_invitations: [], organization_email_invitations: [] } };
+  const record = { ...old, contract: restoreRecordContract, access };
   assert.deepEqual(parseRestoreRecord(JSON.stringify(record)), record);
-  for (const bad of ['', 'null', JSON.stringify(record).slice(0, -5), JSON.stringify({ ...record, contract: 'other' }), JSON.stringify({ ...record, deletions: undefined }), JSON.stringify({ ...record, takenAt: 'yesterday' })]) {
+  assert.deepEqual(parseRestoreRecord(JSON.stringify(old)), old, 'a record of the release before is still read');
+  for (const bad of ['', 'null', JSON.stringify(record).slice(0, -5), JSON.stringify({ ...record, contract: 'other' }), JSON.stringify({ ...record, deletions: undefined }), JSON.stringify({ ...record, takenAt: 'yesterday' }),
+    JSON.stringify({ ...old, access }), JSON.stringify({ ...record, access: undefined }), JSON.stringify({ ...record, access: { ...access, ended: {} } }), JSON.stringify({ ...record, access: { ...access, roles: null } })]) {
     assert.throws(() => parseRestoreRecord(bad), /invalid_restore_record/);
   }
 });
 
 test('rehearsal: what people stopped after the backup stays stopped after it is put back', { timeout: 120_000 }, async () => {
-  const rig = await databases();
+  const rig = await restoreDatabases();
   try {
     let pool = rig.live;
     const signIn = async (...roles: string[]) => {
@@ -154,14 +117,19 @@ test('rehearsal: what people stopped after the backup stays stopped after it is 
     }
     assert.match(rig.cli('restored', ['apply', ...options], taken.stdout.slice(0, -20)).stderr, /invalid_restore_record/);
 
-    const expected = { sharingStopped: 1, organizationSharingStopped: 1, agentPermissionsEnded: 1, peopleSuspended: 3, deletionRequestsAdded: 1, deletionRequestsClosed: 3 };
+    const expected = { sharingStopped: 1, organizationSharingStopped: 1, agentPermissionsEnded: 1, peopleSuspended: 4, deletionRequestsAdded: 1, deletionRequestsClosed: 3,
+      ...noAccessChanges(), operatorRolesRevoked: 1 };
     const check = JSON.parse(rig.cli('restored', ['check', ...options], taken.stdout).stdout);
     assert.deepEqual(check.changes, expected); assert.equal(check.applied, false);
     assert.deepEqual(await release(stops), ['allowed', true, false], 'checking changes nothing');
 
+    // A record of the release before knows nothing of operator roles, so a person has to look.
+    const { access: _, ...earlier } = JSON.parse(taken.stdout), old = JSON.parse(rig.cli('restored', ['check', ...options], JSON.stringify({ ...earlier, contract: 'accesslobby.restore-record.v0.1' })).stdout);
+    assert.deepEqual([old.accessIncluded, old.changes.peopleSuspended, old.needsAttention], [false, 3, [{ kind: 'current_operator', personId: wasOperator.id, deletionRequestId: null }]]);
+
     const applied = rig.cli('restored', ['apply', ...options], taken.stdout), result = JSON.parse(applied.stdout);
     assert.deepEqual(result.changes, expected); assert.equal(result.applied, true); assert.equal(result.peopleNotInBackup, 1);
-    assert.deepEqual(result.needsAttention, [{ kind: 'current_operator', personId: wasOperator.id, deletionRequestId: null }]);
+    assert.deepEqual(result.needsAttention, [], 'the operator role is taken away first, so the account can be suspended too');
 
     assert.deepEqual(await release(stops), ['withdrawn', false, false]);
     assert.deepEqual(await release(keeps), ['allowed', true, false]); assert.deepEqual(await release(returns), ['allowed', true, false]);
@@ -171,13 +139,13 @@ test('rehearsal: what people stopped after the backup stays stopped after it is 
     assert.deepEqual((await pool.query('SELECT person_id FROM external_session_endings ORDER BY person_id')).rows.map(row => row.person_id), [stops.id, member.id].sort());
     assert.equal((await pool.query('SELECT end_reason FROM person_agent_permissions WHERE id=$1', [permission])).rows[0].end_reason, 'stopped');
     const status = async (who: Person) => (await pool.query('SELECT status FROM persons WHERE id=$1', [who.id])).rows[0].status;
-    assert.deepEqual(await Promise.all([asksThenGone, gone, blocked, asksThenStays, wasOperator, unblocked].map(status)), ['suspended', 'suspended', 'suspended', 'active', 'active', 'suspended']);
+    assert.deepEqual(await Promise.all([asksThenGone, gone, blocked, asksThenStays, wasOperator, unblocked].map(status)), ['suspended', 'suspended', 'suspended', 'active', 'suspended', 'suspended']);
     assert.deepEqual((await pool.query('SELECT status,count(*)::int AS count FROM account_deletion_requests GROUP BY status ORDER BY status')).rows, [{ status: 'cancelled', count: 1 }, { status: 'completed', count: 2 }]);
     // The restored sign-in service holds the account again, so its removal waits for an operator.
     assert.equal((await s.deletions.list(operator.id, { status: 'unverified' })).requests.find(item => item.id === goneRequest)?.fulfilment?.state, 'iam_pending');
 
     const again = JSON.parse(rig.cli('restored', ['apply', ...options], taken.stdout).stdout);
-    assert.deepEqual(Object.values(again.changes), [0, 0, 0, 0, 0, 0], 'a repeat changes nothing');
+    assert(Object.values(again.changes).every(count => count === 0), 'a repeat changes nothing');
     // Someone who agrees again afterwards is not stopped by the old record.
     await allow(stops);
     assert.equal(JSON.parse(rig.cli('restored', ['apply', ...options], taken.stdout).stdout).changes.sharingStopped, 0);

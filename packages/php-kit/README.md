@@ -11,7 +11,7 @@ It is not published on Packagist. Install it from a copy of this repository.
 
 ## What it checks
 
-- Sign-in uses PKCE, `state` and `nonce`, kept in the server's session for 10 minutes and accepted once.
+- Sign-in uses PKCE, `state` and `nonce`, kept in the server's session for 30 minutes and accepted once.
 - Both tokens: signature, issuer, audience, expiry, client, and that they belong to the same person and sign-in.
 - Entry is asked **before** `onSignIn` runs, so someone who may not enter never gets an account in your app.
 - The session is checked when the person does something and 30 seconds have passed. During an outage it holds for less than 90 seconds after the last good check, then `state` is `unavailable`.

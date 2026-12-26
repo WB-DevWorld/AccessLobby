@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { BrandMark, SkipLink } from '@/components/ui';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { legalLinkDefaults, legalRedirectPath, type LegalDocument, type LegalLinks } from '@/lib/legal-link-defaults';
+import { statusPageUrl } from '@/lib/status-page';
 
 /** With configured links (read server-side) link straight to the hosted page;
  * otherwise use the stable redirect addresses, which resolve the same setting. */
@@ -27,7 +28,7 @@ export function PublicShell({ children, action, legal }: { children: ReactNode; 
     <header className="public-header">
       <Link href="/" aria-label="AccessLobby home"><BrandMark /></Link>
       <nav className="public-header-actions" aria-label="Website navigation">
-        <Link className="public-help-link" href="/products">Products</Link>
+        <Link className="public-help-link" href="/business">For businesses</Link>
         <Link className="public-help-link" href="/#how-it-works">How it works</Link>
         <Link className="public-help-link" href="/help">Help</Link>
         <ThemeToggle />{action ?? <a className="button button-primary button-compact" href="/auth/login">Sign in</a>}
@@ -35,7 +36,7 @@ export function PublicShell({ children, action, legal }: { children: ReactNode; 
     </header>
     <main className="public-main" id="main-content">{children}</main>
     <footer className="public-footer"><BrandMark /><span>One identity. Clear choices.</span>
-      <nav aria-label="Footer"><Link href="/products">Products</Link><Link href="/directory">Directory</Link><Link href="/developers">Developers</Link><LegalLink document="privacy" legal={legal} /><LegalLink document="terms" legal={legal} /><Link href="/privacy">Privacy information</Link><Link href="/trust">Privacy and trust</Link><Link href="/help#display">Display and data use</Link><Link href="/help#access">Getting access</Link><Link href="/help#support">Support</Link></nav>
+      <nav aria-label="Footer"><Link href="/business">For businesses</Link><Link href="/products">Products</Link><Link href="/directory">Directory</Link><Link href="/developers">Developers</Link><LegalLink document="privacy" legal={legal} /><LegalLink document="terms" legal={legal} /><Link href="/privacy">Privacy information</Link><Link href="/trust">Privacy and trust</Link><Link href="/help#display">Display and data use</Link><Link href="/help#access">Getting access</Link><Link href="/help#support">Support</Link><a href={statusPageUrl}>Service status</a></nav>
     </footer>
   </div>;
 }

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   DEFAULT_REQUEST_BUDGET_CONFIG, REQUEST_BUDGET_CLASSES, RequestBudgets,
-  RequestBudgetConfigurationError, RequestBudgetInputError, loadRequestBudgetConfig,
+  RequestBudgetConfigurationError, RequestBudgetInputError, loadRequestBudgetConfig, shareRequestBudget,
   type RequestBudgetClass, type RequestBudgetConfig, type RequestBudgetDecision,
 } from '../src/request-budget.js';
 
@@ -245,4 +245,19 @@ test('verified decisions reject unverified-looking inputs and private classes', 
     assert.throws(() => f.budgets.decideVerified('capability', value), RequestBudgetInputError);
   }
   assert.throws(() => f.budgets.decideVerified('private-read' as never, subject), RequestBudgetInputError);
+});
+
+test('several API copies together never allow more than the one limit', () => {
+  const copies = 2, shared = shareRequestBudget(DEFAULT_REQUEST_BUDGET_CONFIG, String(copies));
+  let allowed = 0;
+  // Two copies, one clock that stands still, one person who asks each copy far more often than allowed.
+  for (let copy = 0; copy < copies; copy++) {
+    const budgets = new RequestBudgets(shared, { now: () => 0 });
+    for (let asked = 0; asked < 1000; asked++) if (budgets.decidePrivate('private-read', subject).allowed) allowed++;
+  }
+  assert.equal(allowed, DEFAULT_REQUEST_BUDGET_CONFIG.limits['private-read'].capacity);
+  assert.equal(shareRequestBudget(DEFAULT_REQUEST_BUDGET_CONFIG, undefined), DEFAULT_REQUEST_BUDGET_CONFIG);
+  assert.equal(shareRequestBudget({ ...DEFAULT_REQUEST_BUDGET_CONFIG, limits: { ...DEFAULT_REQUEST_BUDGET_CONFIG.limits,
+    'expensive-export': { capacity: 1, refillPerMinute: 1 } } }, '3').limits['expensive-export'].capacity, 1);
+  for (const value of ['0', '10', '2.5', 'two', '-1']) assert.throws(() => shareRequestBudget(DEFAULT_REQUEST_BUDGET_CONFIG, value), RequestBudgetConfigurationError);
 });

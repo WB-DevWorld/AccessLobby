@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ActionForm } from '@/components/action-form';
+import { MemberName } from '@/components/member-name';
 import { AppShell } from '@/components/app-shell';
 import { LocalTime } from '@/components/local-time';
 import { RetryButton } from '@/components/retry-button';
@@ -79,13 +80,13 @@ function History({ page, reviews }: { page: string; reviews: ReviewSummary[] }) 
   </SurfaceCard>;
 }
 
-function Detail({ action, self, detail }: { action: string; self: string; detail: ReviewDetail }) {
+function Detail({ org, action, self, detail }: { org: string; action: string; self: string; detail: ReviewDetail }) {
   const { review, items } = detail, open = review.state === 'open';
   return <SurfaceCard title={review.title} id="review">
     <p>{review.decided} of {review.itemCount} decided · Due <LocalTime value={review.dueAt} /> · Undecided lines are {review.onMissed === 'keep' ? 'kept' : 'ended'} at the due date.</p>
     {items.length === 0 ? <p>Nobody had access when this review started.</p> :
       <ul className="context-list">{items.map(item => <li key={item.assignmentId}>
-        <div><code>{item.personId}</code>{item.personId === self ? ' · You' : ''}<br />
+        <div><MemberName organizationId={org} id={item.personId} />{item.personId === self ? ' · You' : ''}<br />
           <strong>{capabilityLabels[item.capability]}</strong> · {itemSource(item.sourceKind)} · until <LocalTime value={item.expiresAt} /></div>
         {item.decision ? <p><StatusBadge tone={item.decision === 'keep' ? 'success' : 'neutral'}>{item.decision === 'keep' ? 'Kept' : 'Ended'}</StatusBadge>
           {item.missed && ' · decided by the due date rule'}</p> :
@@ -143,7 +144,7 @@ export default async function AccessReviewsPage({ params, searchParams }: {
     description="Check regularly that everyone still needs what they have." personStatus={identity.person.status} actions={back}>
     {key && <p className={`context-alert${success ? ' context-success' : ''}`} role={success ? 'status' : 'alert'}>{companyAccessNotices[key]}</p>}
     <section className="context-grid">
-      {detail?.state === 'ready' && <Detail action={action} self={identity.person.id} detail={detail.data} />}
+      {detail?.state === 'ready' && <Detail org={id} action={action} self={identity.person.id} detail={detail.data} />}
       {detail?.state === 'not-found' && <AvailabilityPanel title="This review is not available" description="It may belong to another app." />}
       {!hasOpen && <Start action={action} />}
       <Schedule action={action} schedule={reviews.data.schedule} />

@@ -9,6 +9,7 @@ import { AccountAccessState, AvailabilityPanel, SurfaceCard } from '@/components
 import { contextError, contextNotice } from '@/lib/context-errors';
 import { getContexts, selectedContext } from '@/lib/contexts';
 import { parseOrganizationFacts, sharedNames } from '@/lib/organization-facts';
+import { currentPersonName } from '@/lib/current-name';
 import { getCurrentIdentity } from '@/lib/current-identity';
 
 export const dynamic = 'force-dynamic';
@@ -71,7 +72,7 @@ export default async function ContextPage({ searchParams }: { searchParams: Prom
         </SurfaceCard>
         <SurfaceCard title="Create an organization">
           <p>You become its first owner.</p>
-          <OrganizationCreateForm />
+          <OrganizationCreateForm suggestedName={await currentPersonName()} />
         </SurfaceCard>
       </section>
     </>}

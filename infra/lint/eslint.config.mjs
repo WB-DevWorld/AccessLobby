@@ -31,7 +31,7 @@ export default defineConfig([
     // controller and test doubles keep `any` there. Everywhere else it is an error.
     name: 'accesslobby/api-boundary',
     basePath: resolve(root, 'apps/api'),
-    files: ['src/main.ts', 'test/**'],
+    files: ['src/main.ts', 'src/services.ts', 'src/controllers/**', 'test/**'],
     rules: { '@typescript-eslint/no-explicit-any': 'off' }
   },
   {

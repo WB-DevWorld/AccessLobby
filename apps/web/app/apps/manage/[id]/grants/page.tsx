@@ -7,6 +7,8 @@ import { AccountAccessState, AvailabilityPanel, SurfaceCard } from '@/components
 import { getCurrentIdentity, identityApi } from '@/lib/current-identity';
 import { lifecycleUuid } from '@/lib/application-lifecycle';
 import { applicationGrantNotices, applicationGrantsExportHref, applicationGrantsHref, parseApplicationGrants, type ApplicationGrantsPage } from '@/lib/application-grants';
+import { LocalTime } from '@/components/local-time';
+import { parseEntryRequests, personCheckCode, type EntryRequests } from '@/lib/entry-requests';
 import './grants.css';
 
 export const dynamic = 'force-dynamic';
@@ -24,6 +26,9 @@ export default async function ApplicationGrantPage({ params, searchParams }: {
     <p className="context-alert" role="alert">Use a valid grants page link.</p><Link className="text-link" href={`/apps/manage/${id}/grants`}>First page</Link>
   </AppShell>;
   let data: ApplicationGrantsPage | null = null, response: Response | undefined;
+  // ENT-001: loaded beside the grants; without them the grants still show.
+  const asked: Promise<EntryRequests | null> = identityApi(`/v1/applications/${id}/entry-requests`)
+    .then(async result => result.ok ? parseEntryRequests(await result.json(), id) : null).catch(() => null);
   try { response = await identityApi(`/v1/applications/${id}/grants${typeof query.after === 'string' ? `?${new URLSearchParams({ after: query.after })}` : ''}`); } catch { /* Retry below. */ }
   if (response?.status === 404) notFound();
   if (response?.status === 401) return <AccountAccessState result={{ state: 'signed-out' }} returnTo={returnTo} />;
@@ -33,10 +38,28 @@ export default async function ApplicationGrantPage({ params, searchParams }: {
     <AvailabilityPanel title="Entry grants unavailable" description={response?.status === 409 ? 'Use an active, restricted first-party app.' : 'Your grants could not be confirmed. Try again.'} action={<RetryButton />} />
     <Link className="text-link" href="/apps/manage">Back to developer tools</Link>
   </AppShell>;
+  const requests = await asked;
   const page = data, selected = page.grants.find(row => row.personId === query.personId), notice = typeof query.notice === 'string' && Object.hasOwn(applicationGrantNotices, query.notice) ? applicationGrantNotices[query.notice] : null;
   return <AppShell active="apps" title="App entry grants" description={page.application.name}
     actions={<Link className="button button-secondary button-compact" href="/apps/manage">Back to developer tools</Link>}>
-    {notice && <p className="context-alert" role={['granted', 'revoked'].includes(query.notice ?? '') ? 'status' : 'alert'}>{notice}</p>}
+    {notice && <p className="context-alert" role={['granted', 'revoked', 'declined'].includes(query.notice ?? '') ? 'status' : 'alert'}>{notice}</p>}
+    <SurfaceCard title="People who asked" id="asked">
+      {!requests ? <p role="alert">Who asked could not be checked. Reload the page to try again.</p> : !requests.waiting.length ? <p>Nobody is waiting. A person whom your app did not let in can ask at <Link className="text-link" href={`/apps/enter/${page.application.clientId}`}>this page</Link>. Give them that link.</p> : <>
+        <p>AccessLobby has not checked these names. Before you say yes, ask the person for their code and compare it.</p>
+        <ul className="entry-requests">{requests.waiting.map(row => <li key={row.personId}>
+          <p><strong>{row.name}</strong><br />Code <strong>{personCheckCode(row.personId)}</strong>, asked <LocalTime value={row.requestedAt} /></p>
+          <div className="context-actions">
+            <ActionForm action="/apps/action" method="post" pendingLabel="Letting in…">
+              <input type="hidden" name="intent" value="grant" /><input type="hidden" name="applicationId" value={page.application.id} /><input type="hidden" name="personId" value={row.personId} /><input type="hidden" name="grantView" value="detail" />
+              <button className="button button-primary button-compact" type="submit" aria-label={`Let ${row.name} in`} data-confirm={`Let ${row.name} (code ${personCheckCode(row.personId)}) into ${page.application.name}? What they may do there stays with the app.`}>Let in</button>
+            </ActionForm>
+            <ActionForm action={`${returnTo}/decline`} method="post" pendingLabel="Saving…">
+              <input type="hidden" name="personId" value={row.personId} />
+              <button className="button button-secondary button-compact" type="submit" aria-label={`Not now for ${row.name}`}>Not now</button>
+            </ActionForm>
+          </div></li>)}</ul>
+        {requests.truncated && <p>Showing the first 100. Answer some to see the rest.</p>}</>}
+    </SurfaceCard>
     <SurfaceCard title="Grant or renew entry">
       <ActionForm key={typeof query.personId === 'string' ? query.personId : 'new-grant'} className="context-form" action="/apps/action" method="post" pendingLabel="Saving entry grant…" id="grant-editor">
         <input type="hidden" name="intent" value="grant" /><input type="hidden" name="applicationId" value={page.application.id} /><input type="hidden" name="grantView" value="detail" />
@@ -54,7 +77,7 @@ export default async function ApplicationGrantPage({ params, searchParams }: {
       {!page.grants.length ? <p role="status">No grants on this results page.</p> : <div className="grant-results" role="region" aria-label="Application entry grants" tabIndex={0}>
         <table><thead><tr>{['Person', 'Person status', 'Stored grant status', 'Expiry (UTC)', 'Granted / revoked', 'Actions'].map(label => <th scope="col" key={label}>{label}</th>)}</tr></thead>
           <tbody>{page.grants.map(row => <tr key={row.personId}>
-            <th scope="row"><code>{row.personId}</code></th><td>{row.personStatus}</td><td>{row.status}{row.expired && <><br /><strong>Expired</strong></>}</td>
+            <th scope="row">{requests?.names.has(row.personId) && <>{requests.names.get(row.personId)}<br /></>}<code>{row.personId}</code></th><td>{row.personStatus}</td><td>{row.status}{row.expired && <><br /><strong>Expired</strong></>}</td>
             <td>{row.expiresAt ? <UtcDate value={row.expiresAt} /> : 'No expiry'}</td>
             <td><UtcDate value={row.grantedAt} />{row.revokedAt && <><br />Revoked: <UtcDate value={row.revokedAt} /></>}</td>
             <td><Link className="text-link" href={`${applicationGrantsHref(id, query.after, row.personId)}#grant-editor`}>Renew</Link>

@@ -35,6 +35,9 @@ function Register({ owner, owners }: { owner: MachineOwner; owners: MachineOwner
               <option value="">No access</option><option value="read">Read only</option><option value="write">Read and change</option></select></div>)}
         </fieldset>}
         {owner.name && <small>To use an app of another owner, register it first. After AccessLobby approves it, ask that owner on its page.</small>}
+        {owner.name && <details className="information-details"><summary>For a platform that runs many shops or sites</summary>
+          <p><label htmlFor="agent-requests-apps"><input id="agent-requests-apps" type="checkbox" name="requestsApps" value="yes" aria-describedby="agent-requests-apps-help" /> It may ask for sign-in for new shops</label></p>
+          <p id="agent-requests-apps-help">Only for a service. Each new shop belongs to {owner.name}, proves its own web address, and is reviewed by AccessLobby before anyone can sign in there.</p></details>}
         <label htmlFor="agent-days">Ends after</label>
         <select id="agent-days" name="days" defaultValue="90" aria-describedby="agent-days-help">{machineDays.map(days => <option value={days} key={days}>{days} days</option>)}</select>
         <small id="agent-days-help">These details cannot be edited later. To change something, stop it and register a new one.</small>

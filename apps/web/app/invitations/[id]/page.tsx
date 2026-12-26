@@ -1,12 +1,14 @@
 import Link from 'next/link';
 import { LocalTime } from '@/components/local-time';
 import { notFound } from 'next/navigation';
+import { OwnNameField } from '@/components/member-name';
 import { AppShell } from '@/components/app-shell';
 import { ActionForm } from '@/components/action-form';
 import { AccountAccessState, AvailabilityPanel, BrandMark, DataRow, SkipLink, SurfaceCard } from '@/components/ui';
 import { OrganizationFacts } from '@/components/organization-facts';
 import { RetryButton } from '@/components/retry-button';
 import { getCurrentIdentity, identityApi } from '@/lib/current-identity';
+import { currentPersonName } from '@/lib/current-name';
 import { currentEmailVerification } from '@/lib/email-verification';
 import { isRegistrationOpen } from '@/lib/registration';
 import { invitationId, invitationLoginPath, invitationPath, invitationNotices, invitationReportReasons, invitationStateMessage, parseInvitationLink, type InvitationLink } from '@/lib/invitation-links';
@@ -68,6 +70,7 @@ export default async function InvitationPage({ params, searchParams }: {
         {data.invitation.organization?.typeStatus !== 'verified' && <p className="hero-note">AccessLobby has not checked this organization or the inviter’s name. If you are not sure, ask the person who invited you before you accept.</p>}
         {data.canRespond ? <ActionForm action={`/invitations/${id}/action`} method="post" className="context-form" pendingLabel="Responding…">
           <input type="hidden" name="intent" value="respond-invitation" />
+          <OwnNameField id="own-name" name="name" suggested={await currentPersonName()} />
           <label><input type="checkbox" name="confirmResponse" value="yes" required /> I confirm my response to this organization invitation.</label>
           <div className="context-actions"><button className="button button-primary" type="submit" name="decision" value="accept">Accept invitation</button>
             <button className="button button-secondary" type="submit" name="decision" value="decline">Decline invitation</button></div>
@@ -86,7 +89,7 @@ export default async function InvitationPage({ params, searchParams }: {
       </details>)}
     <details className="information-details"><summary>About this invitation</summary>
       <p>Only the person it was sent to can respond. The link does not grant membership by itself. App entry and app roles are separate.</p>
-      <p>If you accept, the organization’s owners and administrators see that you joined, with your AccessLobby ID. If you decline, they see only that the invitation was declined.</p>
+      <p>If you accept, the organization’s owners and administrators see that you joined, with the name you give here and your AccessLobby ID. If you decline, they see only that the invitation was declined.</p>
     </details>
   </AppShell>;
 }

@@ -1,6 +1,7 @@
 import { PublicNavigationLink as Link } from '@/components/browsing-preferences';
 import { LegalLink, PublicShell, SupportContact } from '@/components/public-shell';
 import { getLegalLinks } from '@/lib/legal-links';
+import { legalPages, ownLegalPage } from '@/lib/legal-text';
 import { securityReportUrl, trustFacts as facts } from '@/lib/trust-facts';
 
 export const metadata = { title: 'Privacy and trust', description: 'How AccessLobby protects your account, what it keeps, who can see it, and what is not in place yet.' };
@@ -8,7 +9,7 @@ export const metadata = { title: 'Privacy and trust', description: 'How AccessLo
 /** States only what this release does. A new claim needs its evidence in TRU-001. */
 export default async function Trust() {
   const legal = await getLegalLinks();
-  const drafts = (['privacy', 'terms'] as const).filter(document => legal[document].source === 'default');
+  const drafts = (['privacy', 'terms'] as const).filter(document => ownLegalPage(legal[document].url) && legalPages[document].draft);
   return <PublicShell legal={legal}><article className="reading-page"><p className="eyebrow">Privacy and trust</p><h1>How AccessLobby looks after your account</h1>
     <p className="reading-lede">What we protect, what we keep and who can see it. We also say what is not in place yet.</p>
     <section aria-labelledby="protect"><h2 id="protect">How your account is protected</h2><ul className="check-list">
@@ -20,20 +21,22 @@ export default async function Trust() {
     </ul></section>
     <section aria-labelledby="keep"><h2 id="keep">What we keep</h2><ul className="check-list">
       <li>Your name, email address and sign-in methods, in the sign-in service.</li>
+      <li>A scrambled code made from your confirmed email address, so that support can find your account.</li>
       <li>Your AccessLobby ID, organizations, connected apps and app access, in a separate database.</li>
       <li>The apps you mark as favourites, and when you last signed in to each connected app. AccessLobby shows your favourites only to you.</li>
       <li>What an organization records about you as a member: your teams, your job, and whether you are a guest or supplier. We also keep the requests for access you make there, with your reasons, and any access you lend or are lent.</li>
+      <li>The name you choose to show to an organization, until you remove it or leave.</li>
       <li>Contact names and email addresses that an organization gives for itself.</li>
       <li>Email addresses that organizations invite, until {facts.invitationAddressDays} days after the invitation ends.</li>
       <li>Sign-in records for {facts.signInRecordDays} days. You can see your own security history for {facts.securityHistoryDays} days.</li>
       <li>Only the cookies needed to run the service. There are no advertising or tracking cookies.</li>
     </ul></section>
     <section aria-labelledby="apps"><h2 id="apps">What connected apps receive</h2>
-      <p>An app you sign in to can receive your name, email address, username, AccessLobby ID and organization memberships. Each app keeps its own data under its own rules, and AccessLobby does not read it. An app your organization uses can also ask whether you may do a certain thing there.</p>
+      <p>An app you sign in to can receive your name, email address, AccessLobby ID and organization memberships. Each app keeps its own data under its own rules, and AccessLobby does not read it. An app your organization uses can also ask whether you may do a certain thing there.</p>
       <p>See them under <Link href="/apps/connected">Connected apps</Link>. There you can pick the one organization, or none, that an app sees, or disconnect the app. Disconnecting ends AccessLobby sign-in to that app. It does not delete what the app already holds.</p></section>
     <section aria-labelledby="staff"><h2 id="staff">What our operators can do</h2><ul className="check-list">
       <li>Operators need a role for each kind of work. Every change they make is recorded, and those records cannot be edited or deleted through the service.</li>
-      <li>The operator console shows AccessLobby IDs, organizations, apps and sessions, not people’s names or sign-in email addresses. The few people who run the sign-in service can see those. Operators can also read the contacts an organization gives for itself.</li>
+      <li>The operator console shows AccessLobby IDs, organizations, apps and sessions, not people’s names or sign-in email addresses. An operator who already knows your whole email address can find your account with it, for example when you ask for help. Each search is recorded. The few people who run the sign-in service can see those. Operators can also read the contacts an organization gives for itself.</li>
       <li>An operator can suspend an account. You then cannot use it to enter connected apps.</li>
       <li>When more than one operator could approve it, giving someone a powerful role or completing an account deletion takes two of them, within {facts.approvalDays} days.</li>
     </ul></section>

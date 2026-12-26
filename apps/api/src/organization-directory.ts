@@ -98,6 +98,21 @@ const publicOrganization = (row: OrganizationRow) => ({ id: row.public_id, name:
   organizationType: row.organization_type, businessCategory: row.business_category });
 const organizationColumns = 'd.public_id,o.name,d.description,o.organization_type,o.business_category';
 const organizationTables = 'organization_directory_entries d JOIN organizations o ON o.id=d.organization_id';
+/** The same answer for organizations from the words kept beside each listing
+ * (DIR-006): names with every word first, then the rest, each part read in
+ * order from an index and stopped at the page size. $1 to $4 are the size and
+ * the cursor; the words follow from $5. */
+export function organizationSearch(words: number): string {
+  const has = (column: string) => Array.from({ length: words }, (_, index) => `d.${column} LIKE lower($${index + 5}::text)`).join(' AND ') || 'true';
+  const part = (rank: 0 | 1, condition: string) => `(SELECT ${organizationColumns},d.public_id AS sort_id,d.search_name AS sort_key,${rank} AS sort_rank
+    FROM ${organizationTables} WHERE ${publicOrganizationCondition} AND ${condition} AND ($2::int IS NULL OR ${rank}>$2::int
+      OR ${rank}=$2::int AND (d.search_name COLLATE "C",d.public_id)>($3::text COLLATE "C",$4::uuid))
+    ORDER BY d.search_name COLLATE "C",d.public_id LIMIT $1)`;
+  // Without words every name matches, so there is only the first part.
+  return words === 0 ? part(0, 'true') : `SELECT * FROM (${part(0, has('search_name'))} UNION ALL
+    ${part(1, `${has('search_text')} AND NOT (${has('search_name')})`)}) found
+    ORDER BY sort_rank,sort_key COLLATE "C",sort_id LIMIT $1`;
+}
 type ApplicationRow = PublicRow & { owner_public_id: string | null; owner_name: string | null };
 /** A category is found by the words people read, not by its code. */
 const categoryLabel = '(SELECT c.label FROM unnest($8::text[],$9::text[]) c(code,label) WHERE c.code=e.category)';
@@ -119,8 +134,8 @@ export class OrganizationDirectoryStore {
         `${publicApplicationTables} ${listedOwnerJoin} WHERE ${publicApplicationCondition('$6')} AND ($7::text IS NULL OR e.category=$7)`,
         'a.name', `concat_ws(' ',a.name,e.description,${categoryLabel})`, 'a.id'),
       [...values, protectedApplicationClients, category, Object.keys(applicationCategories), Object.values(applicationCategories)]),
-      kind === 'apps' ? null : this.pool.query<OrganizationRow & SortRow>(ranked(organizationColumns,
-        `${organizationTables} WHERE ${publicOrganizationCondition}`, 'o.name', "concat_ws(' ',o.name,o.business_category,d.description)", 'd.public_id'), values),
+      kind === 'apps' ? null : this.pool.query<OrganizationRow & SortRow>(organizationSearch(words.length),
+        [size + 1, after?.rank ?? null, after?.key ?? null, after?.id ?? null, ...words]),
     ]);
     const measure = q ? 'found' : 'browsed';
     views?.count('app', measure, applications?.rows.slice(0, size).map(row => row.sort_id) ?? []);

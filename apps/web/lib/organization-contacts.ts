@@ -26,7 +26,7 @@ export async function handleOrganizationContactAction(request: Request, expected
   const path = workspacePath(sourceId);
   if (!path || !workspaceUuid(sourceId)) return error('Organization unavailable', 404);
   const id = sourceId.toLowerCase();
-  const back = (query: string) => new Response(null, { status: 303, headers: { ...headers, location: new URL(`${path}?${query}`, expectedOrigin).href } });
+  const back = (query: string) => new Response(null, { status: 303, headers: { ...headers, location: new URL(`${path}?section=settings&${query}`, expectedOrigin).href } });
   let identity: CurrentIdentityResult;
   try { identity = await dependencies.getIdentity(); } catch { return error('Account unavailable', 503); }
   if (identity.state === 'signed-out') return actionNotSavedRedirect(path, expectedOrigin);

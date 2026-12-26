@@ -23,7 +23,7 @@ AccessLobby lets you sign in once and use several independent apps (we call them
 
 | What | Where it is kept | Why |
 | --- | --- | --- |
-| Email address, username, first and last name, a password (stored only as a secure hash), and any two-step sign-in or passkey settings you add | Our sign-in service (Keycloak), in its own database | To create your account, let you sign in, send account emails (verification and password reset) and protect your account. |
+| Email address (also used as your username; older accounts may have a separate one), the name you give, if any, a password (stored only as a secure hash), and any two-step sign-in or passkey settings you add | Our sign-in service (Keycloak), in its own database | To create your account, let you sign in, send account emails (verification and password reset) and protect your account. |
 | A lasting AccessLobby ID (a random identifier) and its status (active or suspended) | The AccessLobby identity database | So that you keep the same identity even if your email address changes. Your email address is never used as your ID. |
 | The link between your AccessLobby ID and your sign-in account (the issuer and the sign-in service's subject identifier) | The AccessLobby identity database | To connect each sign-in to the right AccessLobby ID. |
 | If you save a recovery key: a fingerprint of the key (never the key itself), when you made it, and any request to recover your account. The new email address in a request is kept only as a fingerprint and erased when the request ends | The AccessLobby identity database | To give your account back to you if you lose your email address, and to stop anyone else from taking it. |
@@ -34,7 +34,7 @@ AccessLobby lets you sign in once and use several independent apps (we call them
 
 ### 2.2 Organisations
 
-If you create or join an organisation in AccessLobby we keep the organisation's name, its self-described type (for example business, nonprofit or cooperative) and optional business category, who declared that type and when, its members and their roles (owner, administrator or member), invitations, and a history of changes. If an owner or administrator invites someone by email address, we keep that address to send the invitation and match it to the account that accepts it. We remove it 30 days after the invitation is answered, withdrawn or expires. We never tell the inviter whether an address has an account. An organisation type is described by the organisation itself; AccessLobby does not verify it (see section 6).
+If you create or join an organisation in AccessLobby we keep the organisation's name, its self-described type (for example business, nonprofit or cooperative) and optional business category, who declared that type and when, its members and their roles (owner, administrator or member), the name you choose to show to that organisation, invitations, and a history of changes. If an owner or administrator invites someone by email address, we keep that address to send the invitation and match it to the account that accepts it. We remove it 30 days after the invitation is answered, withdrawn or expires. We never tell the inviter whether an address has an account. An organisation type is described by the organisation itself; AccessLobby does not verify it (see section 6).
 
 ### 2.3 Apps and access
 
@@ -46,7 +46,7 @@ When an AccessLobby operator or an organisation or app owner changes something (
 
 ### 2.5 Technical data and logs
 
-Our servers and gateway handle your IP address, browser details and request times so that the service can work, be protected from abuse (for example rate limits) and be diagnosed when something goes wrong. Request limits are counted in memory and are not stored. Server logs record request identifiers and outcomes. **[OWNER TO CONFIRM: server and gateway log retention period.]**
+Our servers and gateway handle your IP address, browser details and request times so that the service can work, be protected from abuse (for example rate limits) and be diagnosed when something goes wrong. Request limits are counted in memory and are not stored. We also count how fast our pages were: three numbers for a visit, added to a daily total for that page and kept for 56 days. They hold no name, address, cookie or browser details, and we don't count when your browser asks not to be followed. Server logs record request identifiers and outcomes. **[OWNER TO CONFIRM: server and gateway log retention period.]**
 
 ### 2.6 Cookies and browser storage
 
@@ -56,6 +56,7 @@ AccessLobby uses only cookies needed to run the service. We do not use advertisi
 | --- | --- | --- |
 | `__Host-al-session` | Your encrypted, HttpOnly sign-in session for the AccessLobby website | Until you sign out or the session ends (currently at most one hour for the web session; sign-in may then renew it) |
 | `__Host-al-flow` | Short-lived protection for an in-progress sign-in (state and verification values) | Minutes; removed when sign-in completes |
+| `__Host-al-asked` | Remembers that you signed out here, or that we already looked for an existing sign-in, so that we do not sign you in again by ourselves | 10 minutes, or 30 days after you sign out |
 | `__Host-al-context` | Remembers whether you are acting personally or for an organisation | Until changed or cleared |
 | Sign-in service cookies | Set by our sign-in pages to run the sign-in session and protect forms | Session or as set by the sign-in service |
 | Local browser storage | Your display theme and browsing preferences; the installed app caches public pages for offline use | Until you clear it. Private account data is never stored in the offline cache. |
@@ -82,7 +83,7 @@ We do not sell your personal information. We share it only:
 
 ## 5. Moderation and suspension
 
-AccessLobby operators can suspend an AccessLobby account, for example for abuse, security reasons or a legal request. A suspended person cannot sign in to AccessLobby or to connected apps through AccessLobby, and connected apps are told that the account is no longer active. Under our platform rules, connected apps hide a suspended person's public content while the suspension lasts. Each app moderates the content and activity inside that app itself and hears appeals about its own decisions; AccessLobby hears appeals about AccessLobby decisions. A connected app's staff may refer a concern to AccessLobby, but only an AccessLobby operator decides on an AccessLobby suspension. Reports, appeals and notices are not yet built as product features. **[OWNER TO CONFIRM: how to appeal today.]**
+AccessLobby operators can suspend an AccessLobby account, for example for abuse, security reasons or a legal request. A suspended person cannot sign in to AccessLobby or to connected apps through AccessLobby, and connected apps are told that the account is no longer active. Under our platform rules, connected apps hide a suspended person's public content while the suspension lasts. Each app moderates the content and activity inside that app itself and hears appeals about its own decisions; AccessLobby hears appeals about AccessLobby decisions. An operator who already knows your whole email address, for example because you asked for help, can find your account with it. For this we keep a scrambled code made from your confirmed address, not the address; each search is recorded. A connected app's staff may refer a concern to AccessLobby, but only an AccessLobby operator decides on an AccessLobby suspension. Reports, appeals and notices are not yet built as product features. **[OWNER TO CONFIRM: how to appeal today.]**
 
 ## 6. Verification
 
@@ -101,7 +102,7 @@ AccessLobby runs on servers in the European Union (Germany). Backups are encrypt
 | Your session history shown on your account | 30 days |
 | Session receipts given to apps | Until they expire or the session ends (minutes to hours) |
 | Which terms you agreed to | Kept with no automatic deletion. **[OWNER TO CONFIRM: retention limit.]** |
-| Administrative history (section 2.4) | Kept with no automatic deletion, for accountability and security. **[OWNER TO CONFIRM: retention limit.]** |
+| Administrative history (section 2.4) | Kept with no automatic deletion, for accountability and security. A period can be set. **[OWNER TO CONFIRM: retention limit.]** |
 | Encrypted backups | Rotated; the current operating standard keeps about 30 days and at least two copies. **[OWNER TO CONFIRM.]** |
 | Server and gateway logs | **[OWNER TO CONFIRM]** |
 
@@ -113,8 +114,8 @@ What you can do in AccessLobby today:
 
 - see your AccessLobby ID, your organisations, your apps and your recent sessions, and end sessions;
 - reset your password from the sign-in page, where password reset is switched on;
-- leave an organisation, and manage invitations;
-- download a copy of your AccessLobby data from your identity page. Your name and email address are kept by the sign-in service and are not in that file; ask us for them using the contact above;
+- leave an organisation, manage invitations, and change or remove the name an organisation sees;
+- download a copy of your AccessLobby data from your identity page. It includes any name you chose to show to an organisation. The name and email address of your account are kept by the sign-in service and are not in that file; ask us for them using the contact above;
 - ask for your AccessLobby account to be deleted, from the same page. An operator completes or declines the request within 30 days, and you can cancel it until then. Each connected app keeps its own data, so delete your account inside each app too. After deletion we keep your AccessLobby ID, the request and the administrative history, without your name or email address.
 
 What is **not built yet**:

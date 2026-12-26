@@ -11,10 +11,11 @@ import type { PoolClient } from 'pg';
 /** History tables: no DELETE for the runtime role; their triggers refuse every change too. */
 export const appendOnlyTables = ['operator_audit_events', 'application_events', 'organization_events', 'organization_membership_terms',
   'application_description_history', 'authority_events', 'organization_unit_events', 'person_application_organization_choices', 'ai_requests',
-  'machine_identities', 'machine_identity_applications', 'machine_identity_events',
+  'machine_identities', 'machine_identity_applications', 'machine_identity_events', 'machine_app_requesters', 'machine_app_registrations',
   'sharing_requests', 'sharing_decisions', 'company_checks', 'sharing_deletions', 'organization_sharing_decisions',
   'organization_stop_deletions', 'member_stop_deletions', 'machine_app_permissions', 'person_agent_permissions', 'agent_change_requests',
-  'terms_versions', 'person_terms_acceptances'] as const;
+  'terms_versions', 'person_terms_acceptances', 'application_change_requests',
+  'organization_departures', 'organization_departure_apps', 'billing_plans', 'organization_invoices'] as const;
 
 const roleName = /^[a-z][a-z0-9_]{2,62}$/;
 
@@ -70,6 +71,10 @@ export async function grantRuntimeAccess(db: PoolClient, role: string, schema: s
   // The migration ledger belongs to the migration job only.
   if ((await db.query('SELECT 1 FROM pg_tables WHERE schemaname=$1 AND tablename=$2', [schema, 'schema_migrations'])).rowCount === 1) {
     await db.query(`REVOKE ALL ON ${s}.schema_migrations FROM ${r}`);
+  }
+  // Only the migration job sets how long history is kept (HIS-001).
+  if ((await db.query('SELECT 1 FROM pg_tables WHERE schemaname=$1 AND tablename=$2', [schema, 'history_period'])).rowCount === 1) {
+    await db.query(`REVOKE INSERT, UPDATE, DELETE ON ${s}.history_period FROM ${r}`);
   }
   await db.query(`GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA ${s} TO ${r}`);
   const tables = (await db.query<{ count: string }>(

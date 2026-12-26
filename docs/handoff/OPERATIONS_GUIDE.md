@@ -23,7 +23,7 @@ How AccessLobby is run day to day, and what to do when something breaks. The ste
 | GitHub, sign-in journey | The sign-in form; the full journey once a test account exists | Email |
 | Every install | Health, sign-in, website, installed version | The release report |
 
-A [public status page](../runbooks/status-page.md) built on the first of these is ready but not installed. Once it is, use its notice to tell people what is being done during a long outage.
+A [public status page](../runbooks/status-page.md) built on the first of these runs at [status.accesslobby.com](https://status.accesslobby.com). Use its notice to tell people what is being done during a long outage.
 
 **Not watched yet:** whether a backup is missing, whether the change archive falls behind ([once it is on](../runbooks/three-server-production.md#go-back-to-a-chosen-minute)), and whether the three-server database has lost its live copy. Look at all three by hand each week. An alert for each is recommended.
 
@@ -44,7 +44,7 @@ Services write one JSON line per event to their container log, which Dokploy sho
 | Holding page while nothing is installing | Holding page left in front, or containers stopped | [Holding page runbook](../runbooks/holding-page.md) |
 | Failure right after an install | The release | [Failed install](../runbooks/staging-auto-promotion.md), then [rollback](../runbooks/go-live-accesslobby-com.md#7-rollback) |
 | One connected app fails | That app's registration, keys or session check | `/admin/applications` readiness; the app's connection page; [error catalogue](../peers/errors.md) |
-| Everybody gets "too many attempts" | Limits, or someone guessing | [Request budgets](../runbooks/request-budgets.md); sign-in events in Keycloak |
+| Everybody gets "too many attempts" | Limits, or someone guessing | [Sign-in limits](../runbooks/sign-in-limits.md), [request budgets](../runbooks/request-budgets.md); sign-in events in Keycloak |
 | Disk full or no free network range | The server, often because of a neighbour | Free space first; [REL-004](decisions/REL-004.md) |
 
 ## Incident response
@@ -66,7 +66,7 @@ For a suspected weakness, keep the details out of issues and pull requests until
 - **What:** both databases, always as a pair from the same time, encrypted and in another region. Also keep the deployment settings and secrets in the owner's password manager. Without them a backup cannot be used.
 - **How:** [recovery](../runbooks/recovery.md) for one server, [section 7](../runbooks/three-server-production.md#7-backups) for three.
 - **Never over the database in use:** restore [into a new one beside it](../runbooks/recovery.md#never-restore-over-the-database-in-use), check it, then swap the names.
-- **Proven:** a restore of the off-site production copy in December ([PR 214](https://github.com/WB-DevWorld/AccessLobby/pull/214)); a full damage-and-restore rehearsal on simulated servers on 24 December, 2 minutes 21 seconds until both served again, with test data only.
+- **Proven:** a restore of the off-site production copy in December ([PR 214](https://github.com/WB-DevWorld/AccessLobby/pull/214)); a full damage-and-restore rehearsal beside the databases in use, on simulated servers on 25 December, 2 minutes 22 seconds until both served again, with test data only.
 - **Not proven:** the swap on the real servers with Dokploy's own restore, how long a restore takes with real data, and rebuilding everything from nothing on new servers.
 - **UNKNOWN:** how much data loss and downtime the owner accepts. No target is recorded. **RECOMMENDED:** choose both, because they decide how often to back up.
 

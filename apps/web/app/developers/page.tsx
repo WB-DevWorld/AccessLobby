@@ -1,6 +1,7 @@
 import { PublicNavigationLink as Link } from '@/components/browsing-preferences';
 import { DeveloperPage } from '@/components/developer-docs';
 import { developerEnvironments } from '@/lib/developer-docs';
+import { statusPageUrl } from '@/lib/status-page';
 
 export const metadata = { title: 'Developers', description: 'Let people sign in to your app with AccessLobby: how to register, connect and go live.' };
 
@@ -19,6 +20,7 @@ export default function Developers() {
       <p>Signing in never gives anyone a role in your app. Accounts, permissions, payments and content stay in your app.</p></section>
     <section><h2>From request to live</h2>
       <ol className="developer-steps">
+        <li><strong>Try it.</strong> Make a <Link href="/apps/manage/tests">test app</Link>. It works on your own computer in about a minute, without a review.</li>
         <li><strong>Register.</strong> Open <Link href="/apps/manage">developer tools</Link> and enter a client ID, your exact callback address and your sign-out return address.</li>
         <li><strong>Prove your domain.</strong> Add the DNS record we show you, then choose “Verify DNS record”.</li>
         <li><strong>Get reviewed.</strong> Someone other than you reviews the request. Changing an address later needs a new review.</li>
@@ -35,6 +37,7 @@ export default function Developers() {
     <section><h2>Using WordPress?</h2>
       <p>Use the <Link href="/developers/wordpress">WordPress plugin</Link>. No code is needed, and it works with WooCommerce.</p></section>
     <section><h2>Need help?</h2>
+      <p>If something stops working, look at the <a href={statusPageUrl}>status page</a> first. It covers production and staging.</p>
       <p>Note the request ID from the API’s answer and the time it happened, then see <Link href="/help#support">support</Link>. Never send a token, key or receipt.</p></section>
   </DeveloperPage>;
 }

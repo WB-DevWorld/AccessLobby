@@ -53,7 +53,8 @@ export function parseLegalLinks(value: unknown): LegalLinks {
     if (!record(item)) return defaultLegalLinks[document];
     const url = safeLegalUrl(item.url), anchorText = safeLegalAnchorText(item.anchorText);
     if (!url || !anchorText || (item.source !== 'configured' && item.source !== 'default')) return defaultLegalLinks[document];
-    return { url, anchorText, source: item.source };
+    // The API names our own page by its full address. Here the short one is enough.
+    return item.source === 'default' ? { ...defaultLegalLinks[document], anchorText } : { url, anchorText, source: 'configured' };
   };
   const links: LegalLinks = { privacy: one('privacy'), terms: one('terms') };
   if (record(value.support)) {
@@ -110,7 +111,7 @@ export function parseAdminLegalLinks(value: unknown): AdminLegalLinks | null {
 export const legalLinksNotices: Record<string, string> = {
   saved: 'Legal links saved. Public pages show the change within about a minute.',
   unchanged: 'No new change. Review the current links below.',
-  invalid_legal_link_url: 'Use a public HTTPS page address, for example https://your-domain/privacy. Leave it blank to use the repository draft.',
+  invalid_legal_link_url: 'Use a public HTTPS page address, for example https://your-domain/privacy. Leave it blank to use the text on this website.',
   invalid_support_contact: 'Use an email address (for example support@your-domain) or a public HTTPS page. Leave it blank to remove the support contact.',
   invalid_legal_link_text: 'Use 2 to 80 characters of plain link text, without angle brackets.',
   stale_legal_links: 'The links changed since you opened this page. Review the current values and submit again.',

@@ -10,7 +10,9 @@ services:
     build:
       context: ../..
       dockerfile: infra/status-page/Dockerfile
-    restart: unless-stopped
+    # Not unless-stopped: after a Docker crash on staging (24 December 2026) such containers
+    # stayed down until someone started them.
+    restart: always
     read_only: true
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]

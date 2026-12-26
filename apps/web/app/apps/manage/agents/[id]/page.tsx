@@ -57,6 +57,10 @@ export default async function AgentPage({ params, searchParams }: { params: Prom
         {agent.kind === 'ai_agent' && open && <DataRow label="Link for people" mono>{`${origin()}/apps/agents/${agent.id}`}</DataRow>}
       </dl>
         {agent.kind === 'ai_agent' && open && <p>To act for someone, give them this link. They choose the app, what it may do and an end date, and give the agent a permission number.</p>}</SurfaceCard>
+      {agent.requestsApps && <SurfaceCard title="New shops and sites">
+        <p>It may ask for sign-in for new apps of {agent.owner.name}. Each one proves its own web address, and AccessLobby reviews it before anyone can sign in there.</p>
+        <p><Link className="text-link" href="/apps/manage">See your apps</Link> · <Link className="text-link" href="/developers/services#new-apps">How to ask</Link></p>
+      </SurfaceCard>}
       {agent.owner.type === 'organization' && (open || agent.otherApplications.length > 0) && <SurfaceCard title="Apps of other owners">
         {agent.otherApplications.length > 0 && <ul className="agent-history">{agent.otherApplications.map(app => <li key={app.id}>
           <strong>{app.name}</strong> · {machineAccess(app.access)} · {otherAppLabel[app.state]}{app.state === 'allowed' && app.expiresAt && <> until <LocalTime value={app.expiresAt} dateOnly /></>}

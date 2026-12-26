@@ -271,7 +271,7 @@ try {
     const context = await browser.newContext({ javaScriptEnabled: false, serviceWorkers: 'block' });
     try {
       const page = await context.newPage(); await page.goto(origin);
-      await page.getByRole('heading', { name: 'Your identity. Your apps. One sign-in.', exact: true }).waitFor();
+      await page.getByRole('heading', { name: 'One account for your apps.', exact: true }).waitFor();
       assert.equal(await page.getByRole('link', { name: 'Sign in', exact: true }).first().getAttribute('href'), '/auth/login');
     } finally { await context.close(); }
   });

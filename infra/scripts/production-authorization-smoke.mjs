@@ -138,6 +138,9 @@ export async function runProductionAuthorizationSmoke({ browser, pool, issuer, a
       if (worker) assert(response.fromServiceWorker(), 'Recovery did not use the already active product worker');
       await page.getByRole('heading', { name: 'Recovery & help', exact: true }).waitFor({ state: 'visible' });
       await page.getByRole('heading', { name: 'Forgot your password?', exact: true }).waitFor({ state: 'visible' });
+      // Each answer opens with the browser's own disclosure, so it also works without page scripts.
+      const choice = page.locator('.recovery-choice > summary').filter({ hasText: 'Forgot your password?' });
+      await choice.focus(); await choice.press('Enter');
       await page.getByText('Follow the email instructions. An expired or already used link needs a new request.', { exact: true }).waitFor({ state: 'visible' });
       assert(await page.getByRole('link', { name: 'Open sign-in', exact: true }).getAttribute('href') === '/auth/login?intent=switch');
       assert(await page.getByRole('navigation', { name: 'Account navigation', exact: true }).count() === 0);

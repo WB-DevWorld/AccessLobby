@@ -140,6 +140,7 @@ test('ordinary users list only their recorded groups, with safe browser labels a
     assert.equal(page.sessions.find(row => row.clientId === 'account-app-a')?.receiptCount, 2);
     assert.equal(page.sessions.find(row => row.clientId === 'account-app-a')?.currentBrowser, true);
     assert.equal(page.sessions.find(row => row.clientId === 'account-app-b')?.currentBrowser, false);
+    assert(page.sessions.every(row => /^[0-9a-f]{64}$/.test(row.signIn)), 'the sign-in itself is never shown');
     const encoded = JSON.stringify(page);
     for (const privateValue of [f.issuer, f.subject, f.actor.sid, receipt.receipt, duplicate.receipt, hash(receipt.receipt)]) assert(!encoded.includes(privateValue));
     for (const unwanted of ['foreign-app', 'expired-app', 'revoked-app', 'device', 'receipt_hash', 'subject', 'issuer']) assert(!encoded.includes(unwanted));

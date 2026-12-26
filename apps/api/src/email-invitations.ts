@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { PoolClient } from 'pg';
 import type { AuthenticatedSubject } from './auth.js';
+import { acrossOrganizations } from './company-scope.js';
 import { parseInviterName } from './inviter-name.js';
 import { OrganizationError, validId, type OrganizationStore } from './organizations.js';
 
@@ -117,11 +118,12 @@ export class EmailInvitationStore {
   }
 
   private async requireRoom(db: PoolClient, actor: string, orgId: string, wanted: number) {
-    const counts = (await db.query<{ pending: number; organization_day: number; inviter_day: number }>(`SELECT
+    // One person's own daily limit counts what they sent from every organization.
+    const counts = (await acrossOrganizations(db, orgId, () => db.query<{ pending: number; organization_day: number; inviter_day: number }>(`SELECT
       (SELECT count(*)::int FROM organization_email_invitations WHERE organization_id=$1 AND status='pending' AND expires_at>clock_timestamp() AND ${byHand}) AS pending,
       (SELECT count(*)::int FROM organization_email_invitations WHERE organization_id=$1 AND created_at>clock_timestamp()-interval '1 day' AND ${byHand}) AS organization_day,
       (SELECT count(*)::int FROM organization_email_invitations WHERE invited_by=$2 AND created_at>clock_timestamp()-interval '1 day' AND ${byHand}) AS inviter_day`,
-    [orgId, actor])).rows[0]!;
+    [orgId, actor]))).rows[0]!;
     if (counts.pending + wanted > emailInvitationLimits.pendingPerOrganization) return fail(429, 'pending_invitation_limit');
     if (counts.organization_day + wanted > emailInvitationLimits.createdPerOrganizationPerDay ||
         counts.inviter_day + wanted > emailInvitationLimits.createdPerInviterPerDay) return fail(429, 'daily_invitation_limit');

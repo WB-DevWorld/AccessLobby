@@ -132,7 +132,7 @@ try {
       });
       const page = await context.newPage(), errors = [];
       page.on('pageerror', error => errors.push(String(error)));
-      await page.goto(origin); await page.getByRole('heading', { name: 'Your identity. Your apps. One sign-in.' }).waitFor();
+      await page.goto(origin); await page.getByRole('heading', { name: 'One account for your apps.' }).waitFor();
       await page.waitForFunction(async () => {
         const worker = await navigator.serviceWorker.getRegistration('/');
         return worker?.active?.scriptURL === new URL('/sw.js', location.origin).href;

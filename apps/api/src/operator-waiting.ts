@@ -1,8 +1,9 @@
 import type { AuthenticatedSubject } from './auth.js';
 import type { OperatorStore } from './operators.js';
+import { sameAddress } from './application-changes.js';
 
 export const operatorWaitingContract = 'accesslobby.operator-waiting.v0.1' as const;
-export type OperatorQueue = 'recovery' | 'approvals' | 'deletions' | 'reports' | 'agents';
+export type OperatorQueue = 'recovery' | 'approvals' | 'deletions' | 'reports' | 'agents' | 'changes';
 interface QueueRow { queue: OperatorQueue; count: number; since: Date | null; lapses: Date | null }
 
 /** REC-001: what waits for an operator now, on the console's first page.
@@ -25,7 +26,9 @@ export class OperatorWaitingStore {
             SELECT 1 FROM account_deletion_requests d WHERE d.id::text=a.details->>'requestId' AND d.status='requested'))
         UNION ALL SELECT 'deletions',count(*)::int,min(requested_at),NULL FROM account_deletion_requests WHERE status='requested'
         UNION ALL SELECT 'reports',count(*)::int,min(created_at),NULL FROM organization_invitation_reports WHERE status='open'
-        UNION ALL SELECT 'agents',count(*)::int,min(created_at),NULL FROM machine_identities WHERE status='requested'`)).rows;
+        UNION ALL SELECT 'agents',count(*)::int,min(created_at),NULL FROM machine_identities WHERE status='requested'
+        UNION ALL SELECT 'changes',count(*)::int,min(COALESCE(origin_verified_at,requested_at)),NULL FROM application_change_requests
+          WHERE status='requested' AND (origin_verified_at IS NOT NULL OR ${sameAddress})`)).rows;
       return { contract: operatorWaitingContract, queues: rows.map(row => ({ queue: row.queue, count: row.count,
         since: row.since?.toISOString() ?? null, lapsesAt: row.lapses?.toISOString() ?? null })) };
     }, auth);

@@ -171,6 +171,12 @@ try {
       token_endpoint: issuer + '/token', end_session_endpoint: issuer + '/logout',
     }));
     if (req.url === '/realms/accesslobby-first-party/certs') return res.end(JSON.stringify({ keys: [jwk] }));
+    // SES-009: the quiet question to someone with no sign-in here. A real issuer sends them straight back.
+    const asked = new URL(req.url, issuer);
+    if (asked.pathname === '/realms/accesslobby-first-party/auth' && asked.searchParams.get('prompt') === 'none') {
+      res.writeHead(303, { location: `${origin}/auth/callback?${new URLSearchParams({ error: 'login_required', state: asked.searchParams.get('state') ?? '' })}` });
+      return res.end();
+    }
     res.statusCode = 404; res.end(JSON.stringify({ error: 'synthetic_endpoint_only' }));
   });
   issuerServer.listen(0, '127.0.0.1'); await once(issuerServer, 'listening');
@@ -448,21 +454,14 @@ try {
     assert.equal((await api('/v1/applications/' + browserLifecycleApp.id, tokens.owner)).application.configurationHash, before.configurationHash);
     await ownerPage.goto(origin + path);
     await ownerPage.getByLabel('Application name', { exact: true }).fill('Edited by the native owner form');
-    const save = ownerPage.getByRole('button', { name: 'Save request changes', exact: true });
-    const editForm = ownerPage.locator('form').filter({ has: save });
-    await editForm.locator('input[name="reference"]').fill('round2-browser-edit');
     await submitNative(ownerPage, 'Save request changes', url => url.pathname === path && url.searchParams.has('notice'));
     const edited = (await api('/v1/applications/' + browserLifecycleApp.id, tokens.owner)).application;
     assert.equal(edited.name, 'Edited by the native owner form'); assert.equal(edited.originVerifiedAt, null);
     assert.equal(edited.id, before.id); assert.equal(edited.clientId, before.clientId);
     await ownerPage.goto(origin + path);
-    const cancel = ownerPage.getByRole('button', { name: 'Cancel request', exact: true });
-    await ownerPage.locator('form').filter({ has: cancel }).locator('input[name="reference"]').fill('round2-browser-cancel');
     await submitNative(ownerPage, 'Cancel request', url => url.pathname === path && url.searchParams.has('notice'));
     assert.equal((await api('/v1/applications/' + browserLifecycleApp.id, tokens.owner)).application.status, 'cancelled');
     await ownerPage.goto(origin + path);
-    const resubmit = ownerPage.getByRole('button', { name: 'Resubmit for review', exact: true });
-    await ownerPage.locator('form').filter({ has: resubmit }).locator('input[name="reference"]').fill('round2-browser-resubmit');
     await submitNative(ownerPage, 'Resubmit for review', url => url.pathname === path && url.searchParams.has('notice'));
     const current = (await api('/v1/applications/' + browserLifecycleApp.id, tokens.owner)).application;
     assert.equal(current.status, 'requested'); assert.equal(current.originVerifiedAt, null);

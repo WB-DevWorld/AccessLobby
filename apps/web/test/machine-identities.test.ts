@@ -56,6 +56,10 @@ test('owner actions send exact bodies and never claim an unconfirmed result', as
   const create = { intent: 'create', kind: 'ai_agent', name: 'Report writer', purpose: 'Writes the\nweekly report.', days: '90', organizationId: '', [`app-${app}`]: 'read', [`app-${person}`]: '' };
   assert.equal(location(await run(create, ok({ state: 'requested' }))), `/apps/manage/agents/${id}?notice=created`);
   assert.deepEqual(sent[0], ['/v1/machine-identities', { kind: 'ai_agent', name: 'Report writer', purpose: 'Writes the weekly report.', days: 90, organizationId: null, applications: [{ id: app, access: 'read' }] }]);
+  // PLT-001: the choice is sent only when it was ticked.
+  assert.equal((sent[0] as [string, object])[1].hasOwnProperty('requestsApps'), false);
+  await run({ intent: 'create', kind: 'service', name: 'Shops', purpose: 'Asks for each new shop.', days: '90', organizationId: person, requestsApps: 'yes' }, ok({ requestsApps: true }));
+  assert.equal((sent.pop() as [string, { requestsApps: boolean }])[1].requestsApps, true);
   assert.equal(location(await run(create, () => Response.json({ error: 'machine_identity_name_in_use' }, { status: 409 }))), '/apps/manage/agents?notice=machine_identity_name_in_use');
   assert.equal(location(await run({ intent: 'stop', id }, ok({ state: 'stopped' }))), `/apps/manage/agents/${id}?notice=stopped`);
   assert.equal(location(await run({ intent: 'stop', id }, ok())), `/apps/manage/agents/${id}?notice=unavailable`, 'A stop is claimed only when the answer says stopped');

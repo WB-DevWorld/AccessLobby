@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ActionForm } from '@/components/action-form';
+import { MemberIdField, MemberName } from '@/components/member-name';
 import { AppShell } from '@/components/app-shell';
 import { LocalTime } from '@/components/local-time';
 import { RetryButton } from '@/components/retry-button';
@@ -16,11 +17,11 @@ export const metadata = { title: 'App access', robots: { index: false, follow: f
 const successNotices = ['approved', 'declined', 'given', 'ended', 'group_created', 'group_changed', 'lend_ended'];
 
 /** DLG-001: what members lend each other here. Administrators can end it. */
-function Lending({ action, delegations }: { action: string; delegations: Delegation[] }) {
+function Lending({ org, action, delegations }: { org: string; action: string; delegations: Delegation[] }) {
   return <SurfaceCard title="Lent between colleagues" id="lending">
     {delegations.length === 0 ? <p>Nobody is lending anything in this app. Members lend from their Apps page, for up to 30 days.</p> :
       <ul className="context-list">{delegations.map(item => <li key={item.id}>
-        <div><strong>{capabilityLabels[item.capability]}</strong> from <code>{item.delegatorPersonId}</code> to <code>{item.delegatePersonId}</code><br />
+        <div><strong>{capabilityLabels[item.capability]}</strong> from <MemberName organizationId={org} id={item.delegatorPersonId} /> to <MemberName organizationId={org} id={item.delegatePersonId} /><br />
           <LocalTime value={item.startsAt} /> to <LocalTime value={item.endsAt} /></div>
         <ActionForm action={action} method="post" pendingLabel="Ending…">
           <input type="hidden" name="intent" value="end-delegation" /><input type="hidden" name="delegationId" value={item.id} />
@@ -30,12 +31,12 @@ function Lending({ action, delegations }: { action: string; delegations: Delegat
   </SurfaceCard>;
 }
 
-function Requests({ action, self, requests }: { action: string; self: string; requests: AccessRequest[] }) {
+function Requests({ org, action, self, requests }: { org: string; action: string; self: string; requests: AccessRequest[] }) {
   const open = requests.filter(item => item.state === 'requested');
   return <SurfaceCard title="Requests waiting" id="requests">
     {open.length === 0 ? <p>No requests are waiting. Members ask from their organization’s Apps page.</p> :
       <ul className="context-list">{open.map(item => <li key={item.id}>
-        <div><strong>{capabilityLabels[item.capability]}</strong> for {item.days} days<br />Asked by <code>{item.personId}</code>{item.personId === self ? ' · You' : ''}</div>
+        <div><strong>{capabilityLabels[item.capability]}</strong> for {item.days} days<br />Asked by <MemberName organizationId={org} id={item.personId} />{item.personId === self ? ' · You' : ''}</div>
         <p>“{item.reason}”</p>
         <p>Asked <LocalTime value={item.requestedAt} /> · Open until <LocalTime value={item.expiresAt} /></p>
         {item.personId === self ? <p>Another owner or administrator needs to decide on your own request.</p> :
@@ -53,13 +54,13 @@ function Requests({ action, self, requests }: { action: string; self: string; re
   </SurfaceCard>;
 }
 
-function People({ action, revision, assignments, groups }: { action: string; revision: string; assignments: Assignment[]; groups: AssignmentGroup[] }) {
+function People({ org, action, revision, assignments, groups }: { org: string; action: string; revision: string; assignments: Assignment[]; groups: AssignmentGroup[] }) {
   const names = new Map(groups.map(group => [group.id, group.label]));
   const people = [...new Set(assignments.map(item => item.personId))];
   return <SurfaceCard title="Who has access" id="people">
     {people.length === 0 ? <p>Nobody has access yet. Give it below, or approve a request.</p> :
       <ul className="context-list">{people.map(person => <li key={person}>
-        <div><code>{person}</code></div>
+        <div><MemberName organizationId={org} id={person} /></div>
         <ul className="plain-list">{assignments.filter(item => item.personId === person).map(item => <li key={item.id}>
           <strong>{capabilityLabels[item.capability]}</strong> · {item.sourceKind === 'group' ? `Through ${names.get(item.groupId ?? '') ?? 'a group'}` : sourceLabels.direct}
           {' · '}{item.expired ? <StatusBadge tone="neutral">Expired</StatusBadge> : <>until <LocalTime value={item.expiresAt} /></>}
@@ -74,13 +75,13 @@ function People({ action, revision, assignments, groups }: { action: string; rev
   </SurfaceCard>;
 }
 
-function Give({ action, revision, groups }: { action: string; revision: string; groups: AssignmentGroup[] }) {
+function Give({ org, action, revision, groups }: { org: string; action: string; revision: string; groups: AssignmentGroup[] }) {
   return <SurfaceCard title="Give access" id="give">
-    <p>Use the person’s AccessLobby ID from the Members page. Access always has an end date; you can end it sooner.</p>
+    <p>Access always has an end date; you can end it sooner.</p>
     <ActionForm className="context-form" action={action} method="post" pendingLabel="Giving access…">
       <input type="hidden" name="intent" value="give" /><input type="hidden" name="authorityRevision" value={revision} />
-      <label htmlFor="give-person">AccessLobby ID</label>
-      <input id="give-person" name="personId" required pattern="[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}" autoComplete="off" />
+      <label htmlFor="give-person">Person</label>
+      <MemberIdField organizationId={org} id="give-person" />
       <label htmlFor="give-capability">What they can do</label>
       <select id="give-capability" name="capability" required defaultValue="">
         <option value="" disabled>Choose one</option>
@@ -101,15 +102,15 @@ function Give({ action, revision, groups }: { action: string; revision: string; 
   </SurfaceCard>;
 }
 
-function Groups({ action, installationRevision, groups }: { action: string; installationRevision: string; groups: AssignmentGroup[] }) {
+function Groups({ org, action, installationRevision, groups }: { org: string; action: string; installationRevision: string; groups: AssignmentGroup[] }) {
   return <SurfaceCard title="Groups" id="groups">
     <p>A group is a named list of people, such as “Sales team”. Groups are only for this app and never come from organization roles.</p>
     {groups.length > 0 && <ul className="context-list">{groups.map(group => <li key={group.id}>
       <div><strong>{group.label}</strong> · {group.termIds.length} {group.termIds.length === 1 ? 'person' : 'people'}</div>
       {group.followsUnit ? <p>Follows a branch, department or team: people join and leave it there.</p> : <ActionForm className="context-form" action={action} method="post" pendingLabel="Updating group…">
         <input type="hidden" name="groupId" value={group.id} /><input type="hidden" name="groupRevision" value={group.revision} />
-        <label htmlFor={`group-person-${group.id}`}>AccessLobby ID</label>
-        <input id={`group-person-${group.id}`} name="personId" required pattern="[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}" autoComplete="off" />
+        <label htmlFor={`group-person-${group.id}`}>Person</label>
+        <MemberIdField organizationId={org} id={`group-person-${group.id}`} />
         <div className="context-actions">
           <button className="button button-secondary" name="intent" value="group-add" type="submit">Add to group</button>
           <button className="button button-secondary" name="intent" value="group-remove" type="submit"
@@ -163,11 +164,11 @@ export default async function InstallationAccessPage({ params, searchParams }: {
       <Link className="button button-secondary button-compact" href={`${page}/rules`}>Job rules</Link>
     </nav>
     <section className="context-grid">
-      <Requests action={action} self={identity.person.id} requests={requests.data.requests} />
-      <People action={action} revision={access.data.authorityRevision} assignments={access.data.assignments} groups={access.data.groups} />
-      <Give action={action} revision={access.data.authorityRevision} groups={access.data.groups.filter(group => !group.followsUnit)} />
-      <Groups action={action} installationRevision={installation.revision!} groups={access.data.groups} />
-      <Lending action={`${page}/governance`} delegations={lending.data} />
+      <Requests org={id} action={action} self={identity.person.id} requests={requests.data.requests} />
+      <People org={id} action={action} revision={access.data.authorityRevision} assignments={access.data.assignments} groups={access.data.groups} />
+      <Give org={id} action={action} revision={access.data.authorityRevision} groups={access.data.groups.filter(group => !group.followsUnit)} />
+      <Groups org={id} action={action} installationRevision={installation.revision!} groups={access.data.groups} />
+      <Lending org={id} action={`${page}/governance`} delegations={lending.data} />
     </section>
     <details className="information-details"><summary>How changes reach the app</summary>
       <p>Every change is recorded and the app is told. The app asks AccessLobby again before each sensitive action, so ended access stops working within seconds.</p>

@@ -7,3 +7,6 @@
 .grant-results th[scope="row"] { min-width: 20rem; font-weight: 500; }
 .grant-results th[scope="row"] code { overflow-wrap: anywhere; }
 .grant-results td:last-child form { margin-top: .5rem; }
+.entry-requests { list-style: none; margin: 0; padding: 0; }
+.entry-requests li { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; justify-content: space-between; padding: .75rem 0; border-top: 1px solid var(--border); }
+.entry-requests p { margin: 0; overflow-wrap: anywhere; }

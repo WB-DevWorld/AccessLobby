@@ -34,7 +34,9 @@ export async function runRound14OrganizationWorkspaceSmoke({ pool, issuer, apiOr
   };
   const visit = async (name, path) => {
     const page = pages[name], response = await page.goto(origin + path, { waitUntil: 'domcontentloaded' });
-    assert.match(response.headers()['cache-control'] ?? '', /no-store/); privateAbsent(await page.content()); return page;
+    assert.match(response.headers()['cache-control'] ?? '', /no-store/); privateAbsent(await page.content());
+    // Second choices sit behind one press; these checks open them all.
+    await page.locator('details.fold').evaluateAll(folds => folds.forEach(fold => { fold.open = true; })); return page;
   };
   const membersCard = page => page.locator('section.surface-card').filter({ has: page.getByRole('heading', { name: 'Members', exact: true }) });
   const invitationIds = Array.from({ length: 35 }, (_, i) => generated('40000000', i));
@@ -65,10 +67,10 @@ export async function runRound14OrganizationWorkspaceSmoke({ pool, issuer, apiOr
       assert.equal(await card.getByRole('button', { name: 'Save role', exact: true }).count(), 25);
       assert(!(await card.textContent()).includes(actors.owner.id));
       assert.equal((await api(`/v1/organizations/${organizationId}/overview`)).viewerRole, 'owner');
-      const firstIds = await card.locator('li > div > code').allTextContents();
+      const firstIds = await card.locator('li > div [title]').evaluateAll(items => items.map(item => item.title));
       await page.getByRole('link', { name: 'Next members', exact: true }).click();
       await page.waitForURL(url => url.searchParams.get('section') === 'members' && !!url.searchParams.get('after'));
-      const nextIds = await membersCard(page).locator('li > div > code').allTextContents();
+      const nextIds = await membersCard(page).locator('li > div [title]').evaluateAll(items => items.map(item => item.title));
       assert.equal(nextIds.length, 8); assert.equal(new Set([...firstIds, ...nextIds]).size, 33);
       assert(nextIds.includes(actors.owner.id)); privateAbsent(await page.content());
     });
@@ -78,7 +80,7 @@ export async function runRound14OrganizationWorkspaceSmoke({ pool, issuer, apiOr
       await page.getByRole('button', { name: 'Find members', exact: true }).click();
       await page.waitForURL(url => url.searchParams.get('role') === 'administrator' && !url.searchParams.has('after'));
       assert.equal(await membersCard(page).locator('li').count(), 1);
-      assert((await membersCard(page).textContent()).includes(actors.admin.id));
+      assert.deepEqual(await membersCard(page).locator('li > div [title]').evaluateAll(items => items.map(item => item.title)), [actors.admin.id]);
       await page.getByRole('link', { name: 'Reset member filters', exact: true }).click();
       await page.waitForURL(url => url.searchParams.get('section') === 'members' && !url.searchParams.has('role'));
       assert.equal(await membersCard(page).locator('li').count(), 25); privateAbsent(await page.content());

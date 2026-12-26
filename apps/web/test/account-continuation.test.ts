@@ -11,7 +11,7 @@ import { GET } from '../app/auth/login/route';
 import { unseal } from '../lib/oidc';
 
 const id = 'A81B1DB0-98B3-4E61-9922-E1BEDFEFBA11';
-const staticPages = ['/account', '/identity', '/contexts', '/apps', '/apps/access', '/apps/connected', '/apps/manage', '/apps/manage/agents', '/apps/sharing', '/apps/manage/groups', '/switch', '/security', '/security/history'];
+const staticPages = ['/account', '/identity', '/contexts', '/apps', '/apps/access', '/apps/connected', '/apps/manage', '/apps/manage/agents', '/apps/sharing', '/apps/manage/groups', '/apps/manage/tests', '/switch', '/security', '/security/history'];
 
 test('account continuation accepts only its finite GET pages and exact UUID detail routes', () => {
   for (const path of staticPages) {
@@ -39,6 +39,7 @@ test('account continuation accepts only its finite GET pages and exact UUID deta
     '/apps/connected/sample-app/organization?next=x', '/apps/connected//organization', '/apps/connected/sample-app']) assert.equal(accountLoginReturn(path), null);
   assert.equal(accountLoginDestination(`/apps/manage/${id}/support`), 'the app’s support contact');
   assert.equal(accountLoginDestination(`/apps/manage/${id}/keys`), 'the app’s keys');
+  assert.equal(accountLoginDestination(`/apps/manage/${id}/change`), 'the change to your app');
   assert.equal(accountLoginReturn(`/apps/manage/${id}/connection`), `/apps/manage/${id.toLowerCase()}/connection`);
   assert.equal(accountLoginDestination(`/apps/manage/${id}/connection`), 'the app’s connection page');
   for (const path of [undefined, null, [], {}, '', '/', '/admin', '/admin/audit/export', '/auth/logout', '/security/action',

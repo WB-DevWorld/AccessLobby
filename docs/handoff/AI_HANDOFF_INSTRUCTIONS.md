@@ -6,7 +6,7 @@ Use the [root policy](../../AGENTS.md) and [mandatory instructions for the next 
 
 | Task | Read before editing |
 | --- | --- |
-| Any product change | Constitution, contract, `apps/api/src/main.ts` route you will touch, and the matching store. |
+| Any product change | Constitution, contract, the route you will touch in `apps/api/src/controllers/`, and the matching store. |
 | Sign-in or session | `apps/web/lib/oidc.ts`, `apps/web/app/auth/`, `apps/api/src/auth.ts`, `apps/api/src/identity.ts`, ADR 003 and ADR 019. |
 | Organizations | `apps/api/src/organizations.ts`, ADR 006, the contract section that keeps `/v1/me` stable. |
 | Admin or activation | ADR 015–017, `apps/api/src/operators.ts`, `activation-jobs.ts`, `activation-worker.ts`. ADR 031 and `platform-roles.ts`: owners and administrators grant roles from the console with step-up; the CLI bootstraps the first owner. The IAM gateway enforces the saved sign-up choice through `GET /v1/public/registration`; `apply-registration.ts` is an optional second lock. |

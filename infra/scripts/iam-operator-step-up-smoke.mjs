@@ -68,8 +68,8 @@ async function admin(path, init = {}) {
   return init.method ? response : response.json();
 }
 async function createPerson(name) {
-  const username = `al-step-up-${name}-${tag}`, password = b64url(randomBytes(18));
-  await admin('/users', { method: 'POST', body: JSON.stringify({ username, enabled: true, email: `${username}@example.test`,
+  const username = `al-step-up-${name}-${tag}@example.test`, password = b64url(randomBytes(18));
+  await admin('/users', { method: 'POST', body: JSON.stringify({ username, enabled: true, email: username,
     emailVerified: true, firstName: 'Smoke', lastName: name, credentials: [{ type: 'password', value: password, temporary: false }] }) });
   const [user] = await admin(`/users?exact=true&username=${encodeURIComponent(username)}`);
   const person = { username, password, id: user.id };
@@ -186,7 +186,7 @@ function receiveMail(socket) {
 const lastReset = new Map();
 async function resetLink(person) {
   for (let attempt = 0; attempt < 50; attempt++) {
-    const mail = mails.findLast(text => text.includes(`${person.username}@example.test`));
+    const mail = mails.findLast(text => text.includes(person.username));
     const link = mail?.replaceAll('=\r\n', '').replaceAll('=3D', '=').match(/https?:\/\/[^\s"<>]*\/login-actions\/action-token[^\s"<>]*/);
     if (link) return link[0].replaceAll('&amp;', '&');
     await new Promise(done => setTimeout(done, 200));
@@ -199,7 +199,7 @@ async function resetPassword(person, { level, device } = {}) {
   const before = await methods();
   const wait = (lastReset.get(person.id) ?? 0) + 31_000 - Date.now();
   if (wait > 0) await new Promise(done => setTimeout(done, wait));
-  mails.splice(0, mails.length, ...mails.filter(text => !text.includes(`${person.username}@example.test`)));
+  mails.splice(0, mails.length, ...mails.filter(text => !text.includes(person.username)));
   let page = await newPage();
   const abandoned = await start(page);
   let answered = false;

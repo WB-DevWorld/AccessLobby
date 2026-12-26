@@ -14,7 +14,7 @@ Advice from the [retrospective](PROJECT_RETROSPECTIVE.md), 23 December 2026, in 
 | 2 | Create one ordinary person, one owner and one operator per environment | Unblocks acceptance, alerts on the sign-in journey, and issue 237 | The owner, once |
 | 3 | Pause new features until what exists has been tried | Smaller risk and less upkeep | Agreement on a limit |
 | 4 | Release to production weekly, security updates sooner | Small, reversible steps | A fixed slot |
-| 5 | Split `main.ts` and the shared lists by feature | Parallel work without conflicts | A quiet slot after 26 December |
+| 5 | Split the shared lists by feature (`main.ts` is split, [CTL-001](decisions/CTL-001.md)) | Parallel work without conflicts | A quiet slot after 28 December |
 | 6 | Watch five people use it, on their own phones and with a screen reader | Evidence we do not have | Participants |
 | 7 | Move production to three servers, with a restore test and a rehearsed way back | Sign-in survives the loss of one server | The owner's yes and the remaining orders |
 | 8 | Give connected apps a small test set for the contract | Contract changes are noticed at once | Agreement with the app teams |
@@ -30,7 +30,7 @@ Asked on 24 December 2026 in the shared records [0025](https://github.com/WB-Dev
 | ID | Work | There today | Done when | Still open |
 | --- | --- | --- | --- | --- |
 | CO1 | Four rights: see business prices, order, change prices, stop a product | The catalogue of six rights ([ASSIGN-001](decisions/ASSIGN-001.md)) and the check ([ACCESS-001](decisions/ACCESS-001.md)). Every right already has an end date, at most 400 days | One app asks for one action on staging, and a removed person is refused | Which app is first. Whether a *buying* business must first connect each shop, as the check demands today. AI agents: their limits name no business ([MID-004](decisions/MID-004.md)) |
-| CO2 | A list of removed people, ended rights and deleted accounts that survives a restore | Nothing. The ends stand in the database that would be restored | In a rehearsal with an older backup, nobody who was removed gets in before the list is applied | Where it is kept, who may read it, how long, and what the law lets us keep |
+| CO2 | A list of removed people, ended rights and deleted accounts that survives a restore | Built in source: the restore record ([RST-003](decisions/RST-003.md)). It is made from the damaged database at the moment of the restore, so nothing is kept between restores | In a rehearsal with an older backup, nobody who was removed gets in after the list is applied and before the doors open: passed on test databases. Left: the same on a real server | If no copy of the damaged database can be read there is no list. Whether to keep a second copy elsewhere, for how long, and what the law lets us keep |
 | CO3 | A business that merges keeps its old ID | IDs do not change with the name, and no code deletes an organization. There is no way to record a merger | An app that asks with the old ID learns the new one, and no right moves by itself | Who confirms a merger (the owner has not decided who checks businesses) |
 | CO4 | A test of the access check with a database that hangs | `organization-access-hanging.integration.test.ts` runs with the others: every caller is refused within 11 seconds and the next check works again ([ACCESS-001](decisions/ACCESS-001.md)) | Done, 24 December 2026 | Nothing |
 

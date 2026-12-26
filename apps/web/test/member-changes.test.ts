@@ -9,7 +9,7 @@ const origin = 'https://accesslobby.example.test', org = '11111111-1111-4111-811
   ama = '33333333-3333-4333-8333-333333333333', kofi = '44444444-4444-4444-8444-444444444444';
 const identity: CurrentIdentityResult = { state: 'ready', person: { id: me, status: 'active' } };
 const contract = 'accesslobby.organization-member-changes.v0.1';
-const item = (personId: string, extra = {}) => ({ personId, role: 'member', joinedAt: '2026-12-22T10:00:00.000Z', blocked: null, invitationsWithdrawn: 0, stopsManagingApps: false, unitsLeft: [], companyAccess: [], ...extra });
+const item = (personId: string, extra = {}) => ({ personId, role: 'member', joinedAt: '2026-12-22T10:00:00.000Z', blocked: null, invitationsWithdrawn: 0, stopsManagingApps: false, unitsLeft: [], entryEnds: [], companyAccess: [], ...extra });
 const preview = (people: object[], extra = {}) => ({ contract, organizationId: org, viewerRole: 'owner', change: 'remove', people, organizationApps: { total: 0, names: [] }, ...extra });
 const post = (fields: [string, string][]) => new Request(`${origin}/x`, { method: 'POST', headers: { origin, 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(fields) });
 
@@ -44,7 +44,7 @@ test('confirming sends the roles the page showed, and only a full answer counts 
   const both: [string, string][] = [['change', 'remove'], ['person', `${ama}:member`], ['person', `${kofi}:administrator`]];
   const results = (...statuses: string[]) => ({ contract, organizationId: org, change: 'remove', results: statuses.map((status, index) => ({ personId: [ama, kofi][index], status })) });
   const members = `/organizations/${org}?section=members`;
-  assert.equal(await where(run(both, results('changed', 'changed'))), `${members}&notice=members_removed`);
+  assert.equal(await where(run(both, results('changed', 'changed'))), `/organizations/${org}/leavers?notice=removed`);
   assert.deepEqual(calls[0], { path: `/v1/organizations/${org}/member-changes`, init: { method: 'POST', body: { change: 'remove',
     people: [{ personId: ama, expectedRole: 'member' }, { personId: kofi, expectedRole: 'administrator' }] } } });
   assert.equal(await where(run(both, results('changed', 'not_changed'))), `${members}&error=members_partly_changed`);

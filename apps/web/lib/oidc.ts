@@ -23,6 +23,9 @@ export const clientId = () => required('OIDC_CLIENT_ID');
 export const callbackUrl = () => `${origin()}/auth/callback`;
 export const secureCookie = () => origin().startsWith('https://');
 export const flowCookie = () => secureCookie() ? '__Host-al-flow' : 'al-flow';
+/** Present: do not look for an existing sign-in by ourselves. Set after one try, and by signing out here (SES-009). */
+export const askedCookie = () => secureCookie() ? '__Host-al-asked' : 'al-asked';
+export const askedSeconds = 10 * 60;
 export const sessionCookie = () => secureCookie() ? '__Host-al-session' : 'al-session';
 /** The browser keeps the sealed session this long, past the token's own expiry
  * (sealUntil), so an expired envelope can start a silent renewal. An expired
