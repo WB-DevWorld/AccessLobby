@@ -4,7 +4,7 @@ import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { createDatabasePool } from './database.js';
 import { lockRequestAuthentication, RequestAuthenticationError } from './request-authentication.js';
-import { RequestBudgets, loadRequestBudgetConfig, type PrivateBudgetClass, type RequestBudgetDecision } from './request-budget.js';
+import { RequestBudgets, loadRequestBudgetConfig, shareRequestBudget, type PrivateBudgetClass, type RequestBudgetDecision } from './request-budget.js';
 import { attemptCapability, authenticateBearer, budgetRejection, failedCredential, sendRejection } from './request-budget-gate.js';
 import { createHash, randomUUID } from 'node:crypto';
 import { config } from './config.js';
@@ -23,6 +23,7 @@ import { OperatorError, OperatorStore } from './operators.js';
 import { OperatorWaitingStore } from './operator-waiting.js';
 import { assertOperatorAssurance, operatorAssuranceCapability } from './operator-assurance.js';
 import { ApplicationReviewStore } from './application-reviews.js';
+import { PersonEmailLookupStore } from './person-email-lookup.js';
 import { PersonControlStore } from './person-controls.js';
 import { ApplicationLifecycleStore } from './application-lifecycle.js';
 import { ActivationJobStore } from './activation-jobs.js';
@@ -67,7 +68,11 @@ import { InvitationLinksStore } from './invitation-links.js';
 import { EmailInvitationStore } from './email-invitations.js';
 import { AdminStaffImportStore, StaffImportStore, staffImportSettings } from './staff-import.js';
 import { StaffDirectory, staffImportHandler } from './staff-import-scim.js';
+import { OrganizationMemberNamesStore, parseMemberName } from './organization-member-names.js';
 import { OrganizationContactsStore } from './organization-contacts.js';
+import { BillingStore } from './billing.js';
+import { TestApplicationStore } from './test-applications.js';
+import { OrganizationDepartureStore } from './organization-departures.js';
 import { MemberChangesStore, parseMemberChangeQuery } from './member-changes.js';
 import { InvitationReportsStore } from './invitation-reports.js';
 import { parseInviterName } from './inviter-name.js';
@@ -102,16 +107,19 @@ import { PersonAgentStore } from './person-agents.js';
 import { SharingRecordStore } from './sharing-record.js';
 import { standing } from './standing.js';
 import { LegalLinksStore } from './legal-links.js';
+import { PageSpeed, parseVisit } from './page-speed.js';
 import { TermsAcceptanceStore, TermsVersionsStore } from './terms-acceptance.js';
 import { AlertStatus, alertSettings } from './alert-status.js';
 
 const settings = config();
-const requestBudgets = new RequestBudgets(loadRequestBudgetConfig());
+const requestBudgets = new RequestBudgets(shareRequestBudget(loadRequestBudgetConfig()));
 // Same limits, own counters: people browsing the public directory cannot use up
 // the anonymous allowance of the capability document and the legal links.
-const directoryBudgets = new RequestBudgets(loadRequestBudgetConfig());
+const directoryBudgets = new RequestBudgets(shareRequestBudget(loadRequestBudgetConfig()));
 // One page shows up to four pictures, so they are counted apart from the pages.
-const pictureBudgets = new RequestBudgets(loadRequestBudgetConfig());
+const pictureBudgets = new RequestBudgets(shareRequestBudget(loadRequestBudgetConfig()));
+// Speed figures come from the website's own address, so they too are counted apart.
+const speedBudgets = new RequestBudgets(shareRequestBudget(loadRequestBudgetConfig()));
 const pool = createDatabasePool(settings.databaseUrl, event => console.error(JSON.stringify(event)));
 const jwksUri = await awaitDiscovery(settings.issuer, {
   waitMs: (settings.discoveryWaitSeconds ?? 180) * 1000, log: event => console.error(JSON.stringify(event))
@@ -137,13 +145,17 @@ const emailInvitations = new EmailInvitationStore(organizations);
 const staffImportOn = staffImportSettings();
 const staffImport = new StaffImportStore(organizations, staffImportOn);
 const organizationContacts = new OrganizationContactsStore(organizations);
+const organizationMemberNames = new OrganizationMemberNamesStore(organizations);
 const memberChanges = new MemberChangesStore(organizations);
+const departures = new OrganizationDepartureStore(organizations);
+const testApplications = new TestApplicationStore(pool);
 const unitAppRules = new UnitAppRuleStore(pool);
 const operators = new OperatorStore(pool);
 const adminStaffImport = new AdminStaffImportStore(pool, operators, staffImportOn);
 const staffScim = staffImportHandler(staffImportOn && new StaffDirectory(pool, organizations, staffImportOn), staffImportOn, requestBudgets);
 const applicationReviews = new ApplicationReviewStore(pool, operators);
 const personControls = new PersonControlStore(pool, operators);
+const personEmailLookup = new PersonEmailLookupStore(pool, operators);
 const adminDeletionRequests = new AdminDeletionRequestsStore(pool, operators);
 const invitationReports = new InvitationReportsStore(pool, operators);
 const applicationLifecycle = new ApplicationLifecycleStore(pool);
@@ -215,6 +227,8 @@ const companyChecks = new OutsideAppStore(pool, operators);
 const verifyMachine = machineTokenVerifier(settings.issuer, jwksUri);
 const adminMachineIdentities = new AdminMachineIdentityStore(pool, operators);
 const legalLinks = new LegalLinksStore(pool, operators);
+const pageSpeed = new PageSpeed(pool, operators);
+const billing = new BillingStore(pool, operators, organizations);
 const termsAcceptance = new TermsAcceptanceStore(pool);
 const termsVersions = new TermsVersionsStore(pool, operators);
 const applicationDirectory = new ApplicationDirectoryStore(pool, process.env.DESCRIPTION_WRITER_ENABLED === 'true');
@@ -227,7 +241,7 @@ alerts.start();
 @Controller()
 class ApiController {
   /** The last minute's directory counts are written before the process ends. */
-  async onApplicationShutdown() { await directoryVisibility.flush(); }
+  async onApplicationShutdown() { await directoryVisibility.flush(); await pageSpeed.flush(); }
 
   constructor(@Inject('VERIFY') private readonly verifyToken: VerifyToken,
     @Inject('STORE') private readonly identities: IdentityStore) {}
@@ -273,6 +287,17 @@ class ApiController {
         validSignupClientId(client) ? () => applicationSignup.admitsClient(client) : undefined);
       return res.status(open ? 204 : 403).end();
     } catch { return res.status(503).end(); }
+  }
+
+  /** SPD-001: one visit's speed, sent by the website without anything about the visitor. */
+  @Post('v1/public/page-speed')
+  addPageSpeed(@Req() req: any, @Res() res: any, @Body() body: any) {
+    res.setHeader('cache-control', 'no-store');
+    if (!this.acceptBudget(res, speedBudgets.decideAnonymous('capability', req.socket?.remoteAddress))) return;
+    const visit = parseVisit(body);
+    if (!visit) return res.status(400).json({ error: 'invalid_page_speed' });
+    pageSpeed.add(visit);
+    return res.status(204).end();
   }
 
   // Public, unauthenticated: where the privacy notice and terms are hosted.
@@ -321,11 +346,14 @@ class ApiController {
       // ADR 032: remember which apps this person uses. Never blocks sign-in.
       try { await accountConnections.record(id, actor); }
       catch { console.warn(JSON.stringify({ event: 'account.connection_record_failed', requestId })); }
+      // PPL-001: so an operator can find this account by its address. Never blocks sign-in either.
+      try { await personEmailLookup.record(id, actor); }
+      catch { console.warn(JSON.stringify({ event: 'person.email_lookup_record_failed', requestId })); }
       connectionSignals.accepted(actor.client, 'identity');
       return {
       contract: 'accesslobby.identity.v0.1', person: { id, status: 'active' }, requestId,
-      // REC-001: only the AccessLobby website learns this, to warn the person on its own pages.
-      ...(actor.client === 'accesslobby-web' && await accountRecovery.isOpen(id) ? { accountRecoveryOpen: true } : {}),
+      // REC-001, REG-002: only the AccessLobby website learns this, for the person's own pages.
+      ...(actor.client === 'accesslobby-web' ? await accountRecovery.websiteNotes(id) : {}),
       ...(['1', '2'].includes(req.headers['x-accesslobby-session-receipt']) ?
         { peerSession: await this.withSignal(actor.client, 'receipt', () => peerSessions.issue(actor, id, req.headers['x-accesslobby-session-receipt'] === '2')) } : {}),
       };
@@ -683,6 +711,13 @@ class ApiController {
     });
   }
 
+  /** PPL-001: the account that belongs to one whole email address, which stays out of the address and the log. */
+  @Post('v1/admin/people/email-lookup')
+  @HttpCode(200)
+  operatorPersonByEmail(@Req() req: any, @Res() res: any, @Body() body: unknown) {
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => personEmailLookup.find(id, body, actor));
+  }
+
   @Get('v1/admin/operators')
   operatorDirectoryList(@Req() req: any, @Res() res: any) {
     return this.withOperatorPerson(req, res, (id, _requestId, actor) => operatorDirectory.list(id, actor, req.query));
@@ -817,6 +852,51 @@ class ApiController {
   }
 
   // AIC-001: the AI switch, its monthly limit and spending, and the texts it writes.
+  /** BILL-001: plans and invoices. Every route answers "not found" unless BILLING_ENABLED is `true`. */
+  @Get('v1/organizations/:organizationId/billing')
+  organizationBilling(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => billing.forOrganization(id, this.id(orgId), actor), true);
+  }
+
+  @Get('v1/admin/page-speed')
+  operatorPageSpeed(@Req() req: any, @Res() res: any) {
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => pageSpeed.overview(id, actor));
+  }
+
+  @Get('v1/admin/billing')
+  operatorBilling(@Req() req: any, @Res() res: any) {
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => billing.overview(id, actor));
+  }
+
+  @Post('v1/admin/billing/plans')
+  @HttpCode(200)
+  operatorAddPlan(@Req() req: any, @Res() res: any, @Body() body: any) {
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => billing.addPlan(id, body, actor));
+  }
+
+  @Post('v1/admin/billing/plans/:planId/retire')
+  @HttpCode(200)
+  operatorRetirePlan(@Req() req: any, @Res() res: any, @Param('planId') planId: string, @Body() body: any) {
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => billing.retirePlan(id, planId, body, actor));
+  }
+
+  @Put('v1/admin/billing/organizations/:organizationId/plan')
+  operatorSetPlan(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string, @Body() body: any) {
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => billing.setPlan(id, orgId, body, actor));
+  }
+
+  @Post('v1/admin/billing/invoices')
+  @HttpCode(200)
+  operatorIssueInvoice(@Req() req: any, @Res() res: any, @Body() body: any) {
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => billing.issue(id, body, actor));
+  }
+
+  @Post('v1/admin/billing/invoices/:invoiceId/settle')
+  @HttpCode(200)
+  operatorSettleInvoice(@Req() req: any, @Res() res: any, @Param('invoiceId') invoiceId: string, @Body() body: any) {
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => billing.settle(id, invoiceId, body, actor));
+  }
+
   @Get('v1/admin/ai')
   operatorAi(@Req() req: any, @Res() res: any) {
     return this.withOperatorPerson(req, res, (id, _requestId, actor) => platformAi.detail(id, req.query, actor));
@@ -1104,6 +1184,22 @@ class ApiController {
   @Post('v1/applications')
   requestApplication(@Req() req: any, @Res() res: any, @Body() body: any) {
     return this.withPerson(req, res, (id, _requestId, actor) => applications.request(id, body, actor), true, undefined, 'app-registration-write');
+  }
+
+  /** TST-001: test apps, which work without a domain proof or a review and only on the maker's own computer. */
+  @Get('v1/application-tests')
+  testApplications(@Req() req: any, @Res() res: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => testApplications.list(id, actor), true);
+  }
+
+  @Post('v1/application-tests')
+  createTestApplication(@Req() req: any, @Res() res: any, @Body() body: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => testApplications.create(id, body, actor), true, undefined, 'app-registration-write');
+  }
+
+  @Post('v1/application-tests/:applicationId/end')
+  endTestApplication(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => testApplications.end(id, this.id(appId), actor), true, undefined, 'app-registration-write');
   }
 
   @Get('v1/applications/mine')
@@ -1971,7 +2067,7 @@ class ApiController {
   createOrganization(@Req() req: any, @Res() res: any, @Body() body: any) {
     return this.withPerson(req, res, (id, _requestId, actor) => {
       const input = parseOrganizationCreateBody(body);
-      return organizations.create(id, input.name, actor, input.profile);
+      return organizations.create(id, input.name, actor, input.profile, parseMemberName(body.memberName));
     }, true);
   }
 
@@ -2015,6 +2111,24 @@ class ApiController {
   @Get('v1/organizations/:organizationId/members')
   organizationMembers(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string) {
     return this.withPerson(req, res, (id, _requestId, actor) => organizationWorkspace.members(id, this.id(orgId), req.query, actor), true);
+  }
+
+  /** NAM-001: names for the person IDs a page already shows. */
+  @Get('v1/organizations/:organizationId/member-names')
+  organizationMemberNameList(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => organizationMemberNames.names(id, this.id(orgId), req.query, actor), true);
+  }
+
+  /** NAM-001: the name this person shows to the organization. */
+  @Put('v1/organizations/:organizationId/my-name')
+  setOwnMemberName(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string, @Body() body: unknown) {
+    return this.withPerson(req, res, (id, _requestId, actor) => organizationMemberNames.setOwn(id, this.id(orgId), body, actor), true);
+  }
+
+  /** NAM-001: who sees the member list. Owners only. */
+  @Put('v1/organizations/:organizationId/member-list')
+  setMemberListVisibility(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string, @Body() body: unknown) {
+    return this.withPerson(req, res, (id, _requestId, actor) => organizationMemberNames.setVisibility(id, this.id(orgId), body, actor), true);
   }
 
   @Get('v1/organizations/:organizationId/invitations')
@@ -2100,6 +2214,12 @@ class ApiController {
   @HttpCode(200)
   applyMemberChanges(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string, @Body() body: unknown) {
     return this.withPerson(req, res, (id, _requestId, actor) => memberChanges.apply(id, this.id(orgId), body, actor), true);
+  }
+
+  /** LEAVE-001: who left, and for each app whether it is closed, waiting or cannot be confirmed. */
+  @Get('v1/organizations/:organizationId/departures')
+  organizationDepartures(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => departures.list(id, this.id(orgId), req.query, actor), true);
   }
 
   @Delete('v1/organizations/:organizationId/email-invitations/:invitationId')
@@ -2242,4 +2362,5 @@ app.use('/v1/preview', (_req: any, res: any) => {
 app.useBodyParser('json', { limit: '400kb', type: ['application/json', 'application/scim+json'] });
 app.enableShutdownHooks();
 directoryVisibility.start();
+pageSpeed.start();
 await app.listen(settings.port, '0.0.0.0');

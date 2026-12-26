@@ -39,7 +39,7 @@ export function parseBusinessCategory(value: unknown): string | null {
 
 /** POST /v1/organizations: exact keys; name keeps its existing validation in the store. */
 export function parseOrganizationCreateBody(body: unknown): { name: unknown; profile: OrganizationProfileInput } {
-  if (!plain(body) || Object.keys(body).some(key => !['name', 'organizationType', 'businessCategory'].includes(key))) {
+  if (!plain(body) || Object.keys(body).some(key => !['name', 'organizationType', 'businessCategory', 'memberName'].includes(key))) {
     return fail(400, 'invalid_organization_request');
   }
   return { name: body.name, profile: { organizationType: parseOrganizationType(body.organizationType),

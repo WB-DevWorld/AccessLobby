@@ -161,3 +161,22 @@ test('an expired authentic envelope renews the sign-in silently on account pages
     assert.equal(calls, 0);
   });
 });
+
+test('without a session on this site an existing sign-in is looked for once, and never after signing out here', async () => {
+  await withEnvironment(async () => {
+    globalThis.fetch = (async () => { throw new Error('unexpected_network_request'); }) as typeof fetch;
+    const visit = (path: string, cookie = '', headers: Record<string, string> = { 'sec-fetch-mode': 'navigate', 'sec-fetch-dest': 'document' }) =>
+      proxy(new NextRequest(`http://localhost:3000${path}`, { headers: { ...headers, ...(cookie ? { cookie } : {}) } }));
+    for (const path of pages) {
+      const first = await visit(path);
+      assert.equal(first.status, 303, path);
+      const location = new URL(first.headers.get('location')!);
+      assert.deepEqual([location.pathname, location.searchParams.get('intent'), location.searchParams.get('returnTo')], ['/auth/login', 'renew', path.toLowerCase()]);
+      assert.match(first.headers.get('set-cookie')!, /^al-asked=1;.*Max-Age=600;.*HttpOnly/i);
+      for (const cookie of ['al-asked=1', 'al-flow=pending']) assert.equal((await visit(path, cookie)).headers.get('x-middleware-next'), '1', `${path} ${cookie}`);
+      assert.equal((await visit(path, '', {})).headers.get('x-middleware-next'), '1', 'not a browser navigation');
+      assert.equal((await visit(path, '', { 'sec-fetch-mode': 'navigate', 'sec-fetch-dest': 'document', 'sec-purpose': 'prefetch' })).headers.get('x-middleware-next'), '1');
+    }
+    for (const path of ['/', '/help', '/admin', '/apps/manage/new?x=1']) assert.equal((await visit(path)).headers.get('x-middleware-next'), '1', path);
+  });
+});

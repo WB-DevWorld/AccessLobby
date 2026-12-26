@@ -44,7 +44,8 @@ test('people pages and page filters accept only what was asked for', () => {
   assert.equal(parseUnitPeople({ ...value, nextCursor: uuid(2) }, org, uuid(3), 'members', {}), null, 'a next page needs a full page');
   assert.deepEqual(parseUnitPageQuery({ find: '0000AB', addAfter: uuid(5), notice: 'saved' }),
     { people: { personIdPrefix: '0000ab' }, candidates: { after: uuid(5) }, notice: 'saved' });
-  for (const bad of [{ find: '%' }, { after: 'x' }, { page: '2' }, { find: ['a', 'b'] }]) assert.equal(parseUnitPageQuery(bad), null);
+  assert.deepEqual(parseUnitPageQuery({ find: ' Abed ' }), { people: { name: 'Abed' }, candidates: {} }, 'a name made of ID letters is a name');
+  for (const bad of [{ find: 'a\u0000b' }, { find: 'a'.repeat(81) }, { after: 'x' }, { page: '2' }, { find: ['a', 'b'] }]) assert.equal(parseUnitPageQuery(bad), null);
 });
 
 test('an outage, a refusal and an ended session read differently', async () => {

@@ -4,13 +4,19 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { AppCards } from '../components/app-cards';
 import { applicationFavouriteContract, handleFavouriteChange } from '../lib/application-favourites';
-import { groupApplications, orderApplications } from '../lib/application-order';
+import { continueApplication, groupApplications, orderApplications } from '../lib/application-order';
 import { parseAvailableApplications, type AvailableApplication } from '../lib/applications';
 
 const origin = 'https://account.example.test', id = '11111111-1111-4111-8111-111111111111';
 const app = (name: string, extra: Partial<AvailableApplication> = {}): AvailableApplication =>
   ({ id: `${name.toLowerCase()}-id`, name, admission: 'authenticated_open', admitted: true, ...extra });
 const used = (day: number) => ({ lastUsedAt: `2026-12-${String(day).padStart(2, '0')}T10:00:00.000Z` });
+
+test('"Continue to" offers the app used last, and only one the person can open', () => {
+  const opens = { launchUrl: 'https://app.example.test/' };
+  assert.equal(continueApplication([app('Early', { ...used(3), ...opens }), app('Late', { ...used(9), ...opens }), app('Never', opens)])?.name, 'Late');
+  assert.equal(continueApplication([app('Shut', { ...used(9), ...opens, admitted: false }), app('No address', used(8)), app('Never', opens)]), null);
+});
 
 test('favourites come first, then the five most recently used, and each app appears once', () => {
   const apps = [app('Zebra'), app('Apple'), app('Old', used(1)), app('New', used(9)), app('Star', { favourite: true, ...used(12) }),

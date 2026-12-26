@@ -55,6 +55,12 @@ export class AccountExportStore extends AccountSessionsStore {
           SELECT inviter_name FROM organization_invitations WHERE invited_by=$1
           UNION ALL SELECT inviter_name FROM organization_email_invitations WHERE invited_by=$1) n
         WHERE inviter_name IS NOT NULL ORDER BY inviter_name LIMIT $2`, [personId, limit]);
+      // NAM-001: the name this person shows to each organization.
+      const memberNames = await db.query<{ organization_id: string; organization_name: string; name: string; updated_at: Date }>(
+        `SELECT n.organization_id,o.name AS organization_name,n.name,n.updated_at FROM organization_member_names n
+          JOIN organizations o ON o.id=n.organization_id WHERE n.person_id=$1 ORDER BY n.organization_id LIMIT $2`, [personId, limit]);
+      // PPL-001: that an operator can find this account by its address, and since when. The fingerprint itself says nothing to a person.
+      const emailLookup = (await db.query<{ updated_at: Date }>('SELECT updated_at FROM person_email_lookups WHERE person_id=$1', [personId])).rows[0];
       const reports = await db.query<{ invitation_id: string; organization_id: string; reason: string; status: string; created_at: Date; closed_at: Date | null }>(
         `SELECT invitation_id,organization_id,reason,status,created_at,closed_at FROM organization_invitation_reports
           WHERE reporter_person_id=$1 ORDER BY created_at,id LIMIT $2`, [personId, limit]);
@@ -145,7 +151,7 @@ export class AccountExportStore extends AccountSessionsStore {
       await db.query('COMMIT');
       if (actor.expiresAt! <= Math.floor(Date.now() / 1000)) return fail(401, 'account_session_unauthorized');
       const list = <T, R>(rows: T[], map: (row: T) => R) => rows.slice(0, accountExportListLimit).map(map);
-      const truncated = [links, memberships, units, invitations, names, reports, contacts, connections, favourites, grants, members, owned, sessions, events, roles, recoveryKeys, recoveryRequests, choices, accessRequests, jobs, participation, delegations, machines, agentPermissions, agentChanges, sharing, identityChecks, acceptedTerms]
+      const truncated = [links, memberships, units, invitations, names, memberNames, reports, contacts, connections, favourites, grants, members, owned, sessions, events, roles, recoveryKeys, recoveryRequests, choices, accessRequests, jobs, participation, delegations, machines, agentPermissions, agentChanges, sharing, identityChecks, acceptedTerms]
         .some(result => result.rows.length > accountExportListLimit);
       return {
         contract: accountExportContract,
@@ -161,7 +167,10 @@ export class AccountExportStore extends AccountSessionsStore {
         invitationsReceived: list(invitations.rows, row => ({ invitationId: row.id, organizationId: row.organization_id,
           organizationName: row.name, role: row.role, status: row.status, createdAt: iso(row.created_at),
           expiresAt: iso(row.expires_at), decidedAt: iso(row.decided_at), ...(row.email ? { sentToEmail: row.email } : {}) })),
+        findableByEmailSince: iso(emailLookup?.updated_at ?? null),
         namesGivenOnInvitations: list(names.rows, row => row.inviter_name),
+        namesShownToOrganizations: list(memberNames.rows, row => ({ organizationId: row.organization_id, organizationName: row.organization_name,
+          name: row.name, updatedAt: iso(row.updated_at) })),
         invitationsReported: list(reports.rows, row => ({ invitationId: row.invitation_id, organizationId: row.organization_id,
           reason: row.reason, status: row.status, reportedAt: iso(row.created_at), closedAt: iso(row.closed_at) })),
         organizationsListingYouAsContact: list(contacts.rows, row => ({ organizationId: row.organization_id, contactFor: row.kind, name: row.name,

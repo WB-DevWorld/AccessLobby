@@ -1,6 +1,6 @@
 import type { Pool, PoolClient } from 'pg';
 import type { AuthenticatedSubject } from './auth.js';
-import { applicationLaunchUrl } from './application-launch.js';
+import { applicationEntryUrl } from './application-launch.js';
 import { isCurrentPersonAuthentication } from './identity.js';
 import { OperatorError } from './operators.js';
 import { validId } from './organizations.js';
@@ -81,11 +81,8 @@ export class AccountApplicationAccessStore {
         const admitted = available && (row.admission === 'authenticated_open' || status === 'active');
         const reason = !available ? 'application_unavailable' as const : row.admission === 'authenticated_open' ? 'authenticated_open' as const :
           status === 'active' ? 'grant_active' as const : status === 'expired' ? 'grant_expired' as const : 'grant_revoked' as const;
-        let launchUrl: string | undefined;
         const stored = links.find(link => link.application_id === row.id)?.launch_url;
-        if (admitted && stored && !['accesslobby-web', 'accesslobby-api'].includes(row.client_id)) {
-          try { launchUrl = applicationLaunchUrl(stored, row.redirect_uri); } catch { /* Invalid navigation metadata has no link. */ }
-        }
+        const launchUrl = admitted && !['accesslobby-web', 'accesslobby-api'].includes(row.client_id) ? applicationEntryUrl(stored, row.redirect_uri) : null;
         return { application: { id: row.id, clientId: row.client_id, name: row.name, status: row.status,
           admission: row.admission, trustClass: row.trust_class },
         grant: { status, grantedAt: row.granted_at.toISOString(), expiresAt: row.expires_at?.toISOString() ?? null,

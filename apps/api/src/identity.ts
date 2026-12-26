@@ -49,8 +49,25 @@ export async function currentDeviceCutoff(db: PoolClient, personId: string): Pro
 export class PostgresIdentityStore implements IdentityStore {
   constructor(private readonly pool: Pool) {}
 
+  /** One read of the link, the person and the device cutoff together. */
+  private async known(db: Pool | PoolClient, issuer: string, subject: string): Promise<Identity | null> {
+    const row = (await db.query<{ id: string; status: Identity['status']; session_not_before: string;
+      not_before: string | null; kept_issuer: string | null; kept_sid: string | null }>(
+      `SELECT p.id,p.status,p.session_not_before,c.not_before,c.kept_issuer,c.kept_sid
+        FROM iam_subject_links l JOIN persons p ON p.id=l.person_id LEFT JOIN person_device_cutoffs c ON c.person_id=p.id
+        WHERE l.issuer=$1 AND l.subject=$2`, [issuer, subject])).rows[0];
+    if (!row) return null;
+    const cutoff = Number(row.session_not_before);
+    return { id: row.id, status: row.status, ...(cutoff > 0 ? { sessionNotBefore: cutoff } : {}),
+      ...(row.not_before !== null ? { deviceCutoff: { notBefore: Number(row.not_before), keptIssuer: row.kept_issuer!, keptSid: row.kept_sid! } } : {}) };
+  }
+
   async resolve(actor: AuthenticatedSubject): Promise<Identity> {
     const { issuer, subject } = actor;
+    // Every request comes through here, and nearly all are from people already
+    // known: one read, no lock, so one person's parallel requests never queue.
+    const known = await this.known(this.pool, issuer, subject);
+    if (known) return known;
     const db: PoolClient = await this.pool.connect();
     try {
       await db.query('BEGIN');
@@ -58,18 +75,8 @@ export class PostgresIdentityStore implements IdentityStore {
       // The advisory lock serializes first login for a particular (issuer, subject).
       // A unique constraint remains the final protection against duplicates.
       await db.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [JSON.stringify([issuer, subject])]);
-      const existing = await db.query<Identity & { session_not_before: string }>(
-        'SELECT p.id, p.status, p.session_not_before FROM iam_subject_links l JOIN persons p ON p.id = l.person_id WHERE l.issuer = $1 AND l.subject = $2',
-        [issuer, subject]
-      );
-      if (existing.rows[0]) {
-        const row = existing.rows[0];
-        const deviceCutoff = await currentDeviceCutoff(db, row.id);
-        await db.query('COMMIT');
-        const cutoff = Number(row.session_not_before);
-        return { id: row.id, status: row.status, ...(cutoff > 0 ? { sessionNotBefore: cutoff } : {}),
-          ...(deviceCutoff ? { deviceCutoff } : {}) };
-      }
+      const existing = await this.known(db, issuer, subject);
+      if (existing) { await db.query('COMMIT'); return existing; }
       const id = randomUUID();
       await db.query('INSERT INTO persons (id, status) VALUES ($1, $2)', [id, 'active']);
       await db.query('INSERT INTO iam_subject_links (issuer, subject, person_id) VALUES ($1, $2, $3)', [issuer, subject, id]);

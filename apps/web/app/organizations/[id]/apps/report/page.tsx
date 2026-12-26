@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { MemberName } from '@/components/member-name';
 import { AppShell } from '@/components/app-shell';
 import { LocalTime } from '@/components/local-time';
 import { RetryButton } from '@/components/retry-button';
@@ -13,9 +14,9 @@ export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Who has access', robots: { index: false, follow: false } };
 const roleLabels = { owner: 'Owner', administrator: 'Administrator', member: 'Member' } as const;
 
-function Person({ row }: { row: AccessReportRow }) {
+function Person({ org, row }: { org: string; row: AccessReportRow }) {
   const status = row.participant ? (row.participant.kind === 'guest' ? 'Guest' : `Supplier${row.participant.supplierName ? `: ${row.participant.supplierName}` : ''}`) : null;
-  return <><code>{row.personId}</code><br />{roleLabels[row.role]}{row.job && <> · {row.job}</>}
+  return <><MemberName organizationId={org} id={row.personId} /><br />{roleLabels[row.role]}{row.job && <> · {row.job}</>}
     {status && <><br />{status} until <LocalTime value={row.participant!.endsAt} /></>}</>;
 }
 
@@ -59,7 +60,7 @@ export default async function AccessReportPage({ params }: { params: Promise<{ i
           {rows.length > 0 && <div className="grant-results" role="region" aria-label={`Access in ${app.applicationName}`} tabIndex={0}>
             <table><thead><tr>{['Person', 'Access', 'Why', 'Until'].map(label => <th scope="col" key={label}>{label}</th>)}</tr></thead>
               <tbody>{rows.map((row, index) => <tr key={`${row.personId}-${row.capability}-${row.sourceKind}-${index}`}>
-                <th scope="row"><Person row={row} /></th><td>{capabilityLabels[row.capability]}</td><td>{reportSourceLabel(row)}</td>
+                <th scope="row"><Person org={id} row={row} /></th><td>{capabilityLabels[row.capability]}</td><td>{reportSourceLabel(row)}</td>
                 <td><LocalTime value={row.expiresAt} /></td>
               </tr>)}</tbody></table>
           </div>}

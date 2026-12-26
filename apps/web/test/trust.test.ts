@@ -18,5 +18,5 @@ test('every number on the trust page is the one the service enforces', () => {
 
 test('the page calls the default legal texts drafts for as long as they are drafts', () => {
   for (const name of ['privacy-notice', 'terms-of-service']) assert.match(source(`docs/legal/${name}.md`), /DRAFT — NOT YET IN FORCE/);
-  assert.match(source('apps/web/app/trust/page.tsx'), /source === 'default'/);
+  assert.match(source('apps/web/app/trust/page.tsx'), /legalPages\[document\]\.draft/);
 });

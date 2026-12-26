@@ -87,7 +87,7 @@ test('owner profile change sends an exact PATCH and redirects to a fresh read of
   const saved = (body: Record<string, unknown>) => Response.json({ organizationId: org, ...body, typeStatus: 'self_described', changed: true });
   const result = await handleOrganizationProfileAction(form(`/organizations/${org}/profile/action`, { organizationType: 'cooperative', businessCategory: ' Cocoa farming ' }),
     origin, org.toUpperCase(), { getIdentity: async () => identity, api: async (path, init) => { calls.push({ path, init }); return saved(init!.body as Record<string, unknown>); } });
-  assert.equal(result.headers.get('location'), `${origin}/organizations/${org}?notice=profile`);
+  assert.equal(result.headers.get('location'), `${origin}/organizations/${org}?section=settings&notice=profile`);
   assert.deepEqual(calls, [{ path: `/v1/organizations/${org}/profile`, init: { method: 'PATCH', body: { organizationType: 'cooperative', businessCategory: 'Cocoa farming' } } }] as Call[]);
   const cleared = await handleOrganizationProfileAction(form(`/organizations/${org}/profile/action`, { organizationType: '', businessCategory: '' }),
     origin, org, { getIdentity: async () => identity, api: async (path, init) => { calls.push({ path, init }); return saved(init!.body as Record<string, unknown>); } });

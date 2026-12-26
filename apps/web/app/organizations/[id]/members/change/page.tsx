@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ActionForm } from '@/components/action-form';
+import { MemberName } from '@/components/member-name';
 import { AppShell } from '@/components/app-shell';
 import { LocalTime } from '@/components/local-time';
 import { RetryButton } from '@/components/retry-button';
@@ -24,6 +25,7 @@ function effects(person: MemberChangePerson, preview: MemberChangePreview, you: 
   if (change === 'owner') list.push('They can remove anyone, including you, and choose other owners.');
   if (change === 'administrator' && person.role === 'member') list.push('They can invite and remove members, and manage this organization’s apps and contacts.');
   if (person.unitsLeft.length) list.push(`${you ? 'You' : 'They'} leave ${person.unitsLeft.length === 1 ? '' : `${person.unitsLeft.length} branches, departments or teams: `}${person.unitsLeft.slice(0, 5).join(', ')}${person.unitsLeft.length > 5 ? ' and others' : ''}.`);
+  if (person.entryEnds.length) list.push(`${you ? 'You' : 'They'} can no longer enter ${person.entryEnds.slice(0, 5).join(', ')}${person.entryEnds.length > 5 ? ` and ${person.entryEnds.length - 5} more` : ''}.`);
   for (const access of person.companyAccess) list.push(`${you ? 'You' : 'They'} lose “${Object.hasOwn(capabilityLabels, access.permission) ? capabilityLabels[access.permission] : access.permission}” in ${access.application}.`);
   return list;
 }
@@ -54,20 +56,20 @@ export default async function MemberChangePage({ params, searchParams }: {
   const title = leaving ? `Leave ${name}?` : change === 'remove' ? `Remove from ${name}?` : `Change roles in ${name}?`;
   return frame(<>
     {refused.length > 0 && <SurfaceCard title={allowed.length ? 'Some people cannot be changed' : leaving ? 'You cannot leave yet' : 'This change is not possible'}>
-      <ul className="context-list">{refused.map(item => <li key={item.personId}><code>{item.personId}</code>{item.personId === you && ' · You'}{item.role && ` · ${item.role}`}
+      <ul className="context-list">{refused.map(item => <li key={item.personId}><MemberName organizationId={id} id={item.personId} />{item.personId === you && ' · You'}{item.role && ` · ${item.role}`}
         <p>{memberChangeBlocks[item.blocked!]}</p></li>)}</ul>
       {allowed.length > 0 && <p><Link className="button button-secondary" href={memberChangeHref(id, { change, people: allowed.map(item => item.personId) })}>Continue without them</Link></p>}
     </SurfaceCard>}
     {allowed.length > 0 && <SurfaceCard title="What will change">
       <ul className="context-list">{allowed.map(item => <li key={item.personId}>
-        <code>{item.personId}</code>{item.personId === you && ' · You'} · <strong>{item.role}</strong>{item.joinedAt && <> · Joined <LocalTime value={item.joinedAt} dateOnly /></>}
+        <MemberName organizationId={id} id={item.personId} />{item.personId === you && ' · You'} · <strong>{item.role}</strong>{item.joinedAt && <> · Joined <LocalTime value={item.joinedAt} dateOnly /></>}
         <ul>{effects(item, data, item.personId === you).map(effect => <li key={effect}>{effect}</li>)}</ul>
       </li>)}</ul>
       <h3>What stays the same</h3>
       <ul>
         <li>{leaving ? 'You keep your' : 'They keep their'} AccessLobby account, and {leaving ? 'your' : 'their'} place in other organizations.</li>
-        <li>Entry to an app that {leaving ? 'you were' : 'someone was'} given individually is not taken away here. An app’s managers do that in Developer tools.</li>
-        <li>Each app keeps its own data and roles. {change === 'remove' ? 'An app may take a little time to notice the change.' : 'Roles inside an app are set in that app.'}</li>
+        <li>{change === 'remove' ? 'Apps that do not belong to this organization decide themselves who may enter.' : 'Entry that was given in an app stays as it is.'}</li>
+        <li>Each app keeps its own data and roles. {change === 'remove' ? leaving ? 'An app may take a little time to notice the change.' : 'Next you see, for each app, whether it has closed.' : 'Roles inside an app are set in that app.'}</li>
         {change === 'remove' && <li>The organization’s apps stay with the organization.</li>}
       </ul>
       {refused.length === 0 && <ActionForm action={`${path}/members/change/action`} method="post" className="context-form" pendingLabel={leaving ? 'Leaving…' : 'Saving changes…'}>

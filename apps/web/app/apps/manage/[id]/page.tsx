@@ -5,11 +5,11 @@ import { ActionForm } from '@/components/action-form';
 import { RetryButton } from '@/components/retry-button';
 import { LocalTime } from '@/components/local-time';
 import { isPublicRegistrationEnabled } from '@/lib/features';
-import { AccountAccessState, AvailabilityPanel, DataRow, StatusBadge, SurfaceCard } from '@/components/ui';
+import { AccountAccessState, ArrowLink, AvailabilityPanel, DataRow, StatusBadge, SurfaceCard } from '@/components/ui';
 import { applicationSignupNotices, effectiveSignup, signupChangeEffect, parseApplicationSignupDetail, type ApplicationSignupDetail } from '@/lib/application-signup';
 import { getCurrentIdentity, identityApi } from '@/lib/current-identity';
 import { organizationChoiceLabel, sharedNames } from '@/lib/organization-facts';
-import { applicationLifecycleNotices, lifecycleUuid, ownerApplicationState, parseApplicationLifecycle } from '@/lib/application-lifecycle';
+import { applicationLifecycleNotices, lifecycleUuid, ownerApplicationState, type OwnerApplication, parseApplicationLifecycle } from '@/lib/application-lifecycle';
 import { ownerProgressCopy, parseOwnerApplicationProgress, type OwnerApplicationProgress } from '@/lib/owner-application-progress';
 import { applicationTransferNotices, parseApplicationTransferState, type ApplicationTransferState } from '@/lib/application-transfers';
 import { issuer } from '@/lib/oidc';
@@ -32,6 +32,8 @@ function SignupCard({ appId, detail, noticeKey }: { appId: string; detail: Appli
   return <section id="signup"><SurfaceCard title="Sign-up">
     {notice && <p className={`context-alert${success ? ' context-success' : ''}`} role={success ? 'status' : 'alert'}>{notice}</p>}
     <p><StatusBadge tone={state.tone}>{state.label}</StatusBadge></p>
+    {/* Before the app is on nobody can sign up, so this is a choice for later and never a warning. */}
+    {app.status === 'requested' && <p>This app is not on yet. Choose now whether new people may join once it is.</p>}
     <p>{state.detail}</p>
     <dl>
       <DataRow label="People on record">{detail.members === 1 ? '1 person' : `${detail.members} people`} so far. Counts everyone who has entered or been given access, also if they no longer use the app.</DataRow>
@@ -41,7 +43,7 @@ function SignupCard({ appId, detail, noticeKey }: { appId: string; detail: Appli
       pendingLabel={open ? 'Closing sign-up…' : 'Opening sign-up…'}>
       <input type="hidden" name="intent" value="change-signup" /><input type="hidden" name="expectedVersion" value={app.signup.version} />
       <input type="hidden" name="open" value={open ? 'false' : 'true'} />
-      <button className={`button ${open ? 'button-danger' : 'button-primary'}`} type="submit"
+      <button className={`button ${app.status !== 'active' ? 'button-secondary' : open ? 'button-danger' : 'button-primary'}`} type="submit"
         data-confirm={`${open ? 'Close' : 'Open'} sign-up for ${app.name}? ${signupChangeEffect(app, accessLobbyOpen)}`}>
         {open ? 'Close sign-up' : 'Open sign-up'}</button>
     </ActionForm> : <p>{app.status === 'cancelled' ? 'Resubmit this request to manage sign-up.' : 'Sign-up for AccessLobby itself is managed by AccessLobby administrators.'}</p>}
@@ -97,6 +99,26 @@ function OwnerCard({ appId, appName, state, noticeKey }: { appId: string; appNam
       </details>
     </>}
   </SurfaceCard></section>;
+}
+
+const moreLinks = [['insights', 'See how many people use this app'], ['connection', 'Check this app’s connection'], ['keys', 'Manage this app’s keys'],
+  ['notices', 'Tell this app when access changes'], ['support', 'Set a support contact'], ['companies', 'Give this app to a company’s staff'],
+  ['agents', 'Services and agents of others that use this app']] as const;
+
+/** The way from a request to a working app, in the owner's words. Only recorded facts make a step "done". */
+function connectionSteps(app: OwnerApplication, progress: OwnerApplicationProgress) {
+  const active = app.status === 'active', { review } = progress;
+  return [
+    { title: 'Ask to connect your app', done: app.status !== 'cancelled', detail: app.status === 'cancelled' ? 'You cancelled this request.' : 'AccessLobby has your request.' },
+    { title: 'Prove your web address', done: active || progress.recordedProof.matchesCurrentCallback,
+      detail: active || progress.recordedProof.matchesCurrentCallback ? 'The address is yours.' : 'Add one record where you manage your domain name.' },
+    { title: 'AccessLobby reviews the app', done: active || progress.approvalCurrent, detail: active || progress.approvalCurrent ? 'Approved.'
+      : review?.recordedDecision === 'approved' ? 'It was approved before, but the request changed since. It needs a new review.'
+      : review?.recordedDecision === 'rejected' ? 'Not approved. Change the request below to try again.' : 'A person looks at each app. You need to do nothing.' },
+    { title: 'AccessLobby switches it on', done: active, detail: active ? 'Your app is on.' : 'This follows the review. You need to do nothing.' },
+    { title: 'Try it and let people in', done: false, detail: !active ? 'Sign in to your app once before you invite others.' : app.admission === 'grant_required'
+      ? 'Sign in to your app once. Each person needs an entry from you first.' : 'Sign in to your app once. Anyone with an AccessLobby account can enter, within the sign-up setting below.' },
+  ];
 }
 
 export default async function ApplicationRequest({ params, searchParams }: {
@@ -158,37 +180,21 @@ export default async function ApplicationRequest({ params, searchParams }: {
   const noticeKey = query.notice;
   const notice = typeof noticeKey === 'string' && Object.hasOwn(applicationLifecycleNotices, noticeKey) ? applicationLifecycleNotices[noticeKey] : null;
   const hidden = <><input type="hidden" name="applicationId" value={app.id} /><input type="hidden" name="expectedConfigurationHash" value={app.configurationHash} /></>;
-  return <AppShell active="apps" title={app.name} description={editable ? 'Manage your inactive app request.' : 'Your registered app connection.'}
+  return <AppShell active="apps" title={app.name} description={editable ? 'Connect your app in a few steps.' : 'Your registered app connection.'}
     actions={<Link className="button button-secondary button-compact" href="/apps/manage">Back to developer tools</Link>}>
     {notice && <p className="context-alert" role={['edited', 'cancelled', 'resubmitted', 'unchanged'].includes(noticeKey ?? '') ? 'status' : 'alert'}>{notice}</p>}
     <SurfaceCard title="Connection progress">
       {progress ? <>
         <p role="status"><strong>{ownerProgressCopy[progress.phase].title}</strong></p><p>{ownerProgressCopy[progress.phase].description}</p>
-        <ol>
-          <li>Request: {ownerApplicationState(app.status)}.</li>
-          <li>Domain proof: {progress.recordedProof.matchesCurrentCallback ? 'A matching domain check is recorded.' : 'Current matching proof is not recorded.'}</li>
-          <li>Independent review: {progress.approvalCurrent ? 'Current approval is recorded.' : progress.review?.recordedDecision === 'approved' ?
-            'Approval is recorded, but is no longer current for this request.' : progress.review?.recordedDecision === 'rejected' ? 'A rejection is recorded.' : 'Approval is still required.'}</li>
-          <li>Activation: {app.status === 'active' ? 'The registry is active.' : progress.activation?.current ? progress.activation.state : 'A current operator activation step is still required.'}</li>
-          {progress.phase === 'active' && <>
-            <li>Who can enter: {app.admission === 'grant_required'
-              ? 'Each person needs a current entry grant.'
-              : 'The app accepts signed-in people, within its sign-up setting below.'}</li>
-            <li>Sign-in at the app: this registry does not check the callback or the app’s session.</li>
-          </>}
-        </ol>
-        {progress.phase === 'domain_required' && <a className="text-link" href="#domain-verification">Go to domain verification</a>}
-        {progress.canManageEntry && <p><Link className="button button-secondary" href={`/apps/manage/${app.id}/grants`}>Manage entry grants</Link></p>}
+        <ol className="step-list">{connectionSteps(app, progress).map((step, index, all) => {
+          const state = step.done ? 'done' : all.findIndex(item => !item.done) === index ? 'next' : 'later';
+          return <li key={step.title} data-state={state}><span className="step-mark" aria-hidden="true">{step.done ? '✓' : index + 1}</span>
+            <div><strong>{step.title}</strong> <small>{state === 'done' ? 'Done' : state === 'next' ? 'Next' : 'Later'}</small><p>{step.detail}</p></div></li>;
+        })}</ol>
+        {progress.phase === 'domain_required' && <a className="button button-primary" href="#domain-verification">Prove your web address</a>}
+        {progress.canManageEntry && <p><Link className="button button-primary" href={`/apps/manage/${app.id}/grants`}>Choose who can enter</Link></p>}
         {progress.keysToReplace > 0 && <p className="context-alert" role="alert"><strong>Replace this app’s key.</strong> The person who added it no longer manages the app. <Link className="text-link" href={`/apps/manage/${app.id}/keys`}>Open keys</Link></p>}
-        {progress.phase === 'active' && <p><Link className="text-link" href={`/apps/manage/${app.id}/insights`}>See how many people use this app</Link></p>}
-        {progress.phase === 'active' && <p><Link className="text-link" href={`/apps/manage/${app.id}/agents`}>Services and agents of others that use this app</Link></p>}
-        {progress.phase === 'active' && <p><Link className="text-link" href={`/apps/manage/${app.id}/connection`}>Check this app’s connection</Link></p>}
-        {progress.phase === 'active' && <p><Link className="text-link" href={`/apps/manage/${app.id}/keys`}>Manage this app’s keys</Link></p>}
-        {progress.phase === 'active' && <p><Link className="text-link" href={`/apps/manage/${app.id}/notices`}>Tell this app when access changes</Link></p>}
-        {progress.phase === 'active' && <p><Link className="text-link" href={`/apps/manage/${app.id}/support`}>Set a support contact</Link></p>}
-        {progress.phase === 'active' && <p><Link className="text-link" href={`/apps/manage/${app.id}/companies`}>Give this app to a company’s staff</Link></p>}
       </> : <p className="context-alert" role="alert">Current progress could not be confirmed, or the request changed. Refresh before relying on a previous approval.</p>}
-      {app.status !== 'cancelled' && <p><Link className="button button-secondary" href={`/apps/manage/${app.id}/listing`}>Description and public listing</Link></p>}
       <p><a className="text-link" href={`/apps/manage/${app.id}`}>Refresh progress</a></p>
       {progress?.phase === 'active' && <details className="information-details">
         <summary>How to check sign-in at the app</summary>
@@ -199,8 +205,12 @@ export default async function ApplicationRequest({ params, searchParams }: {
         </ol>
         <p>If the return fails, check the callback and the app’s session before attempting activation again.</p>
       </details>}
-      <details className="information-details"><summary>What this progress means</summary><p>These are stored registry facts. The operator rechecks DNS and IAM at activation. Active registration does not prove that app sign-in or local permissions work.</p></details>
+      <details className="information-details"><summary>What these steps mean</summary><p>They show what AccessLobby has on record. Your web address is checked once more when the app is switched on. “Done” does not prove that sign-in inside your app works, so try it yourself.</p></details>
     </SurfaceCard>
+    {app.status !== 'cancelled' && <SurfaceCard title="More for this app"><div className="action-list">
+      <ArrowLink href={`/apps/manage/${app.id}/listing`}>Description and public listing</ArrowLink>
+      {progress?.phase === 'active' && moreLinks.map(([page, label]) => <ArrowLink key={page} href={`/apps/manage/${app.id}/${page}`}>{label}</ArrowLink>)}
+    </div></SurfaceCard>}
     {app.platform === 'wordpress' && app.status !== 'cancelled' && <SurfaceCard title="Put this in the WordPress plugin">
       <p>In WordPress, open Settings, then AccessLobby, and enter these in step 2. You can save them now; sign-in starts when this app is active.</p>
       <dl><DataRow label="Client ID" mono>{app.clientId}</DataRow>
@@ -210,22 +220,22 @@ export default async function ApplicationRequest({ params, searchParams }: {
     <SignupCard appId={app.id} detail={signup} noticeKey={query.signup} />
     <OwnerCard appId={app.id} appName={app.name} state={ownerState} noticeKey={query.transfer} />
     <section className="context-grid" aria-label="Application request details">
-      <SurfaceCard title="Current request"><dl>
+      <SurfaceCard title="Details for support"><dl>
         <DataRow label="Application ID" mono>{app.id}</DataRow><DataRow label="Client ID" mono>{app.clientId}</DataRow>
         <DataRow label="State">{ownerApplicationState(app.status)}</DataRow>
-        <DataRow label="Recorded review">{app.reviewDecision === 'approved' ? 'Approved record; see current progress above' : app.reviewDecision === 'rejected' ? 'Rejected record' : 'No matching recorded decision'}</DataRow>
-        <DataRow label="Domain proof">{app.originVerifiedAt ? 'Previously checked; rechecked at activation' : 'Verification required'}</DataRow>
+        <DataRow label="Review">{app.reviewDecision === 'approved' ? 'Approved' : app.reviewDecision === 'rejected' ? 'Not approved' : 'Not reviewed yet'}</DataRow>
+        <DataRow label="Web address">{app.originVerifiedAt ? 'Checked before; checked again when the app is switched on' : 'Not proven yet'}</DataRow>
       </dl></SurfaceCard>
-      <section id="domain-verification"><SurfaceCard title="Domain verification">
-        <p>Add this TXT record for the callback host:</p>
+      <section id="domain-verification"><SurfaceCard title="Prove your web address">
+        <p>Add this TXT record where you manage your domain name. It shows that the address is yours.</p>
         <p><code>{app.originVerificationHost}</code></p><p><code>{app.originVerificationValue}</code></p>
         {app.status === 'requested' ? <ActionForm action="/apps/action" method="post"><input type="hidden" name="applicationId" value={app.id} />
           <button className="button button-secondary" name="intent" value="verify" type="submit">Verify DNS record</button>
-        </ActionForm> : app.status === 'cancelled' ? <p>Resubmit this request before verifying DNS.</p> : app.status === 'active' ? <p>To move this app, <Link className="text-link" href={`/apps/manage/${app.id}/change`}>ask for a new address</Link>.</p> : <p>A suspended app cannot be changed. Contact support.</p>}
+        </ActionForm> : app.status === 'cancelled' ? <p>Send this request again before checking the record.</p> : app.status === 'active' ? <p>To move this app, <Link className="text-link" href={`/apps/manage/${app.id}/change`}>ask for a new address</Link>.</p> : <p>A suspended app cannot be changed. Contact support.</p>}
       </SurfaceCard></section>
     </section>
-    {editable ? <SurfaceCard title="Edit inactive request">
-      <p>Changes need new domain verification and approval.</p>
+    {editable ? <SurfaceCard title="Change this request">
+      <p>After a change you prove the web address again, and AccessLobby reviews the app again.</p>
       <ActionForm className="context-form" action="/apps/action" method="post" pendingLabel="Saving request changes…">
         {hidden}<input type="hidden" name="intent" value="edit" />
         <label htmlFor="lifecycle-name">Application name</label><input id="lifecycle-name" name="name" required minLength={2} maxLength={120} defaultValue={app.name} />
@@ -236,23 +246,22 @@ export default async function ApplicationRequest({ params, searchParams }: {
         <p>Use exact HTTPS URLs. WordPress callback and logout actions must share one wp-login.php path.</p>
         <label htmlFor="lifecycle-visibility">Visibility</label><select id="lifecycle-visibility" name="visibility" defaultValue={app.visibility}><option value="discoverable">Discoverable</option><option value="hidden">Hidden</option></select>
         <label htmlFor="lifecycle-admission">Entry policy</label><select id="lifecycle-admission" name="admission" defaultValue={app.admission}><option value="grant_required">Requires a grant</option><option value="authenticated_open">Open to authenticated people</option></select>
-        <label htmlFor="lifecycle-reference">Change reference</label><input id="lifecycle-reference" name="reference" required minLength={4} maxLength={120} pattern="[A-Za-z0-9._:\/\-]{4,120}" autoCapitalize="none" spellCheck={false} aria-describedby="lifecycle-reference-help" />
-        <small id="lifecycle-reference-help">Issue/change reference. No credentials or personal data.</small>
-        <button className="button button-primary" type="submit" data-confirm="Save these request changes? Current domain proof and review will be invalidated.">Save request changes</button>
+        <input type="hidden" name="reference" value="owner-change" />
+        <button className="button button-primary" type="submit" data-confirm="Save these changes? You will prove the web address again, and the app needs a new review.">Save request changes</button>
       </ActionForm>
     </SurfaceCard> : <SurfaceCard title="Managed application">{app.status === 'active' ? <p><Link className="button button-secondary" href={`/apps/manage/${app.id}/change`}>Change address or entry rule</Link></p>
       : <p>A suspended app cannot be changed. Contact support.</p>}
       <dl><DataRow label="Callback URL"><code>{app.redirectUri}</code></DataRow><DataRow label="Logout return URL"><code>{app.logoutUri}</code></DataRow></dl>
     </SurfaceCard>}
     {editable && <SurfaceCard title={app.status === 'cancelled' ? 'Resubmit request' : 'Cancel request'}>
-      <p>{app.status === 'cancelled' ? 'Needs new domain verification and review. Up to ten requests can be pending.' : 'Frees a pending-request slot. Application IDs, review history and local app accounts are kept.'}</p>
+      <p>{app.status === 'cancelled' ? 'You prove the web address again and AccessLobby reviews the app again. Up to ten requests can wait at once.' : 'Use this when you no longer want to connect the app. You can send the request again later.'}</p>
       <ActionForm className="context-form" action="/apps/action" method="post" pendingLabel="Recording request action…">
         {hidden}<input type="hidden" name="intent" value={app.status === 'cancelled' ? 'resubmit' : 'cancel'} />
-        <label htmlFor="lifecycle-state-reference">Action reference</label><input id="lifecycle-state-reference" name="reference" required minLength={4} maxLength={120} pattern="[A-Za-z0-9._:\/\-]{4,120}" autoCapitalize="none" spellCheck={false} />
+        <input type="hidden" name="reference" value={app.status === 'cancelled' ? 'owner-resubmit' : 'owner-cancel'} />
         <button className={`button ${app.status === 'cancelled' ? 'button-primary' : 'button-danger'}`} type="submit"
-          data-confirm={app.status === 'cancelled' ? 'Resubmit this application for fresh proof and review?' : 'Cancel this inactive request? Its identity and history will be retained.'}>{app.status === 'cancelled' ? 'Resubmit for review' : 'Cancel request'}</button>
+          data-confirm={app.status === 'cancelled' ? 'Send this request again?' : 'Cancel this request? Its ID and history are kept.'}>{app.status === 'cancelled' ? 'Resubmit for review' : 'Cancel request'}</button>
       </ActionForm>
     </SurfaceCard>}
-    <details className="information-details"><summary>About request changes</summary><p>The client ID stays reserved. Saving changes clears domain proof and review; changing the callback host creates a new TXT value. Changes do not activate the app.</p></details>
+    <details className="information-details"><summary>About request changes</summary><p>The client ID stays yours. If you change the web address you get a new TXT record. A change never switches the app on.</p></details>
   </AppShell>;
 }

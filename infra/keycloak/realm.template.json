@@ -11,6 +11,7 @@
   "duplicateEmailsAllowed": false,
   "resetPasswordAllowed": false,
   "loginWithEmailAllowed": true,
+  "registrationEmailAsUsername": true,
   "bruteForceProtected": true,
   "passwordPolicy": "length(12) and maxLength(128) and notUsername and notEmail and maxAuthAge(0)",
   "accessTokenLifespan": 900,

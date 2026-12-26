@@ -1,7 +1,7 @@
 import type { Pool, PoolClient } from 'pg';
 import { AccountSessionsStore } from './account-sessions.js';
 import type { AuthenticatedSubject } from './auth.js';
-import { legalLinkDefaults, storedLegalLinks, resolvedLegalLinks } from './legal-links.js';
+import { legalLinkDefaults, legalTextIsDraft, ownLegalPage, storedLegalLinks, resolvedLegalLinks } from './legal-links.js';
 import { currentOperatorRole } from './operator-role-status.js';
 import { currentOperatorAuthentication, lockOperatorClientAuthentication } from './operator-authentication.js';
 import { OperatorError, OperatorStore, validOperatorReference } from './operators.js';
@@ -141,10 +141,13 @@ export class TermsVersionsStore {
   }
 }
 
-/** Both pages, when an operator has linked each to a page that is not a draft in the repository. */
+/** Both pages, when neither is a draft. A page on our own website counts once its text is no longer a draft (LEG-004). */
 async function hostedPages(db: PoolClient): Promise<{ terms: string; privacy: string } | null> {
   const links = resolvedLegalLinks(await storedLegalLinks(db));
-  const hosted = (['terms', 'privacy'] as const).every(name => links[name].source === 'configured' &&
-    !links[name].url.toLowerCase().startsWith(new URL('.', legalLinkDefaults[name].url).href.toLowerCase()));
+  const hosted = (['terms', 'privacy'] as const).every(name => {
+    const own = ownLegalPage(name), url = links[name].url;
+    if (own && url.split(/[?#]/)[0]!.replace(/\/$/, '').toLowerCase() === own.toLowerCase()) return !legalTextIsDraft[name];
+    return links[name].source === 'configured' && !url.toLowerCase().startsWith(new URL('.', legalLinkDefaults[name].url).href.toLowerCase());
+  });
   return hosted ? { terms: links.terms.url, privacy: links.privacy.url } : null;
 }

@@ -47,6 +47,18 @@ class RealmAccountSafetyTests(unittest.TestCase):
         self.assertIn("password_policy=set events_days=90 admin_events=true", result.stdout)
         self.assertIn("terms_required=false", result.stdout)
 
+    def test_sign_up_needs_one_name_and_keeps_every_other_profile_rule(self):
+        result, calls = run_reconciliation(self)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("registrationEmailAsUsername=true",
+                      [item for call in calls if call["command"] == "update" for item in call["sets"]])
+        self.assertEqual(sum(call["command"] == "profile" for call in calls), 1)
+
+    def test_a_profile_that_still_needs_a_last_name_fails(self):
+        result, _ = run_reconciliation(self, ignoreWrites=["users/profile"])
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("the last name is still required at sign-up", result.stderr)
+
     def test_the_reconciler_names_the_policy(self):
         self.assertIn(f"password_policy='{POLICY}'", SCRIPT.read_text())
 

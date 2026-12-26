@@ -5,13 +5,13 @@ import { personControlNotices, validPersonReference, validPersonVersion } from '
 import { needsOperatorVerification, operatorStepUpDenied, operatorStepUpRedirect, type OperatorDeniedState } from './operator-step-up-remedy';
 
 type AccessResult = { state: 'ready'; access: AdminAccess } | OperatorDeniedState;
-type Dependencies = { getAccess: () => Promise<AccessResult>; api: (path: string, init: { method: string; body: object }) => Promise<Response> };
+export type PersonActionDependencies = { getAccess: () => Promise<AccessResult>; api: (path: string, init: { method: string; body: object }) => Promise<Response> };
 const headers = { 'cache-control': 'private, no-store, max-age=0' };
 const error = (text: string, status: number) => actionFailurePage(text, status, headers);
 const redirect = (path: string, expectedOrigin: string) => new Response(null,
   { status: 303, headers: { ...headers, location: new URL(path, expectedOrigin).href } });
 
-async function readForm(request: Request): Promise<URLSearchParams | null> {
+export async function readForm(request: Request): Promise<URLSearchParams | null> {
   if (request.headers.get('content-type')?.split(';')[0]?.trim().toLowerCase() !== 'application/x-www-form-urlencoded' || !request.body) return null;
   const reader = request.body.getReader(); let length = 0; const chunks: Uint8Array[] = [];
   try {
@@ -29,7 +29,7 @@ async function readForm(request: Request): Promise<URLSearchParams | null> {
   finally { reader.releaseLock(); }
 }
 
-export async function handlePersonStatusChange(request: Request, expectedOrigin: string, dependencies: Dependencies) {
+export async function handlePersonStatusChange(request: Request, expectedOrigin: string, dependencies: PersonActionDependencies) {
   if (request.method !== 'POST') return error('Method not allowed', 405);
   if (request.headers.get('origin') !== expectedOrigin) return error('Origin rejected', 403);
   let access: AccessResult;

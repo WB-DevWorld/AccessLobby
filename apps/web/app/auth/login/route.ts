@@ -1,6 +1,7 @@
+import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { isRegistrationOpen } from '@/lib/registration';
-import { authorizationUrl, challenge, discover, flowCookie, flowSeconds, origin, seal, secureCookie } from '@/lib/oidc';
+import { authorizationUrl, challenge, discover, flowCookie, flowSeconds, origin, seal, secureCookie, sessionCookie } from '@/lib/oidc';
 import { emailVerificationPath } from '@/lib/email-verification';
 import { twoStepPath } from '@/lib/two-step';
 import { companySlug } from '@/lib/company-sign-in';
@@ -97,6 +98,9 @@ export async function GET(request: Request) {
     });
     return response;
   } catch {
+    // Nobody asked for the quiet look for an existing sign-in (SES-009), so its failure shows the page
+    // itself. With a session cookie the page would only start again, so that case keeps its message.
+    if (renew && returnTo && !(await cookies()).has(sessionCookie())) return NextResponse.redirect(new URL(returnTo, origin()), 303);
     return NextResponse.redirect(new URL('/?error=issuer_unavailable', origin()));
   }
 }

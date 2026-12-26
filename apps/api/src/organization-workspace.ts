@@ -1,6 +1,7 @@
 import type { AuthenticatedSubject } from './auth.js';
 import { OrganizationError, OrganizationStore, validId, type OrganizationRole } from './organizations.js';
 import { readOrganizationContacts } from './organization-contacts.js';
+import type { MemberListVisibility } from './organization-member-names.js';
 import { organizationProfile, organizationProfileColumns, type OrganizationProfileRow } from './organization-profile.js';
 
 export const organizationOverviewContract = 'accesslobby.organization-overview.v0.1' as const;
@@ -11,7 +12,7 @@ const fail = (status: number, code: string): never => { throw new OrganizationEr
 const layout = 'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx';
 type InvitationRole = 'administrator' | 'member';
 export type InvitationState = 'pending' | 'expired' | 'accepted' | 'declined' | 'revoked';
-export type MemberQuery = { after?: string; role?: OrganizationRole; personIdPrefix?: string };
+export type MemberQuery = { after?: string; role?: OrganizationRole; personIdPrefix?: string; name?: string };
 export type InvitationQuery = { after?: string; role?: InvitationRole; personIdPrefix?: string;
   status?: InvitationState; invitationId?: string };
 
@@ -33,11 +34,15 @@ function prefix(value: unknown): string {
 export function parseOrganizationMemberQuery(value: unknown): MemberQuery {
   const query: MemberQuery = {};
   for (const [key, source] of Object.entries(queryRecord(value))) {
-    if (!['after', 'role', 'personIdPrefix'].includes(key) || typeof source !== 'string') return fail(400, 'invalid_organization_query');
+    if (!['after', 'role', 'personIdPrefix', 'name'].includes(key) || typeof source !== 'string') return fail(400, 'invalid_organization_query');
     if (key === 'after') { if (!validId(source)) return fail(400, 'invalid_organization_query'); query.after = source.toLowerCase(); }
     else if (source) {
       if (key === 'personIdPrefix') query.personIdPrefix = prefix(source);
-      else if (['owner', 'administrator', 'member'].includes(source)) query.role = source as OrganizationRole;
+      else if (key === 'name') {
+        const name = source.trim();
+        if ([...name].length > 80 || /[\u0000-\u001f\u007f]/.test(name)) return fail(400, 'invalid_organization_query');
+        if (name) query.name = name;
+      } else if (['owner', 'administrator', 'member'].includes(source)) query.role = source as OrganizationRole;
       else return fail(400, 'invalid_organization_query');
     }
   }
@@ -72,13 +77,16 @@ export class OrganizationWorkspaceStore {
 
   async overview(personId: string, organizationId: string, auth?: AuthenticatedSubject) {
     return this.organizations.readWorkspace(personId, organizationId, false, auth, async (db, viewerRole) => {
-      const row = (await db.query<{ id: string; name: string; staff_import: boolean } & OrganizationProfileRow>(
-        `SELECT id,name,${organizationProfileColumns},EXISTS(SELECT 1 FROM staff_import_settings s WHERE s.organization_id=organizations.id AND s.status='on') AS staff_import
-          FROM organizations WHERE id=$1`, [organizationId])).rows[0];
+      const row = (await db.query<{ id: string; name: string; staff_import: boolean;
+        member_list_visibility: MemberListVisibility; own_name: string | null } & OrganizationProfileRow>(
+        `SELECT id,name,member_list_visibility,(SELECT n.name FROM organization_member_names n WHERE n.organization_id=organizations.id AND n.person_id=$2) AS own_name,${organizationProfileColumns},EXISTS(SELECT 1 FROM staff_import_settings s WHERE s.organization_id=organizations.id AND s.status='on') AS staff_import
+          FROM organizations WHERE id=$1`, [organizationId, personId])).rows[0];
       if (!row) return fail(404, 'organization_not_found');
       // Additive first-party fields; the web parser ignores keys it does not know.
       return { contract: organizationOverviewContract, person: { id: personId },
         organization: { id: row.id, name: row.name, ...organizationProfile(row) }, viewerRole,
+        // NAM-001: the name this person shows here, and who sees the member list.
+        ownName: row.own_name, memberListVisibleTo: row.member_list_visibility,
         // SCIM-001: only an owner of an organization that has it on learns that the page exists.
         ...(this.staffImport && viewerRole === 'owner' && row.staff_import ? { staffImport: true as const } : {}),
         // ORG-002: owners and administrators only.
@@ -89,15 +97,19 @@ export class OrganizationWorkspaceStore {
   async members(personId: string, organizationId: string, source?: unknown, auth?: AuthenticatedSubject) {
     return this.organizations.readWorkspace(personId, organizationId, false, auth, async (db, viewerRole) => {
       const query = parseOrganizationMemberQuery(source);
-      const result = await db.query<{ person_id: string; role: OrganizationRole }>(`SELECT person_id,role
-        FROM organization_memberships WHERE organization_id=$1 AND status='active'
-          AND ($2::uuid IS NULL OR person_id>$2::uuid) AND ($3::text IS NULL OR role=$3)
-          AND ($4::text IS NULL OR person_id::text LIKE $4 || '%' ESCAPE '\\')
-        ORDER BY person_id LIMIT $5`, [organizationId, query.after ?? null, query.role ?? null,
-        query.personIdPrefix ?? null, pageSize + 1]);
+      const result = await db.query<{ person_id: string; role: OrganizationRole; name: string | null }>(`SELECT m.person_id,m.role,n.name
+        FROM organization_memberships m JOIN organizations o ON o.id=m.organization_id
+          LEFT JOIN organization_member_names n ON n.organization_id=m.organization_id AND n.person_id=m.person_id
+        WHERE m.organization_id=$1 AND m.status='active'
+          AND ($2::uuid IS NULL OR m.person_id>$2::uuid) AND ($3::text IS NULL OR m.role=$3)
+          AND ($4::text IS NULL OR m.person_id::text LIKE $4 || '%' ESCAPE '\\')
+          AND ($6::text IS NULL OR strpos(lower(n.name),lower($6))>0)
+          AND ($7::boolean OR o.member_list_visibility='everyone' OR m.role<>'member' OR m.person_id=$8)
+        ORDER BY m.person_id LIMIT $5`, [organizationId, query.after ?? null, query.role ?? null,
+        query.personIdPrefix ?? null, pageSize + 1, query.name ?? null, viewerRole !== 'member', personId]);
       const rows = result.rows.slice(0, pageSize);
       return { contract: organizationMembersContract, person: { id: personId }, organizationId: organizationId.toLowerCase(),
-        viewerRole, members: rows.map(row => ({ personId: row.person_id, role: row.role })),
+        viewerRole, members: rows.map(row => ({ personId: row.person_id, role: row.role, name: row.name })),
         nextCursor: result.rows.length > pageSize ? rows.at(-1)!.person_id : null };
     });
   }

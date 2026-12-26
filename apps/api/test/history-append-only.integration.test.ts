@@ -36,8 +36,8 @@ const snapshot = async (pool: Pool) => Promise.all(tables.map(async table =>
 test('upgrading over existing history makes operator, application and organization events append-only', enabled, async () => {
   const f = await schema();
   try {
-    // Install the previous fifteen-file schema, record history, then upgrade.
-    await applyMigrations(f.pool, manifest.filter(row => row.name !== '018_append_only_history.sql'));
+    // Install the schema without the two files that guard history, record some, then upgrade.
+    await applyMigrations(f.pool, manifest.filter(row => !/^(018|092)_/.test(row.name)));
     await seed(f.pool);
     // Before 018 the previous schema permitted rewriting history.
     await f.pool.query("UPDATE operator_audit_events SET reference='rewritten-before' WHERE reference='history-fixture'");

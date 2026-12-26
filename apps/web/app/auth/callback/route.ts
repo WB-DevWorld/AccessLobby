@@ -1,6 +1,6 @@
 import { cookies } from 'next/headers';
 import { NextRequest, NextResponse } from 'next/server';
-import { clearCookie, exchange, flowCookie, issuer, origin, secureCookie, sealUntil, sessionCookie, sessionCookieSeconds, unseal } from '@/lib/oidc';
+import { askedCookie, askedSeconds, clearCookie, exchange, flowCookie, issuer, origin, secureCookie, sealUntil, sessionCookie, sessionCookieSeconds, unseal } from '@/lib/oidc';
 import { contextCookie } from '@/lib/contexts';
 import { AccountResolutionError, resolveAccountSession } from '@/lib/account-landing';
 import { accountLoginReturn, operatorLoginReturn, sealedLoginReturn } from '@/lib/auth-return';
@@ -37,6 +37,7 @@ export async function GET(request: NextRequest) {
     const response = NextResponse.redirect(new URL(returnTo, origin()), 303);
     response.headers.set('cache-control', 'private, no-store, max-age=0');
     clearCookie(response, flowCookie());
+    response.cookies.set(askedCookie(), '1', { httpOnly: true, secure: secureCookie(), sameSite: 'lax', path: '/', maxAge: askedSeconds });
     const current = jar.get(sessionCookie())?.value;
     if (current) { try { await unseal(current); } catch { clearCookie(response, sessionCookie()); } }
     return response;
@@ -77,6 +78,7 @@ export async function GET(request: NextRequest) {
     const response = NextResponse.redirect(new URL(destination, origin()));
     clearCookie(response, flowCookie());
     clearCookie(response, contextCookie());
+    clearCookie(response, askedCookie());
     response.cookies.set(sessionCookie(), await sealUntil(webSessionPayload(tokens.access_token, account.peerSession, account.receiptCheckedAt), expiresAt), {
       httpOnly: true, secure: secureCookie(), sameSite: 'lax', path: '/', maxAge: sessionCookieSeconds
     });

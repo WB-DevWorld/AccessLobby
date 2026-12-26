@@ -12,7 +12,7 @@ const accountPages = new Map<string, string>([
   ['/apps/access', 'your app access'], ['/apps/connected', 'your connected apps'], ['/apps/manage', 'developer tools'],
   ['/apps/manage/agents', 'your services and AI agents'],
   ['/apps/agents', 'the AI agents acting for you'], ['/apps/record', 'what you agreed to share'],
-  ['/apps/manage/groups', 'your app groups'],
+  ['/apps/manage/groups', 'your app groups'], ['/apps/manage/tests', 'your test apps'],
   ['/apps/sharing', 'what you share'],
   ['/verify-email', 'email verification'], ['/two-step', 'two-step sign-in'], ['/switch', 'your apps'],
   ['/security', 'your sign-in methods and app sessions'], ['/security/history', 'your session history'],
@@ -39,8 +39,8 @@ export function accountLoginReturn(value: unknown): string | null {
   if (choice) return choice[0] === value ? value : null;
   const apps = /^\/organizations\/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})\/apps(?:\/(people|report|([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})(\/reviews|\/rules)?))?$/.exec(value);
   if (apps) return `/organizations/${apps[1]!.toLowerCase()}/apps${apps[2] ? '/' + apps[2].toLowerCase() : ''}`;
-  const detail = /^\/(organizations|apps\/manage)\/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})(\/(?:grants|insights|market|agents|change|connection|keys|notices|support|listing|companies|staff-import))?$/.exec(value);
-  if (!detail || detail[0] !== value || (detail[3] && detail[1] !== (detail[3] === '/staff-import' ? 'organizations' : 'apps/manage'))) return null;
+  const detail = /^\/(organizations|apps\/manage)\/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})(\/(?:grants|insights|market|agents|change|connection|keys|notices|support|listing|companies|staff-import|leavers|billing))?$/.exec(value);
+  if (!detail || detail[0] !== value || (detail[3] && detail[1] !== (['/staff-import', '/leavers', '/billing'].includes(detail[3]) ? 'organizations' : 'apps/manage'))) return null;
   return `/${detail[1]}/${detail[2]!.toLowerCase()}${detail[3] ?? ''}`;
 }
 
@@ -52,6 +52,8 @@ export function accountLoginDestination(value: unknown): string {
   if (path?.endsWith('/outside-apps')) return 'your company’s outside apps';
   // First: a purpose may be named like the last part of another page.
   if (path?.startsWith('/apps/sharing/')) return 'the permission request';
+  if (path?.endsWith('/billing')) return 'the organization’s plan and invoices';
+  if (path?.endsWith('/leavers')) return 'the people who left the organization';
   if (path?.endsWith('/staff-import')) return 'the organization’s staff import';
   if (path?.endsWith('/apps/people') && path.startsWith('/organizations/')) return 'jobs, guests and suppliers';
   if (path?.endsWith('/apps/report') && path.startsWith('/organizations/')) return 'who has access across the organization';
@@ -89,7 +91,7 @@ export function accountLoginHref(value?: unknown, switchPerson = false): string 
 /** Queryless console pages only: never an action, export, or arbitrary URL. */
 export function operatorLoginReturn(value: unknown): string | null {
   if (typeof value !== 'string' || value.length > 160) return null;
-  if (/^\/admin(?:\/(?:people|operators|organizations|applications|activations|audit|registration|directory|ai|legal|approvals|changes|deletion-requests|recovery-requests|invitation-reports|agents|outside-companies))?$/.test(value)) return value;
+  if (/^\/admin(?:\/(?:people|operators|organizations|applications|activations|audit|registration|directory|ai|billing|speed|legal|approvals|changes|deletion-requests|recovery-requests|invitation-reports|agents|outside-companies))?$/.test(value)) return value;
   const match = /^\/admin\/(people|organizations|applications|activations)\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\/(sessions|relationships|roles|readiness|launch|logo|pictures|signup|suspension|staff-import))?$/i.exec(value);
   if (!match) return null;
   const [, section, id, child] = match.map(part => part?.toLowerCase());

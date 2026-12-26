@@ -51,7 +51,7 @@ APP, ACCOUNTS, API = "app.accesslobby.test", "accounts.accesslobby.test", "api.a
 ISSUER = f"https://{ACCOUNTS}/realms/accesslobby-first-party"
 IMAGES = ("DATABASE_IMAGE", "IAM_IMAGE", "API_IMAGE", "WEB_IMAGE", "IAM_GATEWAY_IMAGE")
 APPLICATIONS = ("node-health", "web", "api", "activation-worker", "description-writer", "mail-worker", "iam-gateway", "iam")
-USER, PASSWORD = "rehearsal", "rehearsal-only-long-password"
+USER, PASSWORD = "rehearsal@example.test", "rehearsal-only-long-password"
 
 
 def pinned(file, name):
@@ -241,7 +241,7 @@ def up(databases_only):
         print(f"{name} serves after {time.monotonic() - started:.0f} s", flush=True)
     kcadm = "/opt/keycloak/bin/kcadm.sh"
     script = f"""{kcadm} config credentials --config /tmp/k --server http://localhost:8080 --realm master --user "$KC_BOOTSTRAP_ADMIN_USERNAME" --password "$KC_BOOTSTRAP_ADMIN_PASSWORD"
-{kcadm} create users --config /tmp/k -r accesslobby-first-party -s username={USER} -s enabled=true -s emailVerified=true -s email={USER}@example.test -s firstName=Re -s lastName=Hearsal
+{kcadm} create users --config /tmp/k -r accesslobby-first-party -s username={USER} -s enabled=true -s emailVerified=true -s email={USER} -s firstName=Re -s lastName=Hearsal
 {kcadm} set-password --config /tmp/k -r accesslobby-first-party --username {USER} --new-password {PASSWORD}
 rm -f /tmp/k"""
     compose("app1", "app", "exec", "-T", "iam", "bash", "-ec", script)

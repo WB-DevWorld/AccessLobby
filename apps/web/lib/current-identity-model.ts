@@ -3,6 +3,8 @@ export type CurrentPerson = Readonly<{
   status: string;
   /** REC-001: someone used this person's recovery key and the request is still open. */
   accountRecoveryOpen?: true;
+  /** REG-002: the account is less than a day old, so its first visit is not interrupted. */
+  newAccount?: true;
 }>;
 
 export type CurrentIdentityResult =
@@ -26,7 +28,8 @@ export function parseCurrentPersonResponse(value: unknown): CurrentPerson | null
   if (typeof id !== 'string' || id.trim().length === 0) return null;
   if (typeof status !== 'string' || status.trim().length === 0) return null;
 
-  return { id: id.trim(), status: status.trim(), ...(value.accountRecoveryOpen === true ? { accountRecoveryOpen: true as const } : {}) };
+  return { id: id.trim(), status: status.trim(), ...(value.accountRecoveryOpen === true ? { accountRecoveryOpen: true as const } : {}),
+    ...(value.newAccount === true ? { newAccount: true as const } : {}) };
 }
 
 export function formatIdentityStatus(status: string): string {

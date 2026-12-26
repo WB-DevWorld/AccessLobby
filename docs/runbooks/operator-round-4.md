@@ -17,7 +17,7 @@ The current requested client is al-qual-consumer, revised after cancel/resubmit.
 | Person | Interface | Action |
 |---|---|---|
 | Any signed-in account | Account menu → App sessions (`/security`) | Review its recorded participating-app sessions, confirm and end one |
-| Application operator | Operator console → Applications → application → Manage launch link | Set a public HTTPS entry URL on the approved callback origin, or leave it blank to remove it |
+| Application operator | Operator console → Applications → application → Manage launch link | Set a public HTTPS entry URL on the approved callback origin, or leave it blank so that the app's front page opens |
 | Admitted person | Apps or account app cards | Open an app that has a valid approved entry link |
 | Any console reader | Operator console → Audit → Filters | Filter safe history and download up to1000matching events as CSV |
 | Application owner | Developer tools → application entry grants | Inspect current grants, issue an optional exact UTC expiry or revoke entry |

@@ -12,7 +12,7 @@
 | Review another owner's app | `/admin/applications/{id}` → **Approve first-party review** or **Reject request** |
 | Inspect prerequisites and activate | Application → **Check readiness** (`/admin/applications/{id}/readiness`) → **Queue private activation**; track `/admin/activations/{id}`; eligible failures offer **Retry activation** |
 | Manage your app's individual entry grants | `/apps/manage/{id}/grants` → **Grant or renew entry**, **Revoke entry**; **Download grants CSV** uses `/apps/manage/{id}/grants/export` |
-| Set an app's entry link | `/admin/applications/{id}/launch` → **Save launch link**; blank removes the link |
+| Set an app's entry link | `/admin/applications/{id}/launch` → **Save launch link**; blank opens the app's front page |
 | Set an app's logo | `/admin/applications/{id}/logo` → **Save logo** (PNG); sign-in pages show it within about five minutes |
 | Suspend an app's AccessLobby admission | `/admin/applications/{id}/suspension` → exact client ID + change reference → **Suspend application** |
 | Review a reported invitation | `/admin/invitation-reports`; check the organization and the inviter, act on them separately if needed, then close the report with a reference ([INV-002](../handoff/decisions/INV-002.md)) |

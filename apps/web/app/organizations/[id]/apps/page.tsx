@@ -1,7 +1,9 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ActionForm } from '@/components/action-form';
+import { MemberIdField, MemberName } from '@/components/member-name';
 import { AppShell } from '@/components/app-shell';
+import { OrganizationTabs } from '@/components/organization-tabs';
 import { LocalTime } from '@/components/local-time';
 import { RetryButton } from '@/components/retry-button';
 import { AccountAccessState, AvailabilityPanel, StatusBadge, SurfaceCard } from '@/components/ui';
@@ -120,8 +122,8 @@ function LendCard({ data, path }: { data: CompanyAppsPage; path: string }) {
         <option value="" disabled>Choose one</option>
         {[...new Set(own.map(item => item.capability))].map(capability => <option key={capability} value={capability}>{capabilityLabels[capability]}</option>)}
       </select>
-      <label htmlFor="lend-person">Colleague’s AccessLobby ID</label>
-      <input id="lend-person" name="personId" required pattern="[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}" autoComplete="off" />
+      <label htmlFor="lend-person">Colleague</label>
+      <MemberIdField organizationId={data.organizationId} id="lend-person" />
       <label htmlFor="lend-start">Starting (optional)</label>
       <input id="lend-start" name="startsOn" type="date" aria-describedby="lend-start-help" />
       <small id="lend-start-help">Leave empty to start now. You can plan up to 90 days ahead, for example before your leave.</small>
@@ -131,7 +133,7 @@ function LendCard({ data, path }: { data: CompanyAppsPage; path: string }) {
     </ActionForm>}
     {given.length > 0 && <><h3>You are lending</h3>
       <ul className="context-list">{given.map(item => <li key={item.id}>
-        <div><strong>{capabilityLabels[item.capability]}</strong> in {names.get(item.installationId) ?? 'an app'} to <code>{item.otherPersonId}</code><br />
+        <div><strong>{capabilityLabels[item.capability]}</strong> in {names.get(item.installationId) ?? 'an app'} to <MemberName organizationId={data.organizationId} id={item.otherPersonId} /><br />
           <LocalTime value={item.startsAt} /> to <LocalTime value={item.endsAt} /></div>
         <ActionForm action={`${path}/apps/action`} method="post" pendingLabel="Ending…">
           <input type="hidden" name="intent" value="end-lend" /><input type="hidden" name="installationId" value={item.installationId} />
@@ -141,7 +143,7 @@ function LendCard({ data, path }: { data: CompanyAppsPage; path: string }) {
       </li>)}</ul></>}
     {received.length > 0 && <><h3>Lent to you</h3>
       <ul className="plain-list">{received.map(item => <li key={item.id}>
-        <strong>{capabilityLabels[item.capability]}</strong> in {names.get(item.installationId) ?? 'an app'} from <code>{item.otherPersonId}</code> · <LocalTime value={item.startsAt} /> to <LocalTime value={item.endsAt} />
+        <strong>{capabilityLabels[item.capability]}</strong> in {names.get(item.installationId) ?? 'an app'} from <MemberName organizationId={data.organizationId} id={item.otherPersonId} /> · <LocalTime value={item.startsAt} /> to <LocalTime value={item.endsAt} />
       </li>)}</ul></>}
   </SurfaceCard>;
 }
@@ -168,8 +170,8 @@ export default async function OrganizationAppsPage({ params, searchParams }: {
   return <AppShell active="contexts" title={`${data.organizationName} apps`}
     description={data.canManage ? 'Apps this organization uses: add them, and decide who can do what in each.' : 'Apps this organization uses, and what you can do in each.'}
     personStatus={identity.person.status} actions={<>{data.canManage && <Link className="button button-secondary button-compact" href={`${path}/apps/report`}>Who has access</Link>}
-      {data.canManage && <Link className="button button-secondary button-compact" href={`${path}/apps/people`}>Jobs, guests and suppliers</Link>}
-      <Link className="button button-secondary button-compact" href={path}>Organization</Link></>}>
+      {data.canManage && <Link className="button button-secondary button-compact" href={`${path}/apps/people`}>Jobs, guests and suppliers</Link>}</>}>
+    <OrganizationTabs id={id} active="apps" />
     {key && <p className={`context-alert${success ? ' context-success' : ''}`} role={success ? 'status' : 'alert'}>{companyAccessNotices[key]}</p>}
     {data.canManage && <Offers path={path} offers={data.installations.filter(item => item.state === 'offered')} />}
     <section className="context-grid">

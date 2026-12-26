@@ -61,7 +61,7 @@ export default async function AdminLegalLinks({ searchParams }: { searchParams: 
             <label htmlFor={`${document}-url`}>Page address (HTTPS)</label>
             <input id={`${document}-url`} type="url" name={`${document}Url`} defaultValue={detail.documents[document].url ?? ''} maxLength={2048}
               autoCapitalize="none" spellCheck={false} placeholder={legalLinkDefaults[document].url} aria-describedby={`${document}-url-help`} />
-            <small id={`${document}-url-help`}>The public page that hosts the published {labels[document].toLowerCase()}. Leave blank to link to the repository draft.</small>
+            <small id={`${document}-url-help`}>The public page that hosts the published {labels[document].toLowerCase()}. Leave blank to use the text on this website.</small>
             <label htmlFor={`${document}-text`}>Link text</label>
             <input id={`${document}-text`} name={`${document}AnchorText`} defaultValue={detail.documents[document].anchorText ?? ''} maxLength={80}
               placeholder={legalLinkDefaults[document].anchorText} aria-describedby={`${document}-text-help`} />

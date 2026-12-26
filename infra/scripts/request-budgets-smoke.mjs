@@ -171,7 +171,7 @@ try {
   'Fixture requires an unscoped disposable loopback PostgreSQL connection');
   assert(/^albudget_[a-f0-9]{16}$/.test(schema));
   report.source = sourceIdentity();
-  assert.equal(report.source.budgetSourceSha256, '07a79e29d60bd0a7b33850ba745ff326b0b6a2d50073f16f4183a6829c4f1b21',
+  assert.equal(report.source.budgetSourceSha256, 'cec607120e2169680483f2b2fddfd7bd36be7525f01efd08c1b3745deb308e12',
     'Expected the reviewed request-budget module');
   assert(readFileSync(join(apiRoot, 'apps/api/dist/main.js'), 'utf8').includes('decideAnonymous'),
     'Compiled candidate lacks request-budget wiring');

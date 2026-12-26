@@ -6,16 +6,16 @@ export type SupportLink = { url: string; anchorText: string };
 /** `support` is present only when an operator has set a support contact. */
 export type LegalLinks = Record<LegalDocument, LegalLink> & { support?: SupportLink };
 
-/** Until an operator links an externally hosted page, use the Markdown drafts
- * in the public repository. Matches apps/api/src/legal-links.ts. */
+/** Until an operator links another page, use the text on this website, which
+ * comes from docs/legal (LEG-004). */
 export const legalLinkDefaults: Record<LegalDocument, { url: string; anchorText: string }> = {
-  privacy: { url: 'https://github.com/WB-DevWorld/AccessLobby/blob/main/docs/legal/privacy-notice.md', anchorText: 'Privacy notice' },
-  terms: { url: 'https://github.com/WB-DevWorld/AccessLobby/blob/main/docs/legal/terms-of-service.md', anchorText: 'Terms of service' },
+  privacy: { url: '/legal/privacy', anchorText: 'Privacy notice' },
+  terms: { url: '/legal/terms', anchorText: 'Terms of service' },
 };
 export const defaultLegalLinks: LegalLinks = {
   privacy: { ...legalLinkDefaults.privacy, source: 'default' }, terms: { ...legalLinkDefaults.terms, source: 'default' },
 };
-/** Stable same-site addresses that redirect to the current page. Used where
+/** Stable same-site addresses that show the text, or redirect to the page an operator linked. Used where
  * the configured text cannot be read (client error pages, the sign-in theme). */
 export const legalRedirectPath: Record<LegalDocument, string> = { privacy: '/legal/privacy', terms: '/legal/terms' };
 
