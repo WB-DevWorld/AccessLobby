@@ -1,6 +1,6 @@
 # AccessLobby status for the shops' launch (new date not set; planned for 26 December, then for 28 December 2026)
 
-**Updated: 26 December 2026, 18:45 (Accra time, which is UTC).** Refreshed about every 15 minutes until the launch is finished. The other teams' repositories were last read at 18:30.
+**Updated: 26 December 2026, 18:46 (Accra time, which is UTC).** Refreshed about every 15 minutes until the launch is finished. The other teams' repositories were last read at 18:30.
 
 **The newest version is on the branch `claude/project-thread-2wrvl3`.** The file on `main` is a copy from the day it was merged. Updates stay on the branch because every merge to `main` installs a new release on staging and interrupts sign-in there for more than a minute. To read the newest version:
 
@@ -44,7 +44,7 @@ This page will say when our own steps start and finish.
 | --- | --- | --- |
 | Production website, API and sign-in answer from outside | Passed | [Public check](https://github.com/WB-DevWorld/AccessLobby/actions/workflows/public-uptime.yml), 25 December 00:37 |
 | Production sign-in page opens | Passed. A full sign-in is not checked by machine, because no test account is stored | [Sign-in check](https://github.com/WB-DevWorld/AccessLobby/actions/workflows/sign-in-journey.yml), 23 December 07:10 |
-| Staging runs main's newest release | Yes: `bd4b7da`, since 17:25 on 26 December. A real sign-in passed on it at 17:39, run by the CETECH shop's team | `/health/ready`, 26 December 18:45 |
+| Staging runs main's newest release | Yes: `bd4b7da`, since 17:25 on 26 December. A real sign-in passed on it at 17:39, run by the CETECH shop's team | `/health/ready`, 26 December 18:46 |
 | Matlao's new sign-in code works with the older AccessLobby on production | Yes, by reading both sources. Not tried signed in | 23 December, Matlao `7f0bdd2` against AccessLobby `94baac1` |
 
 ## What AccessLobby owns
@@ -172,7 +172,7 @@ Read from their branches and documents. AccessLobby has not checked their live s
 
 | Time | What |
 | --- | --- |
-| 26 Dec 18:45 | **Tool Tracker's update is on staging** ("done" 18:37, issue 367), and it read **14 GB free**: just above the 13 GB that Matlao wants before a build. The CETECH shop's two short releases are under way since 18:41, until about 18:58. **AccessLobby's public status page is online;** new pull request 415 adds the links to it. New pull request 414 is about the sign-in page. Both have checks running; 412 is green. All ten addresses answer |
+| 26 Dec 18:45 | **Tool Tracker's update is on staging** ("done" 18:37, issue 367), and it read **14 GB free**: just above the 13 GB that Matlao wants before a build. The CETECH shop's two short releases are under way since 18:41, until about 18:58. **AccessLobby's public status page is online by the word of the thread that built it** (new pull request 415 adds the links); this record has not opened it itself. New pull request 414 is about the sign-in page. Both have checks running; 412 is green. All ten addresses answer |
 | 26 Dec 18:42 | **A new condition for the launch, from the owner (18:41): the WooCommerce shop changes over to AccessLobby as its only sign-in, and needs it to launch.** For that, AccessLobby's production will probably need an update before that shop launches; until now the plan was to leave it alone until after the opening. **There is no date and no approval for a production update yet; nothing on production has changed.** We asked Matlao on issue 377 when its username repair will be on matlao.com, because our newest version waits for it. **For the Delivery Engine team and the ERPNext, PIM and Bridge team:** we ask for two hours on the WooCommerce staging shop to try the AccessLobby WordPress plugin, Sunday 27 December, 20:00 to 22:00 proposed. Nothing is installed before both teams answer on [issue 413](https://github.com/WB-DevWorld/AccessLobby/issues/413); it also has two questions for you |
 | 26 Dec 18:30 | **Tool Tracker is updating on the shared staging server** ("started" 18:15, issue 367). Its staging address answered 404 at 18:29 and works again since 18:30 at the latest, so that was the update itself; its "done" is still to come. Then two short releases of the CETECH shop, then perhaps Matlao's release 6, which waits for the owner's yes. **By the ERPNext team's page** a trial delivery with the WooCommerce staging shop went well, from processing to delivered. Nobody asks AccessLobby for something new. Nothing changed at AccessLobby; the other nine addresses answered throughout |
 | 26 Dec 18:13 | **Tool Tracker goes first on the shared staging server now** (issue 367): one of the CETECH shop's own checks failed, so its two short releases come after Tool Tracker's "done", not before about 18:30. Nothing changed at AccessLobby; all ten addresses answer |
