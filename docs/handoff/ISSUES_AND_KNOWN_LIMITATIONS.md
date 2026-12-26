@@ -25,7 +25,6 @@ Read from main at `8e165cb`, the open issues, the [experience audit](../ui/EXPER
 
 | Debt | Effect | Suggested repair |
 | --- | --- | --- |
-| [`main.ts`](../../apps/api/src/main.ts) holds more than 220 routes in 1,850 lines | Conflicts, and hard to review | One controller per feature, with no other API change in the queue |
 | Shared lists: [`migration-files.ts`](../../apps/api/src/migration-files.ts), [`account-export.ts`](../../apps/api/src/account-export.ts), [`ui-browser-smoke.mjs`](../../infra/scripts/ui-browser-smoke.mjs), [ARCHITECTURE.md](ARCHITECTURE.md) | Parallel changes collide | One small file per feature, collected automatically |
 | Request limits are kept in memory, per server | With two servers a person may get up to twice the limit ([ADR 038](../adr/038-three-server-production.md)) | A shared counter, if measurements show a need |
 | Several ways to receive company access: direct, group, job, unit, guest, lent | Hard to explain why someone has access | Watch real use, then merge what overlaps |

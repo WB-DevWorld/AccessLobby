@@ -75,7 +75,7 @@ The gateway refuses an account creation unless the API says that sign-up is open
 
 ## The API
 
-One NestJS controller in [`main.ts`](../../apps/api/src/main.ts) maps routes to stores; a store is one file per subject that talks to PostgreSQL directly through `pg`. There is no ORM. Splitting the controller by subject is [planned](NEXT_STEPS.md#recommendations).
+[`main.ts`](../../apps/api/src/main.ts) starts the server, [`services.ts`](../../apps/api/src/services.ts) creates the stores, and one NestJS controller per area in [`controllers/`](../../apps/api/src/controllers/) maps routes to them ([CTL-001](decisions/CTL-001.md)). A store is one file per subject that talks to PostgreSQL directly through `pg`. There is no ORM.
 
 At startup it reads [`config.ts`](../../apps/api/src/config.ts), finds the issuer's keys and builds the stores. `GET /health/live` answers without the database and names the release. `GET /health/ready` asks the database. `GET /health/alerts` gives a coarse alarm state ([ADR 036](../adr/036-error-and-sign-in-alerts.md)). Required settings are `OIDC_ISSUER`, `ALLOWED_CLIENT_IDS`, `OIDC_API_AUDIENCE` and `DATABASE_URL`. The API uses a database account without rights to change tables ([SEC-004](DECISIONS_LOG.md#sec-004)).
 
@@ -85,14 +85,14 @@ At startup it reads [`config.ts`](../../apps/api/src/config.ts), finds the issue
 - `azp` must be allowed. [Client lookup](../../apps/api/src/applications.ts) requires an active first-party row when a row exists. Only an absent row falls back to the legacy allowlist.
 - `sub` is required and is not the person ID.
 - A present `iat` must be a non-negative safe integer at most five seconds in the future. A nonzero `session_not_before` requires a valid issuance time at or after that cutoff. See [identity.ts](../../apps/api/src/identity.ts).
-- A present `sid` must be a non-empty string. The [web client and shared session end](../../apps/api/src/main.ts) and [receipt issuance](../../apps/api/src/peer-sessions.ts) require it.
+- A present `sid` must be a non-empty string. The [web client and shared session end](../../apps/api/src/controllers/sessions.ts) and [receipt issuance](../../apps/api/src/peer-sessions.ts) require it.
 - `acr` is copied when it is a string. Operator step-up uses the string `2`.
 
 `PostgresIdentityStore.resolve` locks `(issuer, subject)`, returns the existing person, or inserts `persons` plus `iam_subject_links` in one transaction. First mapping re-checks request authentication before commit when the actor has an expiry. Suspended people are rejected by callers with 403. A non-zero `session_not_before` rejects bearers issued earlier.
 
 ### Routes
 
-List all of them with `grep -nE "@(Get|Post|Put|Patch|Delete)\(" apps/api/src/main.ts`. The [integration contract](../integration-contract-v0.1.md) defines who may call what. Never add a route that accepts a person ID chosen by the caller for that caller's own data.
+[`route-table.txt`](../../apps/api/test/route-table.txt) lists all of them with who may call each and its request budget; a test keeps it current. The [integration contract](../integration-contract-v0.1.md) defines who may call what. Never add a route that accepts a person ID chosen by the caller for that caller's own data.
 
 | Area | Paths | Main files |
 | --- | --- | --- |
