@@ -4,9 +4,9 @@
 
 [Current status](STATUS.md#next-action) owns priority. This guide explains what the observations prove and how to check the outstanding risks. The first section is current; the later ones are dated records from 11 December.
 
-## Known issues and technical debt, 25 December 2026
+## Known issues and technical debt, 26 December 2026
 
-Read from main at `8e165cb`, the open issues, the [experience audit](../ui/EXPERIENCE-AUDIT.md) and [STATUS.md](STATUS.md). Refreshed every day ([MEM-007](decisions/MEM-007.md)). Remove a row when it is fixed; its pull request keeps the evidence.
+Read from main at `e917e94`, the open issues, the [experience audit](../ui/EXPERIENCE-AUDIT.md) and [STATUS.md](STATUS.md). Refreshed every day ([MEM-007](decisions/MEM-007.md)). Remove a row when it is fixed; its pull request keeps the evidence.
 
 ### Not proven yet
 
@@ -35,6 +35,7 @@ Read from main at `8e165cb`, the open issues, the [experience audit](../ui/EXPER
 | Limitation | Effect | Way around |
 | --- | --- | --- |
 | Installing a release interrupts sign-in, about 30 seconds since 25 December ([DEL-005](decisions/DEL-005.md)); up to 96 before | Short outage at each release that changes something | A quiet hour and the [holding page](../runbooks/holding-page.md); three servers later |
+| A failed database migration leaves the API and the website stopped | An install that fails at that step is an outage until somebody acts. Tried on 26 December with a small copy of our step order, not with AccessLobby itself | [Put the previous release back](../runbooks/staging-auto-promotion.md#when-the-migration-fails). Better: run the migration before the old version stops |
 | Staging shares its server with other products | Another product can fill it | Check free space before installing; fixed ranges for new networks ([REL-004](decisions/REL-004.md)) |
 | GitHub's scheduled checks run far less often than asked | Late alerts | Prompt alerts come from the owner's monitoring ([ALR-002](decisions/ALR-002.md)) |
 | Twenty automated jobs at once | Queues during busy hours | Push once, cancel old runs |

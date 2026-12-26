@@ -42,7 +42,8 @@ Services write one JSON line per event to their container log, which Dokploy sho
 | "Sign-in is unavailable" | Keycloak or its database | Container state and log of `iam`, then `iam-db` |
 | Website works, account pages fail | API or its database | `/health/ready`; log of `api`, then `identity-db` |
 | Holding page while nothing is installing | Holding page left in front, or containers stopped | [Holding page runbook](../runbooks/holding-page.md) |
-| Failure right after an install | The release | [Failed install](../runbooks/staging-auto-promotion.md), then [rollback](../runbooks/go-live-accesslobby-com.md#7-rollback) |
+| API and website gone right after an install, databases running | The `migrate` job failed | [When the migration fails](../runbooks/staging-auto-promotion.md#when-the-migration-fails) |
+| Other failure right after an install | The release | [Failed install](../runbooks/staging-auto-promotion.md), then [rollback](../runbooks/go-live-accesslobby-com.md#7-rollback) |
 | One connected app fails | That app's registration, keys or session check | `/admin/applications` readiness; the app's connection page; [error catalogue](../peers/errors.md) |
 | Everybody gets "too many attempts" | Limits, or someone guessing | [Sign-in limits](../runbooks/sign-in-limits.md), [request budgets](../runbooks/request-budgets.md); sign-in events in Keycloak |
 | Disk full or no free network range | The server, often because of a neighbour | Free space first; [REL-004](decisions/REL-004.md) |
