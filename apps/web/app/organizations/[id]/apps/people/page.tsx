@@ -7,7 +7,7 @@ import { LocalTime } from '@/components/local-time';
 import { RetryButton } from '@/components/retry-button';
 import { AccountAccessState, AvailabilityPanel, StatusBadge, SurfaceCard } from '@/components/ui';
 import { companyAccessNotices, loadCompanyApps } from '@/lib/company-access';
-import { loadMemberJobs, loadParticipants, type MemberJob, type Participant } from '@/lib/company-governance';
+import { loadMemberJobs, loadParticipants, type MemberJobs, type Participant } from '@/lib/company-governance';
 import { getCurrentIdentity, identityApi } from '@/lib/current-identity';
 import { workspacePath, workspaceUuid } from '@/lib/organization-workspace';
 
@@ -16,13 +16,13 @@ export const metadata = { title: 'Jobs, guests and suppliers', robots: { index: 
 const successNotices = ['job_set', 'job_cleared', 'participation_set', 'participation_cleared'];
 
 /** JOB-001: each member's job drives the job rules of every app. */
-function Jobs({ org, action, jobs, person }: { org: string; action: string; jobs: MemberJob[]; person: string | null }) {
+function Jobs({ org, action, data: { asOf, jobs }, person }: { org: string; action: string; data: MemberJobs; person: string | null }) {
   return <SurfaceCard title="Jobs" id="jobs">
     <p>Each app’s job rules give people what their job needs. Changing or clearing a job ends what the old one gave.</p>
     {jobs.length === 0 ? <p>No jobs set yet.</p> :
       <ul className="plain-list">{jobs.map(item => <li key={item.personId}><MemberName organizationId={org} id={item.personId} /> · <strong>{item.job}</strong> · since <LocalTime value={item.since} /></li>)}</ul>}
     <ActionForm className="context-form" action={action} method="post" pendingLabel="Saving job…">
-      <input type="hidden" name="intent" value="job" />
+      <input type="hidden" name="intent" value="job" /><input type="hidden" name="seenAt" value={asOf} />
       <label htmlFor="job-person">Person</label>
       <MemberIdField organizationId={org} id="job-person" defaultValue={person ?? undefined} />
       <label htmlFor="job-name">Job</label>
@@ -100,7 +100,7 @@ export default async function PeoplePage({ params, searchParams }: {
     description="Jobs decide what people get in each app. Guests and suppliers have an end date." personStatus={identity.person.status} actions={back}>
     {key && <p className={`context-alert${success ? ' context-success' : ''}`} role={success ? 'status' : 'alert'}>{companyAccessNotices[key]}</p>}
     <section className="context-grid">
-      <Jobs org={id} action={action} jobs={jobs.data} person={person} />
+      <Jobs org={id} action={action} data={jobs.data} person={person} />
       <Guests org={id} action={action} self={identity.person.id} participants={participants.data} person={person} />
     </section>
   </AppShell>;

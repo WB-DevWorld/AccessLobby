@@ -50,7 +50,7 @@ test('inviting and withdrawing make one call and return to the stored list witho
   assert.equal(created.status, 303); assert.equal(created.headers.get('location'), list);
   assert.match(created.headers.get('cache-control')!, /no-store/);
   assert.deepEqual(calls, [{ path: `/v1/organizations/${org}/email-invitations`, init: { method: 'POST', body: { email: 'ada@example.test', role: 'member' } } }]);
-  assert.equal((await run({ intent: 'revoke', invitationId: invitation }, { revoked: true })).headers.get('location'), list);
+  assert.equal((await run({ intent: 'revoke', invitationId: invitation }, { revoked: true })).headers.get('location'), `${list}&notice=email_withdrawn`);
   assert.deepEqual(calls[1], { path: `/v1/organizations/${org}/email-invitations/${invitation}`, init: { method: 'DELETE' } });
   // An answer that does not confirm the change is never presented as done.
   assert.equal((await run(create, {}, 201)).headers.get('location'), `${list}&error=action_unconfirmed`);

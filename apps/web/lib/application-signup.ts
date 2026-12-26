@@ -110,7 +110,7 @@ export const applicationSignupNotices: Record<string, string> = {
   closed: 'Saved: sign-up is closed. It takes effect within a few seconds. The status here says who can still enter.',
   unchanged: 'Nothing changed: sign-up was already set that way.',
   operator_step_up_required: 'Changing sign-up needs a fresh second sign-in step. Verify access, then try again.',
-  stale_signup_change: 'Someone changed this setting after the page loaded. Review the current setting and try again.',
+  stale_signup_change: 'Someone changed this setting after the page loaded. Nothing was saved. Review the current setting and try again.',
   invalid_signup_change: 'Check the change reference and try again.',
   application_signup_unavailable: 'A cancelled request has no sign-up setting. Resubmit it first.',
   protected_application: 'AccessLobby’s own sign-up is changed on the Sign-up page of the operator console.',

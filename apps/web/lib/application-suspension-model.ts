@@ -34,7 +34,7 @@ export function parseApplicationSuspensionDetail(value: unknown): ApplicationSus
 export const applicationSuspensionNotices: Record<string, string> = {
   suspended: 'Application suspended in AccessLobby. Admission is denied and existing peer-session receipts have ended.',
   unchanged: 'This exact suspension was already recorded. No additional change was made.',
-  stale_application_suspension: 'This application changed after the page loaded. Review its current state before submitting again.',
+  stale_application_suspension: 'This application changed after the page loaded. Nothing was saved. Review its current state before submitting again.',
   application_not_suspendable: 'Only an active application can be suspended here.',
   suspension_confirmation_mismatch: 'The confirmation must exactly match this application’s client ID.',
   protected_application: 'Core AccessLobby services require their protected private operator process.',

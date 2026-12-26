@@ -52,7 +52,8 @@ export async function handleEmailInvitationAction(request: Request, expectedOrig
       return redirect(`${emailInvitationsHref(id)}&notice=${!reply.created ? 'invited_none' : reply.alreadyWaiting || reply.leftOutYourself ? 'invited_some' : 'invited_all'}`);
     }
     const value = await response.json().catch(() => null) as Record<string, unknown> | null;
-    if (response.ok) return back((intent === 'revoke' ? value?.revoked === true : workspaceUuid(value?.id) && value?.organizationId === id)
+    if (response.ok && intent === 'revoke' && value?.revoked === true) return redirect(`${emailInvitationsHref(id)}&notice=email_withdrawn`);
+    if (response.ok) return back(intent !== 'revoke' && workspaceUuid(value?.id) && value?.organizationId === id
       ? undefined : 'action_unconfirmed');
     if (typeof value?.error === 'string' && knownErrors.has(value.error)) return back(value.error);
     if (response.status === 403) return error('Current organization access required', 403);

@@ -35,7 +35,7 @@ export const applicationLifecycleNotices: Record<string, string> = {
   edited: 'Change recorded. Verify the DNS record again and obtain a fresh independent review before activation.',
   cancelled: 'Cancellation recorded. The current request state is shown below; the application ID and client ID are retained.',
   resubmitted: 'Resubmission recorded. The request needs current domain proof and a fresh independent review.',
-  stale_application_mutation: 'This request changed while the page was open. Review the current details and submit again.',
+  stale_application_mutation: 'This request changed while the page was open. Nothing was saved. Review the current details and submit again.',
   application_mutation_conflict: 'A different change was already recorded for that page version. Review the current details before another change.',
   application_lifecycle_unavailable: 'This operation is available only for an inactive, unreviewed request in the appropriate state.',
   invalid_application_mutation: 'Check the change reference and current request version.',
