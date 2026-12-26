@@ -2,7 +2,7 @@
 
 [Shared memory](README.md) · [Current status](STATUS.md) · [Retrospective](PROJECT_RETROSPECTIVE.md) · [Lessons](LESSONS_LEARNED.md) · [Decisions](decisions/README.md)
 
-What was built, why, what went wrong and what is still open, from the first commit on 24 September 2026. **Covers up to 26 December 2026, 21:10 UTC, main at [`7cb861a`](https://github.com/WB-DevWorld/AccessLobby/commit/7cb861a25fa81344018fb989fd8420e8e323ce56).** It is refreshed every day ([MEM-007](decisions/MEM-007.md)). For what runs where today, read [STATUS.md](STATUS.md), not this file.
+What was built, why, what went wrong and what is still open, from the first commit on 24 September 2026. **Covers up to 26 December 2026, 21:40 UTC, main at [`a06a43b`](https://github.com/WB-DevWorld/AccessLobby/commit/a06a43b4940b9f1aa02fcde5e0d75b9126b444f9).** It is refreshed every day ([MEM-007](decisions/MEM-007.md)). For what runs where today, read [STATUS.md](STATUS.md), not this file.
 
 ## How far to trust this
 
@@ -132,7 +132,7 @@ Every task since 12 December, in the order it started. "Left" is what remained o
 | <a id="t65"></a>T65 Change an app in use | An active app could not move to a new address | [PR 400](https://github.com/WB-DevWorld/AccessLobby/pull/400); [CHG-001](decisions/CHG-001.md) | A half-finished move would lock everybody out, so the old settings work until the switch, and a failed check puts them back | On staging. One real move of a test app is left |
 | <a id="t66"></a>T66 A way on after a refusal | A person whom an app refuses did not know whom to ask | [PR 411](https://github.com/WB-DevWorld/AccessLobby/pull/411); [ENT-001](decisions/ENT-001.md) | Every guide said "ask the people who run it", and nobody had tried to | On staging. The first refused person is left |
 | <a id="t67"></a>T67 One API file per area | One file held all 295 routes, and every change met every other one | [PR 409](https://github.com/WB-DevWorld/AccessLobby/pull/409); [CTL-001](decisions/CTL-001.md) | Waiting for a quiet week had only made it larger | Done, with a list that shows who may call each route |
-| <a id="t68"></a>T68 WordPress shop with one sign-in | The owner wants a WooCommerce shop to use AccessLobby as its only sign-in | [Issue 413](https://github.com/WB-DevWorld/AccessLobby/issues/413) | The plan for existing customers changed twice in one evening; the other teams answered each version the same day | Trial on the staging shop agreed for 27 December. Anything on the live shop needs the owner's separate yes |
+| <a id="t68"></a>T68 WordPress shop with one sign-in | The owner wants a WooCommerce shop to use AccessLobby as its only sign-in | [PR 417](https://github.com/WB-DevWorld/AccessLobby/pull/417); [issue 413](https://github.com/WB-DevWorld/AccessLobby/issues/413) | The plan for existing customers changed twice in one evening; the other teams answered each version the same day | Trial on the staging shop agreed for 27 December. Anything on the live shop needs the owner's separate yes |
 
 ## Decisions that shaped the product
 
