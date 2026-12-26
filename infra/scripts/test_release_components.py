@@ -106,6 +106,12 @@ class WorkflowTest(unittest.TestCase):
         read_back = re.search(r"for role in (.+); do", WORKFLOW)[1].split()
         self.assertEqual(set(read_back), set(components.scanner.ROLES))
 
+    def test_a_failure_before_a_pipe_fails_the_step(self):
+        # Without pipefail, "| tee" reports success for a command that failed.
+        for step in WORKFLOW.split("\n        run: |\n")[1:]:
+            if re.search(r"[^|]\|[^|]", step.split("\n      - ")[0]):
+                self.assertTrue(step.startswith("          set -euo pipefail\n"), step[:200])
+
 
 if __name__ == "__main__":
     unittest.main()
