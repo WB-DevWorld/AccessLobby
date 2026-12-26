@@ -227,7 +227,7 @@ test('the console shows a recovery request as waiting only while an operator can
     const none = { queue: 'recovery', count: 0, since: null, lapsesAt: null };
     await assert.rejects(waiting.summary(person.id), refusal(403, 'operator_access_denied'));
     assert.deepEqual((await waiting.summary(reader)).queues.map(item => [item.queue, item.count]),
-      [['recovery', 0], ['approvals', 0], ['deletions', 0], ['reports', 0], ['agents', 0]]);
+      [['recovery', 0], ['approvals', 0], ['deletions', 0], ['reports', 0], ['agents', 0], ['changes', 0]]);
 
     const { id } = await open();
     const asked = (await admin.list(first, {})).requests[0]!;

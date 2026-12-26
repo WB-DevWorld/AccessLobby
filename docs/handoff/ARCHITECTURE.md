@@ -34,7 +34,7 @@ flowchart TB
 | `iam` | Passwords, second steps, passkeys, OIDC sessions, sign-in emails | Its own database |
 | `iam-config` | Runs once per install: applies and reads back the realm settings | Keycloak |
 | `migrate` | Runs once per install: applies database migrations and makes the API's limited database account | Identity database |
-| `activation-worker` | Registers approved apps in Keycloak with a narrow account ([ADR 034](../adr/034-activation-from-the-operator-console.md)) | Identity database, Keycloak, DNS |
+| `activation-worker` | Registers approved apps in Keycloak, and moves them to an approved new address, with a narrow account ([ADR 034](../adr/034-activation-from-the-operator-console.md)) | Identity database, Keycloak, DNS |
 | `mail-worker` | Sends queued invitation emails ([ADR 037](../adr/037-private-mail-worker.md)). Without the `MAIL_*` settings it sends nothing. Also removes old addresses, and once an hour sharing records that ended 3 years ago ([CNS-007](decisions/CNS-007.md)) | Identity database, mail provider |
 | `description-writer` | Writes long app descriptions within a spending limit ([DIR-002](decisions/DIR-002.md)). Idle without a provider key | Identity database, AI provider |
 | `iam-db`, `identity-db` | Two separate PostgreSQL 17 databases with separate accounts | Nothing |
@@ -104,6 +104,7 @@ List all of them with `grep -nE "@(Get|Post|Put|Patch|Delete)\(" apps/api/src/ma
 | Organizations | `v1/organizations/*`, `v1/contexts`, `v1/invitations/*` | `organizations.ts`, `organization-*.ts`, `email-invitations.ts` |
 | Company apps and access | `v1/organization-installations/*`, `v1/application-transfers/*`: groups, reasons, requests, reviews and their schedule, jobs, guests, lending, rule renewals ([RENEW-001](decisions/RENEW-001.md)); `v1/organizations/:id/access-report`; `v1/organizations/:id/notices` ([NOTE-001](decisions/NOTE-001.md)) ([RPT-001](decisions/RPT-001.md)) | `company-apps.ts`, `access-*.ts`, `access-review-scheduler.ts`, `rule-renewals.ts`, `organization-notices.ts`, `job-rules.ts`, `delegations.ts` |
 | Apps and their owners | `v1/applications/*`, `v1/application-groups/*` | `applications.ts`, `application-*.ts` |
+| Changing an app in use | `v1/applications/:id/change` for its managers, `v1/admin/application-changes` for reviewers ([CHG-001](decisions/CHG-001.md)) | `application-changes.ts`; the switch runs in the activation worker, `application-change-worker.ts` |
 | Public, without sign-in | `v1/public/*`, `v1/legal-links`, `v1/app-logos/*`, `v1/app-support/*` | `application-directory.ts`, `platform-registration.ts` |
 | Shared directory of apps and organizations ([DIR-004](decisions/DIR-004.md)) | `v1/directory/*`, `v1/public/directory/*`, and `listing` under an organization | `organization-directory.ts`, `application-directory.ts`; pictures and categories ([DIR-005](decisions/DIR-005.md)) in `application-picture-store.ts`, `application-pictures.ts`, `application-categories.ts` |
 | Services and AI agents | `v1/machine-identities/*`, `v1/machine-entry`, `v1/machine-passes`, `v1/machine-changes`, `v1/standing`, `v1/account/agents` | `machine-identities.ts`, `machine-sign-in.ts`, `machine-app-permissions.ts`, `machine-passes.ts`, `agent-changes.ts`, `standing.ts`, `person-agents.ts` |
@@ -247,6 +248,7 @@ A simplified picture; the SQL decides. Migrations are applied in the order in [`
 | `081_application_pictures` | Pictures, category and related apps ([DIR-005](decisions/DIR-005.md)): a nullable `category` on `application_directory_entries`; `application_pictures`, up to four checked pictures of an app with a description each; `application_picture_decisions`, whether an operator took them down. |
 | `082_rule_renewals` | Renewing access from job and team rules (RENEW-001): `renews` on both rule tables, and `organization_rule_renewals`, which reason replaced which and who renewed it. Never changed. |
 | `083_authority_notice_endpoints` | Where an app's notices go (DLV-001): one open https address per app, set and ended by its managers. An address only ends; nothing is deleted. |
+| `085_application_changes` | Requests to change the address or entry rule of an app in use (CHG-001): the old and new settings, DNS proof, review and outcome. One open request per app; what was asked for never changes, and ended requests are kept. |
 
 Person status is `active` or `suspended`. Rows are not deleted to suspend someone. IAM and identity use different databases. Do not add a foreign key from one product database to another.
 

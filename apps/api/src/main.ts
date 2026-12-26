@@ -84,6 +84,7 @@ import { ApplicationPictureStore } from './application-picture-store.js';
 import type { PictureFile } from './application-pictures.js';
 import { ApplicationInsightsStore } from './application-insights.js';
 import { ApplicationConnectionStore, ConnectionSignals, type ConnectionSignal } from './application-connection.js';
+import { ApplicationChangeStore } from './application-changes.js';
 import { ApplicationKeyStore } from './application-keys.js';
 import { AuthorityNoticeEndpointStore, startAuthorityNoticeDelivery } from './authority-notice-delivery.js';
 import { ApplicationGroupStore } from './application-groups.js';
@@ -198,6 +199,7 @@ const platformRegistration = new PlatformRegistrationStore(pool, operators);
 const applicationSignup = new ApplicationSignupStore(pool, operators);
 const applicationInsights = new ApplicationInsightsStore(pool);
 const applicationKeys = new ApplicationKeyStore(pool);
+const applicationChanges = new ApplicationChangeStore(pool, operators);
 const noticeEndpoints = new AuthorityNoticeEndpointStore(pool);
 startAuthorityNoticeDelivery(pool);
 const applicationSupport = new ApplicationSupportStore(pool);
@@ -779,6 +781,18 @@ class ApiController {
     return this.withOperatorPerson(req, res, (id, _requestId, actor) => operatorApprovals.close(id, approvalId, body, actor));
   }
 
+  // CHG-001: changes that owners of active apps asked for.
+  @Get('v1/admin/application-changes')
+  operatorApplicationChanges(@Req() req: any, @Res() res: any) {
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => applicationChanges.list(id, actor));
+  }
+
+  @Post('v1/admin/application-changes/:changeId/decision')
+  @HttpCode(200)
+  decideApplicationChange(@Req() req: any, @Res() res: any, @Param('changeId') changeId: string, @Body() body: unknown) {
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => applicationChanges.decide(id, changeId, body, actor));
+  }
+
   @Get('v1/admin/registration')
   operatorRegistration(@Req() req: any, @Res() res: any) {
     return this.withOperatorPerson(req, res, (id, _requestId, actor) => platformRegistration.detail(id, actor));
@@ -1224,6 +1238,36 @@ class ApiController {
   @HttpCode(200)
   requireApplicationKey(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string, @Body() body: unknown) {
     return this.withPerson(req, res, (id, _requestId, actor) => applicationKeys.require(id, appId, actor, body), true);
+  }
+
+  // CHG-001: an active app keeps its settings while its owner's change is proved, reviewed and switched.
+  @Get('v1/applications/:applicationId/change')
+  myApplicationChange(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => applicationChanges.detail(id, appId, actor), true);
+  }
+
+  @Post('v1/applications/:applicationId/change')
+  @HttpCode(200)
+  requestApplicationChange(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string, @Body() body: unknown) {
+    return this.withPerson(req, res, (id, _requestId, actor) => applicationChanges.request(id, appId, actor, body), true);
+  }
+
+  @Post('v1/applications/:applicationId/change/:changeId/proof')
+  @HttpCode(200)
+  proveApplicationChange(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string, @Param('changeId') changeId: string, @Body() body: unknown) {
+    return this.withPerson(req, res, (id, _requestId, actor) => applicationChanges.prove(id, appId, actor, changeId, body), true);
+  }
+
+  @Post('v1/applications/:applicationId/change/:changeId/switch')
+  @HttpCode(200)
+  switchApplicationChange(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string, @Param('changeId') changeId: string, @Body() body: unknown) {
+    return this.withPerson(req, res, (id, _requestId, actor) => applicationChanges.switch(id, appId, actor, changeId, body), true);
+  }
+
+  @Post('v1/applications/:applicationId/change/:changeId/withdraw')
+  @HttpCode(200)
+  withdrawApplicationChange(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string, @Param('changeId') changeId: string, @Body() body: unknown) {
+    return this.withPerson(req, res, (id, _requestId, actor) => applicationChanges.withdraw(id, appId, actor, changeId, body), true);
   }
 
   // CNS-001: a person's choices about outside companies. Not found while AccessLobby is closed to them.

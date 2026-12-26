@@ -41,6 +41,18 @@ export function exactApplicationUrl(value: unknown, platform: ApplicationPlatfor
   return value;
 }
 
+/** The three addresses of one app: exact, on one site, and one wp-login.php path for WordPress. */
+export function applicationAddresses(input: { redirectUri?: unknown; logoutUri?: unknown; backchannelLogoutUri?: unknown }, platform: ApplicationPlatform) {
+  const redirectUri = exactApplicationUrl(input.redirectUri, platform, 'callback');
+  const logoutUri = exactApplicationUrl(input.logoutUri, platform, 'logout');
+  if (new URL(redirectUri).origin !== new URL(logoutUri).origin) return fail(400, 'application_origin_mismatch');
+  if (platform === 'wordpress' && new URL(redirectUri).pathname !== new URL(logoutUri).pathname) return fail(400, 'application_path_mismatch');
+  const backchannelLogoutUri = input.backchannelLogoutUri === undefined || input.backchannelLogoutUri === null || input.backchannelLogoutUri === ''
+    ? null : exactApplicationUrl(input.backchannelLogoutUri, platform, 'backchannel');
+  if (backchannelLogoutUri && new URL(redirectUri).origin !== new URL(backchannelLogoutUri).origin) return fail(400, 'application_origin_mismatch');
+  return { redirectUri, logoutUri, backchannelLogoutUri };
+}
+
 /** Half of a surrogate pair is not text PostgreSQL can store. */
 export const wellFormed = (value: string) => !/\p{Surrogate}/u.test(value);
 
@@ -153,13 +165,7 @@ export class ApplicationStore {
     if (name.length < 2 || name.length > 120 || /[\x00-\x1f\x7f]/.test(name)) return fail(400, 'invalid_application_name');
     const platform = input.platform ?? 'web';
     if (platform !== 'web' && platform !== 'wordpress') return fail(400, 'invalid_application_platform');
-    const redirectUri = exactApplicationUrl(input.redirectUri, platform, 'callback');
-    const logoutUri = exactApplicationUrl(input.logoutUri, platform, 'logout');
-    if (new URL(redirectUri).origin !== new URL(logoutUri).origin) return fail(400, 'application_origin_mismatch');
-    if (platform === 'wordpress' && new URL(redirectUri).pathname !== new URL(logoutUri).pathname) return fail(400, 'application_path_mismatch');
-    const backchannelLogoutUri = input.backchannelLogoutUri === undefined || input.backchannelLogoutUri === null || input.backchannelLogoutUri === ''
-      ? null : exactApplicationUrl(input.backchannelLogoutUri, platform, 'backchannel');
-    if (backchannelLogoutUri && new URL(redirectUri).origin !== new URL(backchannelLogoutUri).origin) return fail(400, 'application_origin_mismatch');
+    const { redirectUri, logoutUri, backchannelLogoutUri } = applicationAddresses(input, platform);
     if (input.visibility !== 'discoverable' && input.visibility !== 'hidden') return fail(400, 'invalid_visibility');
     if (input.admission !== 'authenticated_open' && input.admission !== 'grant_required') return fail(400, 'invalid_admission');
     // OWN-001: absent or null registers a personal app, as before.

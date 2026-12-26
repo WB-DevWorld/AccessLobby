@@ -19,6 +19,7 @@ const sections = [
   { key: 'approvals', href: '/admin/approvals', label: 'Approvals' },
   { key: 'organizations', href: '/admin/organizations', label: 'Organizations' },
   { key: 'applications', href: '/admin/applications', label: 'Applications' },
+  { key: 'changes', href: '/admin/changes', label: 'App changes' },
   { key: 'agents', href: '/admin/agents', label: 'Services and agents' },
   { key: 'outside', href: '/admin/outside-companies', label: 'Outside companies' },
   { key: 'activations', href: '/admin/activations', label: 'Activation progress' },
