@@ -32,7 +32,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
-          ref: c35e2fb3
+          ref: c35e2fb34f48cff7138a4001635ecadeb3cb8e38
           fetch-depth: 0
       - name: Take the exact source and confirm that it is the release plus one commit
         run: |
