@@ -5,6 +5,7 @@ import { POST as forget } from '../app/accounts/forget/route';
 import { POST as logout } from '../app/auth/logout/route';
 import { POST as switchRoute } from '../app/auth/switch/route';
 import { accountsHref, switchReturn } from '../lib/account-links';
+import { returnToApplication } from '../lib/entry-requests';
 import { accountLoginReturn } from '../lib/auth-return';
 import { seal, unseal } from '../lib/oidc';
 import { accountFromToken, handleFor, readRememberedAccounts, rememberAccount, rememberedAccountSeconds, writeRememberedAccounts, type RememberedAccount } from '../lib/remembered-accounts';
@@ -156,4 +157,11 @@ test('the list opens again after a quiet sign-in, only with an address this webs
   }
   assert.equal(accountsHref('/admin/people'), '/accounts?returnTo=%2Fadmin%2Fpeople');
   assert.equal(accountsHref('//evil.test'), '/accounts'); assert.equal(switchReturn('/accounts?client_id=a'), null);
+});
+
+test('after a switch the person returns to the app, also when it is hidden, or reads why not', () => {
+  const app = { application: { clientId: 'sample-shop', name: 'Sample shop' }, personId: '11111111-1111-4111-8111-111111111111' };
+  assert.equal(returnToApplication({ ...app, state: 'open', launchUrl: 'https://shop.example.test/intl' }), 'https://shop.example.test/intl');
+  for (const launchUrl of [null, 'http://shop.example.test/', 'https://shop.example.test/?next=x']) assert.equal(returnToApplication({ ...app, state: 'open', launchUrl }), '/apps');
+  assert.equal(returnToApplication({ ...app, state: 'can_ask' }), '/apps/enter/sample-shop'); assert.equal(returnToApplication({ ...app, state: 'closed' }), '/apps/enter/sample-shop');
 });

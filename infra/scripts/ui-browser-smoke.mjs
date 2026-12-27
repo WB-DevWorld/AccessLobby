@@ -872,6 +872,14 @@ try {
       assert.equal(asked.get('login_hint'), 'ama.mensah.with-a-long-address@example.test'); assert.equal(asked.get('prompt'), 'login');
       assert.equal(markers(), before + 1); assert.equal(endedIssuerSessions.length, endings + 1);
       assert(!(await other.cookies()).some(item => item.name === 'al-session'));
+      // Back in the app the switch started from: it is in no list of visible apps, as a hidden app.
+      await other.addCookies([cookie('al-session', sealed)]); const state = entryState;
+      try {
+        for (const [next, address] of [['open', 'https://stock.example.test/'], ['can_ask', '/apps/enter/stock-room']]) {
+          entryState = next; const answer = await other.request.get(`${origin}/apps/open/stock-room`, { maxRedirects: 0 });
+          assert.equal(answer.status(), 307); assert.equal(answer.headers().location, address);
+        }
+      } finally { entryState = state; }
     } finally { await other.close(); }
   });
   await check('a directory closed to visitors still opens for signed-in people', async () => {
