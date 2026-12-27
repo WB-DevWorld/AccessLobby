@@ -23,4 +23,6 @@ export const migrationFiles = [
   '023_person_application_connections.sql',
   '024_sign_out_other_devices.sql',
   '025_application_signup.sql',
+  // The production release this change is made for has nothing between 025 and 071.
+  '071_session_following_receipts.sql',
 ] as const;
