@@ -205,7 +205,7 @@ test('private documents use no-store network delivery and never enter Cache Stor
     const event = h.dispatch(path, { mode: 'navigate', destination: 'document' });
     assert.equal(await promptResponse(event.response), h.network);
     assert.equal(h.fetched.length, 1);
-    assert.equal(h.fetched[0].init?.cache, 'no-store');
+    assert.equal(h.fetched[0].init, undefined, 'options would hide from the website that this is a navigation');
     assert.equal(h.opened.length, 0);
     assert.equal(h.lookups.length, 0);
     assert.equal(h.putCalls(), 0);

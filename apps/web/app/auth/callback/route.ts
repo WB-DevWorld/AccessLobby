@@ -5,6 +5,7 @@ import { contextCookie } from '@/lib/contexts';
 import { AccountResolutionError, resolveAccountSession } from '@/lib/account-landing';
 import { accountLoginReturn, operatorLoginReturn, sealedLoginReturn } from '@/lib/auth-return';
 import { webSessionPayload } from '@/lib/session-receipt';
+import { rememberAccount, rememberedAccountsCookie } from '@/lib/remembered-accounts';
 import { checkTwoStepSignIn, rememberTwoStep } from '@/lib/two-step';
 import { signInActionNotice, signInMethodsReturn } from '@/lib/sign-in-actions';
 export async function GET(request: NextRequest) {
@@ -82,6 +83,8 @@ export async function GET(request: NextRequest) {
     response.cookies.set(sessionCookie(), await sealUntil(webSessionPayload(tokens.access_token, account.peerSession, account.receiptCheckedAt), expiresAt), {
       httpOnly: true, secure: secureCookie(), sameSite: 'lax', path: '/', maxAge: sessionCookieSeconds
     });
+    // ACC-001: this browser now lists the account, so that the person can switch back to it.
+    await rememberAccount(response, jar.get(rememberedAccountsCookie())?.value, tokens.subject, tokens.profile);
     rememberTwoStep(response, await twoStep, sessionCookieSeconds, tokens.givenName);
     return response;
   } catch (error) {

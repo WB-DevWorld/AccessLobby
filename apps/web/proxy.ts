@@ -8,7 +8,7 @@ import { publicIndexablePaths } from './lib/search-indexing';
 import { contentSecurityPolicy, createNonce, proxyHandlesPath, strictTransportSecurity } from './lib/security-headers';
 
 const noStore = 'private, no-store, max-age=0';
-const protectedPrefixes = ['/account', '/admin', '/organizations', '/apps', '/security', '/contexts', '/identity', '/invitations'];
+const protectedPrefixes = ['/account', '/admin', '/organizations', '/apps', '/security', '/contexts', '/identity', '/invitations', '/accounts'];
 
 /** The same set of routes as the earlier protected matcher (`/account/:path*` etc.). */
 export function protectedPath(pathname: string): boolean {
@@ -46,7 +46,8 @@ async function sessionGate(request: NextRequest, next: () => NextResponse): Prom
   // Only a real top-level browser navigation renews: scripts, fetches and
   // non-browser clients keep the existing signed-out page.
   const navigation = request.headers.get('sec-fetch-mode') === 'navigate' &&
-    request.headers.get('sec-fetch-dest') === 'document';
+    // 'empty' is a navigation passed on by the installed app's service worker; no script can send this mode.
+    ['document', 'empty'].includes(request.headers.get('sec-fetch-dest') ?? '');
   if (!cookie) {
     // SES-009. Someone who came in through an app is already signed in, only
     // not on this site yet: ask the sign-in service once, without any screen.

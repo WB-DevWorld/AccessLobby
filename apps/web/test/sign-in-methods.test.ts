@@ -308,6 +308,7 @@ function callbackRoute(pending: Record<string, unknown>, subject: string) {
     if (name === '@/lib/contexts') return { contextCookie: () => 'al-context' };
     if (name === '@/lib/auth-return') return authReturn;
     if (name === '@/lib/sign-in-actions') return signInActions;
+    if (name === '@/lib/remembered-accounts') return { rememberAccount: async () => {}, rememberedAccountsCookie: () => 'al-accounts' };
     if (name === '@/lib/session-receipt') return { webSessionPayload: () => ({}) };
     if (name === '@/lib/two-step') return { checkTwoStepSignIn: async () => 'unknown', rememberTwoStep: () => {} };
     if (name === '@/lib/account-landing') return { AccountResolutionError, resolveAccountSession: async () => { counts.resolutions++; return { destination: '/account' }; } };

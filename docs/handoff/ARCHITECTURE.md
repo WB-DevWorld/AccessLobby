@@ -132,7 +132,7 @@ Pages are under `apps/web/app/`, server-only code under `apps/web/lib/`, shared 
 | Area | Pages |
 | --- | --- |
 | Public | `/`, `/business`, `/products`, `/directory`, `/developers`, `/trust`, `/privacy`, `/help`, `/recovery` |
-| Own account | `/account`, `/identity`, `/security`, `/contexts`, `/switch`, `/two-step`, `/invitations` |
+| Own account | `/account`, `/identity`, `/security`, `/contexts`, `/accounts` (switch account), `/switch` (switch app), `/two-step`, `/invitations` |
 | Apps | `/apps`, `/apps/connected`, `/apps/access`, `/apps/agents` (limits a person sets on an AI agent), `/apps/record` (what they agreed to share), and `/apps/manage` for app owners |
 | Organizations | `/organizations/[id]` with members, people who left (`leavers`), structure, apps, access requests, reviews and jobs |
 | Operators | `/admin` |
