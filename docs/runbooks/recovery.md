@@ -17,11 +17,22 @@ Restore into a **new, empty database beside it**, check that, then swap the name
 The first backup restored into a new, empty database was complete, and the newer migrations ran on it without an error.
 
 1. Make the new database from `template0`, with a name that says the time of the backup.
-2. Restore into it. Any error means: delete it and try another backup. Do not repair it by hand.
+2. Restore into it, with the [error output kept away from logs](#a-failed-restore-prints-peoples-data). Any error means: delete it and try another backup. Do not repair it by hand.
 3. Compare the list of **all** tables with the release that made the backup, and the number of people, apps and links with what you expect. Look for one person you know.
 4. Rename the database in use to `<name>_before_<time>`, and the new one to `<name>`. Keep the old one until all is well.
 
 If you must use `pg_restore` on a database that holds data, add `--single-transaction --exit-on-error`: with a cut file, all test data stayed.
+
+## A failed restore prints people's data
+
+When a row is refused, `pg_restore` prints it: names, addresses and all. PostgreSQL writes it to its own log too. Tried on 27 December 2026 with invented people on PostgreSQL 16.
+
+- Add `2>/dev/null; echo "exit $?"` and go by the exit code. To learn more, let only the table's name through: `2>&1 | grep -oE '^pg_restore: (error: COPY failed for table "[^"]+"|warning: errors ignored on restore: [0-9]+)'`.
+- Set `log_error_verbosity=terse` on the server that you restore into. In our trial its log then held no person. A message can still quote a single value, so treat that log as private.
+- Never show or copy a whole log after a failed load. Look at its size and the exit code first. A terminal, a build log and the record of an AI session are copies too.
+- If it happened: say so at once, name every copy, and delete them with the owner's yes.
+
+Not tried: what Dokploy's restore window shows after an error.
 
 ## After a restore, repeat what people stopped
 
