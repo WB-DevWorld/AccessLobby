@@ -68,13 +68,34 @@ final class Cli {
 			'accesslobby emergency-ticket',
 			static function ( $args, $assoc ) use ( $store ) {
 				try {
-					$ticket = Emergency::issue( $store, (int) ( $assoc['user'] ?? 0 ), $assoc['ip'] ?? '', $assoc['reason'] ?? '' );
+					$ticket = Emergency::issue( $store, (int) $assoc['admin'], $assoc['ip'], $assoc['reason'] );
 					// Intentional secret output to the authenticated host operator only. Never audit its value.
 					\WP_CLI::line( $ticket );
 				} catch ( Failure $e ) {
 					\WP_CLI::error( $e->getMessage() );
 				}
-			}
+			},
+			array(
+				'shortdesc' => 'Print a one-use ticket that lets an administrator in when AccessLobby does not answer.',
+				// Not --user: WP-CLI keeps that name for itself and never passes it on.
+				'synopsis'  => array(
+					array(
+						'type'        => 'assoc',
+						'name'        => 'admin',
+						'description' => 'WordPress user ID of an administrator.',
+					),
+					array(
+						'type'        => 'assoc',
+						'name'        => 'ip',
+						'description' => 'An address listed in ACCESSLOBBY_EMERGENCY_IPS.',
+					),
+					array(
+						'type'        => 'assoc',
+						'name'        => 'reason',
+						'description' => 'Why, for the audit record (8 characters or more).',
+					),
+				),
+			)
 		);
 	}
 

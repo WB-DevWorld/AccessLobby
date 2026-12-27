@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- **The emergency ticket command works.** `wp accesslobby emergency-ticket` asked for `--user`, which WP-CLI keeps for itself, so it never gave a ticket. The option is now `--admin`.
+- **Recovery guide:** how to check that a visitor can't choose the address PHP sees.
+
 ## 0.2.0-beta.2 — 2026-12-26 (not installed on a live site)
 
 - **Error pages in AccessLobby-only mode** no longer say to sign in with a site password.

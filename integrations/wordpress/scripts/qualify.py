@@ -10,6 +10,7 @@ import atexit
 import copy
 import json
 import os
+import re
 import secrets
 import shutil
 import socket
@@ -391,6 +392,9 @@ else:
 for site in sites:
     def final_wp(*command):
         return run([php, wp_cli, '--path=' + site['path'], '--url=' + site['base'], *command], quiet=True).strip()
+    # The real command, as a host would type it: a PHP call would not notice an option that WP-CLI keeps for itself.
+    ticket = final_wp('accesslobby', 'emergency-ticket', '--admin=1', '--ip=127.0.0.1', '--reason=fixture rehearsal')
+    assert re.fullmatch(r'[A-Za-z0-9_-]{43}', ticket), 'The emergency ticket command gave no ticket'
     snapshot_code = '''global $wpdb;
     $data=['users'=>count_users()['total_users'],'links'=>$wpdb->get_var("SELECT COUNT(*) FROM {$wpdb->prefix}accesslobby_links")];
     if(function_exists('wc_get_orders')){$data['orders']=count(wc_get_orders(['limit'=>-1,'return'=>'ids']));}
