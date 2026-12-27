@@ -1,6 +1,7 @@
 import { actionFailurePage } from './action-failure';
 import { boundedForm } from './admin-action';
 import { adminUuid } from './admin-model';
+import { safeApplicationLaunchUrl } from './application-launch';
 import { appClientId } from './application-support';
 import { actionNotSavedRedirect } from './auth-return';
 
@@ -35,6 +36,12 @@ export function parseEntryRequest(value: unknown, clientId: string): EntryReques
     case 'open': return value.launchUrl === null || httpsUrl(value.launchUrl) ? { ...base, state: 'open', launchUrl: value.launchUrl } : null;
     default: return null;
   }
+}
+
+/** ACC-002: back to the app a switch started from. A hidden app counts too, because the person came from it.
+ * Whoever may not enter reads why, and what they can do, instead of an app list without that app. */
+export function returnToApplication(data: EntryRequest): string {
+  return data.state === 'open' ? safeApplicationLaunchUrl(data.launchUrl) ?? '/apps' : entryRequestPage(data.application.clientId);
 }
 
 export function parseEntryRequests(value: unknown, applicationId: string): EntryRequests | null {
