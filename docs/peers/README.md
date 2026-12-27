@@ -331,6 +331,7 @@ Only **one AccessLobby account is signed in per browser** at a time. The sign-in
 5. **Do not rely on `prompt=select_account`.** It is ignored today. To let the person choose another account, link to `/accounts?client_id={your client ID}` on the AccessLobby website, for example as "Not you? Switch account". After the switch the person returns to your app's registered entry; then start your ordinary sign-in, which completes without another password. Do not add a return address: it is refused.
 6. **Re-authentication must return the same person.** If a `max_age` or `acr_values` request returns a different `sub`, cancel the pending action and end the local session.
 7. **Other tabs.** A tab still showing the old person must fail its next request cleanly and reload as the new person.
+8. **Clear what the browser keeps when the session ends,** not only when the next person signs in. A basket, draft or recent list in a cookie or local storage still shows the first person's choices to whoever uses the browser in between. Keep a signed-in person's basket with their account on your server, remove its copy from the browser at sign-out, and give it back at their next sign-in.
 
 ## 14. Legal documents
 
