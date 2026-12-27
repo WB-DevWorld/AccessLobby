@@ -1,0 +1,100 @@
+name: Publish the 12-hour session API for release 94baac18
+# One-off, approved by the owner on 27 December 2026: this one API image is built
+# from its own branch instead of main, because main is far ahead of this release.
+# Same Dockerfile and same pinned scanner as publish.yml. Never merge this file.
+on:
+  push:
+    branches: [claude/project-thread-bgud7y]
+    paths: [.github/workflows/publish-following-sessions.yml]
+permissions:
+  contents: read
+  packages: write
+env:
+  SOURCE: f08cb24380eb7e579ee475f10802ade11f399f39
+  BASE: 94baac18abbb838d9c6c14019dbe52277fefe06a
+  IMAGE: ghcr.io/wb-devworld/accesslobby-api
+jobs:
+  api:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    services:
+      postgres:
+        image: postgres:17.11
+        env:
+          POSTGRES_USER: accesslobby
+          POSTGRES_PASSWORD: test-only-password
+          POSTGRES_DB: accesslobby
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U accesslobby" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      # The audit tools come from main, the image from the release commit.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          ref: c35e2fb3
+          fetch-depth: 0
+      - name: Take the exact source and confirm that it is the release plus one commit
+        run: |
+          set -euo pipefail
+          git fetch --quiet https://github.com/WB-DevWorld/AccessLobby.git "$SOURCE"
+          test "$(git rev-parse "$SOURCE^")" = "$BASE"
+          git worktree add --quiet --detach "$RUNNER_TEMP/source" "$SOURCE"
+          git diff --stat "$BASE" "$SOURCE"
+      - name: Build the API image
+        run: docker build --pull -f "$RUNNER_TEMP/source/apps/api/Dockerfile" -t accesslobby-api:candidate "$RUNNER_TEMP/source"
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Compare the files with the released image
+        run: |
+          set -euo pipefail
+          docker pull --quiet "$IMAGE:sha-$BASE"
+          docker tag "$IMAGE:sha-$BASE" accesslobby-api:released
+          for v in released candidate; do
+            docker run --rm --network none --user 0 --entrypoint sh "accesslobby-api:$v" -c \
+              'find / -xdev -type f ! -path "/proc/*" ! -path "/sys/*" ! -path "/etc/hostname" ! -path "/etc/hosts" ! -path "/etc/resolv.conf" -exec sha256sum {} +' \
+              | sort -k2 > "$RUNNER_TEMP/$v.txt"
+          done
+          diff "$RUNNER_TEMP/released.txt" "$RUNNER_TEMP/candidate.txt" | awk '/^[<>]/{print $1, $3}' | sort -u -k2 | tee "$RUNNER_TEMP/changed.txt"
+          echo "changed or added files: $(awk '{print $2}' "$RUNNER_TEMP/changed.txt" | sort -u | wc -l)"
+      - name: Run the released and the new database changes on one database, with both images
+        run: |
+          set -euo pipefail
+          url=postgres://accesslobby:test-only-password@127.0.0.1:5432/accesslobby
+          for v in released candidate candidate released candidate; do
+            docker run --rm --network host -e DATABASE_URL="$url" "accesslobby-api:$v" node dist/migrate.js | grep -o '"applied":[0-9]*'
+          done
+      - name: Install the exact checksum-verified audit Go compiler
+        run: python3 infra/scripts/audit_go_toolchain.py
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        continue-on-error: true
+        with:
+          path: ${{ runner.temp }}/accesslobby-image-scanner-cache
+          key: image-scanner-${{ hashFiles('infra/toolchains/image-scanner.sha256') }}
+      - name: Check or build the exact reviewed image scanner
+        run: bash infra/scripts/image_scanner.sh
+      - name: Scan both images; nothing HIGH or CRITICAL may be new
+        run: |
+          set -euo pipefail
+          trivy="$RUNNER_TEMP/accesslobby-image-audit-tool/bin/trivy"
+          for v in released candidate; do
+            "$trivy" --cache-dir "$RUNNER_TEMP/trivy-cache" image --image-src docker --scanners vuln \
+              --pkg-types os,library --severity HIGH,CRITICAL --db-repository ghcr.io/aquasecurity/trivy-db:2 \
+              --java-db-repository ghcr.io/aquasecurity/trivy-java-db:1 --disable-telemetry --skip-version-check \
+              --quiet --format json --output "$RUNNER_TEMP/$v.json" "accesslobby-api:$v"
+            test "$(jq '.Results | length' "$RUNNER_TEMP/$v.json")" -ge 2
+            jq -r '.Results[] | .Vulnerabilities[]? | [.Severity, .VulnerabilityID, .PkgName, .InstalledVersion] | @tsv' \
+              "$RUNNER_TEMP/$v.json" | sort -u > "$RUNNER_TEMP/$v.findings"
+            echo "$v: $(grep -c ^CRITICAL "$RUNNER_TEMP/$v.findings" || true) critical, $(grep -c ^HIGH "$RUNNER_TEMP/$v.findings" || true) high"
+          done
+          comm -13 "$RUNNER_TEMP/released.findings" "$RUNNER_TEMP/candidate.findings" | tee "$RUNNER_TEMP/new.findings"
+          test ! -s "$RUNNER_TEMP/new.findings"
+      - name: Publish the scanned image
+        run: |
+          set -euo pipefail
+          docker tag accesslobby-api:candidate "$IMAGE:release-94baac18-ses008"
+          docker push --quiet "$IMAGE:release-94baac18-ses008"
+          docker image inspect "$IMAGE:release-94baac18-ses008" --format '{{range .RepoDigests}}{{println .}}{{end}}' | tee -a "$GITHUB_STEP_SUMMARY"
