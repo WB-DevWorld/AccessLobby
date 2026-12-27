@@ -228,5 +228,6 @@ The [most important lessons](#the-most-important-lessons-in-full) come first, in
 104. **An error message can carry the customers' data.** We stopped the loading of a backup on purpose, to see what a cut-off restore does. The database's program (MariaDB's) repeated the whole statement it was working on, with thousands of real rows, and our script had put that into a log. Showing the log on screen made a second copy. PostgreSQL prints the refused row too, as we found when we tried it afterwards. *Do:*
      - Practise the failure with invented rows first, then search the log for one of them.
      - Let only the error number or the exit code through, and have the script say in its own words what failed ([our restore steps](../runbooks/recovery.md#a-failed-restore-prints-peoples-data)).
-     - After a failed load, look at the log's size before you open or copy it. The record of an AI session is a copy too.
+       For MariaDB in bash: `2> >(grep -oE '^ERROR [0-9]+ \([0-9A-Z]+\)' >&2)`.
+     - After a failed load, look at the log's size before you open or copy it, and search it only for your own status lines. Make such logs readable by their owner alone. The record of an AI session is a copy too.
      - Say it at once, list every copy, and look for the same gap in your other scripts. We found three more.
