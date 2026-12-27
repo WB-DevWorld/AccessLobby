@@ -1211,7 +1211,7 @@ try {
         await page.screenshot({ path: resolve(artifacts, `admin-billing-${width}.png`), fullPage: true });
       }
       const before = mutations.length;
-      await page.getByText('Paid or cancel AL-000002', { exact: true }).click();
+      await page.getByText('Paid or cancel AL-000002', { exact: true }).filter({ visible: true }).click();
       await page.getByRole('button', { name: 'Cancel invoice', exact: true }).waitFor();
       assert.equal(mutations.length, before);
     } finally { operatorBilling = false; await page.setViewportSize({ width: 1366, height: 900 }); }
@@ -1298,7 +1298,7 @@ try {
       await page.getByRole('button', { name: 'Accept and send for review' }).click(); await page.waitForURL(`**${companyUrl}?notice=submitted`);
       assert.deepEqual(mutations.at(-1).body, { legalName: 'Outside Shop Ltd', website: 'shop.example.test', privacyNoticeUrl: 'https://shop.example.test/privacy', privacyContact: 'privacy@shop.example.test', acceptedTerms: 'draft-1' });
       empty = false; await page.setViewportSize({ width: 390, height: 844 }); await page.goto(origin + companyUrl);
-      await page.getByRole('heading', { name: 'What Outside sample shop asks for' }).waitFor(); await page.getByText('Ask for something new, or change a request').click();
+      await page.getByRole('heading', { name: 'What Outside sample shop asks for' }).waitFor(); await page.getByText('Ask for something new, or change a request').filter({ visible: true }).click();
       await page.screenshot({ path: resolve(artifacts, 'company-phone.png'), fullPage: true }); await page.setViewportSize({ width: 1366, height: 900 });
       // In the last 60 days of the year the form is open and says by when.
       checkEnds = new Date(Date.now() + 20 * 86_400_000).toISOString(); await page.goto(origin + companyUrl);
@@ -1353,7 +1353,7 @@ try {
     await page.getByLabel('Name', { exact: true }).fill('Weekly report writer');
     await page.getByLabel('What it does and why').fill('Writes the weekly report.');
     await page.getByLabel('Owned sample app').selectOption('read');
-    await page.getByText('For a platform that runs many shops or sites').click();
+    await page.getByText('For a platform that runs many shops or sites').filter({ visible: true }).click();
     await page.getByLabel('It may ask for sign-in for new shops').check();
     await page.screenshot({ path: resolve(artifacts, 'agents-new-shops-desktop.png'), fullPage: true });
     await page.setViewportSize({ width: 320, height: 844 });
@@ -1380,7 +1380,7 @@ try {
     operatorAgents = true;
     try {
       await page.goto(`${origin}/admin/agents`);
-      await page.getByText('Decide', { exact: true }).click();
+      await page.getByText('Decide', { exact: true }).filter({ visible: true }).click();
       await page.getByRole('button', { name: 'Approve', exact: true }).waitFor();
       assert.equal(await page.getByRole('button', { name: 'Stop it for good' }).count(), 0, 'A reviewer cannot stop');
       await page.screenshot({ path: resolve(artifacts, 'admin-agents-desktop.png'), fullPage: true });
@@ -1759,7 +1759,7 @@ try {
     sameName = true;
     for (const [name, path] of [['same-name', '/contexts'], ['invitation', `/invitations/${invitationId}`]]) {
       await page.goto(origin + path); await page.getByText('Self-described', { exact: false }).first().waitFor();
-      if (name === 'invitation') await page.getByText('Report this invitation', { exact: true }).click();
+      if (name === 'invitation') await page.getByText('Report this invitation', { exact: true }).filter({ visible: true }).click();
       for (const width of [320, 1366]) { await page.setViewportSize({ width, height: 900 }); await page.screenshot({ path: resolve(artifacts, `${name}-${width}.png`), fullPage: true }); }
     }
     await page.getByText('You already belong to a different organization with this name.').waitFor(); sameName = false;
@@ -1783,7 +1783,7 @@ try {
     assert.equal(mutations.length, count + 1);
     assert.deepEqual(mutations.at(-1), { path: `/v1/organizations/${organizationId}/email-invitations`, method: 'POST', body: { email: 'grace@example.test', role: 'member' } });
     assert(!page.url().includes('grace'), 'the address reached the page link');
-    await page.goto(list); await page.getByText('Invite several people at once', { exact: true }).click();
+    await page.goto(list); await page.getByText('Invite several people at once', { exact: true }).filter({ visible: true }).click();
     const many = page.getByLabel('Email addresses', { exact: true }), send = page.getByRole('button', { name: 'Send invitations', exact: true });
     await many.fill('ama@example.test\nkofi@example'); await send.click();
     await page.getByRole('alert').filter({ hasText: 'Check “kofi@example”' }).waitFor(); assert.equal(mutations.length, count + 1);
