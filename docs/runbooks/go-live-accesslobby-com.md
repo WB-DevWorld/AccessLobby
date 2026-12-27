@@ -130,6 +130,13 @@ Automated staging promotion (`promote-staging.yml`) is still enrolled for the **
 8. **Smoke tests.** Run the **Promote audited production application** workflow with the publisher run, attempt and source SHA, and with `smoke_only` set to true. Nothing is installed and no approval is needed. Or run the two section 5.8 commands with the production origins. **[OWNER]** Then sign in, view the account page and sign out at `https://app.accesslobby.com` with a private test account.
 9. Sections 8 and 9 for production.
 
+**The short address.** Since 26 December 2026, `accesslobby.com` and `www.accesslobby.com` go to `https://app.accesslobby.com` with the same path and question part, as the owner decided. It is a temporary redirect (302), because a WordPress marketing site will come to that address and browsers remember a permanent one. It is made in Cloudflare only:
+
+- one rule under **Rules → Redirect Rules**, for exactly those two names;
+- two proxied `A` records, `@` and `www`, with the placeholder address `192.0.2.1`. No server answers there: without the rule, both names show a Cloudflare error.
+
+When the marketing site is ready, point the two records at its server, check that server, and then delete the rule. To undo it without a new site, delete the rule and both records. Leave the mail records on `accesslobby.com` alone (MX, SPF, site verification and `_dmarc`).
+
 ## 7. Rollback
 
 - **A first deploy fails** (new service, nothing depends on it yet): **[OWNER]** stop the service in Dokploy and remove its domains. Other apps on the host are not affected. Keep the volumes for diagnosis. Delete them only with a recorded decision. No data needs restoring.
