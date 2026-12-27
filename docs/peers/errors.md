@@ -1,6 +1,6 @@
 # Peer-facing error catalogue
 
-This page lists every status code and `error` value that a peer app can receive from AccessLobby's peer-facing API endpoints. For each one it gives the meaning and what the peer should do. It was derived from the source at main `a610a43`. Citations are `file:line` under `apps/api/src/` at that revision; lines move as the code changes. Start with the [quick start](README.md). The [OpenAPI description](openapi.json) lists the same codes per response, under `x-error-codes`.
+This page lists every status code and `error` value that a peer app can receive from AccessLobby's peer-facing API endpoints. For each one it gives the meaning and what the peer should do. It was derived from the source at main `a610a43`. Citations are `file:line` under `apps/api/src/` at that revision; lines move as the code changes. Since 26 December 2026 the routes that it cites in `main.ts` are in `controllers/` ([CTL-001](../handoff/decisions/CTL-001.md)). Start with the [quick start](README.md). The [OpenAPI description](openapi.json) lists the same codes per response, under `x-error-codes`.
 
 ## General rules
 

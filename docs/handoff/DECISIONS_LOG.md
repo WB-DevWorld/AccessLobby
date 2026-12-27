@@ -672,7 +672,7 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 - **Problem.** The worker shipped off until someone generated a secret and stored it in Dokploy for each deployment. It also connected to the database as its owner.
 - **Decision.** The migration job makes the secret once on a volume that only it (write), `iam-config` and the worker (read-only) mount, so `iam-config` now waits for `migrate`. The worker uses the API's least-privilege database role ([SEC-004](#sec-004)). The console switch, hourly limit, role check and audit trail are unchanged.
 - **Alternatives.** A secret per deployment in Dokploy (off until someone acts; readable by every Dokploy user).
-- **Risks and reversal.** A failed migration now also stops the sign-in settings from being reconciled, so the previous containers keep running. `ACTIVATION_WORKER_ENABLED=false` and a redeploy remove the secret and switch the account off; switching back on makes a new one.
+- **Risks and reversal.** A failed migration now also stops the sign-in settings from being reconciled. *Corrected 26 December 2026:* this line said that the previous containers keep running. They do not; see [when the migration fails](../runbooks/staging-auto-promotion.md#when-the-migration-fails). `ACTIVATION_WORKER_ENABLED=false` and a redeploy remove the secret and switch the account off; switching back on makes a new one.
 
 ## SIGNUP-001
 

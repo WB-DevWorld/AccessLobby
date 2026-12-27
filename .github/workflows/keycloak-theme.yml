@@ -107,9 +107,9 @@ jobs:
           curl -fsS "${issuer%%/realms/*}$css_path" | cmp - infra/keycloak/themes/accesslobby/login/resources/css/accesslobby.css
           js_hash=$(sha256sum infra/keycloak/themes/accesslobby/login/resources/js/accesslobby-signup.js | cut -c1-12)
           grep -q "/login/accesslobby/js/accesslobby-signup.js?v=$js_hash\" defer data-client=\"reference-consumer\"" /tmp/theme-login.html
-          ! grep -q 'accesslobby-signup.js' /tmp/theme-register.html
-          ! grep -q 'ACCESSLOBBY-FIRST-PARTY' /tmp/theme-login.html
-          ! grep -q 'ACCESSLOBBY-FIRST-PARTY' /tmp/theme-register.html
+          if grep -q 'accesslobby-signup.js' /tmp/theme-register.html; then exit 1; fi
+          if grep -q 'ACCESSLOBBY-FIRST-PARTY' /tmp/theme-login.html; then exit 1; fi
+          if grep -q 'ACCESSLOBBY-FIRST-PARTY' /tmp/theme-register.html; then exit 1; fi
           docker exec accesslobby-theme-iam test -f \
             /opt/keycloak/themes/accesslobby/login/messages/messages_en.properties
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0

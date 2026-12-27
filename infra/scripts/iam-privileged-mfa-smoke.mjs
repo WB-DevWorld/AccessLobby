@@ -137,6 +137,9 @@ async function unusedCode(secret) {
     // Codes remain within the engine's configured one-step drift window. Never
     // enable reuse or weaken the engine just to make repeated tests faster.
     for (const offset of [0, -30000, 30000]) {
+      // The previous step's code is refused once the current step ends, so
+      // leave the browser enough time to send it.
+      if (offset < 0 && 30000 - Date.now() % 30000 < 10000) continue;
       const value = totpCode(secret, { nowMs: Date.now() + offset, algorithm: 'HmacSHA1', digits: 6, periodSeconds: 30 });
       const key = createHash('sha256').update(secret + ':' + value).digest('hex');
       if (!usedCodes.has(key)) { usedCodes.add(key); return value; }
