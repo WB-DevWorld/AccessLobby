@@ -1,7 +1,7 @@
 name: Publish the 12-hour session API for release 94baac18
 # One-off, approved by the owner on 27 December 2026: this one API image is built
 # from its own branch instead of main, because main is far ahead of this release.
-# Same Dockerfile and same pinned scanner as publish.yml. Never merge this file.
+# Same pinned scanner as publish.yml. Never merge this file.
 on:
   push:
     branches: [claude/project-thread-bgud7y]
@@ -41,18 +41,27 @@ jobs:
           test "$(git rev-parse "$SOURCE^")" = "$BASE"
           git worktree add --quiet --detach "$RUNNER_TEMP/source" "$SOURCE"
           git diff --stat "$BASE" "$SOURCE"
-      - name: Build the API image
-        run: docker build --pull -f "$RUNNER_TEMP/source/apps/api/Dockerfile" -t accesslobby-api:candidate "$RUNNER_TEMP/source"
       - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Compare the files with the released image
+      # The released Dockerfile cannot be built again: Alpine deleted three package
+      # files it names. The new image is the released image plus the compiled change.
+      - name: Build the API image on top of the released one
         run: |
           set -euo pipefail
           docker pull --quiet "$IMAGE:sha-$BASE"
           docker tag "$IMAGE:sha-$BASE" accesslobby-api:released
+          sed -n '1,/ AS production-dependencies/p' "$RUNNER_TEMP/source/apps/api/Dockerfile" | sed '$d' > "$RUNNER_TEMP/Dockerfile"
+          printf '%s\n' 'FROM accesslobby-api:released' \
+            'COPY --from=build /app/apps/api/dist /app/apps/api/dist' \
+            'COPY --from=build /app/apps/api/migrations /app/apps/api/migrations' >> "$RUNNER_TEMP/Dockerfile"
+          cat "$RUNNER_TEMP/Dockerfile"
+          docker build -f "$RUNNER_TEMP/Dockerfile" -t accesslobby-api:candidate "$RUNNER_TEMP/source"
+      - name: Compare the files with the released image
+        run: |
+          set -euo pipefail
           for v in released candidate; do
             docker run --rm --network none --user 0 --entrypoint sh "accesslobby-api:$v" -c \
               'find / -xdev -type f ! -path "/proc/*" ! -path "/sys/*" ! -path "/etc/hostname" ! -path "/etc/hosts" ! -path "/etc/resolv.conf" -exec sha256sum {} +' \
@@ -60,6 +69,12 @@ jobs:
           done
           diff "$RUNNER_TEMP/released.txt" "$RUNNER_TEMP/candidate.txt" | awk '/^[<>]/{print $1, $3}' | sort -u -k2 | tee "$RUNNER_TEMP/changed.txt"
           echo "changed or added files: $(awk '{print $2}' "$RUNNER_TEMP/changed.txt" | sort -u | wc -l)"
+          printf '%s\n' dist/main.js dist/migration-files.js dist/peer-sessions.js migrations/071_session_following_receipts.sql \
+            | sed 's#^#/app/apps/api/#' | sort > "$RUNNER_TEMP/expected.txt"
+          awk '{print $2}' "$RUNNER_TEMP/changed.txt" | sort -u | diff "$RUNNER_TEMP/expected.txt" -
+          for f in Config.Cmd Config.User Config.WorkingDir Config.Entrypoint Config.Env; do
+            test "$(docker image inspect accesslobby-api:released --format "{{.$f}}")" = "$(docker image inspect accesslobby-api:candidate --format "{{.$f}}")"
+          done
       - name: Run the released and the new database changes on one database, with both images
         run: |
           set -euo pipefail
