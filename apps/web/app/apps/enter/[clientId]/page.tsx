@@ -6,7 +6,7 @@ import { LocalTime } from '@/components/local-time';
 import { RetryButton } from '@/components/retry-button';
 import { AccountAccessState, AvailabilityPanel, SurfaceCard } from '@/components/ui';
 import { appClientId } from '@/lib/application-support';
-import { accountLoginHref } from '@/lib/auth-return';
+import { accountsHref } from '@/lib/account-links';
 import { getCurrentIdentity, identityApi } from '@/lib/current-identity';
 import { entryRequestNotices, entryRequestPage, parseEntryRequest, personCheckCode, type EntryRequest } from '@/lib/entry-requests';
 
@@ -36,7 +36,7 @@ export default async function AskForEntry({ params, searchParams }: {
   </AppShell>;
   const app = data.application.name, code = <strong>{personCheckCode(data.personId)}</strong>;
   const notice = typeof query.notice === 'string' && Object.hasOwn(entryRequestNotices, query.notice) ? entryRequestNotices[query.notice]! : null;
-  const other = <p>Wrong account? <a className="text-link" href={accountLoginHref(returnTo, true)}>Sign in as someone else</a></p>;
+  const other = <p>Wrong account? <a className="text-link" href={accountsHref(returnTo)}>Switch account</a></p>;
   return <AppShell active="apps" title={title} description={`To ${app}.`} actions={back}>
     {notice && <p className={`context-alert${notice.good ? ' context-success' : ''}`} role={notice.good ? 'status' : 'alert'}>{notice.text}</p>}
     {data.state === 'can_ask' && <SurfaceCard title={`${app} has not let you in yet`}>

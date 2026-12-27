@@ -3,10 +3,16 @@ import { ActionForm } from '@/components/action-form';
 import { BrandMark, SkipLink } from '@/components/ui';
 import { ThemeToggle } from '@/components/theme-toggle';
 
+/** Only offered while signed in: without a session nothing says which account to forget. */
+function ForgetChoice({ id }: { id: string }) {
+  return <label className="forget-choice" htmlFor={id}><input id={id} type="checkbox" name="forget" value="yes" /><span>Forget this account in this browser. Choose this on a shared computer.</span></label>;
+}
+
 /** Shared sign-out needs no local session: it asks the issuer to end shared sign-in in this browser. */
-export function SharedSignOutForm() {
+export function SharedSignOutForm({ forget = false }: { forget?: boolean }) {
   return <ActionForm action="/auth/logout" method="post" pendingLabel="Signing out…">
     <input type="hidden" name="scope" value="all" />
+    {forget && <ForgetChoice id="forget-all" />}
     <button className="button button-primary" type="submit">Sign out of AccessLobby and supported apps</button>
   </ActionForm>;
 }
@@ -18,13 +24,14 @@ export function SignOutChoices() {
       <p>Sign out here. AccessLobby stays signed in, so returning may sign you in automatically.</p>
       <ActionForm action="/auth/logout" method="post" pendingLabel="Signing out…">
         <input type="hidden" name="scope" value="current" />
+        <ForgetChoice id="forget-current" />
         <button className="button button-secondary" type="submit">Sign out of this app</button>
       </ActionForm>
     </section>
     <section className="surface-card">
       <h2>AccessLobby & supported apps</h2>
       <p>End shared sign-in in this browser. Connected apps may take time to sign out.</p>
-      <SharedSignOutForm />
+      <SharedSignOutForm forget />
       <p className="hero-note">This does not sign you out on other devices. To do that, use <Link href="/security#other-devices">Sign out other devices</Link>.</p>
     </section>
   </div>;

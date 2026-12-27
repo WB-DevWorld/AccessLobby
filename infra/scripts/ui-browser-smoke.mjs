@@ -95,7 +95,7 @@ const organizationFacts = { organizationType: 'business', typeStatus: 'self_desc
 // REC-001 fixtures: synthetic values only.
 const recoveryKey = Array(8).fill('0000').join('-'), recoveryId = '77777777-7777-4777-8777-777777777777';
 // REG-002: a second session whose token carries a name, and an account made today.
-const namedToken = `ui.${Buffer.from(JSON.stringify({ name: 'Ama Mensah' })).toString('base64url')}.test`;
+const namedToken = `ui.${Buffer.from(JSON.stringify({ name: 'Ama Mensah', email: 'ama@example.test', sub: 'ui-named', sid: 'ui-named-session' })).toString('base64url')}.test`;
 let newAccount = false;
 let savedKey = false, recoveryOpen = false, recoveryReview = false, operatorWaiting = null;
 let ownerChange = null, waitingChanges = null;
@@ -180,6 +180,7 @@ const directoryAnswer = url => {
 const listingPaths = [`/directory/organizations/${kitchenId}`, `/organizations/${organizationId}/listing`];
 const developerPaths = ['/developers', '/developers/connect', '/developers/kits', '/developers/kits/php', '/developers/kits/python', '/developers/services', '/developers/moving', '/developers/outages', '/developers/api'];
 let companyLinked = true;
+const endedIssuerSessions = [];
 const api = createServer(async (req, res) => {
   const requestUrl = new URL(req.url, apiOrigin);
   const json = value => { res.setHeader('content-type', 'application/json'); res.end(JSON.stringify(value)); };
@@ -190,6 +191,9 @@ const api = createServer(async (req, res) => {
   if (req.url?.startsWith('/iam/auth?') && requestUrl.searchParams.get('prompt') === 'none') {
     res.writeHead(303, { location: `${origin}/auth/callback?${new URLSearchParams({ error: 'login_required', state: requestUrl.searchParams.get('state') })}` }); res.end(); return;
   }
+  // ACC-001: a switch ends this browser's session here with the person's own token, then shows sign-in.
+  if (req.url?.startsWith('/iam/account/sessions/') && req.method === 'DELETE') { endedIssuerSessions.push(req.url.split('/').at(-1)); res.statusCode = 204; res.end(); return; }
+  if (req.url?.startsWith('/iam/auth?') && requestUrl.searchParams.get('prompt') === 'login') { res.end('Synthetic issuer sign-in page'); return; }
   if (req.url?.startsWith('/iam/logout')) { res.end('Synthetic issuer sign-out endpoint'); return; }
   if (!req.url?.startsWith('/v1/')) { res.statusCode = 404; return json({ error: 'fixture_route_missing' }); }
   if (req.url === '/v1/public/page-speed') {
@@ -847,6 +851,29 @@ try {
   const appToolPaths = [...agentPaths, `/apps/manage/${appId}/support`, `/help/app/${ownedApp.clientId}`, '/apps/manage/agents', '/apps/manage/groups', '/apps/manage/tests', `/apps/manage/agents/${agentId}`, '/apps/sharing', sharingUrl, companyUrl, stoppedUrl, workUrl];
   const session = () => context.addCookies([{ name: 'al-session', value: token, url: origin, httpOnly: true, sameSite: 'Lax' }]);
   await session();
+  const rememberedAt = Math.floor(Date.now() / 1000), rememberedList = await new EncryptJWT({ contract: 'accesslobby.remembered-accounts.v0.1', accounts: [
+    { handle: 'A'.repeat(22), name: 'Ama Mensah', email: 'ama.mensah.with-a-long-address@example.test', usedAt: rememberedAt }, { handle: 'B'.repeat(22), name: null, email: 'kofi@example.test', usedAt: rememberedAt }] })
+    .setProtectedHeader({ alg: 'dir', enc: 'A256GCM' }).setIssuedAt().setExpirationTime('1h').encrypt(key);
+  await context.addCookies([{ name: 'al-accounts', value: rememberedList, url: origin, httpOnly: true, sameSite: 'Lax' }]);
+  await check('switching account ends the current sign-in once and opens sign-in for the chosen account', async () => {
+    const other = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 390, height: 844 } }), cookie = (name, value) => ({ name, value, url: origin, httpOnly: true, sameSite: 'Lax' });
+    const markers = () => mutations.filter(item => item.path === '/v1/session/end').length, before = markers(), endings = endedIssuerSessions.length;
+    try {
+      const sealed = await new EncryptJWT({ accessToken: namedToken }).setProtectedHeader({ alg: 'dir', enc: 'A256GCM' }).setIssuedAt().setExpirationTime('1h').encrypt(key);
+      await other.addCookies([cookie('al-session', sealed), cookie('al-accounts', rememberedList)]);
+      const list = await other.newPage(); list.setDefaultTimeout(8000);
+      await list.goto(`${origin}/accounts?returnTo=%2Fsecurity`); await list.getByRole('heading', { name: /account$/, level: 1 }).waitFor();
+      await list.screenshot({ path: resolve(artifacts, 'accounts-phone.png'), fullPage: true });
+      await list.getByRole('button', { name: 'Remove kofi@example.test from this browser', exact: true }).click(); await list.getByText('Removed from this browser.').waitFor();
+      assert.equal(await list.getByText('kofi@example.test').count(), 0);
+      await list.goto(`${origin}/accounts?returnTo=%2Fsecurity`);
+      await list.getByRole('button', { name: /Ama Mensah/ }).first().click(); await list.waitForURL('**/iam/auth?**');
+      const asked = new URL(list.url()).searchParams;
+      assert.equal(asked.get('login_hint'), 'ama.mensah.with-a-long-address@example.test'); assert.equal(asked.get('prompt'), 'login');
+      assert.equal(markers(), before + 1); assert.equal(endedIssuerSessions.length, endings + 1);
+      assert(!(await other.cookies()).some(item => item.name === 'al-session'));
+    } finally { await other.close(); }
+  });
   await check('a directory closed to visitors still opens for signed-in people', async () => {
     directoryOpen = false;
     try { await page.goto(`${origin}/directory`); await page.getByRole('heading', { name: 'Lunch finder', exact: true }).waitFor();
@@ -909,7 +936,7 @@ try {
   await check('every public and account page fits 320–1920 px with 24 px targets and readable text', async () => {
     const problems = [];
     const paths = ['/', '/business', '/products', '/directory', '/directory/lunch-finder', '/help', '/privacy', '/recovery', '/verify-email', '/sign-out', '/account', '/apps', '/apps/manage',
-      `/apps/manage/${appId}/grants`, `/apps/manage/${appId}/insights`, `/apps/manage/${appId}/connection`, `/apps/manage/${appId}/change`, `/apps/manage/${appId}/keys`, `/apps/manage/${appId}/notices`, `/apps/manage/${appId}/listing`, '/switch', '/apps/access', '/apps/connected', '/apps/connected/connected-sample-app/organization', '/apps/enter/stock-room', '/contexts', `/organizations/${organizationId}`, `/organizations/${organizationId}/apps`, `/organizations/${organizationId}/apps/${installationId}`, `/organizations/${organizationId}/apps/${installationId}/reviews`, `/organizations/${organizationId}/apps/${installationId}/rules`, `/organizations/${organizationId}/apps/people`, `/organizations/${organizationId}/apps/report`, `/apps/manage/${appId}/companies`, structure, `${structure}/${unitIds[1]}`, `/organizations/${organizationId}?section=email-invitations`, `/organizations/${organizationId}/members/change?change=remove&person=${otherId}`, `/invitations/${invitationId}`, `/organizations/${organizationId}/staff-import`, `/admin/organizations/${organizationId}/staff-import`, '/identity', '/identity/responsibilities', '/security', '/security/history',
+      `/apps/manage/${appId}/grants`, `/apps/manage/${appId}/insights`, `/apps/manage/${appId}/connection`, `/apps/manage/${appId}/change`, `/apps/manage/${appId}/keys`, `/apps/manage/${appId}/notices`, `/apps/manage/${appId}/listing`, '/switch', '/accounts', '/apps/access', '/apps/connected', '/apps/connected/connected-sample-app/organization', '/apps/enter/stock-room', '/contexts', `/organizations/${organizationId}`, `/organizations/${organizationId}/apps`, `/organizations/${organizationId}/apps/${installationId}`, `/organizations/${organizationId}/apps/${installationId}/reviews`, `/organizations/${organizationId}/apps/${installationId}/rules`, `/organizations/${organizationId}/apps/people`, `/organizations/${organizationId}/apps/report`, `/apps/manage/${appId}/companies`, structure, `${structure}/${unitIds[1]}`, `/organizations/${organizationId}?section=email-invitations`, `/organizations/${organizationId}/members/change?change=remove&person=${otherId}`, `/invitations/${invitationId}`, `/organizations/${organizationId}/staff-import`, `/admin/organizations/${organizationId}/staff-import`, '/identity', '/identity/responsibilities', '/security', '/security/history',
       '/security/recovery-key', '/recovery/request'];
     for (const width of [320, 390, 768, 1024, 1920]) {
       await page.setViewportSize({ width, height: 900 });
@@ -1129,7 +1156,7 @@ try {
       await shot('form');
       assert.equal(await page.getByRole('textbox', { name: 'Callback URL', exact: true }).inputValue(), changeFrom.redirectUri);
       assert(await page.getByRole('radio', { name: 'Anyone signed in to AccessLobby' }).isChecked());
-      await page.getByText('12 people who entered before have no').waitFor();
+      await page.getByRole('main').getByText('12 people who entered before have no').waitFor();
       ownerChange = appChange();
       await shot('prove');
       await button('Check the record').waitFor(); assert.equal(await button('Send for review').count(), 0);
@@ -1144,7 +1171,7 @@ try {
       await page.getByRole('link', { name: 'Check again', exact: true }).waitFor(); assert.equal(await button('Withdraw request').count(), 0);
       ownerChange = appChange({ status: 'declined', revision: 2, reviewedAt: recordedAt, closedAt: recordedAt, reviewNote: 'The new domain belongs to another company.' });
       await shot('declined');
-      await page.getByText('The new domain belongs to another company.').waitFor(); await button('Send for review').waitFor();
+      await page.getByRole('main').getByText('The new domain belongs to another company.').waitFor(); await button('Send for review').waitFor();
     } finally { ownerChange = null; await page.setViewportSize({ width: 1366, height: 900 }); }
   });
   await check('speed is counted when a page is left, without anything about the visitor', async () => {
@@ -1661,6 +1688,29 @@ try {
     await page.goto(ask); await page.getByRole('link', { name: 'Open Stock room' }).waitFor();
     entryState = 'can_ask'; mutations.length = before;
   });
+  await check('install, update and connection boxes never cover the end of a page', async () => {
+    const before = page.viewportSize();
+    for (const [name, path, last] of [['public', '/', '.public-footer a'], ['account', '/account', 'main a, main button']]) for (const width of [390, 1366]) {
+      await page.setViewportSize({ width, height: 800 }); await page.goto(`${origin}${path}`);
+      // The browser decides when to offer installing, so send its event until the page listens.
+      await page.waitForFunction(() => { dispatchEvent(new Event('beforeinstallprompt', { cancelable: true })); return document.querySelector('.install-offer'); });
+      // The update box needs a second release, so its place is checked with a copy of its markup.
+      const covered = await page.evaluate(selector => {
+        const update = document.createElement('aside'); update.className = 'pwa-update';
+        for (const [tag, text] of [['strong', 'Update ready'], ['span', 'A newer version of AccessLobby is available.'], ['button', 'Update now'], ['button', 'Later']]) update.append(Object.assign(document.createElement(tag), { textContent: text }));
+        document.querySelector('.floating-notices').prepend(update);
+        document.documentElement.style.scrollBehavior = 'auto'; scrollTo(0, document.documentElement.scrollHeight);
+        const hit = item => { const box = item.getClientRects()[0]; return document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2); };
+        const ends = [...document.querySelectorAll(selector)].filter(item => item.getClientRects().length && item.checkVisibility()).slice(-3);
+        const nav = [...document.querySelectorAll('.mobile-nav > a')].filter(item => item.checkVisibility());
+        const boxes = [...document.querySelectorAll('.floating-notices button')];
+        return { checked: ends.filter(hit).length, covered: [...ends, ...nav, ...boxes].filter(item => { const top = hit(item); return top && !item.contains(top) && !top.contains(item); }).map(item => item.textContent) };
+      }, last);
+      assert(covered.checked > 0); assert.deepEqual(covered.covered, [], `${name} at ${width}px`);
+      await page.screenshot({ path: resolve(artifacts, `floating-boxes-${name}-${width}.png`) });
+    }
+    await page.setViewportSize(before);
+  });
   await check('organization role UI and destructive actions retain permission boundaries', async () => {
     organizationRole = 'member'; await page.goto(`${origin}/organizations/${organizationId}`);
     assert.equal(await page.getByRole('button', { name: 'Save role', exact: true }).count(), 0);
@@ -2028,7 +2078,7 @@ try {
     }));
     for (const scheme of ['light', 'dark']) {
       await page.emulateMedia({ colorScheme: scheme }); await page.setViewportSize({ width: scheme === 'light' ? 390 : 1366, height: 900 });
-      for (const path of ['/', '/business', '/help', '/security', `/organizations/${organizationId}`, `/organizations/${organizationId}?section=settings`, `/organizations/${organizationId}/leavers`, `/organizations/${organizationId}/billing`, '/account', '/apps', '/apps/connected', '/apps/manage', '/apps/manage/tests', `/apps/manage/${appId}/insights`, `/apps/manage/${appId}/connection`, `/apps/manage/${appId}/change`, `/apps/manage/${appId}/keys`, `/apps/manage/${appId}/notices`, `/apps/manage/${appId}/listing`, '/switch', '/contexts', `/organizations/${organizationId}`, `/organizations/${organizationId}/apps`, `/organizations/${organizationId}/apps/${installationId}`, `/organizations/${organizationId}/apps/${installationId}/reviews`, `/organizations/${organizationId}/apps/${installationId}/rules`, `/organizations/${organizationId}/apps/people`, `/organizations/${organizationId}/apps/report`, `/apps/manage/${appId}/companies`, structure, `${structure}/${unitIds[1]}`, `/organizations/${organizationId}?section=email-invitations`, `/organizations/${organizationId}/members/change?change=remove&person=${otherId}`, `/invitations/${invitationId}`, `/organizations/${organizationId}/staff-import`, `/admin/organizations/${organizationId}/staff-import`, '/identity', '/identity/responsibilities', '/security', '/security/recovery-key', '/recovery', '/recovery/request', '/sign-out', '/help', '/products', '/directory', '/directory/lunch-finder', '/privacy']) {
+      for (const path of ['/', '/business', '/help', '/security', `/organizations/${organizationId}`, `/organizations/${organizationId}?section=settings`, `/organizations/${organizationId}/leavers`, `/organizations/${organizationId}/billing`, '/account', '/apps', '/apps/connected', '/apps/manage', '/apps/manage/tests', `/apps/manage/${appId}/insights`, `/apps/manage/${appId}/connection`, `/apps/manage/${appId}/change`, `/apps/manage/${appId}/keys`, `/apps/manage/${appId}/notices`, `/apps/manage/${appId}/listing`, '/switch', '/accounts', '/contexts', `/organizations/${organizationId}`, `/organizations/${organizationId}/apps`, `/organizations/${organizationId}/apps/${installationId}`, `/organizations/${organizationId}/apps/${installationId}/reviews`, `/organizations/${organizationId}/apps/${installationId}/rules`, `/organizations/${organizationId}/apps/people`, `/organizations/${organizationId}/apps/report`, `/apps/manage/${appId}/companies`, structure, `${structure}/${unitIds[1]}`, `/organizations/${organizationId}?section=email-invitations`, `/organizations/${organizationId}/members/change?change=remove&person=${otherId}`, `/invitations/${invitationId}`, `/organizations/${organizationId}/staff-import`, `/admin/organizations/${organizationId}/staff-import`, '/identity', '/identity/responsibilities', '/security', '/security/recovery-key', '/recovery', '/recovery/request', '/sign-out', '/help', '/products', '/directory', '/directory/lunch-finder', '/privacy']) {
         if (path === '/apps/manage') await openAppManagement(page);
         else {
           await page.goto(origin + path);

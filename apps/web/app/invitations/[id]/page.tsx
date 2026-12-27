@@ -7,6 +7,7 @@ import { ActionForm } from '@/components/action-form';
 import { AccountAccessState, AvailabilityPanel, BrandMark, DataRow, SkipLink, SurfaceCard } from '@/components/ui';
 import { OrganizationFacts } from '@/components/organization-facts';
 import { RetryButton } from '@/components/retry-button';
+import { accountsHref } from '@/lib/account-links';
 import { getCurrentIdentity, identityApi } from '@/lib/current-identity';
 import { currentPersonName } from '@/lib/current-name';
 import { currentEmailVerification } from '@/lib/email-verification';
@@ -56,7 +57,7 @@ export default async function InvitationPage({ params, searchParams }: {
       <p>This invitation is not available to this account.</p>
       {unconfirmed ? <p>If it was sent to your email address, confirm that address first. <a className="text-link" href={`/auth/login?${new URLSearchParams({ intent: 'verify-email', returnTo: `/invitations/${id}` })}`}>Confirm your email address</a></p> :
         <p>An invitation sent by email opens only for the account that uses that email address. If yours is different, sign in with that account or ask for a new invitation.</p>}
-      <a className="text-link" href={`/auth/login?intent=switch&${new URLSearchParams({ returnTo: `/invitations/${id}` })}`}>Use a different account</a>
+      <a className="text-link" href={accountsHref(`/invitations/${id}`)}>Use a different account</a>
     </SurfaceCard> : <AvailabilityPanel title="Invitation could not be checked" description="Please try again before responding." action={<RetryButton />} /> :
       <SurfaceCard title={data.invitation.organizationName}>
         <p role="status">{invitationStateMessage(data.invitation)}</p>

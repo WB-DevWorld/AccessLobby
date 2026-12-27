@@ -1,6 +1,6 @@
 # ADR 027 — More than one AccessLobby account in a browser
 
-Status: **Proposed — 12 December 2026.** The owner gave the direction quoted below; the option chosen and the open decisions in section 8 are recommendations. Written against main `4576008`. This record changes no code, contract or live setting. Builds on ADR 005, 021, 022, 025 and decision I-001 (official Keycloak image; on PR #151). Relates to issue #11.
+Status: **Option B implemented in source, 26 December 2026** ([ACC-002](../handoff/decisions/ACC-002.md), which also records what differs from section 4.3 and corrects section 1 after a browser test). Text below is the proposal of 12 December 2026. The owner gave the direction quoted below; the option chosen and the open decisions in section 8 are recommendations. Written against main `4576008`. This record changes no code, contract or live setting. Builds on ADR 005, 021, 022, 025 and decision I-001 (official Keycloak image; on PR #151). Relates to issue #11.
 
 ## Owner direction
 

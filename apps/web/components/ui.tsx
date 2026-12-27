@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { RetryButton } from '@/components/retry-button';
 import type { CurrentIdentityResult } from '@/lib/current-identity-model';
+import { accountsHref } from '@/lib/account-links';
 import { accountLoginDestination, accountLoginHref } from '@/lib/auth-return';
 
 export function SkipLink() {
@@ -107,8 +108,8 @@ export function AccountAccessState({ result, returnTo }: {
             : 'Your account could not be checked. Please try again.'}
         </p>
         <div className="state-actions">
-          {signedOut || restricted ? <a className="button button-primary" href={accountLoginHref(returnTo, restricted)}>
-            {restricted ? 'Sign in as a different person' : 'Sign in'}
+          {signedOut || restricted ? <a className="button button-primary" href={restricted ? accountsHref(returnTo) : accountLoginHref(returnTo)}>
+            {restricted ? 'Use a different account' : 'Sign in'}
           </a> : <RetryButton />}
           {restricted && <Link className="button button-secondary" href="/help#support">Get help</Link>}
           <Link className="button button-secondary" href="/">Return home</Link>

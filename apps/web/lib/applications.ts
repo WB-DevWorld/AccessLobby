@@ -2,7 +2,7 @@ import { cache } from 'react';
 import { identityApi } from '@/lib/current-identity';
 import { validDescription } from '@/lib/application-directory';
 import { safeApplicationLaunchUrl } from '@/lib/application-launch';
-export type AvailableApplication = { id: string; name: string; admission: 'authenticated_open' | 'grant_required';
+export type AvailableApplication = { id: string; clientId?: string; name: string; admission: 'authenticated_open' | 'grant_required';
   admitted?: boolean; signupClosed?: true; membersOnly?: true; grantEnded?: 'expired' | 'revoked'; launchUrl?: string; description?: string;
   /** DIR-003: this person's own record; nobody else is shown it. */
   favourite?: true; lastUsedAt?: string };
@@ -27,7 +27,7 @@ export function parseAvailableApplications(value: unknown): AvailableApplication
     const admitted = app.admitted === undefined ? app.admission === 'authenticated_open' : app.admitted;
     const launchUrl = admitted ? safeApplicationLaunchUrl(app.launchUrl) : null;
     // ADR 033: the app is not taking new members, and this person is not one yet.
-    result.push({ id: app.id, name: app.name, admission: app.admission, admitted,
+    result.push({ id: app.id, ...(typeof app.clientId === 'string' && /^[a-z0-9_-]{1,80}$/.test(app.clientId) ? { clientId: app.clientId } : {}), name: app.name, admission: app.admission, admitted,
       ...(app.signupClosed === true ? { signupClosed: true as const } : {}),
       ...(app.membersOnly === true ? { membersOnly: true as const } : {}),
       ...(app.grantEnded ? { grantEnded: app.grantEnded as 'expired' | 'revoked' } : {}), ...(launchUrl ? { launchUrl } : {}),

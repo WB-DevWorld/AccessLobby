@@ -197,6 +197,7 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 
 **12 December 2026 · Owner direction, proposal not yet accepted · More than one account in a browser · [ADR 027](../adr/027-more-than-one-account-in-a-browser.md)**
 
+- **Update, 26 December 2026.** Option B is implemented; see [ACC-002](decisions/ACC-002.md).
 - **Owner's words.** "Let's setup this up and also other connected app should be aware how it works so that they can account for it if needed."
 - **Finding.** Keycloak 26.8.2 allows one signed-in account per browser and realm, ignores `prompt=select_account` (upstream requests #42064 and #55503 open) and refuses a different user under `prompt=login` while the first session lives. The portal's current switch link therefore probably fails; this is from source reading, not a browser test.
 - **Proposal.** Option B: AccessLobby remembers up to five accounts per device (name and sign-in hint only), and switching signs the current account out in that browser (RP logout with `id_token_hint`) and in again with `login_hint`. One active account per browser. A peer contract and a section in the [peer guide](../peers/README.md#13-when-a-different-person-signs-in): compare `sub` and `person.id` on every callback, end the old session, never merge.

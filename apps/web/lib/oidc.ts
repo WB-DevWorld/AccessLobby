@@ -36,6 +36,7 @@ export function clearCookie(response: { cookies: { set: (name: string, value: st
   response.cookies.set(name, '', { httpOnly: true, secure: secureCookie(), sameSite: 'lax', path: '/', maxAge: 0 });
 }
 
+export const sessionSecret = () => key();
 function key() {
   const bytes = Buffer.from(required('SESSION_SECRET'), 'base64url');
   if (bytes.length !== 32) throw new Error('SESSION_SECRET must encode 32 random bytes');
@@ -89,7 +90,7 @@ export function challenge() {
 /** Request assurance from the issuer; this URL never establishes authority.
  * kcAction comes only from parseSignInAction's finite list (sign-in-actions.ts). */
 export function authorizationUrl(doc: Pick<Discovery, 'authorization_endpoint'>,
-  flow: { state: string; nonce: string; codeChallenge: string }, intent: 'register' | 'switch' | 'operator' | 'verify-email' | 'two-step' | 'renew' | 'company' | null, kcAction?: string, company?: string) {
+  flow: { state: string; nonce: string; codeChallenge: string }, intent: 'register' | 'switch' | 'operator' | 'verify-email' | 'two-step' | 'renew' | 'company' | null, kcAction?: string, company?: string, loginHint?: string) {
   const url = new URL(doc.authorization_endpoint);
   for (const [name, value] of Object.entries({ client_id: clientId(), redirect_uri: callbackUrl(), response_type: 'code',
     scope: 'openid profile email', state: flow.state, nonce: flow.nonce, code_challenge: flow.codeChallenge, code_challenge_method: 'S256' })) {
@@ -97,6 +98,8 @@ export function authorizationUrl(doc: Pick<Discovery, 'authorization_endpoint'>,
   }
   if (intent === 'register') url.searchParams.set('prompt', 'create');
   if (intent === 'switch') url.searchParams.set('prompt', 'login');
+  // Fills in the address of the account the person chose. It proves nothing about who signs in.
+  if (loginHint !== undefined) url.searchParams.set('login_hint', loginHint);
   if (intent === 'operator') url.searchParams.set('acr_values', '2');
   // Renewal never shows a page: the issuer answers at once with a code or an error.
   if (intent === 'renew') url.searchParams.set('prompt', 'none');
@@ -159,5 +162,6 @@ export async function exchange(code: string, verifier: string, nonce: string) {
   }
   // Preserve the verified bearer/response cutoffs across later JWKS and account
   // awaits. ID-token verification remains separate from API bearer lifetime.
-  return { ...tokens, subject: identity.sub, givenName: typeof identity.given_name === 'string' ? identity.given_name : null, expires_at: Math.min(receivedAt + Math.min(tokens.expires_in, 3600), access.exp!) };
+  return { ...tokens, subject: identity.sub, givenName: typeof identity.given_name === 'string' ? identity.given_name : null,
+    profile: { name: identity.name, email: identity.email, preferred_username: identity.preferred_username } as Record<string, unknown>, expires_at: Math.min(receivedAt + Math.min(tokens.expires_in, 3600), access.exp!) };
 }
