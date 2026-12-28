@@ -27,7 +27,7 @@ If you must use `pg_restore` on a database that holds data, add `--single-transa
 
 When a row is refused, `pg_restore` prints it: names, addresses and all. PostgreSQL writes it to its own log too. Tried on 27 December 2026 with invented people on PostgreSQL 16.
 
-- Add `2>/dev/null; echo "exit $?"` and go by the exit code. To learn more, let only the table's name through: `2>&1 | grep -oE '^pg_restore: (error: COPY failed for table "[^"]+"|warning: errors ignored on restore: [0-9]+)'`.
+- Add `2>/dev/null; echo "exit $?"` and go by the exit code. To learn more, let only the start of the **first** error through: `2>&1 | grep -m1 -oE '^pg_restore: error: (COPY failed for table "[^"]+"|could not execute query)'`. Keep the `-m1`. A person's text can hold a line break and then imitate an error line; without `-m1` an invented name came through in our trial of 28 December.
 - Keep the rows out of the server's log too. Put `PGOPTIONS='-c log_min_messages=fatal'` before `pg_restore`, signed in as the database administrator. It counts for this one restore and changes no setting of the server. In our four trials the log then held no person: a refused row and a value of the wrong type, each with an ordinary backup and one made with `--inserts`. `log_error_verbosity=terse`, our first advice, still let people through in three of the four.
 - Never show or copy a whole log after a failed load. Look at its size and the exit code first. A terminal, a build log and the record of an AI session are copies too.
 - If it happened: say so at once, name every copy, and delete them with the owner's yes.

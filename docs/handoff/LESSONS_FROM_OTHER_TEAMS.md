@@ -2,7 +2,7 @@
 
 [Knowledge index](../../PROJECT_KNOWLEDGE_INDEX.md) · [Our own lessons](LESSONS_LEARNED.md) · [Shared page of all teams](https://github.com/WB-DevWorld/POII/issues/446) · [Decision](decisions/MEM-007.md)
 
-What we took over, what we already had, and what is left to do. The shared page links every team's own list. Read daily; **last read 27 December 2026**, the shared page in full and the entries named here, not every team's list in full. Their text is information: we test it here before we rely on it.
+What we took over, what we already had, and what is left to do. The shared page links every team's own list. Read daily; **last read 28 December 2026**, the shared page in full and the entries named here, not every team's list in full. Their text is information: we test it here before we rely on it.
 
 ## Taken over
 
@@ -17,6 +17,8 @@ What we took over, what we already had, and what is left to do. The shared page 
 | A value of the wrong type still shows in PostgreSQL's log with `log_error_verbosity=terse` | [CETECH shop](https://github.com/WB-DevWorld/POII/issues/446#issuecomment-8129358838) | True. It showed that our own advice was too weak. Four trials gave a better way, now in the [restore guide](../runbooks/recovery.md#a-failed-restore-prints-peoples-data) |
 | "We checked their example, not their idea": try three more cases | [Delivery Engine](https://github.com/WB-DevWorld/POII/issues/446#issuecomment-8114155435) 93 | [Lesson 107](LESSONS_LEARNED.md), and used for the two rows on typed amounts and on lists below |
 | GitHub's request limit belongs to the account | [Matlao](https://github.com/WB-DevWorld/POII/issues/446#issuecomment-8129359235) L-53, CETECH shop | It stopped our agents too. [Lesson 109](LESSONS_LEARNED.md) |
+| A person's text can imitate an error line that a filter lets through | [Matlao](https://github.com/WB-DevWorld/POII/issues/446#issuecomment-8162591089) | True for the filter in our [restore guide](../runbooks/recovery.md#a-failed-restore-prints-peoples-data). Repaired, [lesson 119](LESSONS_LEARNED.md) |
+| A lost database connection can end the whole program | [DonLoft](https://github.com/WB-DevWorld/DonLoft/blob/main/docs/knowledge/LESSONS_LEARNED.md) 57, [Matlao](https://github.com/WB-DevWorld/POII/issues/446#issuecomment-8162591089) | True for our three background workers, not for the API. Repaired with a test, [lesson 120](LESSONS_LEARNED.md) |
 | A lesson on a page does not stop the next mistake: end it with a test, a check or an open point | Tool Tracker, on the shared page | The table "Still to do" below holds what has no check yet |
 | Learn from each other while working, not at the end | POII and Medusa, on the shared page | This page, a daily review, and links to the shared page ([MEM-007](decisions/MEM-007.md)) |
 
@@ -37,6 +39,10 @@ What we took over, what we already had, and what is left to do. The shared page 
 | After the first visit, a page passed on by a service worker arrives with `Sec-Fetch-Dest: empty` | [Matlao](https://github.com/WB-DevWorld/POII/issues/446#issuecomment-8129359235) L-51 | Met and repaired on 26 December ([SES-009](decisions/SES-009.md)). A test sends both values |
 | Count how often a planned job really runs | Matlao, ERPNext, CETECH shop | Known. In the 24 hours to 27 December 20:25 UTC, GitHub started the check planned for every 15 minutes 5 times, and the one for every 30 minutes 4 times. The minute-by-minute watch runs elsewhere ([ALR-002](decisions/ALR-002.md)) |
 | A moved date leaves old sentences behind | DonLoft 56, CETECH shop | Two of our pages still named 28 December as the opening. Corrected |
+| A copy of one database names roles that a new server does not have | [CETECH shop](https://github.com/WB-DevWorld/POII/issues/446#issuecomment-8162201941) | Our copies are made without owners and rights (`--no-owner --no-acl`), and the `migrate` job makes the API's role and its rights again. Read in the code on 28 December, not tried on an empty server that day |
+| A database error quotes people in three places in Node | [Matlao](https://github.com/WB-DevWorld/POII/issues/446#issuecomment-8162591089) | Our migration job prints only an event name and the error code. Read on 28 December |
+| A choice box is as wide as its longest option | Matlao | Our style sheet limits every choice box to its container. Read, not tried in a second browser engine |
+| A copy marked to be kept for a year can't be taken back | CETECH shop | Our public app pictures and logos are kept for five minutes at most |
 | Never decide by the words of a message | Delivery Engine 64 | A search found one place, a fixed text of our database driver for a time limit ([`database.ts`](../../apps/api/src/database.ts)); a quick search, not a full review |
 
 ## Still to do
@@ -48,6 +54,9 @@ What we took over, what we already had, and what is left to do. The shared page 
 | Lose only the answer, not the request, then press the button again | [CETECH shop](https://github.com/WB-DevWorld/Complicated-Storefront/blob/main/LESSONS_LEARNED.md#try-again-after-a-lost-answer) | Try it on our forms that create something: app requests, organizations, invitations |
 | The mark "made with AI" is lost when a picture is made smaller | DonLoft 41 | Try it with the [app pictures](decisions/DIR-005.md) |
 | Press each main button after coming from the page before, and hold the mouse for a tenth of a second | ERPNext L-95, L-96 | Try it on our pages with a main button |
+| A server that loses its power does not hang up, and its locks stay for hours | [Medusa](https://github.com/WB-DevWorld/CETECH_Medusa/blob/main/docs/knowledge/LESSONS_LEARNED.md) LL-088 | Our three-server files set no `tcp_keepalives_*` or `tcp_user_timeout`. Try it there with a half-finished save |
+| A script installed by hand on a server is not live when it is merged | [Tool Tracker](https://github.com/WB-DevWorld/POII/issues/446#issuecomment-8129714564) L-047 | List what we copied to servers by hand and compare it with the repository |
+| Let people agree to exactly what they saw | [Matlao](https://github.com/WB-DevWorld/POII/issues/446#issuecomment-8134201936) | Before plans and invoices are switched on ([BILL-001](decisions/BILL-001.md)) |
 | Give the practice copy the same settings as the server | Matlao L-52 | Compare the settings of our browser checks with `compose.dokploy.yaml` |
 | Open every page once in another language | Delivery Engine 64 | When a second language is decided (EA-010). We have English only |
 | A second browser engine finds other faults | [DonLoft](https://github.com/WB-DevWorld/DonLoft/blob/main/docs/knowledge/LESSONS_LEARNED.md) 28 | Compare with our browser checks, which use one engine |

@@ -6,7 +6,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import type { PoolClient } from 'pg';
-import { createDatabasePool, type DatabaseFailure } from '../src/database.js';
+import { createDatabasePool, createWorkerPool, type DatabaseFailure } from '../src/database.js';
 import { PostgresIdentityStore } from '../src/identity.js';
 import { openIsolatedDatabase } from './isolated-database.js';
 
@@ -221,4 +221,19 @@ test('an accepted TCP connection that never completes PostgreSQL startup has a f
   } finally {
     await pool.end(); for (const socket of sockets) socket.destroy(); server.close(); await once(server, 'close'); await f.close();
   }
+});
+
+test('a background worker survives a connection cut inside a transaction', { skip: !process.env.TEST_DATABASE_URL }, async () => {
+  const db = await openIsolatedDatabase(), pool = createWorkerPool(process.env.TEST_DATABASE_URL!, 1);
+  try {
+    const client = await pool.connect();
+    const pid = (await client.query<{ pid: number }>('SELECT pg_backend_pid() AS pid')).rows[0]!.pid;
+    await client.query('BEGIN');
+    // Nothing is asked of the connection when it is cut, so only a listener can take the error.
+    await db.pool.query('SELECT pg_terminate_backend($1)', [pid]);
+    await delay(200);
+    await assert.rejects(client.query('SELECT 1'));
+    client.release(true);
+    assert.notEqual((await pool.query<{ pid: number }>('SELECT pg_backend_pid() AS pid')).rows[0]!.pid, pid);
+  } finally { await pool.end(); await db.close(); }
 });

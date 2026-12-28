@@ -17,10 +17,11 @@
 import { writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { Pool } from 'pg';
+import type { Pool } from 'pg';
 import { createLocalJWKSet, jwtVerify, type JWTPayload } from 'jose';
 import { runActivationJob } from './activation-worker.js';
 import { internalBase } from './provision-app.js';
+import { createWorkerPool } from './database.js';
 import { databaseUrl } from './database-url.js';
 import { workerSecret } from './worker-secret.js';
 import { applicationChangesTick } from './application-change-worker.js';
@@ -140,12 +141,11 @@ async function main() {
   const connection = databaseUrl(), issuer = process.env.OIDC_ISSUER;
   if (!connection || !issuer) throw new Error('DATABASE_URL (or DATABASE_URL_FILE) and OIDC_ISSUER are required');
   const config: WorkerConfig = {
-    pool: new Pool({ connectionString: connection, max: 3 }), issuer,
+    pool: createWorkerPool(connection, 3), issuer,
     base: internalBase(process.env.IAM_INTERNAL_URL ?? 'http://iam:8080'),
     clientSecret: parseClientSecret(workerSecret()),
     hourlyLimit: parseHourlyLimit(process.env.ACTIVATION_WORKER_MAX_JOBS_PER_HOUR),
   };
-  config.pool.on('error', () => { /* A dropped idle connection is retried on the next pass. */ });
   let stopping = false, wake: (() => void) | undefined;
   const stop = () => { stopping = true; wake?.(); };
   process.on('SIGTERM', stop); process.on('SIGINT', stop);

@@ -2,7 +2,7 @@
 
 [Shared memory](README.md) · [Current status](STATUS.md) · [Retrospective](PROJECT_RETROSPECTIVE.md) · [Lessons](LESSONS_LEARNED.md) · [Decisions](decisions/README.md)
 
-What was built, why, what went wrong and what is still open, from the first commit on 24 September 2026. **Covers up to 27 December 2026, 05:34 UTC, main at [`c35e2fb`](https://github.com/WB-DevWorld/AccessLobby/commit/c35e2fb3).** Nothing was merged between then and the evening of that day. It is refreshed every day ([MEM-007](decisions/MEM-007.md)). For what runs where today, read [STATUS.md](STATUS.md), not this file.
+What was built, why, what went wrong and what is still open, from the first commit on 24 September 2026. **Covers up to 28 December 2026, 16:32 UTC, main at [`090425d`](https://github.com/WB-DevWorld/AccessLobby/commit/090425d4).** It is refreshed every day ([MEM-007](decisions/MEM-007.md)). For what runs where today, read [STATUS.md](STATUS.md), not this file.
 
 ## How far to trust this
 
@@ -13,7 +13,7 @@ What was built, why, what went wrong and what is still open, from the first comm
 | Issues | Titles and states of all 28 (17 open), and the text of the main open ones |
 | Task conversations | All 51 since 12 December opened. About 26 read in full or nearly so. The longest were read through an extract: the owner's messages, decisions, the opening of each reply, and passages about problems and corrections |
 | Repository documents | Decisions, architecture records, handoff guides, runbooks and test-round notes, read where a claim depends on them |
-| Added since | 24 to 27 December come from the merged pull requests, their decisions and STATUS.md, not from reading each conversation in full. The counts above are those of 23 December |
+| Added since | 24 to 28 December come from the merged pull requests, their decisions and STATUS.md, not from reading each conversation in full. The counts above are those of 23 December |
 | **Not available** | Most conversations before 12 December. For 24 September to 11 December this history rests on Git, issues and documents. The owner's early papers, summarised on 24 December, are in [origins and early choices](PROJECT_ORIGINS.md) |
 
 Three labels are used below. **Fact** is supported by a commit, pull request or recorded observation, and is the default. **Conclusion** is our reading of the facts. **Recommendation** is advice; those live in [NEXT_STEPS.md](NEXT_STEPS.md).
@@ -135,6 +135,9 @@ Every task since 12 December, in the order it started. "Left" is what remained o
 | <a id="t68"></a>T68 WordPress shop with one sign-in | The owner wants a WooCommerce shop to use AccessLobby as its only sign-in | [PR 417](https://github.com/WB-DevWorld/AccessLobby/pull/417); [issue 413](https://github.com/WB-DevWorld/AccessLobby/issues/413) | The plan for existing customers changed twice in one evening; the other teams answered each version the same day | Trial on the staging shop agreed for 27 December. Anything on the live shop needs the owner's separate yes |
 | <a id="t69"></a>T69 Switch between accounts | Several people share one browser, and one person may have two accounts | PRs [420](https://github.com/WB-DevWorld/AccessLobby/pull/420), [423](https://github.com/WB-DevWorld/AccessLobby/pull/423); [ACC-002](decisions/ACC-002.md) | Test people made by an import lacked a role that registered people have, which misled the work for a while. The return to a hidden app failed until the CETECH shop's team found it on staging | On staging since 27 December. A signed-in look there is left |
 | <a id="t70"></a>T70 Errors without people's data | A failed restore can print customers' data | [Restore guide](../runbooks/recovery.md#a-failed-restore-prints-peoples-data); [the teams' page](https://github.com/WB-DevWorld/POII/issues/446) | Our first advice for the server's log rested on one kind of error. Another team found a gap, and four more trials gave a better way | Guide corrected. What Dokploy's restore window shows is not tried |
+| <a id="t71"></a>T71 First full production release in two weeks | The shops needed 12-hour sessions, then production had to catch up | PRs [424](https://github.com/WB-DevWorld/AccessLobby/pull/424), [429](https://github.com/WB-DevWorld/AccessLobby/pull/429); [REL-006](decisions/REL-006.md), [REL-007](decisions/REL-007.md) | An image for one change restarted everything. The rehearsal of the full release found that one "sign out other devices" would have stopped every later install | Production has run `79b9883` since 28 December, 15:11 UTC |
+| <a id="t72"></a>T72 Journeys with real sign-ins | Tests made their own sign-ins and never waited | [PR 434](https://github.com/WB-DevWorld/AccessLobby/pull/434); [JRN-001](decisions/JRN-001.md) | The first full walks found four faults, among them lost forms after 15 minutes | Merged on 28 December. The walk on staging needs test accounts |
+| <a id="t73"></a>T73 A second wall between companies | App access rested on each query being right | [PR 428](https://github.com/WB-DevWorld/AccessLobby/pull/428); [SEC-010](decisions/SEC-010.md) | A test of every signed-in route found no leak before the wall was built | Merged on 28 December, 22 more tables |
 
 ## Decisions that shaped the product
 
