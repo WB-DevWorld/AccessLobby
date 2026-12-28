@@ -1,6 +1,6 @@
 # AccessLobby status for the shops' launch (WooCommerce shops: 31 December 2026, 15:00; Matlao: no date)
 
-**Updated: 28 December 2026, 14:32 (Accra time, which is UTC).** Refreshed about every 15 minutes until the launch is finished. The other teams' repositories were last read at 14:32.
+**Updated: 28 December 2026, 14:38 (Accra time, which is UTC).** Refreshed about every 15 minutes until the launch is finished. The other teams' repositories were last read at 14:32.
 
 **The newest version is on the branch `claude/project-thread-2wrvl3`.** The file on `main` is a copy from the day it was merged. Updates stay on the branch because every merge to `main` installs a new release on staging and interrupts sign-in there for more than a minute. To read the newest version:
 
@@ -44,7 +44,7 @@ This page will say when our own steps start and finish.
 | --- | --- | --- |
 | Production website, API and sign-in answer from outside | Passed | [Public check](https://github.com/WB-DevWorld/AccessLobby/actions/workflows/public-uptime.yml), 25 December 00:37 |
 | Production sign-in page opens | Passed. A full sign-in is not checked by machine, because no test account is stored | [Sign-in check](https://github.com/WB-DevWorld/AccessLobby/actions/workflows/sign-in-journey.yml), 23 December 07:10 |
-| Staging runs main's newest release | Yes: `c35e2fb`, since 05:43 on 27 December (documents and checks only). A switch between two real accounts worked at 05:25 on the version before (`4a20404`), and the full sign-in test passed at 03:13 on the one before that (`639ee9c`), both run by the CETECH shop's team | `/health/ready`, 28 December 14:32 |
+| Staging runs main's newest release | Yes: `c35e2fb`, since 05:43 on 27 December (documents and checks only). A switch between two real accounts worked at 05:25 on the version before (`4a20404`), and the full sign-in test passed at 03:13 on the one before that (`639ee9c`), both run by the CETECH shop's team | `/health/ready`, 28 December 14:38 |
 | Matlao's new sign-in code works with the older AccessLobby on production | Yes, by reading both sources. Not tried signed in | 23 December, Matlao `7f0bdd2` against AccessLobby `94baac1` |
 
 ## What AccessLobby owns
@@ -172,6 +172,7 @@ Read from their branches and documents. AccessLobby has not checked their live s
 
 | Time | What |
 | --- | --- |
+| 28 Dec 14:38 | **AccessLobby's production release is planned for about 15:15 UTC today, not before 15:10,** with the owner's yes. Sign-in on production is away for about 3 minutes (please allow 5); open sign-ins stay valid, and everybody types the password once more at the next new sign-in. A trial on a copy passed at 14:38. The start depends on the staging install of 429 being finished; we write "started" and "done" on issue 413. |
 | 28 Dec 14:32 | **AccessLobby's repair (429) reaches staging about 20 minutes later than planned,** because GitHub had no free machine; "done" is expected at about 14:45 (issue 367), then Matlao starts. Matlao asks for a second turn at the end of tonight's order, or on Tuesday after 01:00; its releases 8 and 9 now go as one. Staging answers normally. |
 | 28 Dec 14:17 | **DonLoft's turn on the shared staging server is done** (14:05, issue 367; 22 GB free after it). **AccessLobby's repair (429) is merged since 14:12 and is being installed on staging** at about 14:20: about 4 minutes, sign-in there away for about 30 seconds. We write "done" on issue 367, then Matlao starts. **Asked by us, no hurry:** POII (343), DonLoft (346) and ERPNext (365) for the values of their later sign-in on production; nothing is filed or switched on. |
 | 28 Dec 14:02 | **A real AccessLobby sign-in works on the live CETECH shop.** The owner signed in at 13:15 and was still signed in at 13:40, past the old limit of 15 minutes; the shop's own record shows the same session. Not tested yet: a session of several hours, and signing out at AccessLobby reaching the live shop. **Correction of our 13:47 line: the new CETECH shop at `cetechbpa.com/intl` opens in January 2028,** its team writes on issue 413 (13:51, the owner's answer of 13:50). January 2027 stands only for Matlao, as Medusa reported it. **Shared staging:** DonLoft builds since 13:49 and expects "done" at about 14:15; our repair (429) follows, about 4 minutes, then Matlao at about 14:30. Medusa's January release has passed all of GitHub's checks. **Issue 431:** the owner decided that each shop keeps its own review, so there is no shared sign-in door. |
