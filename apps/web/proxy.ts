@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { errors } from 'jose';
 import { actionFailurePage, sessionUnavailablePage } from './lib/action-failure';
-import { accountLoginReturn, operatorLoginReturn } from './lib/auth-return';
-import { askedCookie, askedSeconds, flowCookie, origin, secureCookie, sessionCookie, unseal } from './lib/oidc';
+import { accountLoginReturn, actionNotSavedPath, operatorLoginReturn, sealedLoginReturn } from './lib/auth-return';
+import { askedCookie, askedSeconds, flowCookie, origin, secureCookie, sessionCookie, sessionOver, unseal } from './lib/oidc';
 import { normalizeWebSession, protectedWebSession } from './lib/session-receipt';
 import { publicIndexablePaths } from './lib/search-indexing';
 import { contentSecurityPolicy, createNonce, proxyHandlesPath, strictTransportSecurity } from './lib/security-headers';
@@ -32,6 +31,15 @@ export function sharedPublicPage(request: NextRequest): boolean {
 /** Queryless account pages, plus the one query the finite list accepts: an unfinished outside sign-in. */
 const accountReturn = (request: NextRequest) =>
   accountLoginReturn(request.url.includes('?') ? `${request.nextUrl.pathname}${request.nextUrl.search || '?'}` : request.nextUrl.pathname);
+
+/** The page a refused form was sent from, when it is one that sign-in may return to. Only a page of this website counts. */
+function sentFrom(request: NextRequest): string | null {
+  if (request.method !== 'POST') return null;
+  try {
+    const page = new URL(request.headers.get('referer') ?? '');
+    return page.origin === origin() ? sealedLoginReturn(page.pathname) : null;
+  } catch { return null; }
+}
 
 function resumableAccountGet(request: NextRequest): boolean {
   return request.method === 'GET' && accountReturn(request) !== null &&
@@ -65,8 +73,7 @@ async function sessionGate(request: NextRequest, next: () => NextResponse): Prom
   // sessionCookieSeconds). An account page renews the sign-in silently; a
   // console page shows its own sign-in state, as with no cookie. Other requests
   // keep the denial below. Never while another sign-in is pending.
-  let expired = false;
-  try { await unseal(cookie); } catch (error) { expired = error instanceof errors.JWTExpired; }
+  const expired = await sessionOver(cookie);
   if (expired && navigation && resumableAccountGet(request)) {
     const returnTo = accountReturn(request);
     if (returnTo && !request.cookies.has(flowCookie())) {
@@ -104,7 +111,8 @@ async function sessionGate(request: NextRequest, next: () => NextResponse): Prom
     response.headers.set('cache-control', noStore);
     return response;
   }
-  const response = NextResponse.redirect(new URL('/?notice=session_ended', origin()), 303);
+  const page = sentFrom(request);
+  const response = NextResponse.redirect(new URL(page ? actionNotSavedPath(page) : '/?notice=session_ended', origin()), 303);
   response.headers.set('cache-control', noStore);
   // Do not write cookies on protected reads. A delayed denial for the old
   // cookie must not delete a fresh login that completed while status waited.
