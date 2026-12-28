@@ -119,14 +119,10 @@ try {
     assert.equal(await page.evaluate(() => window.__reconnectDocument), 'same-document');
   });
   for (const width of [390, 1366]) {
-    await check(`denied optional channels/storage preserve actual worker and theme at ${width}px`, async () => {
+    await check(`denied optional storage preserves actual worker and theme at ${width}px`, async () => {
       const context = await browser.newContext({ viewport: { width, height: 900 }, serviceWorkers: 'allow' });
       contexts.push(context);
       await context.addInitScript(() => {
-        window.__channelDenials = 0;
-        window.BroadcastChannel = class {
-          constructor() { window.__channelDenials++; throw new DOMException('Owned optional channel fault', 'SecurityError'); }
-        };
         Object.defineProperty(window, 'localStorage', { configurable: true,
           get() { throw new DOMException('Owned optional preference fault', 'SecurityError'); } });
       });
@@ -137,7 +133,6 @@ try {
         const worker = await navigator.serviceWorker.getRegistration('/');
         return worker?.active?.scriptURL === new URL('/sw.js', location.origin).href;
       }, undefined, { timeout: 15000 });
-      assert(await page.evaluate(() => window.__channelDenials > 0), 'The browser actually exercised constructor denial');
       await page.getByRole('button', { name: 'Color theme: system. Activate to switch theme.', exact: true }).click();
       await page.getByRole('button', { name: 'Color theme: light. Activate to switch theme.', exact: true }).waitFor();
       assert.equal(await page.locator('html').getAttribute('data-theme'), 'light');

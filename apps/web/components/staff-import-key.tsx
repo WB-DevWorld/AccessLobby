@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
+import { beforeUpdateEvent } from '@/lib/pwa-update-policy';
 
 const problems: Record<string, string> = {
   staff_key_limit: 'You already have the most keys you can have at once. End one you no longer use, then create a new one.',
@@ -18,11 +19,11 @@ export function StaffImportKey({ action, disabled }: { action: string; disabled:
   const result = useRef<HTMLDivElement>(null);
   useEffect(() => { if (key) result.current?.focus(); }, [key]);
   useEffect(() => {
-    // The key cannot be shown again, so leaving with it uncopied asks first.
-    if (!key || state === 'copied') return;
+    // The key cannot be shown again, so leaving with it uncopied asks first, and an update waits.
+    if (state !== 'busy' && (!key || state === 'copied')) return;
     const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ''; };
-    window.addEventListener('beforeunload', warn);
-    return () => window.removeEventListener('beforeunload', warn);
+    for (const name of ['beforeunload', beforeUpdateEvent]) window.addEventListener(name, warn as EventListener);
+    return () => { for (const name of ['beforeunload', beforeUpdateEvent]) window.removeEventListener(name, warn as EventListener); };
   }, [key, state]);
 
   async function create(event: FormEvent<HTMLFormElement>) {
