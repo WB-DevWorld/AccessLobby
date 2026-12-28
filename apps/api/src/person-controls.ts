@@ -85,6 +85,9 @@ export class PersonControlStore {
       // re-enable; remediation is a separately reviewed exception.
       if (body.status === 'active' && (await db.query(`SELECT 1 FROM account_deletion_requests
         WHERE person_id=$1 AND status='completed' LIMIT 1`, [target])).rowCount) return fail(409, 'deletion_completed_person');
+      // MRG-001: its memberships and apps belong to the other account now. Only the person's own undo gives them back.
+      if (body.status === 'active' && (await db.query(`SELECT 1 FROM account_merges
+        WHERE closing_person_id=$1 AND status IN ('merged','finished') LIMIT 1`, [target])).rowCount) return fail(409, 'merged_person');
       const changed = await db.query<PersonRow>(`UPDATE persons SET status=$2,status_version=status_version+1,
         session_not_before=GREATEST(session_not_before, floor(extract(epoch FROM clock_timestamp()))::bigint+1),
         status_change_reference=$3,status_changed_by=$4,updated_at=now() WHERE id=$1

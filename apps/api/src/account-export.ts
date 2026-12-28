@@ -102,6 +102,10 @@ export class AccountExportStore extends AccountSessionsStore {
         'SELECT status,created_at,ended_at FROM account_recovery_keys WHERE person_id=$1 ORDER BY created_at,id LIMIT $2', [personId, limit]);
       const recoveryRequests = await db.query<{ id: string; status: string; requested_at: Date; closed_at: Date | null }>(
         'SELECT id,status,requested_at,closed_at FROM account_recovery_requests WHERE person_id=$1 ORDER BY requested_at,id LIMIT $2', [personId, limit]);
+      // MRG-001: merges this account was part of. The other account is not named: it may belong to a mistake.
+      const merges = await db.query<{ id: string; status: string; closing: boolean | null; created_at: Date; confirmed_at: Date | null; merged_at: Date | null; ended_at: Date | null }>(
+        `SELECT id,status,closing_person_id=$1 AS closing,created_at,confirmed_at,merged_at,ended_at FROM account_merges
+          WHERE first_person_id=$1 OR second_person_id=$1 ORDER BY created_at,id LIMIT $2`, [personId, limit]);
       // Company access (038, 051-053): own records only; other people appear by role, never by id.
       const terms = 'SELECT id FROM organization_membership_periods WHERE person_id=$1';
       const appName = `JOIN organization_installations i ON i.id=r.installation_id JOIN applications a ON a.id=i.application_id
@@ -154,7 +158,7 @@ export class AccountExportStore extends AccountSessionsStore {
       await db.query('COMMIT');
       if (actor.expiresAt! <= Math.floor(Date.now() / 1000)) return fail(401, 'account_session_unauthorized');
       const list = <T, R>(rows: T[], map: (row: T) => R) => rows.slice(0, accountExportListLimit).map(map);
-      const truncated = [links, memberships, units, invitations, names, memberNames, reports, contacts, connections, favourites, grants, entryRequests, members, owned, sessions, events, roles, recoveryKeys, recoveryRequests, choices, accessRequests, jobs, participation, delegations, machines, agentPermissions, agentChanges, sharing, identityChecks, acceptedTerms]
+      const truncated = [links, memberships, units, invitations, names, memberNames, reports, contacts, connections, favourites, grants, entryRequests, members, owned, sessions, events, roles, recoveryKeys, recoveryRequests, merges, choices, accessRequests, jobs, participation, delegations, machines, agentPermissions, agentChanges, sharing, identityChecks, acceptedTerms]
         .some(result => result.rows.length > accountExportListLimit);
       return {
         contract: accountExportContract,
@@ -194,6 +198,8 @@ export class AccountExportStore extends AccountSessionsStore {
           organizationName: row.name, chosenAt: iso(row.chosen_at) })),
         recoveryKeys: list(recoveryKeys.rows, row => ({ status: row.status, createdAt: iso(row.created_at), endedAt: iso(row.ended_at) })),
         recoveryRequests: list(recoveryRequests.rows, row => ({ requestId: row.id, status: row.status, requestedAt: iso(row.requested_at), closedAt: iso(row.closed_at) })),
+        accountMerges: list(merges.rows, row => ({ mergeId: row.id, status: row.status, thisAccountCloses: row.closing, startedAt: iso(row.created_at),
+          confirmedAt: iso(row.confirmed_at), mergedAt: iso(row.merged_at), endedAt: iso(row.ended_at) })),
         operatorRoles: list(roles.rows, row => ({ role: row.role, grantedAt: iso(row.granted_at), expiresAt: iso(row.expires_at), revokedAt: iso(row.revoked_at) })),
         appAccessRequests: list(accessRequests.rows, row => ({ requestId: row.id, organizationId: row.organization_id, organizationName: row.organization_name,
           applicationName: row.app_name, capability: row.capability, reason: row.reason, daysAsked: row.requested_days, state: row.state,

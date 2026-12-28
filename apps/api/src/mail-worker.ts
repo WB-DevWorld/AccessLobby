@@ -3,7 +3,8 @@
  *
  * Its own service with no HTTP port, like the activation worker. It alone
  * holds AccessLobby's mail account. It sends the organization invitations that
- * the API queued (INV-001) and removes invited addresses that are no longer
+ * the API queued (INV-001), the warnings when two accounts are joined
+ * (MRG-001), and removes invited addresses that are no longer
  * needed. Without a mail account it still runs, reports `not_set_up` and does
  * that clean-up. Once an hour it also removes sharing records that ended 3
  * years ago (CNS-007).
@@ -17,6 +18,7 @@ import { invitationMail } from './invitation-mail.js';
 import { removeOldStaffRecords } from './staff-import.js';
 import { hourlyHistoryRemoval } from './history-retention.js';
 import { hourlySharingRemoval } from './sharing-retention.js';
+import { sendMergeMail } from './account-merge-mail.js';
 import { mailConfig, smtpSender, type SendMail } from './mail-sender.js';
 
 /** In the unprivileged user's own home, not a shared temporary directory. The health check reads it. */
@@ -29,7 +31,7 @@ const retryMinutes = [1, 5, 30, 120] as const;
 
 export type MailWorkerState = 'not_set_up' | 'ready' | 'limited' | 'mail_unavailable';
 export interface MailWorkerConfig { pool: Pool; webOrigin: string; send: SendMail | null; hourlyLimit: number }
-export type MailTick = { state: MailWorkerState; invitationId?: string; outcome?: 'sent' | 'failed' | 'retry' };
+export type MailTick = { state: MailWorkerState; invitationId?: string; mergeMailId?: string; outcome?: 'sent' | 'failed' | 'retry' };
 
 export function parseHourlyMailLimit(value: string | undefined): number {
   if (value === undefined || value === '') return 60;
@@ -68,9 +70,13 @@ export async function mailTick(config: MailWorkerConfig): Promise<MailTick> {
   await removeOldAddresses(pool);
   await removeOldStaffRecords(pool);
   if (!send) return done({ state: 'not_set_up' });
-  const sent = (await pool.query<{ count: number }>(`SELECT count(*)::int AS count FROM organization_email_invitations
-    WHERE delivered_at>clock_timestamp()-interval '1 hour'`)).rows[0]!.count;
+  const sent = (await pool.query<{ count: number }>(`SELECT ((SELECT count(*) FROM organization_email_invitations WHERE delivered_at>clock_timestamp()-interval '1 hour')
+    +(SELECT count(*) FROM account_merge_mails WHERE sent_at>clock_timestamp()-interval '1 hour'))::int AS count`)).rows[0]!.count;
   if (sent >= config.hourlyLimit) return done({ state: 'limited' });
+  // MRG-001: a warning about somebody's account goes before any invitation.
+  const merge = await sendMergeMail(pool, send, config.webOrigin, retryMinutes);
+  if (merge?.outcome === 'unavailable') return done({ state: 'mail_unavailable' });
+  if (merge) return done({ state: 'ready', mergeMailId: merge.mailId, outcome: merge.outcome });
   // Same rule as answering: a live invitation of an active organization, from an inviter who may still issue it.
   const row = (await pool.query<QueuedRow>(`UPDATE organization_email_invitations q
       SET delivery_attempts=q.delivery_attempts+1,delivery_after=clock_timestamp()+interval '5 minutes'
@@ -134,9 +140,10 @@ async function main() {
       if (old) console.info(JSON.stringify({ oldHistoryRemoved: old }));
       // State changes and outcomes only: never an address, a link, a host or exception text.
       const line = JSON.stringify(result);
-      if (result.invitationId || line !== last) console.info(line);
+      const sentOne = result.invitationId ?? result.mergeMailId;
+      if (sentOne || line !== last) console.info(line);
       last = line;
-      if (result.invitationId) delay = 1000;
+      if (sentOne) delay = 1000;
       if (result.state === 'mail_unavailable') delay = 60_000;
     } catch { console.error(JSON.stringify({ state: 'database_unavailable' })); }
     if (!stopping) await new Promise<void>(resolve => { wake = resolve; setTimeout(resolve, delay); });
