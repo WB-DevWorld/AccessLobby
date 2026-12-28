@@ -10,11 +10,11 @@ Current state only, kept short. Read this after [AGENTS.md](../../AGENTS.md) and
 
 | Environment | Running | How it gets there | Evidence |
 | --- | --- | --- | --- |
-| Production (`accesslobby.com`, OVH d2-8) | `79b9883` (installed 28 December 2026, 15:11 UTC), migrations to 094, Keycloak 26.8.4, PostgreSQL 17.12, `OPERATOR_MFA_REQUIRED=false` | By hand in Dokploy, only after the owner says yes for that release ([steps](../runbooks/go-live-accesslobby-com.md#a-full-release-by-hand)) | [REL-007](decisions/REL-007.md): `/health/ready`, container digests, a new sign-up with its email, and the owner's sign-ins on the website and in the live CETECH shop, 28 December |
+| Production (`accesslobby.com`, OVH d2-8) | `79b9883` (installed 28 December 2026, 15:11 UTC), migrations to 094, Keycloak 26.8.4, PostgreSQL 17.12 | By hand in Dokploy, only after the owner says yes for that release ([steps](../runbooks/go-live-accesslobby-com.md#a-full-release-by-hand)) | [REL-007](decisions/REL-007.md): `/health/ready`, container digests, a new sign-up with its email, and the owner's sign-ins on the website and in the live CETECH shop, 28 December |
 | New staging (`staging.accesslobby.com`) | Main's newest published release: `6c0c979` on 24 December 21:55 UTC (Keycloak 26.8.4, PostgreSQL 17.12, operator two-step on: `OPERATOR_MFA_REQUIRED=true`); merges install by themselves | `Promote audited staging application` installs main's newest published commit ([STG-CD-001](DECISIONS_LOG.md#stg-cd-001)); switch `ACCESSLOBBY_STAGING_CD_ENABLED` | The website's own release, read 24 December 21:55 UTC; the versions in brackets were read on 22 and 23 December. After a failed install, see [REL-004](decisions/REL-004.md) |
 | Old staging (`realjanelove.com`) | `94baac18` | Manual; being retired | Still serves Enben, the reference consumer and WordPress test sites |
 
-Main can be ahead of production: compare the two commits. Still off on production: operator two-step sign-in (no operator there has a second step yet), search indexing, staff import, company sign-in, outside apps, billing and AI texts.
+Main can be ahead of production: compare the two commits. Still off on production: search indexing, staff import, company sign-in, outside apps, billing and AI texts.
 
 ## In progress
 
