@@ -3,7 +3,7 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { Pool } from 'pg';
-import { applyMigrations, loadMigrationManifest, migrationManifestDigest, migrationSource } from '../src/migration-runner.js';
+import { applyMigrations, loadMigrationManifest, migrationManifestDigest, migrationSource, replaySql } from '../src/migration-runner.js';
 
 const enabled = Boolean(process.env.TEST_DATABASE_URL);
 const manifest = loadMigrationManifest();
@@ -40,6 +40,32 @@ test('reviewed manifest hashes exact SQL bytes and excludes reserved migrations'
     assert(!/^(007|008)_/.test(row.name));
   }
   assert.match(migrationManifestDigest(manifest), /^[a-f0-9]{64}$/);
+});
+
+test('no file sets a named rule again that a later file changed', () => {
+  // Existing rows may use what the later file allows, and then every install fails (REL-007).
+  const recorded = new Set(manifest.map(row => row.version)), rules = new Map<string, string>(), found: string[] = [];
+  for (const row of manifest) {
+    for (const [, name, rule] of replaySql(row, manifest, recorded).matchAll(/ADD CONSTRAINT (\w+)\s+([^;]+);/g)) {
+      const text = rule!.replace(/\s+/g, ' ');
+      if (rules.has(name!) && rules.get(name!) !== text) found.push(row.name + ' ' + name);
+      rules.set(name!, text);
+    }
+  }
+  assert(rules.has('account_security_events_action_check'));
+  assert.deepEqual(found, []);
+});
+
+test('the files run again after someone signed out their other devices', { skip: !enabled }, async () => {
+  const f = await fixture(), pool = f.pool(), person = randomUUID();
+  try {
+    await applyMigrations(pool, manifest);
+    await pool.query("INSERT INTO persons(id,status) VALUES($1,'active')", [person]);
+    await pool.query("INSERT INTO account_security_events(person_id,action,client_id,handle,receipt_count) VALUES($1,'other_devices_signed_out','accesslobby-web',gen_random_uuid(),0)", [person]);
+    await applyMigrations(pool, manifest);
+    assert.equal((await pool.query('SELECT count(*)::int AS count FROM account_security_events')).rows[0].count, 1);
+    await assert.rejects(pool.query("INSERT INTO account_security_events(person_id,action,client_id,handle,receipt_count) VALUES($1,'unknown','accesslobby-web',gen_random_uuid(),0)", [person]), { code: '23514' });
+  } finally { await f.close(); }
 });
 
 test('real full manifest reruns preserve original ledger timestamps and durable identity/history', { skip: !enabled }, async () => {

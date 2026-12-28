@@ -44,9 +44,16 @@ const supersededStatements = [{
 ALTER TABLE platform_operator_roles ADD CONSTRAINT platform_operator_roles_role_check
   CHECK (role IN ('support_reader', 'application_reviewer', 'identity_operator', 'application_operator'));
 `,
+}, {
+  name: '023_person_application_connections.sql', by: '024_sign_out_other_devices',
+  statement: `ALTER TABLE account_security_events DROP CONSTRAINT IF EXISTS account_security_events_action_check;
+ALTER TABLE account_security_events ADD CONSTRAINT account_security_events_action_check
+  CHECK (action IN ('app_session_ended', 'app_disconnected'));
+`,
 }] as const;
 
-function replaySql(migration: MigrationSource, migrations: readonly MigrationSource[], recorded: ReadonlySet<string>): string {
+/** Exported for the test that finds an earlier, narrower rule nobody listed above. */
+export function replaySql(migration: MigrationSource, migrations: readonly MigrationSource[], recorded: ReadonlySet<string>): string {
   let sql = migration.sql;
   for (const row of supersededStatements) {
     // The later file must also be in this run, so the constraint is always set.
