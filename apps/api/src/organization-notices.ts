@@ -1,4 +1,5 @@
 import type { AuthenticatedSubject } from './auth.js';
+import { limitToOrganization } from './company-scope.js';
 import { ApplicationError } from './applications.js';
 import { lockApplicationManager } from './application-managers.js';
 import { OrganizationAssignmentStore } from './organization-assignments.js';
@@ -27,6 +28,7 @@ export class OrganizationNoticeStore extends OrganizationAssignmentStore {
         WHERE organization_id=$1 AND person_id=$2 AND ended_at IS NULL`, [org, actor])).rows[0];
       if (!term) return fail(404, 'organization_not_found');
       const manager = await lockApplicationManager(db, { owner_person_id: '', owner_organization_id: org }, actor);
+      await limitToOrganization(db, org);
 
       const lent = (await db.query<{ id: string; installation_id: string; application_name: string; capability: string; lender_person_id: string;
         starts_at: Date; ends_at: Date }>(`SELECT d.id,d.installation_id,a.name AS application_name,d.capability,g.person_id AS lender_person_id,d.starts_at,d.ends_at

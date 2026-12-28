@@ -1,4 +1,5 @@
 import type { AuthenticatedSubject } from './auth.js';
+import { limitToOrganization } from './company-scope.js';
 import { ApplicationError } from './applications.js';
 import { OrganizationAssignmentStore, effectiveReasons, isCapability } from './organization-assignments.js';
 import { validId } from './organizations.js';
@@ -21,6 +22,7 @@ export class CompanyAppsPage extends OrganizationAssignmentStore {
         LEFT JOIN organization_membership_periods p ON p.organization_id=m.organization_id AND p.person_id=m.person_id AND p.ended_at IS NULL
         WHERE m.organization_id=$1 AND m.person_id=$2 AND m.status='active' FOR SHARE OF m`, [org, actor])).rows[0];
       if (!member) return fail(404, 'organization_not_found');
+      await limitToOrganization(db, org);
       const manager = member.role === 'owner' || member.role === 'administrator';
       const installations = (await db.query<{ id: string; application_name: string; client_id: string; publisher_name: string; state: string;
         revision: string; expires_at: Date; workspace_binding_ref: string | null; offered_at: Date }>(

@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { Pool, PoolClient } from 'pg';
 import { invitationEmail } from './email-invitations.js';
+import { limitToOrganization } from './company-scope.js';
 import { OrganizationError, validId, type OrganizationStore } from './organizations.js';
 import type { RequestBudgets } from './request-budget.js';
 import { budgetRejection, failedCredential } from './request-budget-gate.js';
@@ -135,6 +136,7 @@ export class StaffDirectory {
         WHERE k.key_hash=$1 AND k.organization_id=$2 AND k.revoked_at IS NULL AND k.expires_at>clock_timestamp() AND s.status='on' AND o.status='active'`,
       [staffImportKeyHash(key), organizationId])).rows[0];
       if (!row) return refuse(401, 'The key is not valid.');
+      await limitToOrganization(db, organizationId);
       const result = await work(db, { organizationId, keyId: row.id, createdBy: row.created_by, domains: row.domains });
       await db.query('COMMIT');
       // Once a minute is enough to show that the connection is alive.

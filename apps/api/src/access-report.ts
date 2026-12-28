@@ -1,5 +1,6 @@
 import type { PoolClient } from 'pg';
 import type { AuthenticatedSubject } from './auth.js';
+import { limitToOrganization } from './company-scope.js';
 import { ApplicationError } from './applications.js';
 import { lockApplicationManager } from './application-managers.js';
 import { OrganizationAssignmentStore } from './organization-assignments.js';
@@ -23,6 +24,7 @@ export class AccessReportStore extends OrganizationAssignmentStore {
     if (!validId(organizationId)) return fail(404, 'organization_not_found');
     return this.transaction(actor, auth, async db => {
       if (!await lockApplicationManager(db, { owner_person_id: '', owner_organization_id: organizationId }, actor)) return fail(404, 'organization_not_found');
+      await limitToOrganization(db, organizationId);
       return this.build(db, organizationId.toLowerCase());
     });
   }
