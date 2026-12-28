@@ -1,6 +1,6 @@
 import { cookies } from 'next/headers';
 import { NextRequest, NextResponse } from 'next/server';
-import { askedCookie, askedSeconds, clearCookie, exchange, flowCookie, issuer, origin, secureCookie, sealUntil, sessionCookie, sessionCookieSeconds, unseal } from '@/lib/oidc';
+import { askedCookie, askedSeconds, clearCookie, exchange, flowCookie, issuer, origin, secureCookie, sealUntil, sessionCookie, sessionCookieSeconds, sessionOver, unseal } from '@/lib/oidc';
 import { contextCookie } from '@/lib/contexts';
 import { AccountResolutionError, resolveAccountSession } from '@/lib/account-landing';
 import { accountLoginReturn, operatorLoginReturn, sealedLoginReturn } from '@/lib/auth-return';
@@ -40,7 +40,11 @@ export async function GET(request: NextRequest) {
     clearCookie(response, flowCookie());
     response.cookies.set(askedCookie(), '1', { httpOnly: true, secure: secureCookie(), sameSite: 'lax', path: '/', maxAge: askedSeconds });
     const current = jar.get(sessionCookie())?.value;
-    if (current) { try { await unseal(current); } catch { clearCookie(response, sessionCookie()); } }
+    if (current) {
+      let ended = await sessionOver(current);
+      if (!ended) { try { await unseal(current); } catch { ended = true; } }
+      if (ended) clearCookie(response, sessionCookie());
+    }
     return response;
   }
   // Do not consume a one-time code when different parsers could select
@@ -78,7 +82,9 @@ export async function GET(request: NextRequest) {
     const destination = consoleReturn ?? (notice ? `${signInMethodsReturn}?${new URLSearchParams({ notice })}` : returnTo ?? account.destination);
     const response = NextResponse.redirect(new URL(destination, origin()));
     clearCookie(response, flowCookie());
-    clearCookie(response, contextCookie());
+    // JRN-001: a silent renewal is the same visit, so the chosen organization stays. The choice is
+    // sealed for one person and is ignored for anyone else.
+    if (pending.renew !== true) clearCookie(response, contextCookie());
     clearCookie(response, askedCookie());
     response.cookies.set(sessionCookie(), await sealUntil(webSessionPayload(tokens.access_token, account.peerSession, account.receiptCheckedAt), expiresAt), {
       httpOnly: true, secure: secureCookie(), sameSite: 'lax', path: '/', maxAge: sessionCookieSeconds

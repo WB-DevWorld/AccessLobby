@@ -1,6 +1,7 @@
 import { PublicNavigationLink as Link } from '@/components/browsing-preferences';
 import { AvailabilityPanel } from '@/components/ui';
 import { SharedSignOutForm } from '@/components/sign-out-choices';
+import { KeptFormNotice } from '@/components/kept-form-notice';
 import { loginHref, loginReturnDestination, sealedLoginReturn } from '@/lib/auth-return';
 
 const errors: Record<string, { title: string; description: string }> = {
@@ -27,7 +28,7 @@ export function NoticeAction({ code, returnTo }: { code: string; returnTo?: stri
   if (code === 'sign_in_ended') return <a className="button button-primary" href="/auth/login?intent=switch">Sign in with your password</a>;
   if (code !== 'session_ended' && code !== 'action_not_saved') return null;
   const destination = sealedLoginReturn(returnTo);
-  return <><a className="button button-primary" href={loginHref(destination)}>
+  return <><KeptFormNotice /><a className="button button-primary" href={loginHref(destination)}>
     {destination ? `Sign in and return to ${loginReturnDestination(destination)}` : 'Sign in again'}</a>
     {/* Explicit sign-out is where an ended session's cookie is cleared; reads never write cookies. */}
     <Link className="text-link" href="/sign-out">Sign out instead</Link></>;

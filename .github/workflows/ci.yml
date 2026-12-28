@@ -1222,6 +1222,43 @@ jobs:
           PY
           reconcile false '' | grep -F 'Outside sign-in client: off'
           client | python3 -c 'import json,sys; assert json.load(sys.stdin)[0]["enabled"] is False'
+      # JRN-001. Real sign-ins through the website, then ten people at once. Puts the realm back afterwards.
+      - name: Walk the signed-in journeys against the real sign-in service
+        if: ${{ !cancelled() }}
+        timeout-minutes: 12
+        env:
+          CI: 'true'
+          IAM_IMAGE: accesslobby-iam:ci
+          IAM_SIGN_IN_SMOKE_BASE: http://localhost:8080
+          IAM_SIGN_IN_SMOKE_ADMIN_USERNAME: ci-admin
+          IAM_SIGN_IN_SMOKE_ADMIN_PASSWORD: ci-admin-password
+          TEST_DATABASE_URL: postgres://accesslobby:test-only-password@127.0.0.1:5432/accesslobby_iam_lifecycle
+          JOURNEY_LOAD_GROUPS: '1,10'
+        run: |
+          set -euo pipefail
+          pnpm --filter @accesslobby/web build
+          JOURNEYS_HOST_FROM_IAM=$(docker network inspect bridge --format '{{(index .IPAM.Config 0).Gateway}}')
+          export JOURNEYS_HOST_FROM_IAM
+          result=0
+          node infra/scripts/signed-in-journeys.mjs || result=1
+          node infra/scripts/signed-in-journey-load.mjs || result=1
+          docker run --rm --network host \
+            -v "$PWD/infra/keycloak/reconcile-realm.sh:/opt/accesslobby/reconcile-realm.sh:ro" \
+            -e IAM_INTERNAL_URL=http://127.0.0.1:8080 -e IAM_REALM=accesslobby-first-party \
+            -e IAM_ADMIN_USERNAME=ci-admin -e IAM_ADMIN_PASSWORD=ci-admin-password \
+            -e PUBLIC_REGISTRATION_ENABLED=true -e IAM_ALLOW_UNVERIFIED_REGISTRATION=true \
+            -e IAM_RESET_PASSWORD_ENABLED=true \
+            --entrypoint /bin/bash accesslobby-iam:ci /opt/accesslobby/reconcile-realm.sh | grep -F ' operator_mfa=false '
+          exit "$result"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: accesslobby-signed-in-journeys
+          path: |
+            artifacts/signed-in-journeys/
+            artifacts/signed-in-journey-load/
+          if-no-files-found: warn
+          retention-days: 7
       - name: Verify genuine registration, reset and protected recovery in an owned IAM
         if: ${{ !cancelled() }}
         env:
