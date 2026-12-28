@@ -53,6 +53,8 @@ It needs two ordinary accounts on staging, neither with an operator role or two-
 
 If a run stops while two-step sign-in is on and can't take it off, the log says so. An operator then removes the authenticator app from that account before the next run.
 
+**From your own computer.** Set `WALK_ORDINARY_USERNAME`, `WALK_ORDINARY_PASSWORD`, `WALK_CHANGING_USERNAME` and `WALK_CHANGING_PASSWORD`, then run the script. `WALK_RENEWAL_MINUTES=0` leaves out the long wait. `WALK_ORGANIZATION=false` makes no organization: use it for an account that is [removed](account-deletion.md) afterwards.
+
 **Load on staging.** The box "load" adds one minute in which ten people each open a page every three seconds. Tick it only in a turn agreed on [issue 367](https://github.com/WB-DevWorld/AccessLobby/issues/367), because other teams share that server. More than that needs more accounts: each one may make a limited number of [requests a minute](request-budgets.md).
 
 There is no such walk for production. Its scheduled sign-in check is in [public uptime](public-uptime.md#sign-in-journey).
