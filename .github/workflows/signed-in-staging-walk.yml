@@ -1,0 +1,49 @@
+name: Signed-in staging walk
+# Started by hand after a staging install. Two stored test accounts use staging the
+# way people do: sign in, open pages, wait out the 15 minutes, turn two-step sign-in
+# on and off, sign out. Runbook: docs/runbooks/signed-in-journeys.md.
+on:
+  workflow_dispatch:
+    inputs:
+      load:
+        description: 'Also open pages like ten people for one minute. Only in a turn agreed on issue 367.'
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: signed-in-staging-walk
+  cancel-in-progress: false
+jobs:
+  walk:
+    if: github.repository == 'WB-DevWorld/AccessLobby' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24.24.0'
+      - name: Install the browser
+        timeout-minutes: 8
+        run: |
+          npm install -g pnpm@11.19.0
+          pnpm install --frozen-lockfile
+          pnpm exec playwright install --with-deps chromium
+      - name: Walk through staging
+        env:
+          WALK_LOAD: ${{ inputs.load }}
+          WALK_ORDINARY_USERNAME: ${{ secrets.SYNTHETIC_STAGING_USERNAME }}
+          WALK_ORDINARY_PASSWORD: ${{ secrets.SYNTHETIC_STAGING_PASSWORD }}
+          WALK_CHANGING_USERNAME: ${{ secrets.SYNTHETIC_STAGING_SECOND_USERNAME }}
+          WALK_CHANGING_PASSWORD: ${{ secrets.SYNTHETIC_STAGING_SECOND_PASSWORD }}
+        run: node infra/scripts/signed-in-staging-walk.mjs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: accesslobby-signed-in-staging-walk
+          path: artifacts/signed-in-staging-walk/
+          if-no-files-found: warn
+          retention-days: 14

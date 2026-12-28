@@ -38,6 +38,7 @@ These are the working procedures for operating AccessLobby. Before using any of 
 | Connect a client application | [Consumer onboarding](../consumer-onboarding.md), [register POII](register-poii.md), [move Matlao to the new staging](move-matlao-to-new-staging.md), [app onboarding acceptance](app-onboarding-staging-acceptance.md), [reference consumer](reference-consumer-staging.md), [Enben Notes test app](enben-notes-staging.md), [external consent preview](external-consent-preview.md) (inactive) |
 | Try sharing with an outside company | [Outside company trial](outside-company-trial.md) (switched off) |
 | Limits on sign-in attempts, and an account that has to wait | [Sign-in limits](sign-in-limits.md) |
+| Test whole journeys with real sign-ins, locally or on staging | [Signed-in journeys](signed-in-journeys.md) |
 | Two-step sign-in and passkeys | [Optional sign-in methods](optional-sign-in-methods.md) |
 | WordPress sites | [Consolidated WordPress staging](wordpress-consolidation-staging.md), [estate inventory](wordpress-estate-inventory.md), [Cloudflare qualification](wordpress-cloudflare-qualification.md), [verified Join diagnosis](wordpress-verified-join-qualification.md) |
 | Installable app (PWA) | [Owner device check](pwa-owner-check.md), [installed acceptance](pwa-staging-acceptance.md), [evidence template](pwa-staging-evidence-template.md) |

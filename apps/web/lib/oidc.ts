@@ -1,5 +1,5 @@
 import { companySlug } from './company-sign-in';
-import { createRemoteJWKSet, jwtVerify, EncryptJWT, jwtDecrypt } from 'jose';
+import { errors, createRemoteJWKSet, jwtVerify, EncryptJWT, jwtDecrypt } from 'jose';
 import { randomBytes, createHash } from 'node:crypto';
 
 const base64url = (bytes: Uint8Array) => Buffer.from(bytes).toString('base64url');
@@ -55,6 +55,15 @@ export async function sealUntil(value: Record<string, unknown>, expiresAt: numbe
 export async function unseal(value: string) {
   const { payload } = await jwtDecrypt(value, key(), { clockTolerance: 5 });
   return payload;
+}
+
+/** JRN-001: unseal forgives five seconds, but the API refuses the token inside from its own end on. A page
+ * opened in those seconds has to renew too, so this counts from one second before the end, without a margin. */
+export async function sessionOver(value: string): Promise<boolean> {
+  try {
+    const { exp } = await unseal(value);
+    return typeof exp === 'number' && exp <= Math.floor(Date.now() / 1000) + 1;
+  } catch (error) { return error instanceof errors.JWTExpired; }
 }
 
 interface Discovery { issuer: string; authorization_endpoint: string; token_endpoint: string; jwks_uri: string; end_session_endpoint: string }

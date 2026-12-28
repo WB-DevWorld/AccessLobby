@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { EncryptJWT } from 'jose';
 import { NextRequest } from 'next/server';
-import { sealUntil } from '../lib/oidc';
+import { sealUntil, sessionOver } from '../lib/oidc';
 import { peerSessionContract, protectedWebSession, webSessionPayload, type SessionReceipt } from '../lib/session-receipt';
 import { proxy } from '../proxy';
 
@@ -180,5 +180,32 @@ test('without a session on this site an existing sign-in is looked for once, and
       assert.equal((await visit(path, '', { 'sec-fetch-mode': 'navigate', 'sec-fetch-dest': 'document', 'sec-purpose': 'prefetch' })).headers.get('x-middleware-next'), '1');
     }
     for (const path of ['/', '/help', '/admin', '/apps/manage/new?x=1']) assert.equal((await visit(path)).headers.get('x-middleware-next'), '1', path);
+  });
+});
+
+test('JRN-001: a page opened in the seconds around the end of the token renews instead of asking to sign in', async () => {
+  await withEnvironment(async () => {
+    const now = Math.floor(Date.now() / 1000), navigate = { 'sec-fetch-mode': 'navigate', 'sec-fetch-dest': 'document' };
+    const ending = (end: number) => new EncryptJWT({ accessToken: 'server-only-token' }).setProtectedHeader({ alg: 'dir', enc: 'A256GCM' })
+      .setIssuedAt(now - 900).setExpirationTime(end).encrypt(sessionKey);
+    for (const end of [now, now - 2, now - 4]) {
+      const response = await proxy(request('/apps', await ending(end), { headers: navigate }));
+      assert.equal(new URL(response.headers.get('location')!).searchParams.get('intent'), 'renew', `ended ${now - end} s ago`);
+      assert.equal(await sessionOver(await ending(end)), true, 'the callback agrees, so a refused renewal cannot start again');
+    }
+    assert.equal((await proxy(request('/apps', await ending(now + 60), { headers: navigate }))).headers.get('x-middleware-next'), '1');
+    assert.equal(await sessionOver('not-an-encrypted-session'), false);
+  });
+});
+
+test('JRN-001: a form refused after the sign-in ended names the page to return to, from this website only', async () => {
+  await withEnvironment(async () => {
+    const cookie = await expiredCookie(), page = '/organizations/ab79d26a-a981-436f-ac24-27efc10f7af5';
+    const send = async (referer: string, method = 'POST') => (await proxy(request(`${page}/invitations/action`, cookie, { method, headers: { referer } }))).headers.get('location');
+    assert.equal(await send(`http://localhost:3000${page}?notice=anything`), `http://localhost:3000/?${new URLSearchParams({ notice: 'action_not_saved', returnTo: page })}`);
+    for (const referer of [`https://attacker.example${page}`, 'http://localhost:3000/unknown', 'not an address', '']) {
+      assert.equal(await send(referer), 'http://localhost:3000/?notice=session_ended', referer);
+    }
+    assert.equal(await send(`http://localhost:3000${page}`, 'DELETE'), 'http://localhost:3000/?notice=session_ended');
   });
 });
