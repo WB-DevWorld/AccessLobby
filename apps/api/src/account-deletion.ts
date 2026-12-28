@@ -137,6 +137,8 @@ export async function suspendForDeletion(db: PoolClient, personId: string, statu
   await db.query('DELETE FROM organization_member_names WHERE person_id=$1', [personId]);
   // PPL-001: nor the fingerprint of their email address.
   await db.query('DELETE FROM person_email_lookups WHERE person_id=$1', [personId]);
+  // NOTE-002: nor the address they wanted emails about their apps at.
+  await db.query('DELETE FROM application_request_emails WHERE person_id=$1', [personId]);
   // VER-001: nor the results of identity checks.
   await db.query('DELETE FROM verification_results WHERE person_id=$1', [personId]);
 }
