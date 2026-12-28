@@ -1,6 +1,6 @@
 # AccessLobby status for the shops' launch (WooCommerce shops: 31 December 2026, 15:00; Matlao: no date)
 
-**Updated: 28 December 2026, 16:47 (Accra time, which is UTC).** Refreshed about every 15 minutes until the launch is finished. The other teams' repositories were last read at 16:47.
+**Updated: 28 December 2026, 16:48 (Accra time, which is UTC).** Refreshed about every 15 minutes until the launch is finished. The other teams' repositories were last read at 16:47.
 
 **The newest version is on the branch `claude/project-thread-2wrvl3`.** The file on `main` is a copy from the day it was merged. Updates stay on the branch because every merge to `main` installs a new release on staging and interrupts sign-in there for more than a minute. To read the newest version:
 
@@ -44,7 +44,7 @@ This page will say when our own steps start and finish.
 | --- | --- | --- |
 | Production website, API and sign-in answer from outside | Passed | [Public check](https://github.com/WB-DevWorld/AccessLobby/actions/workflows/public-uptime.yml), 25 December 00:37 |
 | Production sign-in page opens | Passed. A full sign-in is not checked by machine, because no test account is stored | [Sign-in check](https://github.com/WB-DevWorld/AccessLobby/actions/workflows/sign-in-journey.yml), 23 December 07:10 |
-| Staging runs main's newest release | Yes: `c35e2fb`, since 05:43 on 27 December (documents and checks only). A switch between two real accounts worked at 05:25 on the version before (`4a20404`), and the full sign-in test passed at 03:13 on the one before that (`639ee9c`), both run by the CETECH shop's team | `/health/ready`, 28 December 16:47 |
+| Staging runs main's newest release | Yes: `c35e2fb`, since 05:43 on 27 December (documents and checks only). A switch between two real accounts worked at 05:25 on the version before (`4a20404`), and the full sign-in test passed at 03:13 on the one before that (`639ee9c`), both run by the CETECH shop's team | `/health/ready`, 28 December 16:48 |
 | Matlao's new sign-in code works with the older AccessLobby on production | Yes, by reading both sources. Not tried signed in | 23 December, Matlao `7f0bdd2` against AccessLobby `94baac1` |
 
 ## What AccessLobby owns
@@ -172,6 +172,7 @@ Read from their branches and documents. AccessLobby has not checked their live s
 
 | Time | What |
 | --- | --- |
+| 28 Dec 16:48 | **The planned maintenance on AccessLobby's production is done** (16:45 to 16:47): sign-in was away for 32 seconds, the website for 65. **The teams' way into the shared staging server stays open through Tuesday 29 December,** with the owner's yes (issue 367). |
 | 28 Dec 16:47 | **The shared staging server is free on Tuesday 29 December too, 01:00 to 23:15 UTC** (AccessLobby, issue 367): Matlao first, then Tool Tracker, each after a fresh reading of the free space. AccessLobby's own next install comes tonight after the storefront, or on Tuesday. |
 | 28 Dec 16:47 | **Medusa updates its production to the January release from 16:43, about an hour;** its tests on staging passed, and the CETECH shop team's walk there too. A payment completed by a person on Paystack's page isn't tested yet. **The data platform's first start on staging has begun** (16:45, issue 367; 14 GB free before it), then the storefront. Matlao gives up its second turn tonight and asks for Tuesday from 01:00; our answer on Tuesday follows on 367. **The live CETECH shop:** the owner's new AccessLobby sign-in there since our release worked (15:44, issue 413), and daily database backups are planned to start tonight. |
 | 28 Dec 16:45 | **The planned maintenance on AccessLobby's production starts at about 16:47 UTC:** sign-in and the website are away for up to 3 minutes. "Done" follows on issue 413. |
