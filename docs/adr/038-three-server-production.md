@@ -28,7 +28,7 @@ Status: **Built, rehearsed and installed with test data — 23 December 2026. It
 - **A takeover takes 20 to 30 seconds**, and sign-in fails during it. 20 seconds is Patroni's shortest wait. A shorter one would also react to a brief hiccup.
 - **Losing server 2 pauses saving for a few seconds**, until the main database stops waiting for it.
 - **The main database stays where it is** after a takeover. Moving it back is optional, and a planned step.
-- **Request limits count per server.** The gateway's and API's limits live in memory, so a person spread over both servers can get up to twice the limit. Keycloak's own protection against password guessing is shared.
+- **Request limits count per server.** The gateway's and API's limits live in memory. Since 28 December 2026 each server allows half the rate, so both together allow what one did; only a short burst can be larger. Keycloak's own protection against password guessing is shared.
 - **Alarms count per server.** `/health/alerts` describes the server that answered. A fault on one server can need more than one check to show.
 - **Database changes must suit two releases.** During an install, one server runs the new release while the other still runs the old one against the changed database.
 - **A minor or major Keycloak update** stops both. Patch updates can go one server at a time, after Keycloak's own `update-compatibility check`.

@@ -267,7 +267,7 @@ At the switch, the public addresses in `PROBE_URLS` and `ALARM_URLS` stay the sa
 **The switch**
 
 1. Announce a short stop. Stop the application on the old server, but not its databases.
-2. Dump both databases there. Restore each beside the empty one on the main database server and put it in its place, as `production-restore.sh` does. The second database server follows by itself.
+2. Dump both databases there. On the main database server, restore each beside the empty one, compare it with the old server and swap the names: steps 3 to 5 of [section 7](#7-backups). The second database server follows by itself.
 3. Deploy `application-1`. It brings the databases up to the new release. Compare the number of people, apps and sign-in clients with the old server.
 4. Check `node-health`, and one sign-in by a test host name. Then point Cloudflare's three names at the load balancer.
 5. Deploy `application-2`. Nothing is away meanwhile.
