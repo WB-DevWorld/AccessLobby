@@ -12,7 +12,7 @@ Current state only, kept short. Read this after [AGENTS.md](../../AGENTS.md) and
 | --- | --- | --- | --- |
 | Production (`accesslobby.com`, OVH d2-8) | `94baac1` (14 December), Keycloak 26.8.2, PostgreSQL 17.11 | Manual `Promote production` run, only after the owner says yes for that release | `/health/ready` read 21 December 19:05 UTC |
 | New staging (`staging.accesslobby.com`) | Main's newest published release: `6c0c979` on 24 December 21:55 UTC (Keycloak 26.8.4, PostgreSQL 17.12, operator two-step on: `OPERATOR_MFA_REQUIRED=true`); merges install by themselves | `Promote audited staging application` installs main's newest published commit ([STG-CD-001](DECISIONS_LOG.md#stg-cd-001)); switch `ACCESSLOBBY_STAGING_CD_ENABLED` | The website's own release, read 24 December 21:55 UTC; the versions in brackets were read on 22 and 23 December. After a failed install, see [REL-004](decisions/REL-004.md) |
-| Old staging (`realjanelove.com`) | `94baac18` | Manual; being retired | Still serves Enben, the reference consumer and WordPress test sites |
+| Old staging (`realjanelove.com`) | Stopped on 28 December, data kept ([STG-002](decisions/STG-002.md)) | Never deploy it again | Containers read as stopped 28 December 16:12 UTC |
 
 Production is behind main by every change since 14 December, including Keycloak 26.8.4 (security fixes, PAR off), PostgreSQL 17.12, Next.js 16.5.3 (security fixes), passkeys and security keys, operator two-step sign-in and the activation worker. The owner asked on 22 December to be asked again once all of it has passed on staging.
 
@@ -104,7 +104,7 @@ Workstreams that span several pull requests, one bullet each, with a blank line 
 
 - A Cloudflare cache rule for the public pages ([steps](../runbooks/public-page-cache.md), [PERF-001](decisions/PERF-001.md)).
 
-- Old staging retirement, after its remaining sites move.
+- Deleting the old staging's data, from 11 January 2027 on ([STG-002](decisions/STG-002.md)). Before that: a copy of its last backup off the server.
 
 - For the alerts ([ADR 036](../adr/036-error-and-sign-in-alerts.md); watching staging since 22 December, production from its next install): one ordinary test account on staging and one on production, stored as repository secrets ([steps](../runbooks/public-uptime.md#sign-in-journey)). The monitoring stack has checked the six public addresses and read `/health/alerts` since 22 December, and its collector has run on the production server since 24 December ([ALR-002](decisions/ALR-002.md)).
 
