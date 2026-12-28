@@ -1,4 +1,5 @@
 /** Private, one-app first-party reconciler. Never expose this entry point as an HTTP route. */
+import { ownerActiveSql } from './organization-suspension.js';
 import { Pool } from 'pg';
 import { exactApplicationUrl } from './applications.js';
 import { validId } from './organizations.js';
@@ -115,7 +116,7 @@ export async function provisionApp(pool: Pool, appId: string, mode: '--plan' | '
   const db = await pool.connect();
   try {
     await db.query('BEGIN');
-    const result = await db.query<AppRow>(`SELECT a.*, (p.status = 'active') AS owner_active
+    const result = await db.query<AppRow>(`SELECT a.*, ${ownerActiveSql('a', 'p')} AS owner_active
       FROM applications a JOIN persons p ON p.id = a.owner_person_id WHERE a.id = $1 FOR UPDATE OF a`, [appId]);
     const app = result.rows[0];
     const recovering = !!(options.activationLease && app?.status === 'active' && app.trust_class === 'first_party' &&

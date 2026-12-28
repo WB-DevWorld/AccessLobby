@@ -117,7 +117,7 @@ export function operatorLoginReturn(value: unknown): string | null {
   if (!match) return null;
   const [, section, id, child] = match.map(part => part?.toLowerCase());
   if (child && !(section === 'people' && ['sessions', 'relationships', 'roles'].includes(child)) &&
-      !(section === 'organizations' && child === 'staff-import') &&
+      !(section === 'organizations' && ['staff-import', 'suspension'].includes(child)) &&
       !(section === 'applications' && ['readiness', 'launch', 'logo', 'pictures', 'signup', 'suspension'].includes(child))) return null;
   return `/admin/${section}/${id}${child ? `/${child}` : ''}`;
 }

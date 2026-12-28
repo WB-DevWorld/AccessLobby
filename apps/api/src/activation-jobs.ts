@@ -1,3 +1,4 @@
+import { ownerActiveSql } from './organization-suspension.js';
 import { currentOperatorAuthentication, lockOperatorClientAuthentication } from './operator-authentication.js';
 import { currentOperatorRole } from './operator-role-status.js';
 import type { AuthenticatedSubject } from './auth.js';
@@ -161,7 +162,7 @@ export class ActivationJobStore {
       await db.query('BEGIN');
       await db.query("SET LOCAL statement_timeout = '5000ms'");
       await lockOperatorClientAuthentication(db, auth);
-      const found = await db.query<ReviewApplicationRow & { owner_active: boolean }>(`SELECT a.*,(p.status='active') AS owner_active
+      const found = await db.query<ReviewApplicationRow & { owner_active: boolean }>(`SELECT a.*,${ownerActiveSql('a', 'p')} AS owner_active
         FROM applications a JOIN persons p ON p.id=a.owner_person_id WHERE a.id=$1 FOR UPDATE OF a`, [appId]);
       const app = found.rows[0];
       if (!app || app.status !== 'requested' || app.trust_class !== 'unreviewed' || !app.owner_active) return fail(409, 'activation_application_unavailable');
@@ -203,7 +204,7 @@ export class ActivationJobStore {
       await db.query('BEGIN');
       await db.query("SET LOCAL statement_timeout = '5000ms'");
       await lockOperatorClientAuthentication(db, auth);
-      const found = await db.query<ReviewApplicationRow & { owner_active: boolean; activation_job_id: string | null }>(`SELECT a.*,(p.status='active') AS owner_active
+      const found = await db.query<ReviewApplicationRow & { owner_active: boolean; activation_job_id: string | null }>(`SELECT a.*,${ownerActiveSql('a', 'p')} AS owner_active
         FROM applications a JOIN persons p ON p.id=a.owner_person_id WHERE a.id=$1 FOR UPDATE OF a`, [lookup.rows[0].application_id]);
       const result = await db.query<ActivationJobRow>('SELECT * FROM application_activation_jobs WHERE id=$1 FOR UPDATE', [jobId]);
       const app = found.rows[0], job = result.rows[0];

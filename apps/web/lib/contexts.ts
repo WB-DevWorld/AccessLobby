@@ -8,7 +8,9 @@ export type Membership = { type: 'organization'; id: string; name: string; role:
   participation?: { kind: 'guest' | 'supplier'; endsAt: string } } & Partial<OrganizationFacts>;
 export type Invitation = { id: string; organizationId: string; organizationName: string; role: 'administrator' | 'member'; expiresAt: string;
   inviterName?: string | null; organization?: OrganizationFacts };
-export type Contexts = { person: { id: string }; contexts: ({ type: 'personal' } | Membership)[]; invitations: Invitation[] };
+export type Contexts = { person: { id: string }; contexts: ({ type: 'personal' } | Membership)[]; invitations: Invitation[];
+  /** ORG-003. Missing in an answer of the release before. */
+  suspendedOrganizations?: { id: string; name: string; role: Membership['role']; since: string | null }[] };
 export type OrganizationDetail = { id: string; name: string; role: Membership['role'];
   members: { personId: string; role: Membership['role'] }[];
   invitations: { id: string; personId: string; role: Invitation['role']; expiresAt: string }[] };
