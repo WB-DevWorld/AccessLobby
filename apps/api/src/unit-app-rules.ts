@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { PoolClient } from 'pg';
 import type { AuthenticatedSubject } from './auth.js';
+import { limitToOrganization } from './company-scope.js';
 import { ApplicationError } from './applications.js';
 import { lockApplicationManager } from './application-managers.js';
 import { OrganizationAssignmentStore, isCapability } from './organization-assignments.js';
@@ -34,6 +35,7 @@ export class UnitAppRuleStore extends OrganizationAssignmentStore {
     if (!validId(organizationId) || !validId(unitId)) return fail(404, 'unit_not_found');
     return this.transaction(actor, auth, async db => {
       if (!await lockApplicationManager(db, { owner_person_id: '', owner_organization_id: organizationId }, actor)) return fail(404, 'organization_not_found');
+      await limitToOrganization(db, organizationId);
       const unit = await db.query('SELECT 1 FROM organization_units WHERE id=$1 AND organization_id=$2 AND closed_at IS NULL', [unitId, organizationId]);
       if (!unit.rowCount) return fail(404, 'unit_not_found');
       const rows = (await db.query<{ installation_id: string; name: string; id: string | null; group_id: string | null; capabilities: string[]; days: number;
