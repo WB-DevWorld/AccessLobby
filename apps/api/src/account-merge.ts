@@ -108,6 +108,8 @@ async function overview(db: PoolClient, mergeId: string, closing: string, kept: 
         higherRole: !higher ? null : alone ? 'moves' as const : item.agreed && !higherRole(item.role, item.agreed) ? 'agreed' as const : 'needs_owner' as const };
     }), ownedApps: owned, runningServices: machines };
 }
+/** ORG-003: the owners of a suspended organization cannot object, so nothing moves there. The person can leave it. */
+const suspendedOrganizations = `SELECT 1 FROM organization_memberships m JOIN organizations o ON o.id=m.organization_id WHERE m.person_id=$1 AND m.status='active' AND o.status<>'active' LIMIT 1`;
 /** A personal service or AI agent can never change hands, so it must be stopped first. */
 const runningMachines = `SELECT id,name FROM machine_identities WHERE owner_person_id=$1 AND status IN ('requested','approved') AND expires_at>clock_timestamp() ORDER BY lower(name),id`;
 
@@ -163,7 +165,7 @@ async function completeMerge(db: PoolClient, id: string): Promise<'merged' | 'st
   if (mails.some(mail => mail.delivery !== 'sent')) return 'skipped';
   const blocked = [...await mergeBlockers(db, closing, closing === row.first_person_id ? row.first_email : row.second_email),
     ...await mergeBlockers(db, kept, kept === row.first_person_id ? row.first_email : row.second_email)];
-  if (blocked.length || (await db.query(runningMachines, [closing])).rowCount) { await stopMerge(db, row, 'not_allowed'); return 'stopped'; }
+  if (blocked.length || (await db.query(runningMachines, [closing])).rowCount || (await db.query(suspendedOrganizations, [closing])).rowCount) { await stopMerge(db, row, 'not_allowed'); return 'stopped'; }
   // The person accepted app by app, and the owners had their days: neither holds for what came later.
   const accepted = new Set((await db.query<{ client_id: string }>('SELECT client_id FROM account_merge_apps WHERE merge_id=$1', [id])).rows.map(app => app.client_id));
   const memberships = (await db.query<{ organization_id: string; later: boolean }>(`SELECT m.organization_id,t.started_at>$2 AS later FROM organization_memberships m
@@ -300,6 +302,7 @@ export class AccountMergeStore extends AccountSessionsStore {
         if (blocker) return fail(409, blocker);
       }
       if ((await db.query(runningMachines, [closing])).rowCount) return fail(409, 'service_running');
+      if ((await db.query(suspendedOrganizations, [closing])).rowCount) return fail(409, 'organization_suspended');
       const apps = await appsOf(db, closing!);
       if (apps.length !== accepted.size || apps.some(app => !accepted.has(app.client_id))) return fail(409, 'apps_not_accepted');
       await db.query('INSERT INTO account_merge_apps(merge_id,client_id) SELECT $1,id FROM unnest($2::text[]) AS accepted(id)', [row.id, [...accepted]]);

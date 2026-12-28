@@ -119,6 +119,7 @@ export const accountMergeNotices: Record<string, Notice> = {
   account_merge_proof_expired: { text: `The time to sign in to both accounts ran out. ${nothing} Start again.`, role: 'alert' },
   same_account: { text: 'You signed in to the same account again. Sign in to the other one.', role: 'alert' },
   service_running: { text: 'The account you want to close runs a service or AI agent in your own name. Stop it first, or keep this account.', role: 'alert' },
+  organization_suspended: { text: 'The account you want to close belongs to a suspended organization, whose owners cannot answer now. Leave that organization first, wait until the suspension is lifted, or keep this account.', role: 'alert' },
   apps_not_accepted: { text: `Tick every app before you confirm. ${nothing}`, role: 'alert' },
   account_merge_closed: { text: 'This has already ended. See the result below.', role: 'alert' },
   account_merge_changed: { text: 'This can no longer be undone here, because the closed account was changed since. Get help below.', role: 'alert' },
@@ -129,7 +130,7 @@ export const stopReasons: Record<MergeStopReason, string> = {
   account_stopped: 'It was stopped from one of the two accounts.', owner_stopped: 'An owner of one of the organizations stopped it.', proof_expired: 'The time to finish ran out.',
   replaced: 'It was started again.', warning_failed: 'We could not send the warning email to both accounts.',
   account_changed: 'The account that would close was used in a new app, or joined a new organization, after you confirmed.',
-  not_allowed: 'One of the accounts can no longer be joined, for example because it was restricted.', restored: 'AccessLobby was restored from a backup, so it was stopped to be safe.',
+  not_allowed: 'One of the accounts can no longer be joined, for example because it or one of its organizations was restricted.', restored: 'AccessLobby was restored from a backup, so it was stopped to be safe.',
 };
 
 const noStore = { 'cache-control': 'private, no-store, max-age=0' };
@@ -211,7 +212,7 @@ export async function handleAccountMergeAction(request: Request, origin: string,
       return back('unavailable');
     }
     const refused = record(value) && typeof value.error === 'string' ? value.error : '';
-    if (Object.hasOwn(accountMergeNotices, refused)) return back(refused, undefined, refused === 'apps_not_accepted' || refused === 'service_running' ? choice : '');
+    if (Object.hasOwn(accountMergeNotices, refused)) return back(refused, undefined, refused === 'apps_not_accepted' || refused === 'organization_suspended' || refused === 'service_running' ? choice : '');
     if (response.status === 403) return error('Account unavailable', 403);
   } catch { /* An uncertain reply does not establish that the action failed. */ }
   return back('unavailable');

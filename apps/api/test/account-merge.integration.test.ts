@@ -231,7 +231,10 @@ test('after 7 days the place in a company moves with its team, job, guest date a
     await assert.rejects(f.merges.closedStatus(work.id, { ...work.actor, issuedAt: now() - 100, authTime: now() - 100 }), refusal('session_ended'), 'an old sign-in stays ended');
     assert.equal((await f.merges.closedStatus(work.id, back)).merge.id, id);
     await assert.rejects(f.merges.undoClosed(home.id, home.actor, { mergeId: id }), refusal('account_merge_not_found'));
+    // A suspended organization is a gate, not an end: the place goes back all the same.
+    await pool.query("UPDATE organizations SET status='suspended' WHERE id=$1", [companyA.id]);
     const undone = await f.merges.undoClosed(work.id, back, { mergeId: id });
+    await pool.query("UPDATE organizations SET status='active' WHERE id=$1", [companyA.id]);
     assert.equal(undone.notReturned, 2, 'the company that removed the person, and its service');
     assert.deepEqual([await f.roleOf(companyA.id, work.id), await f.roleOf(companyA.id, home.id), await f.roleOf(companyB.id, work.id), await f.roleOf(companyB.id, home.id)], ['member', null, null, null]);
     assert.deepEqual(await f.access(companyA.id, work.id), before);
@@ -241,6 +244,24 @@ test('after 7 days the place in a company moves with its team, job, guest date a
     assert.deepEqual(await f.status(id), { status: 'undone', end_reason: null, first_email: null, second_email: null });
     assert.equal(await closedByOpenMerge(pool, work.id), false);
     assert.equal((await f.identities.resolve(back)).status, 'active');
+  } finally { await f.close(); }
+});
+
+test('nothing moves out of a suspended organization, whose owners cannot object', async () => {
+  const f = await fixture(); try {
+    const { merges, work, home, pool, companyA } = f;
+    await f.member(companyA.id, work.id, 'member');
+    const standing = (status: string) => pool.query('UPDATE organizations SET status=$2 WHERE id=$1', [companyA.id, status]);
+    await standing('suspended');
+    const joined = await f.join() as any;
+    await assert.rejects(merges.confirm(home.id, home.actor, { mergeId: joined.id, close: 'other', acceptedApps: [] }), refusal('organization_suspended'));
+    await standing('active');
+    await merges.confirm(home.id, home.actor, { mergeId: joined.id, close: 'other', acceptedApps: [] }); await f.mail();
+    await standing('suspended');
+    await pool.query('UPDATE account_merges SET wait_ends_at=now() WHERE id=$1', [joined.id]);
+    assert.deepEqual(await f.scheduler.runOnce(), { expired: 0, merged: 0, stopped: 1, finished: 0, failed: 0 });
+    assert.equal((await f.status(joined.id)).end_reason, 'not_allowed');
+    assert.equal(await f.roleOf(companyA.id, work.id), 'member');
   } finally { await f.close(); }
 });
 
