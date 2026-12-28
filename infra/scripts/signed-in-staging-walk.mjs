@@ -14,8 +14,8 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { enterCode, enterPassword, removeAuthenticator, setUpAuthenticator } from './journey-person.mjs';
 
-const origin = process.env.WALK_ORIGIN ?? 'https://staging.accesslobby.com';
-assert(['https://staging.accesslobby.com', 'http://localhost:3000'].includes(origin), 'This walk is for staging or a local copy only');
+const staging = 'https://staging.accesslobby.com', origin = process.env.WALK_ORIGIN ?? staging;
+assert(origin === staging || origin === 'http://localhost:3000', 'This walk is for staging or a local copy only');
 const minutes = Number(process.env.WALK_RENEWAL_MINUTES ?? 16), load = process.env.WALK_LOAD === 'true', organizationName = 'AccessLobby journey test';
 const pages = ['/account', '/apps', '/apps/connected', '/identity', '/security', '/security/history', '/contexts', '/directory'];
 const output = resolve(dirname(fileURLToPath(import.meta.url)), '../../artifacts/signed-in-staging-walk');
