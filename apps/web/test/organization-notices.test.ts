@@ -7,18 +7,20 @@ const at = '2027-01-02T00:00:00.000Z';
 const full = { contract: organizationNoticesContract, organizationId: org, manager: true,
   lentToMe: [{ id: person, installationId: inst, applicationName: 'Studio', capability: 'studio.read', lenderPersonId: person, startsAt: at, endsAt: at }],
   myParticipation: null, waitingRequests: [{ installationId: inst, applicationName: 'Studio', waiting: 2, oldestAt: at }],
-  sponsoredEndingSoon: [{ personId: person, kind: 'supplier', supplierName: 'Acme', endsAt: at }], withoutSponsor: [{ personId: person, kind: 'guest', endsAt: at }] };
+  sponsoredEndingSoon: [{ personId: person, kind: 'supplier', supplierName: 'Acme', endsAt: at }], withoutSponsor: [{ personId: person, kind: 'guest', endsAt: at }],
+  managers: { missing: 1, dueAt: at, appsPaused: false, oneOwner: true }, leavingSoon: [{ personId: person, leavesFrom: at }] };
 
 test('notices are bound to their contract and organization, and a member never sees managers\' notices (NOTE-001)', async () => {
   const parsed = parseOrganizationNotices(full, org)!;
-  assert.equal(noticeCount(parsed), 4);
+  assert.equal(noticeCount(parsed), 6);
   assert.equal(parsed.sponsoredEndingSoon[0]!.supplierName, 'Acme');
   for (const bad of [{ ...full, contract: 'x' }, { ...full, organizationId: inst }, { ...full, manager: false },
     { ...full, waitingRequests: [{ ...full.waitingRequests[0], waiting: 0 }] }, { ...full, withoutSponsor: [{ personId: person, kind: 'guest', supplierName: 'X', endsAt: at }] },
-    { ...full, lentToMe: [{ ...full.lentToMe[0], capability: 'admin' }] }, { ...full, myParticipation: { kind: 'visitor', endsAt: at } }, { ...full, lentToMe: null }]) {
+    { ...full, lentToMe: [{ ...full.lentToMe[0], capability: 'admin' }] }, { ...full, myParticipation: { kind: 'visitor', endsAt: at } }, { ...full, lentToMe: null },
+    { ...full, managers: undefined }, { ...full, managers: { ...full.managers, missing: -1 } }, { ...full, leavingSoon: [{ personId: person }] }]) {
     assert.equal(parseOrganizationNotices(bad, org), null);
   }
-  const member = { ...full, manager: false, waitingRequests: [], sponsoredEndingSoon: [], withoutSponsor: [], myParticipation: { kind: 'guest', endsAt: at } };
+  const member = { ...full, manager: false, waitingRequests: [], sponsoredEndingSoon: [], withoutSponsor: [], managers: null, leavingSoon: [], myParticipation: { kind: 'guest', endsAt: at } };
   assert.equal(parseOrganizationNotices(member, org)?.myParticipation?.kind, 'guest');
   const respond = (status: number, body: unknown) => async () => new Response(JSON.stringify(body), { status });
   assert.equal((await loadOrganizationNotices(org, respond(200, full))).state, 'ready');

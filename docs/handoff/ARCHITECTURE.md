@@ -101,6 +101,7 @@ At startup it reads [`config.ts`](../../apps/api/src/config.ts), finds the issue
 | Sessions of connected apps | `v1/peer-sessions/*`, `v1/session/end`, `v1/backchannel-logout` | `peer-sessions.ts`, `logout.ts` |
 | May this person enter? | `v1/application-entry`, `v1/my-organizations`, `v1/my-organization-access/check` | `application-grants.ts`, `organization-access.ts` |
 | Asking to be let in ([ENT-001](decisions/ENT-001.md)) | `v1/entry-requests/:clientId` for the person, `v1/applications/:id/entry-requests` for the app's managers | `application-entry-requests.ts` |
+| Suspending an organization ([ORG-003](decisions/ORG-003.md)) | `v1/admin/organizations/:id/suspension` for operators, `v1/organizations/:id/standing` for its members, also while it is suspended | `organization-suspension.ts` |
 | Who left an organization | `v1/organizations/:id/departures` ([LEAVE-001](decisions/LEAVE-001.md)) | `organization-departures.ts` |
 | Own account | `v1/account/*`: sessions, devices, connections, responsibilities, export, deletion, terms, recovery, history, identity check result | `account-*.ts`, `verification-results.ts` |
 | Organizations | `v1/organizations/*`, `v1/contexts`, `v1/invitations/*` | `organizations.ts`, `organization-*.ts`, `email-invitations.ts` |
@@ -119,7 +120,7 @@ At startup it reads [`config.ts`](../../apps/api/src/config.ts), finds the issue
 
 The API counts how often directory listings are shown and opened ([INS-003](decisions/INS-003.md)). The website marks a real page view with `x-accesslobby-page-view: 1`; `directory-visibility.ts` keeps the counts in memory and saves them about once a minute and at shutdown, so a crash can lose the last minute.
 
-The API also runs a timer, `access-review-scheduler.ts`, 30 seconds after start and then every 5 minutes: it closes access reviews past their due date and starts the reviews of due schedules ([AREV-002](decisions/AREV-002.md)). Several API instances can run it together; each skips the rows another holds. A second timer in `rule-renewals.ts` renews, a week before it ends, the access of job and team rules set to renew by themselves ([RENEW-001](decisions/RENEW-001.md)). A third, in `authority-notice-delivery.ts`, sends recorded access changes to apps every 15 seconds, and starts only when `AUTHORITY_NOTICES_ENABLED` is `true`, which no deployment sets ([DLV-001](decisions/DLV-001.md)).
+The API also runs a timer, `access-review-scheduler.ts`, 30 seconds after start and then every 5 minutes: it closes access reviews past their due date and starts the reviews of due schedules ([AREV-002](decisions/AREV-002.md)). It skips a suspended organization, and closes nothing there for seven days after the suspension is lifted. Several API instances can run it together; each skips the rows another holds. A second timer in `rule-renewals.ts` renews, a week before it ends, the access of job and team rules set to renew by themselves ([RENEW-001](decisions/RENEW-001.md)). A third, in `authority-notice-delivery.ts`, sends recorded access changes to apps every 15 seconds, and starts only when `AUTHORITY_NOTICES_ENABLED` is `true`, which no deployment sets ([DLV-001](decisions/DLV-001.md)).
 
 Private commands run inside the API image: `migrate.ts`, `manage-operator.ts` (the first owner), `provision-app.ts`, `suspend-app.ts`, `apply-registration.ts`, `invalidate-person-authentication-cli.ts` and `restore-record-cli.ts` ([RST-002](decisions/RST-002.md), [RST-003](decisions/RST-003.md)).
 
@@ -266,6 +267,9 @@ A simplified picture; the SQL decides. Migrations are applied in the order in [`
 | `092_history_period_and_page_speed` | `history_period`, written only by the migration job, and `remove_old_history` for the three general history tables ([HIS-001](decisions/HIS-001.md)); `page_speed_days`, totals without a visitor ([SPD-001](decisions/SPD-001.md)) |
 | `093_platform_applications` | Which services may ask for the sign-in of new apps, and which app each asked for (PLT-001). Append-only. |
 | `094_application_entry_requests` | The newest question of each person to each restricted app they were not let into (ENT-001). It never grants entry. Deleted with the account. |
+| `095_company_access_separation` | The row-level security of `089` on 22 more tables ([SEC-010](decisions/SEC-010.md)): app access, jobs, guests, lent access, reviews, membership periods, installations and the staff import. |
+| `097_organization_standing` | `organization_standing_changes`: every decision to suspend an organization or lift that, kept for good ([ORG-003](decisions/ORG-003.md)). A trigger moves on the change stream of each app the organization uses. |
+| `098_company_rescue` | Requests for a new owner and the operators' approvals ([OWN-003](decisions/OWN-003.md)): `organization_owner_requests` and `organization_owner_request_approvals`, one open request per company. `organizations.managers_due_at`, kept by triggers, and `organization_memberships.leaving_announced_at` ([OWN-004](decisions/OWN-004.md)). |
 
 Person status is `active` or `suspended`. Rows are not deleted to suspend someone. IAM and identity use different databases. Do not add a foreign key from one product database to another.
 

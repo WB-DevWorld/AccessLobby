@@ -10,7 +10,7 @@ const headers = { 'cache-control': 'private, no-store, max-age=0', 'x-content-ty
 const error = (text: string, status: number) => actionFailurePage(text, status, headers);
 const redirect = (path: string, origin: string) => new Response(null, { status: 303, headers: { ...headers, location: new URL(path, origin).href } });
 const knownErrors = new Set(['invalid_organization_name', 'invalid_inviter_name', 'invalid_invitation', 'person_not_found', 'already_a_member',
-  'invitation_pending', 'invitation_not_found', 'membership_permission_denied', 'member_not_found', 'last_owner',
+  'invitation_pending', 'invitation_not_found', 'membership_permission_denied', 'member_not_found', 'last_owner', 'managers_required', 'earlier_owner_protected',
   'organization_not_found', 'invalid_role', 'stale_member_role', 'cannot_invite_self']);
 type Dependencies = { getIdentity: () => Promise<CurrentIdentityResult>;
   api: (path: string, init?: { method?: string; body?: object }) => Promise<Response>;

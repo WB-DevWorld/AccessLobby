@@ -89,6 +89,7 @@ const entryQuestion = () => ({ contract: 'accesslobby.entry-request.v0.1', appli
   ...(entryState === 'declined' ? { askAgainAt: '2099-01-01T00:00:00.000Z' } : {}), ...(entryState === 'open' ? { launchUrl: 'https://stock.example.test/' } : {}) });
 let identityDelay = 0, sectionDelay = 0, operatorRecords = 0, unavailable = false, sectionsUnavailable = false, empty = false, manyConnections = false, membership = true, organizationRole = 'owner';
 let grantStatus = 'active', directoryOpen = true, emailDelivery = 'on', staffImport = 'on', sameName = false, adminStaffStatus = 'off';
+let organizationDecisions = []; // ORG-003: the newest first.
 let organizationChoice = { organizationId: null, version: 0 };
 const invitationId = '77777777-7777-4777-8777-777777777777';
 const organizationFacts = { organizationType: 'business', typeStatus: 'self_described', businessCategory: 'Hardware retail', createdAt: '2026-11-01T09:00:00.000Z' };
@@ -99,6 +100,15 @@ const namedToken = `ui.${Buffer.from(JSON.stringify({ name: 'Ama Mensah', email:
 let newAccount = false;
 let savedKey = false, recoveryOpen = false, recoveryReview = false, operatorWaiting = null;
 let ownerChange = null, waitingChanges = null;
+// OWN-003 and OWN-004 fixtures: a request for a new owner, what the person's pages say about it, and an administrator who is leaving.
+let ownerRequest = null, ownerNews = null, ownerTwoStep = true, ownerReview = false, managersNeeded = null, leavesFrom = null;
+const ownerPolicy = { administratorDays: 30, proofDays: 30, waitDays: 30, approvals: 2, undoDays: 30 };
+const ownerFacts = (over = {}) => ({ id: '77777777-7777-4777-8777-777777777778', status: 'proof', proof: { kind: 'website', target: 'orders.shop-of-accra.com' }, askedBy: personId,
+  requestedAt: '2026-12-01T00:00:00.000Z', expiresAt: '2030-01-01T00:00:00.000Z', codeSentAt: null, provenAt: null, notifiedAt: null, waitEndsAt: null, completedAt: null, undoUntil: null, closedAt: null, ...over });
+const ownerRequestAnswer = (more = {}) => ({ contract: 'accesslobby.owner-request.v0.1', organizationId, viewerRole: organizationRole, policy: ownerPolicy, twoStepConfirmed: ownerTwoStep,
+  canAskFrom: organizationRole === 'administrator' ? '2026-11-01T00:00:00.000Z' : null,
+  proofs: organizationRole === 'administrator' && !ownerRequest ? { websites: [{ applicationId: appId, name: 'Owned sample app', host: 'orders.shop-of-accra.com' }], contacts: ['billing'] } : null,
+  request: ownerRequest, ...more });
 // LEG-003: null = nothing published, otherwise the account's answer to version 2.0.
 let terms = null, termsPublished = null;
 const termsVersion = (version, changes) => ({ version, termsUrl: 'https://legal.example.com/terms', privacyUrl: 'https://legal.example.com/privacy', changes, publishedAt: '2026-12-20T10:00:00.000Z' });
@@ -243,6 +253,20 @@ const api = createServer(async (req, res) => {
     let data = ''; for await (const chunk of req) data += chunk;
     mutations.push({ path: req.url, method: req.method, body: data ? JSON.parse(data) : null });
     await new Promise(resolve => setTimeout(resolve, 350));
+    if (requestUrl.pathname === `/v1/organizations/${organizationId}/leaving`) {
+      leavesFrom = mutations.at(-1).body.announce ? '2099-01-15T00:00:00.000Z' : null;
+      return json({ contract: 'accesslobby.organization-leaving.v0.1', organizationId, changed: true, leavesFrom });
+    }
+    if (requestUrl.pathname === `/v1/organizations/${organizationId}/owner-request`) {
+      ownerRequest = { ...ownerFacts(), askedByYou: true, attemptsLeft: 5, dns: { host: '_accesslobby-owner.orders.shop-of-accra.com', value: `accesslobby-verify=${'k'.repeat(43)}` }, actions: ['check_website', 'withdraw'] };
+      return json(ownerRequestAnswer());
+    }
+    if (requestUrl.pathname === `/v1/organizations/${organizationId}/owner-request/actions`) {
+      const { action } = mutations.at(-1).body, now = '2026-12-02T00:00:00.000Z';
+      const over = { check_website: { status: 'proven', provenAt: now, dns: null, actions: ['withdraw'] }, object: { status: 'objected', closedAt: now, actions: [] }, undo: { status: 'undone', actions: [] } }[action];
+      ownerRequest = { ...ownerRequest, ...over };
+      return json(ownerRequestAnswer({ action, accepted: true }));
+    }
     if (requestUrl.pathname === `/v1/organizations/${organizationId}/my-name`) { ownName = mutations.at(-1).body.name; return json({ contract: 'accesslobby.organization-member-names.v0.1', organizationId, personId, name: ownName }); }
     if (req.url === '/v1/session/end' && req.method === 'POST') return json({ contract: 'accesslobby.browser-session.v0.1', ended: true });
     if (req.url === '/v1/account/recovery/key') { savedKey = true; return json({ ...recoveryState(), recoveryKey }); }
@@ -317,6 +341,11 @@ const api = createServer(async (req, res) => {
       organizationId, role: 'member', created: mutations.at(-1).body.emails.length, alreadyWaiting: 0, leftOutYourself: false });
     if (req.url === `/v1/organizations/${organizationId}/staff-import/keys`) return json({ contract: 'accesslobby.staff-import.v0.1', organizationId,
       id: otherId, key: staffKey, expiresAt: '2027-12-01T00:00:00.000Z' });
+    if (req.url === `/v1/admin/organizations/${organizationId}/suspension`) {
+      const { status, reason, reference } = mutations.at(-1).body, version = String(organizationDecisions.length + 1);
+      organizationDecisions = [{ version, status, reason, reference, changedBy: otherId, changedAt: recordedAt }, ...organizationDecisions];
+      return json({ contract: 'accesslobby.organization-suspension.v0.1', changed: true, organization: { id: organizationId, status, version } });
+    }
     if (req.url === `/v1/admin/organizations/${organizationId}/staff-import`) { adminStaffStatus = mutations.at(-1).body.status; return json(adminStaffImport()); }
     if (req.url.startsWith(`/v1/organizations/${organizationId}/staff-import/keys/`)) return json({ contract: 'accesslobby.staff-import.v0.1', organizationId, id: otherId, ended: true });
     if (req.url.startsWith(`/v1/organizations/${organizationId}/staff-import/people/`)) return json({ contract: 'accesslobby.staff-import.v0.1', organizationId, id: otherId, invited: true });
@@ -365,6 +394,15 @@ const api = createServer(async (req, res) => {
   if (waitingChanges && req.url === '/v1/admin/access') return json({ contract: 'accesslobby.admin.v0.1', roles: ['application_reviewer'], capabilities: { read: true, reviewApplications: true, managePeople: false } });
   if (waitingChanges && req.url === '/v1/admin/application-changes') return json({ contract: 'accesslobby.admin-application-changes.v0.1', truncated: false, changes: waitingChanges });
   if (!operatorRecords && req.url === '/v1/admin/access') return json({ contract: 'accesslobby.admin.v0.1', roles: ['identity_operator'], capabilities: { read: true, reviewApplications: false, managePeople: true } });
+  const suspended = organizationDecisions[0]?.status === 'suspended';
+  if (req.url === `/v1/admin/organizations/${organizationId}/suspension`) return json({ contract: 'accesslobby.organization-suspension.v0.1',
+    organization: { id: organizationId, name: 'Sample organization', status: suspended ? 'suspended' : 'active', version: organizationDecisions[0]?.version ?? '0' },
+    reach: { members: 12, installations: 3, services: 1, applications: 1 }, activeApplications: [{ id: appId, name: 'Sample app' }], changes: organizationDecisions, permission: 'allowed' });
+  if (requestUrl.pathname === `/v1/organizations/${organizationId}/standing`) return json({ contract: 'accesslobby.organization-standing.v0.1',
+    organization: { id: organizationId, name: 'Sample organization', role: organizationRole, status: suspended ? 'suspended' : 'active', since: suspended ? recordedAt : null, reason: suspended ? organizationDecisions[0].reason : null } });
+  if (suspended && requestUrl.pathname === `/v1/organizations/${organizationId}/overview`) { res.statusCode = 404; return json({ error: 'organization_not_found' }); }
+  if (suspended && req.url === '/v1/contexts') return json({ person: { id: personId }, contexts: [{ type: 'personal' }], invitations: [],
+    suspendedOrganizations: [{ id: organizationId, name: 'Sample organization', role: 'owner', since: recordedAt }] });
   if (!operatorRecords && req.url === `/v1/admin/organizations/${organizationId}/staff-import`) return json(adminStaffImport());
   if (recoveryReview && req.url === '/v1/admin/access') return json({ contract: 'accesslobby.admin.v0.1', roles: ['identity_operator'], capabilities: { read: true, reviewApplications: false, managePeople: true } });
   if (recoveryReview && requestUrl.pathname === '/v1/admin/recovery-requests') return json({ contract: 'accesslobby.admin-recovery-requests.v0.1', status: 'open', canManage: true,
@@ -372,18 +410,28 @@ const api = createServer(async (req, res) => {
       waitEndsAt: index ? '2026-12-08T00:00:00.000Z' : null, personId: otherId, personStatus: 'active', protectedOperator: false, signInIds: ['99999999-9999-4999-8999-999999999999'], keySavedAt: '2026-11-01T00:00:00.000Z',
       notifiedAt: index ? '2026-12-01T00:00:00.000Z' : null, approvals: index === 2 ? [{ by: personId, at: '2026-12-09T00:00:00.000Z', reference: 'ticket:sample-1' }] : [],
       approvedByYou: index === 2, closedBy: null, reference: null })) });
+  if (ownerReview && req.url === '/v1/admin/access') return json({ contract: 'accesslobby.admin.v0.1', roles: ['identity_operator'], capabilities: { read: true, reviewApplications: false, managePeople: true } });
+  if (ownerReview && requestUrl.pathname === '/v1/admin/owner-requests') { const day = '2026-12-02T00:00:00.000Z', contact = { proof: { kind: 'contact', target: 'billing' } };
+    return json({ contract: 'accesslobby.admin-owner-requests.v0.1', status: 'open', canManage: true, policy: ownerPolicy, nextCursor: null,
+      requests: [contact, { status: 'proven', provenAt: day }, { status: 'waiting', provenAt: day, notifiedAt: day, waitEndsAt: '2026-12-03T00:00:00.000Z' }].map((over, index) => ({ ...ownerFacts({ askedBy: otherId, ...over }), id: recoveryId.replace(/7$/, String(index)),
+        organizationId, organizationName: 'Sample organization with a longer name for Accra and Kumasi', organizationStatus: 'active', people: 12, askerStatus: 'active', administratorSince: '2026-06-01T00:00:00.000Z',
+        website: index ? { applicationId: appId, name: 'Owned sample app', addedByAsker: index === 1 } : null, contact: index ? null : { email: 'accounts.with.a.long.address@sample-organization.example.test', code: 'K7M2P-9QX4T' },
+        owners: [{ personId, status: 'active', signInIds: ['99999999-9999-4999-8999-999999999999'] }], approvals: index === 2 ? [{ by: appId, at: '2026-12-04T00:00:00.000Z', reference: 'ticket:sample-1' }] : [],
+        approvedByYou: false, ownCompany: false, closedBy: null, reference: null })) }); }
+  if (requestUrl.pathname === `/v1/organizations/${organizationId}/owner-request`) return json(ownerRequestAnswer());
   if (req.url === '/v1/account/terms') return json(accountTerms());
   if (termsPublished && req.url === '/v1/admin/terms-versions') return json(adminTerms());
   if (termsPublished && req.url === '/v1/admin/legal-links') { const hosted = name => ({ url: `https://legal.example.com/${name}`, anchorText: null, needsReview: false, updatedAt: '2026-12-20T09:00:00.000Z', updatedBy: personId, reference: 'ticket:links' });
     const link = name => ({ url: `https://legal.example.com/${name}`, anchorText: name === 'terms' ? 'Terms of service' : 'Privacy notice', source: 'configured' });
     return json({ contract: 'accesslobby.admin-legal-links.v0.1', documents: { privacy: hosted('privacy'), terms: hosted('terms'), support: { url: null, anchorText: null, needsReview: false, updatedAt: null, updatedBy: null, reference: null } },
       effective: { privacy: link('privacy'), terms: link('terms'), support: null }, version: 'a'.repeat(64), canManage: true }); }
-  if (operatorWaiting && req.url === '/v1/admin/waiting') return json({ contract: 'accesslobby.operator-waiting.v0.1', queues: ['recovery', 'approvals', 'changes', 'deletions', 'reports', 'agents']
+  if (operatorWaiting && req.url === '/v1/admin/waiting') return json({ contract: 'accesslobby.operator-waiting.v0.1', queues: ['recovery', 'owners', 'approvals', 'changes', 'deletions', 'reports', 'agents']
     .map(queue => ({ queue, count: operatorWaiting[queue] ?? 0, since: operatorWaiting[queue] ? '2026-12-01T00:00:00.000Z' : null, lapsesAt: queue === 'recovery' && operatorWaiting[queue] ? '2026-12-31T00:00:00.000Z' : null })) });
   if (operatorRecords && req.url === '/v1/admin/access') return json({ contract: 'accesslobby.admin.v0.1', roles: ['support_reader'], capabilities: { read: true, reviewApplications: false } });
   if (operatorRecords && req.url.startsWith('/v1/admin/')) { res.statusCode = operatorRecords; return json({ error: 'fixture_record' }); }
   if (unavailable || (sectionsUnavailable && req.url !== '/v1/me')) { res.statusCode = 503; return json({ error: 'unavailable' }); }
-  if (req.url === '/v1/me') return json({ contract: 'accesslobby.identity.v0.1', person: { id: personId, status: 'active' }, ...(recoveryOpen ? { accountRecoveryOpen: true } : {}), ...(newAccount ? { newAccount: true } : {}) });
+  if (req.url === '/v1/me') return json({ contract: 'accesslobby.identity.v0.1', person: { id: personId, status: 'active' }, ...(recoveryOpen ? { accountRecoveryOpen: true } : {}), ...(newAccount ? { newAccount: true } : {}),
+    ...(ownerNews ? { ownerRequest: { organizationId, organizationName: 'Sample organization', state: ownerNews } } : {}) });
   if (requestUrl.pathname.startsWith('/v1/applications/directory/')) return appAnswer();
   if (requestUrl.pathname.startsWith('/v1/directory/pictures/') || requestUrl.pathname.startsWith(`/v1/applications/${appId}/pictures/`)) return pictureAnswer();
   if (requestUrl.pathname.startsWith('/v1/directory/organizations/')) return organizationAnswer();
@@ -409,7 +457,8 @@ const api = createServer(async (req, res) => {
   if (requestUrl.pathname === `/v1/organizations/${organizationId}/member-changes`) {
     const people = requestUrl.searchParams.getAll('person'), change = requestUrl.searchParams.get('change');
     return json({ contract: 'accesslobby.organization-member-changes.v0.1', organizationId, viewerRole: organizationRole, change, organizationApps: { total: 12, names: ['Stock app', 'Payroll'] },
-      people: people.map(id => ({ personId: id, role: id === personId ? 'owner' : 'administrator', joinedAt: recordedAt, blocked: id === personId ? 'last_owner' : null,
+      ...(leavesFrom ? { leavesFrom } : {}),
+      people: people.map(id => ({ personId: id, role: id === personId ? organizationRole : 'administrator', joinedAt: recordedAt, blocked: id === personId ? (organizationRole === 'owner' ? 'last_owner' : 'managers_required') : null,
         invitationsWithdrawn: id === personId ? 0 : 2, stopsManagingApps: id !== personId, entryEnds: id === personId ? [] : ['Stock app'], companyAccess: id === personId ? [] : [{ application: 'Stock app', permission: 'sales.read' }], unitsLeft: id === personId ? [] : ['Kumasi branch', 'Night team'] })) });
   }
   if (req.url === `/v1/organizations/${organizationId}`) return json({ id: organizationId, name: 'Sample organization', role: organizationRole, members: [{ personId, role: 'owner' }, { personId: otherId, role: 'member' }], invitations: [] });
@@ -529,7 +578,8 @@ const api = createServer(async (req, res) => {
     myParticipation: null,
     waitingRequests: organizationRole !== 'member' ? [{ installationId, applicationName: 'Sample studio', waiting: 2, oldestAt: recordedAt }] : [],
     sponsoredEndingSoon: organizationRole !== 'member' ? [{ personId: otherId, kind: 'supplier', supplierName: 'Sample supplier', endsAt: '2099-01-01T00:00:00.000Z' }] : [],
-    withoutSponsor: [] });
+    withoutSponsor: [], managers: organizationRole === 'member' ? null : managersNeeded ?? { missing: 0, dueAt: null, appsPaused: false, oneOwner: false },
+    leavingSoon: managersNeeded ? [{ personId: otherId, leavesFrom: '2099-01-15T00:00:00.000Z' }] : [] });
   // RPT-001: who has access across the organization.
   if (requestUrl.pathname === `/v1/organizations/${organizationId}/access-report`) return json({ contract: 'accesslobby.organization-access-report.v0.1',
     organizationId, organizationName: 'Sample organization', generatedAt: recordedAt, truncated: false,
@@ -944,7 +994,7 @@ try {
   await check('every public and account page fits 320–1920 px with 24 px targets and readable text', async () => {
     const problems = [];
     const paths = ['/', '/business', '/products', '/directory', '/directory/lunch-finder', '/help', '/privacy', '/recovery', '/verify-email', '/sign-out', '/account', '/apps', '/apps/manage',
-      `/apps/manage/${appId}/grants`, `/apps/manage/${appId}/insights`, `/apps/manage/${appId}/connection`, `/apps/manage/${appId}/change`, `/apps/manage/${appId}/keys`, `/apps/manage/${appId}/notices`, `/apps/manage/${appId}/listing`, '/switch', '/accounts', '/apps/access', '/apps/connected', '/apps/connected/connected-sample-app/organization', '/apps/enter/stock-room', '/contexts', `/organizations/${organizationId}`, `/organizations/${organizationId}/apps`, `/organizations/${organizationId}/apps/${installationId}`, `/organizations/${organizationId}/apps/${installationId}/reviews`, `/organizations/${organizationId}/apps/${installationId}/rules`, `/organizations/${organizationId}/apps/people`, `/organizations/${organizationId}/apps/report`, `/apps/manage/${appId}/companies`, structure, `${structure}/${unitIds[1]}`, `/organizations/${organizationId}?section=email-invitations`, `/organizations/${organizationId}/members/change?change=remove&person=${otherId}`, `/invitations/${invitationId}`, `/organizations/${organizationId}/staff-import`, `/admin/organizations/${organizationId}/staff-import`, '/identity', '/identity/responsibilities', '/security', '/security/history',
+      `/apps/manage/${appId}/grants`, `/apps/manage/${appId}/insights`, `/apps/manage/${appId}/connection`, `/apps/manage/${appId}/change`, `/apps/manage/${appId}/keys`, `/apps/manage/${appId}/notices`, `/apps/manage/${appId}/listing`, '/switch', '/accounts', '/apps/access', '/apps/connected', '/apps/connected/connected-sample-app/organization', '/apps/enter/stock-room', '/contexts', `/organizations/${organizationId}`, `/organizations/${organizationId}/apps`, `/organizations/${organizationId}/apps/${installationId}`, `/organizations/${organizationId}/apps/${installationId}/reviews`, `/organizations/${organizationId}/apps/${installationId}/rules`, `/organizations/${organizationId}/apps/people`, `/organizations/${organizationId}/apps/report`, `/apps/manage/${appId}/companies`, structure, `${structure}/${unitIds[1]}`, `/organizations/${organizationId}?section=email-invitations`, `/organizations/${organizationId}/members/change?change=remove&person=${otherId}`, `/invitations/${invitationId}`, `/organizations/${organizationId}/new-owner`, `/organizations/${organizationId}/staff-import`, `/admin/organizations/${organizationId}/staff-import`, '/identity', '/identity/responsibilities', '/security', '/security/history',
       '/security/recovery-key', '/recovery/request'];
     for (const width of [320, 390, 768, 1024, 1920]) {
       await page.setViewportSize({ width, height: 900 });
@@ -1519,13 +1569,86 @@ try {
     await page.addScriptTag({ path: axeSource });
     return await page.evaluate(async () => (await window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } })).violations.map(item => ({ id: item.id, impact: item.impact, nodes: item.nodes.map(node => ({ selector: node.target, summary: node.failureSummary })) })));
   };
+  const bothWidths = async name => {
+    for (const width of [1366, 320]) {
+      await page.setViewportSize({ width, height: 900 });
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${name} at ${width}`);
+      if (axeSource) assert.deepEqual(await scanAccessibility(), [], name);
+      await page.screenshot({ path: resolve(artifacts, `${name}-${width}.png`), fullPage: true });
+    }
+    await page.setViewportSize({ width: 1366, height: 900 });
+  };
+  await check('new owner: an administrator confirms with a second step, asks, proves and waits', async () => {
+    const path = `/organizations/${organizationId}/new-owner`, requestPath = `/v1/organizations/${organizationId}/owner-request`; mutations.length = 0;
+    organizationRole = 'administrator'; ownerTwoStep = false;
+    try {
+      await page.goto(`${origin}/organizations/${organizationId}?section=settings`);
+      await page.locator('summary').filter({ hasText: 'Membership and ownership rules' }).click();
+      await page.getByRole('link', { name: 'Ask to become an owner', exact: true }).click(); await page.waitForURL(`**${path}`);
+      assert.equal(await page.getByRole('link', { name: 'Confirm it is you', exact: true }).getAttribute('href'), `/auth/login?${new URLSearchParams({ intent: 'confirm', returnTo: path })}`);
+      assert.equal(await page.getByRole('button', { name: 'Send request', exact: true }).count(), 0);
+      ownerTwoStep = true; await page.reload();
+      await page.getByLabel('Change the DNS records of orders.shop-of-accra.com (Owned sample app)', { exact: true }).check();
+      await bothWidths('new-owner-ask');
+      await page.getByRole('button', { name: 'Send request', exact: true }).click(); await page.getByRole('button', { name: 'Confirm change', exact: true }).click();
+      await page.waitForURL(`**${path}?notice=asked`);
+      assert.deepEqual(mutations.at(-1), { path: requestPath, method: 'POST', body: { website: appId } });
+      await page.getByText('_accesslobby-owner.orders.shop-of-accra.com', { exact: true }).waitFor();
+      await bothWidths('new-owner-proof');
+      await page.getByRole('button', { name: 'Check the record', exact: true }).click(); await page.waitForURL(`**${path}?notice=proven`);
+      await page.getByText('Next, an AccessLobby operator writes to the owner.').waitFor();
+      ownerRequest = { ...ownerRequest, status: 'waiting', notifiedAt: recordedAt, waitEndsAt: '2099-01-01T00:00:00.000Z' }; await page.goto(origin + path);
+      await page.getByText('You have nothing to do now.').waitFor();
+      ownerRequest = { ...ownerFacts({ proof: { kind: 'contact', target: 'billing' } }), askedByYou: true, attemptsLeft: 4, dns: null, actions: ['enter_code', 'withdraw'] }; await page.reload();
+      await page.getByLabel('Code from the email', { exact: true }).waitFor(); await bothWidths('new-owner-code');
+    } finally { organizationRole = 'owner'; ownerRequest = null; ownerTwoStep = true; mutations.length = 0; }
+  });
+  await check('new owner: another administrator can stop it, and an earlier owner can undo it', async () => {
+    try {
+      const asked = { ...ownerFacts({ askedBy: otherId }), askedByYou: false, attemptsLeft: 5, dns: null };
+      organizationRole = 'administrator'; ownerNews = 'asked'; ownerRequest = { ...asked, actions: ['object'] };
+      await page.goto(`${origin}/account`); await page.getByRole('alert').filter({ hasText: 'Someone asks to become an owner of Sample organization' }).waitFor();
+      await page.getByRole('link', { name: 'Review the request', exact: true }).filter({ visible: true }).click();
+      await page.getByRole('heading', { name: 'Someone asks to become an owner', exact: true }).waitFor(); await bothWidths('new-owner-stop');
+      await page.getByRole('button', { name: 'Stop this request', exact: true }).click(); await page.getByRole('button', { name: 'Confirm change', exact: true }).click();
+      await page.waitForURL('**/new-owner?notice=object'); assert.equal(mutations.at(-1).body.action, 'object');
+      organizationRole = 'owner'; ownerNews = 'new_owner';
+      ownerRequest = { ...asked, status: 'completed', provenAt: recordedAt, completedAt: recordedAt, closedAt: recordedAt, undoUntil: '2099-01-01T00:00:00.000Z', actions: ['undo'] };
+      await page.goto(`${origin}/organizations/${organizationId}`); await page.getByRole('alert').filter({ hasText: 'There is a new owner at Sample organization' }).waitFor();
+      await page.goto(`${origin}/organizations/${organizationId}/new-owner`); await page.getByRole('heading', { name: 'There is a new owner', exact: true }).waitFor(); await bothWidths('new-owner-undo');
+      await page.getByRole('button', { name: 'Undo this', exact: true }).click(); await page.getByRole('button', { name: 'Confirm change', exact: true }).click();
+      await page.waitForURL('**/new-owner?notice=undo'); assert.equal(mutations.at(-1).body.action, 'undo');
+    } finally { organizationRole = 'owner'; ownerRequest = null; ownerNews = null; mutations.length = 0; }
+  });
+  await check('new owner: operators see one next step for each request', async () => {
+    ownerReview = true;
+    try {
+      await page.goto(`${origin}/admin/owner-requests`);
+      for (const name of ['Code sent', 'Message sent, start the wait', 'Approve new owner']) await page.getByRole('button', { name, exact: true }).waitFor();
+      await bothWidths('new-owner-operator');
+    } finally { ownerReview = false; }
+  });
+  await check('managers: the organization is told what is missing, and an administrator can say that they are leaving', async () => {
+    try {
+      managersNeeded = { missing: 1, dueAt: '2099-01-20T00:00:00.000Z', appsPaused: false, oneOwner: true };
+      await page.goto(`${origin}/organizations/${organizationId}`); await page.locator('#notices').getByText('This organization needs').waitFor(); await bothWidths('managers-missing');
+      managersNeeded = { missing: 0, dueAt: null, appsPaused: false, oneOwner: true };
+      await page.reload(); await page.locator('#notices').getByText('This organization has only').waitFor();
+      organizationRole = 'administrator'; mutations.length = 0;
+      await page.goto(`${origin}/organizations/${organizationId}/members/change?change=remove&person=${personId}`);
+      await page.getByRole('heading', { name: 'You cannot leave yet', exact: true }).waitFor(); await bothWidths('managers-leaving');
+      await page.getByRole('button', { name: 'Say that I am leaving', exact: true }).click(); await page.waitForURL('**&notice=announced');
+      assert.deepEqual(mutations.at(-1), { path: `/v1/organizations/${organizationId}/leaving`, method: 'POST', body: { announce: true } });
+      await page.getByRole('button', { name: 'I am staying after all', exact: true }).click(); await page.waitForURL('**&notice=stays');
+    } finally { organizationRole = 'owner'; managersNeeded = null; leavesFrom = null; mutations.length = 0; }
+  });
   await check('the console opens with what waits for an operator, and never hides a failed check', async () => {
     recoveryReview = true;
     try {
-      operatorWaiting = { recovery: 2, reports: 1 };
+      operatorWaiting = { recovery: 2, owners: 1, reports: 1 };
       await page.goto(`${origin}/admin`);
       const card = page.locator('.surface-card').filter({ has: page.getByRole('heading', { name: 'Waiting for an operator' }) });
-      assert.deepEqual(await card.getByRole('link').allTextContents(), ['Recovery requests: 2', 'Reported invitations: 1']);
+      assert.deepEqual(await card.getByRole('link').allTextContents(), ['Recovery requests: 2', 'New owner requests: 1', 'Reported invitations: 1']);
       await card.getByText('The first closes by itself on').waitFor();
       await page.screenshot({ path: resolve(artifacts, 'operator-waiting.png'), fullPage: true });
       await page.setViewportSize({ width: 320, height: 800 });
@@ -1843,6 +1966,39 @@ try {
       await page.screenshot({ path: resolve(artifacts, `admin-staff-import-${width}.png`), fullPage: true });
     }
   });
+  await check('operators suspend an organization and lift it again, and its members read why (ORG-003)', async () => {
+    const path = `${origin}/admin/organizations/${organizationId}/suspension`, company = `${origin}/organizations/${organizationId}`;
+    const look = async name => {
+      for (const width of [320, 390, 1366]) {
+        await page.setViewportSize({ width, height: 900 });
+        assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${name} at ${width}`);
+        await page.screenshot({ path: resolve(artifacts, `${name}-${width}.png`), fullPage: true });
+        if (axeSource) assert.deepEqual(await scanAccessibility(), [], `${name} at ${width}`);
+      }
+    };
+    try {
+      await page.goto(path); await look('admin-suspend');
+      await page.getByLabel('Reason', { exact: true }).selectOption('impersonation');
+      await page.getByLabel('Change reference', { exact: true }).fill('CASE-1');
+      await page.getByLabel('Type the organization’s name', { exact: true }).fill('Sample organization');
+      const before = mutations.length, suspend = page.getByRole('button', { name: 'Suspend organization', exact: true });
+      await suspend.click(); await page.getByRole('dialog').getByRole('button', { name: 'Cancel', exact: true }).click(); assert.equal(mutations.length, before);
+      await suspend.click(); await page.getByRole('dialog').getByRole('button', { name: 'Confirm change', exact: true }).click(); await page.waitForURL('**/suspension?notice=suspended');
+      assert.deepEqual(mutations.at(-1).body, { status: 'suspended', reason: 'impersonation', reference: 'CASE-1', expectedVersion: '0', confirmationName: 'Sample organization' });
+      await page.getByRole('heading', { name: 'Lift the suspension', exact: true }).waitFor(); await look('admin-suspended');
+
+      await page.goto(`${origin}/contexts`); await page.getByRole('link', { name: 'What this means: Sample organization', exact: true }).waitFor(); await look('contexts-suspended');
+      await page.goto(company); await page.getByRole('heading', { name: 'This organization is suspended', exact: true }).waitFor();
+      await page.getByText('it pretends to be another person or company', { exact: false }).waitFor(); await look('organization-suspended');
+      await page.goto(`${company}?error=last_owner`); await page.getByText('Assign another owner before this owner leaves', { exact: false }).waitFor();
+
+      await page.goto(path); await page.getByLabel('Change reference', { exact: true }).fill('CASE-2');
+      await page.getByRole('button', { name: 'Lift suspension', exact: true }).click();
+      await page.getByRole('dialog').getByRole('button', { name: 'Confirm change', exact: true }).click(); await page.waitForURL('**/suspension?notice=active');
+      assert.deepEqual(mutations.at(-1).body, { status: 'active', reason: null, reference: 'CASE-2', expectedVersion: '1', confirmationName: null });
+      await page.goto(company); await page.getByRole('heading', { name: 'Members', exact: true }).waitFor();
+    } finally { organizationDecisions = []; await page.setViewportSize({ width: 1366, height: 900 }); }
+  });
   await check('Security shows a company that can open the account, and disconnects it once confirmed', async () => {
     await page.goto(`${origin}/security`);
     const section = page.getByRole('region', { name: 'Company sign-in', exact: true });
@@ -2086,7 +2242,7 @@ try {
     }));
     for (const scheme of ['light', 'dark']) {
       await page.emulateMedia({ colorScheme: scheme }); await page.setViewportSize({ width: scheme === 'light' ? 390 : 1366, height: 900 });
-      for (const path of ['/', '/business', '/help', '/security', `/organizations/${organizationId}`, `/organizations/${organizationId}?section=settings`, `/organizations/${organizationId}/leavers`, `/organizations/${organizationId}/billing`, '/account', '/apps', '/apps/connected', '/apps/manage', '/apps/manage/tests', `/apps/manage/${appId}/insights`, `/apps/manage/${appId}/connection`, `/apps/manage/${appId}/change`, `/apps/manage/${appId}/keys`, `/apps/manage/${appId}/notices`, `/apps/manage/${appId}/listing`, '/switch', '/accounts', '/contexts', `/organizations/${organizationId}`, `/organizations/${organizationId}/apps`, `/organizations/${organizationId}/apps/${installationId}`, `/organizations/${organizationId}/apps/${installationId}/reviews`, `/organizations/${organizationId}/apps/${installationId}/rules`, `/organizations/${organizationId}/apps/people`, `/organizations/${organizationId}/apps/report`, `/apps/manage/${appId}/companies`, structure, `${structure}/${unitIds[1]}`, `/organizations/${organizationId}?section=email-invitations`, `/organizations/${organizationId}/members/change?change=remove&person=${otherId}`, `/invitations/${invitationId}`, `/organizations/${organizationId}/staff-import`, `/admin/organizations/${organizationId}/staff-import`, '/identity', '/identity/responsibilities', '/security', '/security/recovery-key', '/recovery', '/recovery/request', '/sign-out', '/help', '/products', '/directory', '/directory/lunch-finder', '/privacy']) {
+      for (const path of ['/', '/business', '/help', '/security', `/organizations/${organizationId}`, `/organizations/${organizationId}?section=settings`, `/organizations/${organizationId}/leavers`, `/organizations/${organizationId}/billing`, '/account', '/apps', '/apps/connected', '/apps/manage', '/apps/manage/tests', `/apps/manage/${appId}/insights`, `/apps/manage/${appId}/connection`, `/apps/manage/${appId}/change`, `/apps/manage/${appId}/keys`, `/apps/manage/${appId}/notices`, `/apps/manage/${appId}/listing`, '/switch', '/accounts', '/contexts', `/organizations/${organizationId}`, `/organizations/${organizationId}/apps`, `/organizations/${organizationId}/apps/${installationId}`, `/organizations/${organizationId}/apps/${installationId}/reviews`, `/organizations/${organizationId}/apps/${installationId}/rules`, `/organizations/${organizationId}/apps/people`, `/organizations/${organizationId}/apps/report`, `/apps/manage/${appId}/companies`, structure, `${structure}/${unitIds[1]}`, `/organizations/${organizationId}?section=email-invitations`, `/organizations/${organizationId}/members/change?change=remove&person=${otherId}`, `/invitations/${invitationId}`, `/organizations/${organizationId}/new-owner`, `/organizations/${organizationId}/staff-import`, `/admin/organizations/${organizationId}/staff-import`, '/identity', '/identity/responsibilities', '/security', '/security/recovery-key', '/recovery', '/recovery/request', '/sign-out', '/help', '/products', '/directory', '/directory/lunch-finder', '/privacy']) {
         if (path === '/apps/manage') await openAppManagement(page);
         else {
           await page.goto(origin + path);

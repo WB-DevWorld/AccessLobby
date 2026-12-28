@@ -3,6 +3,7 @@ import { suspendForDeletion } from './account-deletion.js';
 import { requestAppSignOut } from './external-session-endings.js';
 import { currentOperatorRole } from './operator-role-status.js';
 import { validOperatorReference } from './operators.js';
+import { recordStanding } from './organization-suspension.js';
 import { validId } from './organizations.js';
 import { accessActors, noAccessChanges, repeatEndedAccess, takeEndedAccess, validEndedAccess, type AccessAttention, type AccessChanges, type EndedAccess } from './restore-record-access.js';
 
@@ -27,11 +28,14 @@ interface StoppedSharing { person_id: string; application_id: string; purpose_co
 interface StoppedOrganization { organization_id: string; application_id: string; purpose_code: string; decided_by: string; decided_at: string }
 interface StoppedAgent { id: string; ended_at: string; end_reason: string }
 interface SuspendedPerson { id: string; status_version: number; status_change_reference: string | null; status_changed_by: string | null }
+interface SuspendedOrganization { organization_id: string; version: string; reason: string; reference: string; changed_by: string }
 interface DeletionRequest { id: string; person_id: string; status: 'requested' | 'cancelled' | 'completed' | 'declined'; requested_at: string; closed_at: string | null; closed_by: string | null; reference: string | null }
 export interface RestoreRecord {
   contract: typeof restoreRecordContract | typeof earlierContract; takenAt: string;
   /** Missing only in a record of the release before. */
   access?: EndedAccess;
+  /** ORG-003. Missing in a record of a release before migration 097. */
+  suspendedOrganizations?: SuspendedOrganization[];
   sharing: StoppedSharing[]; organizations: StoppedOrganization[]; agents: StoppedAgent[]; suspended: SuspendedPerson[]; deletions: DeletionRequest[];
 }
 const lists = ['sharing', 'organizations', 'agents', 'suspended', 'deletions'] as const;
@@ -52,7 +56,9 @@ export async function takeRestoreRecord(pool: Pool): Promise<RestoreRecord> {
       suspended: await rows("SELECT id,status_version,status_change_reference,status_changed_by FROM persons WHERE status='suspended'"),
       // Oldest first, so an earlier request of the same person is closed before a later one is put back.
       deletions: await rows('SELECT id,person_id,status,requested_at,closed_at,closed_by,reference FROM account_deletion_requests ORDER BY requested_at,id'),
-      access: await takeEndedAccess(rows) };
+      access: await takeEndedAccess(rows),
+      suspendedOrganizations: await rows(`SELECT o.id AS organization_id,c.version::text AS version,c.reason,c.reference,c.changed_by FROM organizations o
+        JOIN LATERAL (SELECT * FROM organization_standing_changes WHERE organization_id=o.id ORDER BY version DESC LIMIT 1) c ON c.status='suspended' WHERE o.status='suspended'`) };
     await db.query('COMMIT');
     return record;
   } catch (error) { await db.query('ROLLBACK').catch(() => {}); throw error; }
@@ -65,7 +71,7 @@ export function parseRestoreRecord(text: string): RestoreRecord {
   try { value = JSON.parse(text); } catch { return fail('invalid_restore_record'); }
   const record = value as RestoreRecord | null;
   if (!record || typeof record !== 'object' || ![restoreRecordContract, earlierContract].includes(record.contract) || !Number.isFinite(Date.parse(record.takenAt)) ||
-      lists.some(name => !Array.isArray(record[name])) ||
+      lists.some(name => !Array.isArray(record[name])) || (record.suspendedOrganizations !== undefined && !Array.isArray(record.suspendedOrganizations)) ||
       (record.contract === earlierContract ? record.access !== undefined : !validEndedAccess(record.access))) return fail('invalid_restore_record');
   return record;
 }
@@ -73,9 +79,11 @@ export function parseRestoreRecord(text: string): RestoreRecord {
 export interface RestoreResult {
   contract: typeof restoreRecordContract; takenAt: string; applied: boolean;
   /** What was repeated, or would be. */
-  changes: { sharingStopped: number; organizationSharingStopped: number; agentPermissionsEnded: number; peopleSuspended: number; deletionRequestsAdded: number; deletionRequestsClosed: number } & AccessChanges;
+  changes: { sharingStopped: number; organizationSharingStopped: number; agentPermissionsEnded: number; peopleSuspended: number; organizationsSuspended: number; deletionRequestsAdded: number; deletionRequestsClosed: number } & AccessChanges;
   /** False for a record of the release before: compare memberships, access, operator roles and keys by hand. */
   accessIncluded: boolean;
+  /** False for a record without suspended organizations: compare those by hand. */
+  suspendedOrganizationsIncluded: boolean;
   /** Accounts made after the backup are gone with it, and so is everything about them. */
   peopleNotInBackup: number;
   /** Left as they are, for a person to decide. */
@@ -96,11 +104,12 @@ export async function applyRestoreRecord(pool: Pool, record: RestoreRecord, opti
     // The backup may give the role back to somebody who had lost it.
     if (access?.operatorRoles.some(row => row.person_id === operator && row.role === 'identity_operator')) return fail('identity_operator_required');
     const result: RestoreResult = { contract: restoreRecordContract, takenAt: record.takenAt, applied: options.apply, accessIncluded: access !== undefined,
-      changes: { sharingStopped: 0, organizationSharingStopped: 0, agentPermissionsEnded: 0, peopleSuspended: 0, deletionRequestsAdded: 0, deletionRequestsClosed: 0, ...noAccessChanges() },
+      suspendedOrganizationsIncluded: record.suspendedOrganizations !== undefined,
+      changes: { sharingStopped: 0, organizationSharingStopped: 0, agentPermissionsEnded: 0, peopleSuspended: 0, organizationsSuspended: 0, deletionRequestsAdded: 0, deletionRequestsClosed: 0, ...noAccessChanges() },
       peopleNotInBackup: 0, needsAttention: [] };
     const people = new Set((await db.query<{ id: string }>('SELECT id FROM persons WHERE id=ANY($1::uuid[])',
       [[...new Set([...record.sharing.map(row => row.person_id), ...record.suspended.map(row => row.id), ...record.deletions.flatMap(row => [row.person_id, ...(row.closed_by ? [row.closed_by] : [])]),
-        ...record.suspended.flatMap(row => row.status_changed_by ?? []), ...record.organizations.map(row => row.decided_by), ...(access ? accessActors(access) : [])])]])).rows.map(row => row.id));
+        ...record.suspended.flatMap(row => row.status_changed_by ?? []), ...record.organizations.map(row => row.decided_by), ...(record.suspendedOrganizations ?? []).map(row => row.changed_by), ...(access ? accessActors(access) : [])])]])).rows.map(row => row.id));
     /** The record's own actor, or the operator doing the restore when that account is newer than the backup. */
     const actor = (id: string | null) => id && people.has(id) ? id : operator;
     result.peopleNotInBackup = new Set([...record.sharing.map(row => row.person_id), ...record.suspended.map(row => row.id), ...record.deletions.map(row => row.person_id)]
@@ -115,6 +124,7 @@ export async function applyRestoreRecord(pool: Pool, record: RestoreRecord, opti
       Object.assign(result.changes, repeated.changes); result.needsAttention.push(...repeated.attention);
     }
     await suspendPeople(db, record, result, actor, reference);
+    await suspendOrganizations(db, record, result, actor);
     await repeatDeletions(db, record, result, actor, reference);
 
     if (Object.values(result.changes).some(Boolean)) await db.query(`INSERT INTO operator_audit_events(actor_person_id,action,target_type,target_id,reference)
@@ -173,6 +183,18 @@ async function suspendPeople(db: PoolClient, record: RestoreRecord, result: Rest
     await db.query(`INSERT INTO operator_audit_events(actor_person_id,action,target_type,target_id,reference) VALUES($1,'person.suspended','person',$2,$3)`, [who, row.id, why]);
     await db.query('DELETE FROM peer_session_receipts WHERE person_id=$1', [row.id]);
     result.changes.peopleSuspended += 1;
+  }
+}
+
+/** A later decision here, in either direction, has the same or a higher version and stands. */
+async function suspendOrganizations(db: PoolClient, record: RestoreRecord, result: RestoreResult, actor: (id: string | null) => string) {
+  for (const row of record.suspendedOrganizations ?? []) {
+    const here = (await db.query<{ status: string }>('SELECT status FROM organizations WHERE id=$1 FOR UPDATE', [row.organization_id])).rows[0];
+    if (here?.status !== 'active' || (await db.query('SELECT 1 FROM organization_standing_changes WHERE organization_id=$1 AND version>=$2::bigint LIMIT 1',
+      [row.organization_id, row.version])).rowCount) continue;
+    await recordStanding(db, { organizationId: row.organization_id, version: row.version, status: 'suspended', reason: row.reason,
+      reference: row.reference, changedBy: actor(row.changed_by) });
+    result.changes.organizationsSuspended += 1;
   }
 }
 

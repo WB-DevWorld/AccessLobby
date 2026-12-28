@@ -15,7 +15,7 @@ export const appendOnlyTables = ['operator_audit_events', 'application_events', 
   'sharing_requests', 'sharing_decisions', 'company_checks', 'sharing_deletions', 'organization_sharing_decisions',
   'organization_stop_deletions', 'member_stop_deletions', 'machine_app_permissions', 'person_agent_permissions', 'agent_change_requests',
   'terms_versions', 'person_terms_acceptances', 'application_change_requests',
-  'organization_departures', 'organization_departure_apps', 'billing_plans', 'organization_invoices'] as const;
+  'organization_departures', 'organization_departure_apps', 'billing_plans', 'organization_invoices', 'organization_standing_changes'] as const;
 
 const roleName = /^[a-z][a-z0-9_]{2,62}$/;
 

@@ -181,6 +181,7 @@ export const companyAccessNotices: Record<string, string> = {
   group_label_taken: 'A group with this name already exists for this app.',
   not_in_group: 'This person is not in that group.',
   installation_closed: 'This offer is no longer open.',
+  managers_required: 'Your organization has too few owners and administrators, and the time to name more has passed. Name them on its People page, then try again.',
   workspace_already_bound: 'That workspace reference is already linked to another organization. Check it with the app’s team.',
   group_follows_unit: 'This group follows a branch, department or team. Change who is in that instead.',
   lent: 'Lent. They can use it from the start date until it ends, while you still have it yourself.',

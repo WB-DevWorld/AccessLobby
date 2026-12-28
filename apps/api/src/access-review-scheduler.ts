@@ -1,11 +1,14 @@
 import { randomUUID } from 'node:crypto';
 import type { Pool, PoolClient } from 'pg';
+import { reviewGraceDays } from './organization-suspension.js';
 
 /** AREV-002. Regular access reviews run without anyone opening a page:
  * a review past its due date closes and applies its rule (keep or end) to what
  * nobody reviewed, and a schedule whose time has come starts the next review.
  * Each item is its own short transaction; rows another API instance is
- * working on are skipped (SKIP LOCKED), so running on every instance is safe. */
+ * working on are skipped (SKIP LOCKED), so running on every instance is safe.
+ * ORG-003: while an organization is suspended nobody there can answer, so its
+ * reviews wait, and after that they get some days before what was missed counts. */
 const maxItems = 2000;
 const batch = 50;
 const minute = 60_000;
@@ -27,8 +30,12 @@ export class AccessReviewScheduler {
   /** Close one open review past its due date. Returns false when none is left. */
   private closeOneOverdue() {
     return this.step(async db => {
-      const review = (await db.query<{ id: string; on_missed: string }>(`SELECT id,on_missed FROM access_reviews
-        WHERE state='open' AND due_at<=clock_timestamp() ORDER BY due_at,id LIMIT 1 FOR UPDATE SKIP LOCKED`)).rows[0];
+      const review = (await db.query<{ id: string; on_missed: string }>(`SELECT r.id,r.on_missed FROM access_reviews r
+        JOIN organizations o ON o.id=r.organization_id AND o.status='active'
+        WHERE r.state='open' AND r.due_at<=clock_timestamp() AND NOT EXISTS (SELECT 1 FROM organization_standing_changes c
+          WHERE c.organization_id=r.organization_id AND c.status='active' AND c.changed_at>r.created_at
+            AND c.changed_at>clock_timestamp()-make_interval(days => $1))
+        ORDER BY r.due_at,r.id LIMIT 1 FOR UPDATE OF r SKIP LOCKED`, [reviewGraceDays])).rows[0];
       if (!review) return false;
       const pending = (await db.query<{ assignment_id: string }>(`UPDATE access_review_items SET decision=$2,missed=true,decided_at=clock_timestamp()
         WHERE review_id=$1 AND decision IS NULL RETURNING assignment_id`, [review.id, review.on_missed])).rows.map(row => row.assignment_id);
@@ -48,6 +55,7 @@ export class AccessReviewScheduler {
         due_in_days: number; on_missed: string; created_by: string; state: string }>(
         `SELECT s.id,s.installation_id,s.organization_id,s.title,s.every_days,s.due_in_days,s.on_missed,s.created_by,i.state
           FROM access_review_schedules s JOIN organization_installations i ON i.id=s.installation_id
+          JOIN organizations o ON o.id=s.organization_id AND o.status='active'
           WHERE s.ended_at IS NULL AND s.next_start_at<=clock_timestamp() ORDER BY s.next_start_at,s.id LIMIT 1 FOR UPDATE OF s SKIP LOCKED`)).rows[0];
       if (!schedule) return false;
       if (schedule.state !== 'confirmed') {

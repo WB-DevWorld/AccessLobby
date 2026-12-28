@@ -1,11 +1,12 @@
 import { ActionForm } from '@/components/action-form';
 import { LocalTime } from '@/components/local-time';
 import { OrganizationFacts } from '@/components/organization-facts';
+import { OwnerRequestAlert } from '@/components/owner-request-alert';
 import { RetryButton } from '@/components/retry-button';
 import Link from 'next/link';
 import { AppShell } from '@/components/app-shell';
 import { OrganizationCreateForm } from '@/components/organization-profile';
-import { AccountAccessState, AvailabilityPanel, SurfaceCard } from '@/components/ui';
+import { AccountAccessState, AvailabilityPanel, StatusBadge, SurfaceCard } from '@/components/ui';
 import { contextError, contextNotice } from '@/lib/context-errors';
 import { getContexts, selectedContext } from '@/lib/contexts';
 import { parseOrganizationFacts, sharedNames } from '@/lib/organization-facts';
@@ -33,6 +34,7 @@ export default async function ContextPage({ searchParams }: { searchParams: Prom
     personStatus={identity.person.status}>
     {error && <p className="context-alert" role="alert">{error}</p>}
     {notice && <p className="context-alert context-success" role="status">{notice}</p>}
+    <OwnerRequestAlert person={identity.person} />
     {!data ? <AvailabilityPanel title="Organizations could not be checked" description="Please try again before acting for an organization." action={<RetryButton />} /> : <>
       <p>Selected in AccessLobby: <strong>{current?.name ?? 'Personal use'}</strong>{current && shared.has(current.id) && <> (ID <code>{current.id.slice(0, 8)}</code>)</>}</p>
       {shared.size > 0 && <p className="context-alert" role="note">Some organizations here have the same name. Check their details before you choose.</p>}
@@ -55,6 +57,11 @@ export default async function ContextPage({ searchParams }: { searchParams: Prom
             </ActionForm>
             <p><Link className="text-link" href={`/organizations/${org.id}`}>View members and invitations</Link></p>
           </SurfaceCard>)}
+        {data.suspendedOrganizations?.map(org => <SurfaceCard title={org.name} key={org.id}>
+          <p><StatusBadge tone="warning">Suspended</StatusBadge></p>
+          <p>AccessLobby suspended this organization{org.since && <> on <LocalTime value={org.since} dateOnly /></>}. You cannot choose it now.</p>
+          <p><Link className="text-link" href={`/organizations/${org.id}`} aria-label={`What this means: ${org.name}`}>What this means</Link></p>
+        </SurfaceCard>)}
       </section>
       <section id="invitations" tabIndex={-1} className="context-grid" aria-label="Organization actions">
         <SurfaceCard title="Invitations for you">

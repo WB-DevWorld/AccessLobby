@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { PoolClient } from 'pg';
 import type { AuthenticatedSubject } from './auth.js';
+import { limitToOrganization } from './company-scope.js';
 import { ApplicationError } from './applications.js';
 import { lockApplicationManager } from './application-managers.js';
 import { OrganizationAssignmentStore, isCapability, ownReasons } from './organization-assignments.js';
@@ -56,6 +57,7 @@ export class DelegationStore extends OrganizationAssignmentStore {
     return this.transaction(actor, auth, async db => {
       const giver = await this.memberTerm(db, installationId, actor);
       if (!giver) return fail(404, 'installation_not_found');
+      await limitToOrganization(db, giver.organization_id);
       if (input.delegate === actor.toLowerCase()) return fail(400, 'invalid_delegation');
       const receiver = await this.memberTerm(db, installationId, input.delegate);
       if (!receiver) return fail(404, 'delegate_not_found');
@@ -84,6 +86,7 @@ export class DelegationStore extends OrganizationAssignmentStore {
       if (!giver && !await lockApplicationManager(db, { owner_person_id: '', owner_organization_id: row.organization_id }, actor)) {
         return fail(404, 'delegation_not_found');
       }
+      await limitToOrganization(db, row.organization_id);
       if (row.ended_at) return { contract: delegationsContract, id: delegationId, changed: false };
       await db.query(`UPDATE organization_delegations SET ended_at=clock_timestamp(),ended_by=$2,end_reason=$3 WHERE id=$1`,
         [delegationId, actor, giver ? 'withdrawn' : 'ended_by_administrator']);
@@ -100,6 +103,7 @@ export class DelegationStore extends OrganizationAssignmentStore {
       if (!installation) return fail(404, 'installation_not_found');
       const manages = await lockApplicationManager(db, { owner_person_id: '', owner_organization_id: installation.organization_id }, actor);
       if (!manages && !await this.memberTerm(db, installationId, actor)) return fail(404, 'installation_not_found');
+      await limitToOrganization(db, installation.organization_id);
       const rows = (await db.query<Row>(`${select} WHERE d.installation_id=$1 AND d.ended_at IS NULL AND d.ends_at>clock_timestamp()
         AND ($2::boolean OR g.person_id=$3 OR r.person_id=$3) ORDER BY d.starts_at,d.id LIMIT 200`, [installationId, manages, actor])).rows;
       return { contract: delegationsContract, installationId, delegations: rows.map(view) };

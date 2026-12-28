@@ -91,4 +91,7 @@ export const migrationFiles = [
   '092_history_period_and_page_speed.sql',
   '093_platform_applications.sql',
   '094_application_entry_requests.sql',
+  '095_company_access_separation.sql',
+  '097_organization_standing.sql',
+  '098_company_rescue.sql',
 ] as const;

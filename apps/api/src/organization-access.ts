@@ -1,5 +1,6 @@
 import type { Pool } from 'pg';
 import type { AuthenticatedSubject } from './auth.js';
+import { limitToOrganization } from './company-scope.js';
 import { ApplicationError } from './applications.js';
 import { effectiveReasons, isCapability, type Capability } from './organization-assignments.js';
 import { lockRequestAuthentication } from './request-authentication.js';
@@ -61,6 +62,7 @@ export class OrganizationAccessCheck {
         JOIN organization_memberships m ON m.organization_id=p.organization_id AND m.person_id=p.person_id AND m.status='active'
         WHERE p.organization_id=$1 AND p.person_id=$2 AND p.ended_at IS NULL FOR SHARE OF p, m`, [installation.organization_id, personId])).rows[0];
       if (!term) return fail(403, 'not_a_current_member');
+      await limitToOrganization(db, installation.organization_id);
       if (input.expectedTermId && input.expectedTermId !== term.id) return fail(409, 'term_changed');
       // GUEST-001: a guest or supplier past their end date is refused outright.
       const ended = await db.query(`SELECT 1 FROM organization_external_participants WHERE term_id=$1 AND ended_at IS NULL

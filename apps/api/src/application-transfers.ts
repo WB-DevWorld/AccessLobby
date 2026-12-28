@@ -4,6 +4,7 @@ import type { AuthenticatedSubject } from './auth.js';
 import { ApplicationError, currentGrantOwnerAuthentication, lockApplicationOwnerClientAuthentication } from './applications.js';
 import { lockApplicationManager } from './application-managers.js';
 import { validId } from './organizations.js';
+import { managersInTime } from './organization-managers.js';
 
 /** OWN-002 (audit EX03): a personal app's owner hands it to an
  * organization; that organization's owners or administrators accept or
@@ -174,6 +175,7 @@ export class ApplicationTransferStore {
       if (app.owner_organization_id || app.owner_person_id !== transfer.from_person_id) return fail(409, 'application_transfer_closed');
       await this.person(db, actor, auth);
       if (decision === 'accept') {
+        if (!await managersInTime(db, transfer.to_organization_id)) return fail(409, 'managers_required');
         await db.query('UPDATE applications SET owner_organization_id=$2 WHERE id=$1', [app.id, transfer.to_organization_id]);
       }
       await db.query(`UPDATE application_transfers SET status=$2,decided_by=$3,decided_at=clock_timestamp() WHERE id=$1`,

@@ -17,12 +17,12 @@ test('an organization owns its app: owners and administrators manage it, and a p
   const apps = new ApplicationStore(pool, ['accesslobby-web']);
   const signup = new ApplicationSignupStore(pool, new OperatorStore(pool));
   const organizations = new OrganizationStore(pool);
-  const [founder, admin, member, stranger, successor] = Array.from({ length: 5 }, () => randomUUID()) as [string, string, string, string, string];
+  const [founder, admin, member, stranger, successor, deputy] = Array.from({ length: 6 }, () => randomUUID()) as [string, string, string, string, string, string];
   try {
-    await pool.query("INSERT INTO persons(id,status) SELECT unnest($1::uuid[]),'active'", [[founder, admin, member, stranger, successor]]);
+    await pool.query("INSERT INTO persons(id,status) SELECT unnest($1::uuid[]),'active'", [[founder, admin, member, stranger, successor, deputy]]);
     const org = await organizations.create(founder, 'Handover test company');
     await pool.query(`INSERT INTO organization_memberships(organization_id,person_id,role,status)
-      VALUES($1,$2,'administrator','active'),($1,$3,'member','active'),($1,$4,'owner','active')`, [org.id, admin, member, successor]);
+      VALUES($1,$2,'administrator','active'),($1,$3,'member','active'),($1,$4,'owner','active'),($1,$5,'administrator','active')`, [org.id, admin, member, successor, deputy]);
     const input = (clientId: string) => ({ clientId, name: 'Company app', redirectUri: `https://${clientId}.example.test/callback`,
       logoutUri: `https://${clientId}.example.test/`, visibility: 'discoverable', admission: 'grant_required' });
 

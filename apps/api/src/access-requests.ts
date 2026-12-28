@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { PoolClient } from 'pg';
 import type { AuthenticatedSubject } from './auth.js';
+import { acrossOrganizations, limitToOrganization } from './company-scope.js';
 import { ApplicationError } from './applications.js';
 import { lockApplicationManager } from './application-managers.js';
 import { OrganizationAssignmentStore, isCapability } from './organization-assignments.js';
@@ -56,6 +57,7 @@ export class AccessRequestStore extends OrganizationAssignmentStore {
       JOIN organization_membership_periods p ON p.organization_id=i.organization_id AND p.person_id=$2 AND p.ended_at IS NULL
       WHERE i.id=$1 AND i.state='confirmed' FOR SHARE OF i, m, p`, [installationId, actor])).rows[0];
     if (!row) return fail(404, 'installation_not_found');
+    await limitToOrganization(db, row.organization_id);
     return row;
   }
 
@@ -76,8 +78,9 @@ export class AccessRequestStore extends OrganizationAssignmentStore {
         await db.query(`UPDATE organization_access_requests SET state='cancelled',decided_by=requested_by,decided_at=clock_timestamp(),
           decision_note='Expired before a decision' WHERE id=$1`, [stale.id]);
       }
-      const pending = await db.query(`SELECT count(*)::int AS n FROM organization_access_requests WHERE requested_by=$1 AND state='requested'
-        AND expires_at>clock_timestamp()`, [actor]);
+      // One person's own limit counts what they asked for in every organization.
+      const pending = await acrossOrganizations(db, installation.organization_id, () => db.query(`SELECT count(*)::int AS n
+        FROM organization_access_requests WHERE requested_by=$1 AND state='requested' AND expires_at>clock_timestamp()`, [actor]));
       if ((pending.rows[0] as { n: number }).n >= 20) return fail(429, 'too_many_access_requests');
       const id = randomUUID();
       await db.query(`INSERT INTO organization_access_requests(id,installation_id,organization_id,term_id,capability,reason,requested_days,
@@ -96,9 +99,10 @@ export class AccessRequestStore extends OrganizationAssignmentStore {
   async cancel(actor: string, installationId: string, requestId: string, auth?: AuthenticatedSubject) {
     if (!validId(requestId) || !validId(installationId)) return fail(404, 'access_request_not_found');
     return this.transaction(actor, auth, async db => {
-      const found = (await db.query<{ id: string }>('SELECT id FROM organization_access_requests WHERE id=$1 AND installation_id=$2 AND requested_by=$3',
+      const found = (await db.query<{ organization_id: string }>('SELECT organization_id FROM organization_access_requests WHERE id=$1 AND installation_id=$2 AND requested_by=$3',
         [requestId, installationId, actor])).rows[0];
       if (!found) return fail(404, 'access_request_not_found');
+      await limitToOrganization(db, found.organization_id);
       const row = await this.row(db, requestId, true);
       if (row.state !== 'requested') return { contract: accessRequestsContract, request: view(row), changed: false };
       await db.query(`UPDATE organization_access_requests SET state='cancelled',decided_by=$2,decided_at=clock_timestamp() WHERE id=$1`, [requestId, actor]);
@@ -145,7 +149,8 @@ export class AccessRequestStore extends OrganizationAssignmentStore {
         WHERE id=$1 AND state='confirmed'`, [installationId])).rows[0];
       if (!installation) return fail(404, 'installation_not_found');
       const manages = await lockApplicationManager(db, { owner_person_id: '', owner_organization_id: installation.organization_id }, actor);
-      if (!manages) await this.memberInstallation(db, installationId, actor);
+      if (manages) await limitToOrganization(db, installation.organization_id);
+      else await this.memberInstallation(db, installationId, actor);
       const rows = (await db.query<RequestRow>(`SELECT ${columns} FROM organization_access_requests r JOIN organization_membership_periods p ON p.id=r.term_id
         WHERE r.installation_id=$1 AND ($2::boolean OR r.requested_by=$3)
           AND (r.state='requested' OR r.requested_at>clock_timestamp()-interval '90 days')

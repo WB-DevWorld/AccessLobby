@@ -17,6 +17,8 @@ const messages: Record<string, string> = {
   membership_permission_denied: 'Your current organization role cannot make this change.',
   member_not_found: 'This person is not an active member.',
   last_owner: 'Assign another owner before this owner leaves or changes role.',
+  managers_required: 'Nothing was changed. From three people on, an organization needs an owner and at least two administrators. Make someone else administrator or owner first.',
+  earlier_owner_protected: 'Nothing was changed. This owner came back after a request for a new owner and can still undo it, so nobody else can change their role yet.',
   organization_not_found: 'This organization is unavailable to your account.',
   invalid_role: 'Choose a supported organization role.',
   stale_member_role: 'This person’s role was changed after you opened the page, so your change was not saved. Check their current role below, then try again.',
