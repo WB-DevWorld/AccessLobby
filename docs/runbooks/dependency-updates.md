@@ -16,6 +16,17 @@ A scheduled Claude task checks this once a day and adds every eligible pull requ
 
 The task merges with its own GitHub access, not a workflow token. GitHub starts no CI or publish run for a merge requested with a workflow's `GITHUB_TOKEN`, so an auto-merge workflow would leave main untested and unpublished.
 
+## The Java scanner exception
+
+`infra/security/image-audit-exceptions.json` lets one known false alarm pass: CVE-2026-91403 in the Java of the Keycloak image. The daily task renews it when 7 days or less are left, under the owner's standing approval ([DEP-003](../handoff/decisions/DEP-003.md)):
+
+1. Read [Red Hat's page](https://access.redhat.com/security/cve/CVE-2026-91403). It must still say that no Java update is planned and that the fix is `ca-certificates`.
+2. In the Keycloak image that `infra/keycloak/Dockerfile` pins, check that "emSign ECC Root CA - G3" is in neither trust list: `/etc/pki/ca-trust/extracted/java/cacerts` and `/etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem`. "emSign Root CA - G1" is another certificate and stays.
+3. If both hold, set `recorded` and the `reviewer` date to today and `expires` to at most 30 days later, and update the justification. Merge it as a normal reviewed change, before the old date.
+4. Tell the owner that it is renewed, until when, and anything that changed.
+
+If either check fails, don't renew: ask the owner. If a new image no longer gives the warning, remove the entry.
+
 ## Everything else
 
 | Update | What to do |

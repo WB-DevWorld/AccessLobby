@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { PoolClient } from 'pg';
 import type { AuthenticatedSubject } from './auth.js';
+import { limitToOrganization } from './company-scope.js';
 import { ApplicationError } from './applications.js';
 import { lockApplicationManager } from './application-managers.js';
 import { OrganizationAssignmentStore, isCapability } from './organization-assignments.js';
@@ -100,6 +101,7 @@ export class JobRuleStore extends OrganizationAssignmentStore {
       if (!active.rowCount || !await lockApplicationManager(db, { owner_person_id: '', owner_organization_id: organizationId }, actor)) {
         return fail(404, 'organization_not_found');
       }
+      await limitToOrganization(db, organizationId);
       const term = (await db.query<{ id: string }>(`SELECT p.id FROM organization_membership_periods p
         JOIN organization_memberships m ON m.organization_id=p.organization_id AND m.person_id=p.person_id AND m.status='active'
         WHERE p.organization_id=$1 AND p.person_id=$2 AND p.ended_at IS NULL FOR SHARE OF p, m`, [organizationId, personId])).rows[0];
@@ -193,6 +195,7 @@ export class JobRuleStore extends OrganizationAssignmentStore {
     if (!validId(organizationId)) return fail(404, 'organization_not_found');
     return this.transaction(actor, auth, async db => {
       if (!await lockApplicationManager(db, { owner_person_id: '', owner_organization_id: organizationId }, actor)) return fail(404, 'organization_not_found');
+      await limitToOrganization(db, organizationId);
       // The database's own clock, read before the list: setJob compares it with the times the database wrote.
       const asOf = (await db.query<{ now: Date }>('SELECT clock_timestamp() AS now')).rows[0]!.now.toISOString();
       const rows = (await db.query<{ person_id: string; term_id: string; job: string; started_at: Date }>(`SELECT p.person_id,j.term_id,j.job,j.started_at
