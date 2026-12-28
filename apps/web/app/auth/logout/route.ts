@@ -1,6 +1,6 @@
 import { errors } from 'jose';
 import { NextRequest, NextResponse } from 'next/server';
-import { askedCookie, clearCookie, clientId, discover, flowCookie, origin, secureCookie, sessionCookie, sessionCookieSeconds, unseal } from '@/lib/oidc';
+import { askedCookie, clearCookie, clientId, discover, flowCookie, origin, secureCookie, sessionCookie, sessionCookieSeconds, sessionOver, unseal } from '@/lib/oidc';
 import { contextCookie } from '@/lib/contexts';
 import { recordSharedSessionEnd } from '@/lib/shared-logout';
 import { accountFromToken, readRememberedAccounts, rememberedAccountsCookie, writeRememberedAccounts } from '@/lib/remembered-accounts';
@@ -26,7 +26,8 @@ export async function POST(request: NextRequest) {
         // cleared the cookies) working. A readable but malformed envelope or a
         // failed marker still reports that shared sign-out did not finish.
         let payload: Awaited<ReturnType<typeof unseal>> | null;
-        try { payload = await unseal(cookie); }
+        // JRN-001: the first seconds after its end count as expired too, although it can still be read.
+        try { payload = await sessionOver(cookie) ? null : await unseal(cookie); }
         catch (error) { if (!(error instanceof errors.JOSEError)) throw error; payload = null; }
         if (payload) {
           const session = normalizeWebSession(payload);

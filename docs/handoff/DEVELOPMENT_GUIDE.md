@@ -140,6 +140,7 @@ Run that inside `integrations/wordpress/`. The zip is a release artifact. Do not
 | `release-components.yml` | After publishing | [Lists and signs](../runbooks/release-components.md) the components of the five images |
 | `wordpress-download.yml` | After a staging install | Checks the plugin download |
 | `promote-production.yml` | By hand | Production, after the owner's yes |
+| `signed-in-staging-walk.yml` | By hand, after a staging install | [Signed-in journeys](../runbooks/signed-in-journeys.md) with two test accounts |
 | `public-uptime.yml`, `sign-in-journey.yml` | On a schedule | [Outside checks](../runbooks/public-uptime.md) |
 | `rehearse-release.yml` | Weekly | Checks that a retained release can still be verified |
 | `staging-deploy-timing.yml`, `staging-preflight.yml` | By hand | Time an install; check the public addresses |

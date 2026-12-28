@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
+import { keepFormsFor } from '@/lib/kept-form';
 
 const STORAGE_KEY = 'accesslobby-account';
 
@@ -10,6 +11,7 @@ export function AccountGuard({ handle }: { handle: string | null }) {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     if (!handle) return;
+    keepFormsFor(handle);
     const check = (value: string | null) => {
       if (value && value !== handle && !dialog.current?.open) dialog.current?.showModal();
     };

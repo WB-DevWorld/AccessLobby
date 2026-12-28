@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { lookup as dnsLookup, type LookupAddress } from 'node:dns';
 import { request } from 'node:https';
-import { BlockList, isIP } from 'node:net';
+import { BlockList, isIP, type LookupFunction } from 'node:net';
 import type { Pool, PoolClient } from 'pg';
 import { lockApplicationManager, managedApplicationPredicate } from './application-managers.js';
 import { authenticateApplicationOwnerRead, lockApplicationOwnerReadClient } from './application-owner-read.js';
@@ -57,6 +57,17 @@ export function isBlockedAddress(address: string, family: 4 | 6): boolean {
 
 type Lookup = (host: string, options: { all: true }, callback: (error: NodeJS.ErrnoException | null, addresses: LookupAddress[]) => void) => void;
 
+/** Resolves a name for a connection and refuses it if any answer is private, so a name cannot point both ways.
+ * Node asks for the whole list (`all`) when it may try several addresses, and for a single one otherwise. */
+export function publicAddressesOnly(resolve: Lookup = dnsLookup as unknown as Lookup): LookupFunction {
+  return (host, options, callback) => resolve(host, { all: true }, (error, addresses) => {
+    if (error || !addresses.length) return callback(error ?? new Error('no address'), '', 4);
+    if (addresses.some(a => isBlockedAddress(a.address, a.family as 4 | 6))) return callback(Object.assign(new Error('blocked'), { code: 'EBLOCKED' }), '', 4);
+    if (options.all) return callback(null, addresses);
+    callback(null, addresses[0]!.address, addresses[0]!.family);
+  });
+}
+
 /** Sends each notice as JSON to the app's open address. */
 export class HttpsAuthorityTransport implements AuthorityTransport {
   constructor(private readonly pool: Pool, private readonly options: { timeoutMs?: number; lookup?: Lookup } = {}) {}
@@ -65,7 +76,6 @@ export class HttpsAuthorityTransport implements AuthorityTransport {
     const url = (await this.pool.query<{ url: string }>('SELECT url FROM authority_notice_endpoints WHERE application_id=$1 AND ended_at IS NULL',
       [applicationId])).rows[0]?.url;
     if (!url || !parseNoticeAddress(url)) return { status: 'failed', reason: 'no_address' };
-    const resolve = this.options.lookup ?? (dnsLookup as unknown as Lookup);
     const body = JSON.stringify(notice);
     return new Promise<DeliveryOutcome>(done => {
       let settled = false;
@@ -73,13 +83,7 @@ export class HttpsAuthorityTransport implements AuthorityTransport {
       const req = request(url, {
         method: 'POST', timeout: this.options.timeoutMs ?? 5000,
         headers: { 'content-type': 'application/json', 'content-length': Buffer.byteLength(body), 'user-agent': 'AccessLobby-authority-notice/0.1' },
-        // Pick one public address; refuse if any answer is private, so a name cannot point both ways.
-        lookup: (host, _options, callback) => resolve(host, { all: true }, (error, addresses) => {
-          if (error || !addresses.length) return callback(error ?? new Error('no address'), '', 4);
-          if (addresses.some(a => isBlockedAddress(a.address, a.family as 4 | 6))) return callback(Object.assign(new Error('blocked'), { code: 'EBLOCKED' }), '', 4);
-          const [first] = addresses as [LookupAddress];
-          callback(null, first.address, first.family);
-        }),
+        lookup: publicAddressesOnly(this.options.lookup),
       }, response => {
         response.resume();
         const status = response.statusCode ?? 0;
