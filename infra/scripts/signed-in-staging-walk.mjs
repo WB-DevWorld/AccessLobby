@@ -16,7 +16,9 @@ import { enterCode, enterPassword, removeAuthenticator, setUpAuthenticator } fro
 
 const staging = 'https://staging.accesslobby.com', origin = process.env.WALK_ORIGIN ?? staging;
 assert(origin === staging || origin === 'http://localhost:3000', 'This walk is for staging or a local copy only');
-const minutes = Number(process.env.WALK_RENEWAL_MINUTES ?? 16), load = process.env.WALK_LOAD === 'true', organizationName = 'AccessLobby journey test';
+const minutes = Number(process.env.WALK_RENEWAL_MINUTES ?? 16), load = process.env.WALK_LOAD === 'true',
+  // Set to false for an account that is removed afterwards.
+  organization = process.env.WALK_ORGANIZATION !== 'false', organizationName = 'AccessLobby journey test';
 const pages = ['/account', '/apps', '/apps/connected', '/identity', '/security', '/security/history', '/contexts', '/directory'];
 const output = resolve(dirname(fileURLToPath(import.meta.url)), '../../artifacts/signed-in-staging-walk');
 const report = { contract: 'accesslobby.signed-in-staging-walk.v1', at: new Date().toISOString(), origin, passed: false, steps: [] };
@@ -97,7 +99,7 @@ try {
   await step('the ordinary account signs in with a password', () => begin(ordinary, { width: 390, height: 844 }));
   await step(`it opens ${pages.length} pages`, async () => { for (const path of pages) await openPage(ordinary, path); });
   await step('the second account signs in with a password', () => begin(changing, { width: 1280, height: 900 }));
-  await step('it has its test organization, and chooses it', async () => {
+  if (organization) await step('it has its test organization, and chooses it', async () => {
     const { page } = changing;
     await openPage(changing, '/contexts');
     if (!await page.getByText(organizationName).filter({ visible: true }).count()) {
@@ -112,6 +114,7 @@ try {
   if (load) await step('both open pages like ten people, for one minute', tenPeople);
   if (minutes > 0) await step(`after ${minutes} minutes, a page renews the sign-in and a refused form keeps what was typed`, async () => {
     const { page } = changing, typed = 'Typed before the sign-in ended';
+    await openPage(changing, '/contexts');
     await page.fill('#organization-name', typed);
     await page.waitForTimeout(minutes * 60_000);
     await openPage(ordinary, '/apps');
