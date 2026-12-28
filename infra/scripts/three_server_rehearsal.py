@@ -528,7 +528,7 @@ def archive(name, service, *arguments, check=True, **environment):
     """The archive's own command, as a person runs it in the container. Gives the exit code and all it said."""
     options = [part for key, value in environment.items() for part in ("-e", f"{key}={value}")]
     result = subprocess.run(["docker", "exec", f"{PREFIX}-{name}", "docker", "exec", *options, f"database-{service}-1",
-                             "bash", "/opt/accesslobby/archive.sh", *arguments], capture_output=True, text=True, timeout=600)
+                             "archive", *arguments], capture_output=True, text=True, timeout=600)
     said = result.stdout + result.stderr
     if check and result.returncode:
         raise SystemExit(f"archive {arguments} for {service} on {name}: {said[-2000:]}")

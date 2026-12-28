@@ -11,7 +11,7 @@ PINNED = re.compile(r'postgres:(17)\.([0-9]{1,2})@sha256:[0-9a-f]{64}')
 
 def pinned_image(compose=None):
     source = compose or Path(__file__).resolve().parents[2] / 'compose.dokploy.yaml'
-    references = set(re.findall(r'^\s+image: (postgres:\S+)$', source.read_text(), re.M))
+    references = set(re.findall(r'^\s+image: (?:\$\{DATABASE_IMAGE:-)?(postgres:[^\s}]+)}?$', source.read_text(), re.M))
     if len(references) != 1:
         raise ValueError('one_postgres_image_required')
     reference = references.pop()

@@ -44,6 +44,8 @@ def complete_inventory(manifest):
             networks.append(MAIN + "_mail-egress")
         if service == "description-writer":
             networks.append(MAIN + "_writer-egress")
+        if service in {"iam-db", "identity-db"}:
+            networks.append(MAIN + "_archive-egress")
         main.append(container(MAIN, service, image, job=service in inspector.JOBS,
                               health="healthy" if service.endswith("-db") else None,
                               networks=networks))
@@ -57,7 +59,7 @@ def complete_network_inventory():
             for name, internal, peers in (("backend", True, 6), ("iam-edge", True, 2),
                                           ("iam-egress", False, 1), ("registration-gate", True, 2),
                                           ("activation-egress", False, 1), ("mail-egress", False, 1),
-                                          ("writer-egress", False, 1))]
+                                          ("writer-egress", False, 1), ("archive-egress", False, 2))]
 
 
 class RuntimeInventoryTests(unittest.TestCase):
@@ -97,6 +99,10 @@ class RuntimeInventoryTests(unittest.TestCase):
         inventory = complete_inventory(self.manifest)
         next(item for item in inventory["main"] if item["service"] == "api")["networks"][MAIN + "_writer-egress"] = {}
         self.assertIn({"code": "writer_egress_not_exclusive", "projectRole": "main", "service": "api"},
+                      self.assess(inventory)["failures"])
+        inventory = complete_inventory(self.manifest)
+        next(item for item in inventory["main"] if item["service"] == "api")["networks"][MAIN + "_archive-egress"] = {}
+        self.assertIn({"code": "archive_egress_not_exclusive", "projectRole": "main", "service": "api"},
                       self.assess(inventory)["failures"])
         inventory = complete_inventory(self.manifest)
         worker = next(item for item in inventory["main"] if item["service"] == "activation-worker")
