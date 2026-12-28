@@ -24,6 +24,8 @@ x-archive: &archive
   ARCHIVE_S3_KEY_ID: ${ARCHIVE_S3_KEY_ID:-}
   ARCHIVE_S3_SECRET: ${ARCHIVE_S3_SECRET:-}
   ARCHIVE_ENCRYPTION_KEY: ${ARCHIVE_ENCRYPTION_KEY:-}
+  # Optional: told every 10 minutes that all is well, at this address with -iam-db or -identity-db behind it.
+  ARCHIVE_SIGNAL_URL: ${ARCHIVE_SIGNAL_URL:-}
   ARCHIVE_CHECK_SECONDS: ${ARCHIVE_CHECK_SECONDS:-600}
   # Here the database fills its whole volume, so rebuilding a minute happens outside it.
   ARCHIVE_LIVE: /var/lib/postgresql/data

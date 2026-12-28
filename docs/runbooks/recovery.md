@@ -4,6 +4,8 @@ Back up **both** Keycloak and AccessLobby PostgreSQL independently with encrypte
 
 Restore drill: create isolated empty staging databases; restore each dump with `pg_restore --clean --if-exists --no-owner` to its corresponding store; launch the pinned IAM and API versions against these isolated copies without public routing; verify person/link counts, issuer mapping and login with a test account. Never restore production dumps into a public test endpoint. Record date, source backup ID, checksum, versions, test results and elapsed recovery time.
 
+To lose less than the time between two backups, both databases can also [go back to a chosen minute](three-server-production.md#go-back-to-a-chosen-minute), on one server or three. Not switched on anywhere yet.
+
 ## Never restore over the database in use
 
 Restore into a **new, empty database beside it**, check that, then swap the names. `pg_restore --clean --if-exists` removes only what the backup itself contains, and it goes on after an error. We tried it on 25 December 2026 with our own migrations and small test data, on a throwaway PostgreSQL 16:

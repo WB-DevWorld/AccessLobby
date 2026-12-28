@@ -34,6 +34,7 @@ check() {
   [[ "${ARCHIVE_S3_ENDPOINT:-}" =~ ^https?://[A-Za-z0-9.:-]+$ ]] || fail 'ARCHIVE_S3_ENDPOINT must be an address'
   [[ "${ARCHIVE_ENCRYPTION_KEY:-}" =~ ^[0-9a-f]{64}$ ]] || fail 'ARCHIVE_ENCRYPTION_KEY must be 64 hexadecimal characters'
   [[ -n "${ARCHIVE_S3_REGION:-}" && -n "${ARCHIVE_S3_KEY_ID:-}" && -n "${ARCHIVE_S3_SECRET:-}" ]] || fail 'ARCHIVE_S3_REGION, ARCHIVE_S3_KEY_ID and ARCHIVE_S3_SECRET are needed too'
+  [[ -z "${ARCHIVE_SIGNAL_URL:-}" || "$ARCHIVE_SIGNAL_URL" =~ ^https?://[A-Za-z0-9.:-]+/[A-Za-z0-9/_-]+$ ]] || fail 'ARCHIVE_SIGNAL_URL must be an address with a path'
 }
 
 # Each database cluster has a number of its own, made at its first start. As a folder it keeps a
@@ -72,6 +73,18 @@ push() {
 # An empty list when there are none yet, a failure when the storage does not answer.
 copies() { timeout "${ARCHIVE_ANSWER_SECONDS:-30}" wal-g backup-list --detail --json 2>/dev/null; }
 
+# Tells an outside watch that all is well. It warns the owner when this stops coming, so it
+# also notices a server or a database that is gone. Never when the newest changes wait too long.
+signal() {
+  [[ -n "${ARCHIVE_SIGNAL_URL:-}" ]] || return 0
+  if [[ -n $(find "$live/pg_wal/archive_status" -name '*.ready' -mmin +15 | head -n 1) ]]; then
+    say 'changes have waited more than 15 minutes: no signal sent'
+    return 0
+  fi
+  python3 -c 'import sys, urllib.request; urllib.request.urlopen(sys.stdin.read().strip(), timeout=10).close()' \
+    <<<"$ARCHIVE_SIGNAL_URL-$folder" 2>/dev/null || say 'the signal could not be sent'
+}
+
 # A full copy each day from the main database. Every kept minute starts from one.
 keep() {
   on || return 0
@@ -86,12 +99,13 @@ keep() {
 import datetime, json, sys
 now = datetime.datetime.now(datetime.timezone.utc)
 times = [datetime.datetime.fromisoformat(copy["finish_time"]) for copy in json.load(sys.stdin) or []]
-sys.exit(not any(now - time < datetime.timedelta(hours=24) for time in times))' <<<"$kept"; then exit 0; fi
+sys.exit(not any(now - time < datetime.timedelta(hours=24) for time in times))' <<<"$kept"; then signal; exit 0; fi
       rm -f "$gap"
       if wal-g backup-push "$live" >"$data/archive-copy.log" 2>&1; then
         say 'made a full copy'
         # Eight daily copies: every minute of the last seven days, as long as the dumps are kept.
         wal-g delete retain FULL 8 --use-sentinel-time --confirm >>"$data/archive-copy.log" 2>&1 || say 'could not remove old copies'
+        signal
       else
         [[ -z "$hole" ]] || touch "$gap"
         say "the full copy failed: $(tail -n 1 "$data/archive-copy.log")"

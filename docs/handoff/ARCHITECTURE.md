@@ -48,7 +48,7 @@ The gateway refuses an account creation unless the API says that sign-up is open
 | Environment | Shape | Files |
 | --- | --- | --- |
 | Your computer | Two databases and Keycloak in Compose; API and website run on the host | [`infra/compose.local.yaml`](../../infra/compose.local.yaml) |
-| Staging and today's production | One server each, all services above | [`compose.dokploy.yaml`](../../compose.dokploy.yaml) |
+| Staging and today's production | One server each, all services above. The databases can send every change to storage elsewhere too ([HOST-005](decisions/HOST-005.md)), switched off | [`compose.dokploy.yaml`](../../compose.dokploy.yaml) |
 | Next production, no visitors yet | Three servers: two run the application, two hold the databases, and each has a voter for automatic takeover. Every database change can also go, encrypted, to storage in another region ([HOST-004](decisions/HOST-004.md)), switched off | [`compose.production-app.yaml`](../../compose.production-app.yaml), [`-database`](../../compose.production-database.yaml), [`-voter`](../../compose.production-voter.yaml), [ADR 038](../adr/038-three-server-production.md) |
 | During an install | A small separate page that says AccessLobby will be back | [`infra/holding-page`](../../infra/holding-page), [runbook](../runbooks/holding-page.md) |
 | On the monitoring server | The [public status page](https://status.accesslobby.com) that reads the checks made there, so it does not depend on AccessLobby | [`infra/status-page`](../../infra/status-page), [runbook](../runbooks/status-page.md) |
