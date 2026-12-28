@@ -9,8 +9,10 @@ import { MemberLabel, MemberListVisibilityForm, MemberName, OwnNameCard } from '
 import { AppShell } from '@/components/app-shell';
 import { AccountAccessState, ArrowLink, AvailabilityPanel, SurfaceCard } from '@/components/ui';
 import { companyPath } from '@/lib/company-checks';
+import { OrganizationAccountMerges } from '@/components/organization-account-merges';
 import { capabilityLabels } from '@/lib/company-access';
 import { loadMemberJobs, loadParticipants } from '@/lib/company-governance';
+import { loadOrganizationMerges, organizationMergeNotices } from '@/lib/organization-account-merges';
 import { loadOrganizationNotices, noticeCount, type NoticesLoad } from '@/lib/organization-notices';
 import { contextError, contextNotice } from '@/lib/context-errors';
 import { billingEnabled, billingPath } from '@/lib/billing';
@@ -193,7 +195,7 @@ export default async function OrganizationPage({ params, searchParams }: {
   const listsMembers = query?.section === 'overview' || query?.section === 'members',
     listsInvitations = manager && (query?.section === 'overview' || query?.section === 'invitations'),
     listsEmail = manager && (query?.section === 'overview' || query?.section === 'email-invitations');
-  const [memberResult, invitationResult, emailResult, transferResult, jobResult, participantResult, noticeResult] = await Promise.all([
+  const [memberResult, invitationResult, emailResult, transferResult, jobResult, participantResult, noticeResult, mergeResult] = await Promise.all([
     listsMembers ? loadOrganizationMembers(id, identity.person.id, memberQuery, identityApi) : null,
     listsInvitations ? loadOrganizationInvitations(id, identity.person.id, invitationQuery, identityApi) : null,
     listsEmail ? loadEmailInvitations(id, query?.emailInvitations ?? { status: 'pending' }, identityApi) : null,
@@ -204,6 +206,8 @@ export default async function OrganizationPage({ params, searchParams }: {
     listsMembers && manager ? loadParticipants(id, identityApi) : null,
     // NOTE-001: what needs this person's attention here.
     query?.section === 'settings' ? null : loadOrganizationNotices(id, identityApi),
+    // MRG-001: only owners may stop it, so only they ask.
+    role === 'owner' && query?.section !== 'settings' ? loadOrganizationMerges(id, identityApi) : [],
   ]);
   const jobOf = new Map(jobResult?.state === 'ready' ? jobResult.data.jobs.map(item => [item.personId, item.job]) : []);
   const stayOf = new Map(participantResult?.state === 'ready' ? participantResult.data.filter(item => !item.ended).map(item => [item.personId, item]) : []);
@@ -224,14 +228,17 @@ export default async function OrganizationPage({ params, searchParams }: {
   const settings = query?.section === 'settings';
   const transferKey = query?.transfer;
   const transferNotice = typeof transferKey === 'string' && Object.hasOwn(applicationTransferNotices, transferKey) ? applicationTransferNotices[transferKey] : null;
+  const mergeKey = query?.accountMerge, mergeNotice = mergeKey && Object.hasOwn(organizationMergeNotices, mergeKey) ? organizationMergeNotices[mergeKey]! : null;
   const transferSuccess = ['accepted', 'declined'].includes(transferKey ?? '');
   return <AppShell active="contexts" returnTo={path} title={overview.data.organization.name} description={`Your role here: ${role}.`}
     personStatus={identity.person.status} actions={manager && query?.section === 'overview' ? <a className="button button-primary button-compact" href="#invite">Invite people</a> : undefined}>
     {error && <p className="context-alert" role="alert">{error}</p>}
     {notice && <p className="context-alert context-success" role="status">{notice}</p>}
     {transferNotice && <p className={`context-alert${transferSuccess ? ' context-success' : ''}`} role={transferSuccess ? 'status' : 'alert'}>{transferNotice}</p>}
+    {mergeNotice && <p className={`context-alert${mergeNotice.role === 'status' ? ' context-success' : ''}`} role={mergeNotice.role}>{mergeNotice.text}</p>}
     <OrganizationTabs id={id} active={settings ? 'settings' : 'people'} />
     {noticeResult && <Notices org={id} path={path} notices={noticeResult} />}
+    <OrganizationAccountMerges id={id} viewerId={identity.person.id} merges={mergeResult} />
     {!settings && !overview.data.ownName && <OwnNameCard id={id} ownName={null} suggested={await currentPersonName()} />}
     {manager && <IncomingTransfers id={id} name={overview.data.organization.name} transfers={transfers} />}
     {!query ? <AvailabilityPanel title="These filters are not valid" description="Reset the view and choose supported filters." action={<Link className="text-link" href={path}>Reset organization view</Link>} /> :

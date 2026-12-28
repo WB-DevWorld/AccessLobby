@@ -103,6 +103,7 @@ At startup it reads [`config.ts`](../../apps/api/src/config.ts), finds the issue
 | Asking to be let in ([ENT-001](decisions/ENT-001.md)) | `v1/entry-requests/:clientId` for the person, `v1/applications/:id/entry-requests` for the app's managers | `application-entry-requests.ts` |
 | Who left an organization | `v1/organizations/:id/departures` ([LEAVE-001](decisions/LEAVE-001.md)) | `organization-departures.ts` |
 | Own account | `v1/account/*`: sessions, devices, connections, responsibilities, export, deletion, terms, recovery, history, identity check result | `account-*.ts`, `verification-results.ts` |
+| Joining two accounts (off) | `v1/account/merge/*`, `v1/organizations/:id/account-merges`. Nothing starts unless `ACCOUNT_MERGE_ENABLED` is `true` and the mail worker runs ([MRG-001](decisions/MRG-001.md)) | `account-merge.ts`, `account-merge-moves.ts`, `account-merge-mail.ts` |
 | Organizations | `v1/organizations/*`, `v1/contexts`, `v1/invitations/*` | `organizations.ts`, `organization-*.ts`, `email-invitations.ts` |
 | Company apps and access | `v1/organization-installations/*`, `v1/application-transfers/*`: groups, reasons, requests, reviews and their schedule, jobs, guests, lending, rule renewals ([RENEW-001](decisions/RENEW-001.md)); `v1/organizations/:id/access-report`; `v1/organizations/:id/notices` ([NOTE-001](decisions/NOTE-001.md)) ([RPT-001](decisions/RPT-001.md)) | `company-apps.ts`, `access-*.ts`, `access-review-scheduler.ts`, `rule-renewals.ts`, `organization-notices.ts`, `job-rules.ts`, `delegations.ts` |
 | Apps and their owners | `v1/applications/*`, `v1/application-groups/*`; test apps ([TST-001](decisions/TST-001.md)) under `v1/application-tests` | `applications.ts`, `application-*.ts`, `test-applications.ts` |
@@ -267,6 +268,7 @@ A simplified picture; the SQL decides. Migrations are applied in the order in [`
 | `093_platform_applications` | Which services may ask for the sign-in of new apps, and which app each asked for (PLT-001). Append-only. |
 | `094_application_entry_requests` | The newest question of each person to each restricted app they were not let into (ENT-001). It never grants entry. Deleted with the account. |
 | `095_company_access_separation` | The row-level security of `089` on 22 more tables ([SEC-010](decisions/SEC-010.md)): app access, jobs, guests, lent access, reviews, membership periods, installations and the staff import. |
+| `099_account_merges` | A person joins two accounts of their own ([MRG-001](decisions/MRG-001.md)): the merge and its proof, accepted apps, roles an owner agreed to, what moved (for undoing) and the warning emails. Email addresses are removed when the merge ends. |
 
 Person status is `active` or `suspended`. Rows are not deleted to suspend someone. IAM and identity use different databases. Do not add a foreign key from one product database to another.
 

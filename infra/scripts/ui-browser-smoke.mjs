@@ -97,6 +97,17 @@ const recoveryKey = Array(8).fill('0000').join('-'), recoveryId = '77777777-7777
 // REG-002: a second session whose token carries a name, and an account made today.
 const namedToken = `ui.${Buffer.from(JSON.stringify({ name: 'Ama Mensah', email: 'ama@example.test', sub: 'ui-named', sid: 'ui-named-session' })).toString('base64url')}.test`;
 let newAccount = false;
+// MRG-001: a person joins two accounts of their own, and an owner sees it.
+let merge = null, ownerMerges = [], mergeRecent = true, mergeOpen = true;
+const mergeId = '88888888-8888-4888-8888-888888888888', mergeCode = 'M'.repeat(43), mergeSoon = new Date(Date.now() + 1500_000).toISOString(), mergeLater = new Date(Date.now() + 7 * 864e5).toISOString();
+const mergeParts = (more = {}) => ({ apps: [{ clientId: 'notes', name: 'Notes', lastUsedAt: '2026-12-01T00:00:00.000Z' }, { clientId: 'stock-room', name: 'Stock room for every branch', lastUsedAt: '2026-11-01T00:00:00.000Z' }],
+  organizations: [{ id: '22222222-2222-4222-8222-222222222222', name: 'Sample organization', role: 'owner', keptRole: 'member', higherRole: 'needs_owner' }, { id: '22222222-2222-4222-8222-222222222223', name: 'Second organization', role: 'member', keptRole: null, higherRole: null }],
+  ownedApps: [{ id: '55555555-5555-4555-8555-555555555555', name: 'Owned sample app' }], runningServices: [], ...more });
+const mergeView = (status, more = {}) => ({ id: mergeId, status, closing: ['proving', 'joined'].includes(status) ? null : 'other', startedHere: true, otherEmail: status === 'proving' ? null : 'k•••@example.test', proofEndsAt: mergeSoon,
+  confirmedAt: null, waitEndsAt: ['waiting', 'merged', 'undone'].includes(status) ? mergeLater : null, mergedAt: null, undoUntil: ['merged', 'undone'].includes(status) ? mergeLater : null,
+  endedAt: ['stopped', 'undone'].includes(status) ? '2026-12-20T10:00:00.000Z' : null, endReason: status === 'stopped' ? 'account_stopped' : null,
+  ...(status === 'joined' ? { closeThis: mergeParts({ runningServices: [{ id: mergeId, name: 'Night report' }] }), closeOther: mergeParts() } : status === 'waiting' ? { moving: mergeParts() } : {}), ...more });
+const mergeState = () => ({ contract: 'accesslobby.account-merge.v0.1', available: mergeOpen, recentSignIn: mergeRecent, policy: { objectDays: 7, undoDays: 30, sittingMinutes: 30 }, merge });
 let savedKey = false, recoveryOpen = false, recoveryReview = false, operatorWaiting = null;
 let ownerChange = null, waitingChanges = null;
 // LEG-003: null = nothing published, otherwise the account's answer to version 2.0.
@@ -245,6 +256,14 @@ const api = createServer(async (req, res) => {
     await new Promise(resolve => setTimeout(resolve, 350));
     if (requestUrl.pathname === `/v1/organizations/${organizationId}/my-name`) { ownName = mutations.at(-1).body.name; return json({ contract: 'accesslobby.organization-member-names.v0.1', organizationId, personId, name: ownName }); }
     if (req.url === '/v1/session/end' && req.method === 'POST') return json({ contract: 'accesslobby.browser-session.v0.1', ended: true });
+    if (req.url.startsWith('/v1/account/merge/')) {
+      const step = req.url.split('/').at(-1); merge = mergeView({ start: 'proving', join: 'joined', confirm: 'waiting', stop: 'stopped', undo: 'undone' }[step]);
+      return json({ ...mergeState(), ...(step === 'start' ? { code: mergeCode } : {}), ...(step === 'undo' ? { notReturned: 0 } : {}) });
+    }
+    if (requestUrl.pathname === `/v1/organizations/${organizationId}/account-merges/${mergeId}`) {
+      ownerMerges = mutations.at(-1).body.action === 'stop' ? [] : ownerMerges.map(item => ({ ...item, higherRole: 'agreed' }));
+      return json({ contract: 'accesslobby.organization-account-merges.v0.1', organizationId, merges: ownerMerges });
+    }
     if (req.url === '/v1/account/recovery/key') { savedKey = true; return json({ ...recoveryState(), recoveryKey }); }
     if (req.url === '/v1/account/terms') { terms = 'accepted'; return json({ ...accountTerms(), changed: true }); }
     if (req.url === '/v1/admin/terms-versions') { const { body } = mutations.at(-1); termsPublished = [{ ...termsVersion(body.version, body.changes), publishedBy: personId, reference: body.reference, people: 0 }]; return json({ ...adminTerms(), changed: true }); }
@@ -383,7 +402,7 @@ const api = createServer(async (req, res) => {
   if (operatorRecords && req.url === '/v1/admin/access') return json({ contract: 'accesslobby.admin.v0.1', roles: ['support_reader'], capabilities: { read: true, reviewApplications: false } });
   if (operatorRecords && req.url.startsWith('/v1/admin/')) { res.statusCode = operatorRecords; return json({ error: 'fixture_record' }); }
   if (unavailable || (sectionsUnavailable && req.url !== '/v1/me')) { res.statusCode = 503; return json({ error: 'unavailable' }); }
-  if (req.url === '/v1/me') return json({ contract: 'accesslobby.identity.v0.1', person: { id: personId, status: 'active' }, ...(recoveryOpen ? { accountRecoveryOpen: true } : {}), ...(newAccount ? { newAccount: true } : {}) });
+  if (req.url === '/v1/me') return json({ contract: 'accesslobby.identity.v0.1', person: { id: personId, status: 'active' }, ...(recoveryOpen ? { accountRecoveryOpen: true } : {}), ...(merge?.status === 'waiting' ? { accountMergeOpen: true } : {}), ...(newAccount ? { newAccount: true } : {}) });
   if (requestUrl.pathname.startsWith('/v1/applications/directory/')) return appAnswer();
   if (requestUrl.pathname.startsWith('/v1/directory/pictures/') || requestUrl.pathname.startsWith(`/v1/applications/${appId}/pictures/`)) return pictureAnswer();
   if (requestUrl.pathname.startsWith('/v1/directory/organizations/')) return organizationAnswer();
@@ -393,6 +412,8 @@ const api = createServer(async (req, res) => {
     return json(organizationListingAnswer());
   }
   if (req.url === '/v1/account/recovery') return json(recoveryState());
+  if (req.url === '/v1/account/merge') return json(mergeState());
+  if (requestUrl.pathname === `/v1/organizations/${organizationId}/account-merges`) return json({ contract: 'accesslobby.organization-account-merges.v0.1', organizationId, merges: ownerMerges });
   if (req.url === '/v1/account/verification') return json({ contract: 'accesslobby.account-verification.v0.1', identity: { outcome: 'verified', decidedAt: '2026-12-20T10:00:00.000Z' } });
   if (req.url === '/v1/contexts') return json({ person: { id: personId }, contexts: [{ type: 'personal' }, ...(membership ? [{ type: 'organization', id: organizationId, name: 'Sample organization', role: 'owner', ...organizationFacts }] : []),
     ...(sameName ? [{ type: 'organization', id: otherId, name: 'sample  Organization', role: 'member', ...organizationFacts, organizationType: 'cooperative' }] : [])],
@@ -642,7 +663,7 @@ api.listen(3213, '127.0.0.1'); await once(api, 'listening');
 const output = resolve(web, '.next/standalone/apps/web');
 cpSync(resolve(web, 'public'), resolve(output, 'public'), { recursive: true });
 cpSync(resolve(web, '.next/static'), resolve(output, '.next/static'), { recursive: true });
-const server = spawn(process.execPath, [resolve(output, 'server.js')], { cwd: root, env: { ...process.env, WEB_BASE_URL: origin, API_INTERNAL_URL: apiOrigin, OIDC_ISSUER: `${apiOrigin}/iam`, OIDC_CLIENT_ID: 'accesslobby-web', SESSION_SECRET: key.toString('base64url'), PUBLIC_REGISTRATION_ENABLED: 'false', OUTSIDE_APPS_ENABLED: 'true', BILLING_ENABLED: 'true', OUTSIDE_SIGN_IN_ORIGIN: apiOrigin, NODE_ENV: 'production', HOSTNAME: '127.0.0.1', PORT: '3321' }, stdio: ['ignore', 'pipe', 'pipe'] });
+const server = spawn(process.execPath, [resolve(output, 'server.js')], { cwd: root, env: { ...process.env, WEB_BASE_URL: origin, API_INTERNAL_URL: apiOrigin, OIDC_ISSUER: `${apiOrigin}/iam`, OIDC_CLIENT_ID: 'accesslobby-web', SESSION_SECRET: key.toString('base64url'), PUBLIC_REGISTRATION_ENABLED: 'false', OUTSIDE_APPS_ENABLED: 'true', BILLING_ENABLED: 'true', ACCOUNT_MERGE_ENABLED: 'true', OUTSIDE_SIGN_IN_ORIGIN: apiOrigin, NODE_ENV: 'production', HOSTNAME: '127.0.0.1', PORT: '3321' }, stdio: ['ignore', 'pipe', 'pipe'] });
 let serverOutput = ''; server.stdout.on('data', chunk => serverOutput += chunk); server.stderr.on('data', chunk => serverOutput += chunk);
 let browser;
 const artifacts = resolve(root, 'artifacts/ui-refinement'); mkdirSync(artifacts, { recursive: true });
@@ -945,7 +966,7 @@ try {
     const problems = [];
     const paths = ['/', '/business', '/products', '/directory', '/directory/lunch-finder', '/help', '/privacy', '/recovery', '/verify-email', '/sign-out', '/account', '/apps', '/apps/manage',
       `/apps/manage/${appId}/grants`, `/apps/manage/${appId}/insights`, `/apps/manage/${appId}/connection`, `/apps/manage/${appId}/change`, `/apps/manage/${appId}/keys`, `/apps/manage/${appId}/notices`, `/apps/manage/${appId}/listing`, '/switch', '/accounts', '/apps/access', '/apps/connected', '/apps/connected/connected-sample-app/organization', '/apps/enter/stock-room', '/contexts', `/organizations/${organizationId}`, `/organizations/${organizationId}/apps`, `/organizations/${organizationId}/apps/${installationId}`, `/organizations/${organizationId}/apps/${installationId}/reviews`, `/organizations/${organizationId}/apps/${installationId}/rules`, `/organizations/${organizationId}/apps/people`, `/organizations/${organizationId}/apps/report`, `/apps/manage/${appId}/companies`, structure, `${structure}/${unitIds[1]}`, `/organizations/${organizationId}?section=email-invitations`, `/organizations/${organizationId}/members/change?change=remove&person=${otherId}`, `/invitations/${invitationId}`, `/organizations/${organizationId}/staff-import`, `/admin/organizations/${organizationId}/staff-import`, '/identity', '/identity/responsibilities', '/security', '/security/history',
-      '/security/recovery-key', '/recovery/request'];
+      '/security/recovery-key', '/recovery/request', '/accounts/merge', '/accounts/merge/closed'];
     for (const width of [320, 390, 768, 1024, 1920]) {
       await page.setViewportSize({ width, height: 900 });
       for (const path of [...listingPaths, ...developerPaths, ...appToolPaths, ...paths, '/trust', '/legal/privacy', '/legal/terms']) {
@@ -2104,6 +2125,48 @@ try {
     }
     writeFileSync(resolve(artifacts, 'accessibility.json'), JSON.stringify(results, null, 2));
     assert.deepEqual(results.filter(item => item.violations.length || item.touching.length), []);
+  });
+  await check('a person joins two accounts step by step, and an owner can stop it', async () => {
+    const shots = async name => { for (const [width, scheme] of [[320, 'light'], [1366, 'dark']]) {
+      await page.emulateMedia({ colorScheme: scheme }); await page.setViewportSize({ width, height: 900 }); await page.reload();
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${name} overflows at ${width}`);
+      if (axeSource) assert.deepEqual(await scanAccessibility(), [], `${name} at ${width}`);
+      await page.screenshot({ path: resolve(artifacts, `account-merge-${name}-${width}.png`), fullPage: true });
+    } };
+    const press = async (name, confirm) => { await page.getByRole('button', { name, exact: true }).click(); if (confirm) await page.getByRole('button', { name: 'Confirm change', exact: true }).click(); };
+    const card = name => page.getByRole('heading', { name, exact: true }).filter({ visible: true }).waitFor();
+    const holdsCode = async person => context.addCookies([{ name: 'al-merge', value: await new EncryptJWT({ kind: 'code', personId: person, code: mergeCode }).setProtectedHeader({ alg: 'dir', enc: 'A256GCM' }).setIssuedAt().setExpirationTime('1h').encrypt(key),
+      url: origin, httpOnly: true, sameSite: 'Lax' }]);
+    try {
+      companyLinked = false; mergeOpen = false; await page.goto(`${origin}/accounts/merge`); await card('Joining accounts is not open yet'); await shots('closed'); mergeOpen = true;
+      mergeRecent = false; await page.goto(`${origin}/accounts/merge`); await card('Step 1: confirm this account'); await page.getByRole('link', { name: 'Sign in again', exact: true }).waitFor(); mergeRecent = true;
+      await page.goto(`${origin}/identity`); await page.getByRole('link', { name: 'Join two accounts', exact: true }).click(); await card('Step 1: confirm this account'); await shots('start');
+      await press('Start'); await card('Step 2: sign in to your other account'); await shots('other');
+      assert.deepEqual(mutations.at(-1), { path: '/v1/account/merge/start', method: 'POST', body: { companySignIn: false } });
+      assert.doesNotMatch(page.url() + await page.content(), new RegExp(mergeCode));
+      merge = null; await holdsCode(otherId); await page.goto(`${origin}/accounts/merge`); await card('Step 2: confirm this account'); await shots('confirm-account');
+      await press('Yes, this is my other account'); await card('Step 3: choose the account that stays');
+      assert.deepEqual(mutations.at(-1), { path: '/v1/account/merge/join', method: 'POST', body: { code: mergeCode, companySignIn: false } });
+      await page.locator('input[name="close"][value="this"]').check(); await press('Continue'); await page.getByRole('link', { name: 'Stop it first', exact: true }).waitFor(); await shots('service');
+      await page.locator('input[name="close"][value="other"]').check(); await press('Show again'); await page.waitForURL('**close=other'); await card('Step 4: check and confirm'); await shots('choose');
+      for (const box of await page.locator('input[name="app"]').all()) await box.check();
+      await press('Join these accounts'); await card('Your accounts will be joined'); await shots('waiting');
+      assert.deepEqual(mutations.at(-1), { path: '/v1/account/merge/confirm', method: 'POST', body: { mergeId, close: 'other', acceptedApps: ['notes', 'stock-room'] } });
+      await page.goto(`${origin}/account`); await page.getByRole('link', { name: 'See the details', exact: true }).filter({ visible: true }).click(); await card('Your accounts will be joined');
+      await press('Stop', true); await page.waitForURL('**/accounts/merge?notice=stopped'); await card('Last time');
+      merge = mergeView('merged'); await page.goto(`${origin}/accounts/merge`); await card('Your accounts are joined'); await shots('joined');
+      await press('Undo', true); await page.waitForURL('**/accounts/merge?notice=undone'); await shots('undone');
+      await context.addCookies([{ name: 'al-merge', value: await new EncryptJWT({ kind: 'closed', accessToken: 'closed-account', mergeId, mergedAt: '2026-12-20T10:00:00.000Z', undoUntil: mergeLater, otherEmail: 'k•••@example.test' })
+        .setProtectedHeader({ alg: 'dir', enc: 'A256GCM' }).setIssuedAt().setExpirationTime('10m').encrypt(key), url: origin, httpOnly: true, sameSite: 'Lax' }]);
+      await page.goto(`${origin}/accounts/merge/closed`); await card('This account was joined with another one'); await shots('closed-account');
+      ownerMerges = [{ id: mergeId, closingPersonId: otherId, stayingPersonId: '44444444-4444-4444-8444-444444444445', endsAt: mergeLater, role: 'owner', stayingRole: 'member', higherRole: 'needs_owner' }];
+      await page.goto(`${origin}/organizations/${organizationId}`); await card('A member is joining two accounts');
+      await page.locator('#account-merges').scrollIntoViewIfNeeded(); await shots('owner');
+      await press('Agree to owner', true); await page.waitForURL('**accountMerge=role_agreed#account-merges'); await page.getByText('An owner agreed').waitFor();
+      await press('Stop it', true); await page.waitForURL('**accountMerge=stopped#account-merges');
+      assert.deepEqual(mutations.at(-1).body, { action: 'stop' }); assert.equal(await page.locator('#account-merges').count(), 0);
+      mutations.length = 0;
+    } finally { merge = null; ownerMerges = []; mergeOpen = true; mergeRecent = true; await context.clearCookies({ name: 'al-merge' }); await page.emulateMedia({ colorScheme: null }); await page.setViewportSize({ width: 1366, height: 900 }); }
   });
   await check('service failure can retry without re-entering authentication', async () => {
     unavailable = true; await page.goto(`${origin}/account`); await page.getByRole('button', { name: 'Try again', exact: true }).waitFor();

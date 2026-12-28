@@ -6,7 +6,8 @@ import { getLegalLinks } from '@/lib/legal-links';
 import { AccountAccessState, DataRow, StatusBadge, SurfaceCard } from '@/components/ui';
 import { signInServiceAccountUrl } from '@/lib/sign-in-settings';
 import { getCurrentIdentity, identityApi } from '@/lib/current-identity';
-import { RecoveryAlert } from '@/components/recovery-alert';
+import { accountMergeEnabled, accountMergePage } from '@/lib/account-merge';
+import { MergeAlert, RecoveryAlert } from '@/components/recovery-alert';
 import { TermsNotice } from '@/components/terms-notice';
 import { readAccountTerms } from '@/lib/account-terms';
 import { termsPage } from '@/lib/terms-acceptance';
@@ -76,6 +77,7 @@ export default async function IdentityProfile({ searchParams }: { searchParams: 
     : <span>Unavailable right now. <Link className="text-link inline-text-link" href="/recovery">Recovery &amp; help</Link></span>;
   return <AppShell active="identity" title="Your identity" description="Your AccessLobby ID, status and account settings." personStatus={identity.person.status}>
     <RecoveryAlert person={identity.person} />
+    <MergeAlert person={identity.person} />
     <TermsNotice terms={terms} />
     <section className="identity-hero compact-identity"><div className="identity-avatar" aria-hidden="true">AL</div><div className="identity-hero-copy"><h2>Your personal identity</h2><StatusBadge>{formatIdentityStatus(identity.person.status)}</StatusBadge></div><CopyIdentifier label="AccessLobby ID" value={identity.person.id} description="Your lasting ID, separate from app account IDs." /></section>
     <section className="context-grid">
@@ -112,6 +114,8 @@ export default async function IdentityProfile({ searchParams }: { searchParams: 
           <DataRow label="Download my data"><a className="text-link" href="/identity/export" download>Download (JSON file)</a></DataRow>
           {(terms?.current || Boolean(terms?.accepted.length)) && <DataRow label="Terms of service"><Link className="text-link" href={termsPage}>{terms!.acceptedAt ? 'See what you agreed to' : 'Read and answer'} →</Link></DataRow>}
         </dl>
+        {accountMergeEnabled() && <><h3>Two accounts?</h3>
+        <p>If you have two AccessLobby accounts, you can bring them together. <Link className="text-link inline-text-link" href={accountMergePage}>Join two accounts</Link></p></>}
         <h3>Delete my AccessLobby account</h3>
         <DeletionControl deletion={deletion} />
         <p>Each app keeps its own data. Deleting your account in one app removes only that app’s data and does not change your AccessLobby account or your other apps.</p>

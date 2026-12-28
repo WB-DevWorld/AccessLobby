@@ -16,7 +16,7 @@ const accountPages = new Map<string, string>([
   ['/apps/sharing', 'what you share'],
   ['/verify-email', 'email verification'], ['/two-step', 'two-step sign-in'], ['/switch', 'your apps'],
   ['/security', 'your sign-in methods and app sessions'], ['/security/history', 'your session history'],
-  ['/security/recovery-key', 'your recovery key'],
+  ['/security/recovery-key', 'your recovery key'], ['/accounts/merge', 'joining your two accounts'],
 ]);
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 function accountPage(value: unknown): string | null {
@@ -56,7 +56,7 @@ function accountListReturn(value: unknown): string | null {
   const page = new URLSearchParams(query).get('returnTo');
   const known = invitationLoginReturn(page) ?? accountPage(page) ?? operatorLoginReturn(page);
   const link = `/accounts?${new URLSearchParams({ returnTo: known ?? '' })}`;
-  return known && !known.startsWith('/accounts') && link === value ? link : null;
+  return known && known !== '/accounts' && !known.startsWith('/accounts?') && link === value ? link : null;
 }
 export function accountLoginReturn(value: unknown): string | null {
   return accountPage(value) ?? accountListReturn(value);
@@ -83,7 +83,7 @@ export function accountLoginDestination(value: unknown): string {
   if (path?.startsWith('/organizations/')) return 'the organization page';
   if (path?.endsWith('/grants')) return 'the app’s entry grants';
   if (path?.startsWith('/apps/enter/')) return 'your question to the app';
-  if (path?.startsWith('/accounts')) return 'your accounts in this browser';
+  if (path === '/accounts' || path?.startsWith('/accounts?')) return 'your accounts in this browser';
   if (path?.startsWith('/apps/open/')) return 'the app you came from';
   if (path?.startsWith('/apps/connected/')) return 'your choice of organization';
   if (path?.endsWith('/insights')) return 'the app’s insights';

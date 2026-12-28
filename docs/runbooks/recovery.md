@@ -25,7 +25,7 @@ If you must use `pg_restore` on a database that holds data, add `--single-transa
 
 ## After a restore, repeat what people stopped
 
-A backup also brings back permissions that people withdrew, accounts they asked to delete ([RST-002](../handoff/decisions/RST-002.md)), staff who were removed and access that was ended ([RST-003](../handoff/decisions/RST-003.md)) after it was taken. These steps belong to every restore of the AccessLobby database that people use. A drill in an isolated copy can leave them out.
+A backup also brings back permissions that people withdrew, accounts they asked to delete ([RST-002](../handoff/decisions/RST-002.md)), staff who were removed and access that was ended ([RST-003](../handoff/decisions/RST-003.md)) after it was taken. Accounts that were waiting to be joined ([MRG-001](../handoff/decisions/MRG-001.md)) are stopped by `apply` and counted as `mergesStopped`: people may have stopped them since. These steps belong to every restore of the AccessLobby database that people use. A drill in an isolated copy can leave them out.
 
 1. **Close the door, keep the API running.** Stop `web` and `iam-gateway`, on both servers if there are two. Nobody can change anything now.
 2. **Take the record from the damaged database**, before anything replaces it. On the server, as an administrator:
@@ -55,6 +55,8 @@ A backup also brings back permissions that people withdrew, accounts they asked 
    | `other_open_request` | The person has another open deletion request | Handle that one |
    | `app_without_key` | The app's removed key is gone again, and the backup does not know its newer one. The app cannot sign people in | Ask its manager to add the current key |
    | `suspended_app` | This app was suspended and the backup has it active | Suspend it again in the console |
+   | `merge_to_repeat` | This person had joined this account into another one, and the backup has both open again | Nothing is unsafe. Tell the person that both accounts are back and that they can join them again |
+   | `merge_undone` | This person had undone joining their accounts, but the backup has this account closed | Ask the person to undo it again, from either account, within the days shown there |
 
 6. **Compare the end dates of operator roles by hand** at `/admin/operators`. The record repeats what ended, not a date that was brought forward and has not come yet, and nothing that was given: new members, higher roles and new keys since the backup must be given again. A record made by a release before RST-003 says `accessIncluded: false`; then also compare every operator role, and tell organization owners to check their members and access.
 7. Start `iam-gateway` and `web`, check one sign-in, and put `OUTSIDE_APPS_ENABLED` back with the next deployment if the owner had opened it.
