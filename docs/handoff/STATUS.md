@@ -104,7 +104,7 @@ Workstreams that span several pull requests, one bullet each, with a blank line 
 
 - A Cloudflare cache rule for the public pages ([steps](../runbooks/public-page-cache.md), [PERF-001](decisions/PERF-001.md)).
 
-- Deleting the old staging's data, from 11 January 2027 on ([STG-002](decisions/STG-002.md)). Before that: a copy of its last backup off the server.
+- Deleting the old staging's data, from 11 January 2027 on ([STG-002](decisions/STG-002.md)).
 
 - For the alerts ([ADR 036](../adr/036-error-and-sign-in-alerts.md); watching staging since 22 December, production from its next install): one ordinary test account on staging and one on production, stored as repository secrets ([steps](../runbooks/public-uptime.md#sign-in-journey)). The monitoring stack has checked the six public addresses and read `/health/alerts` since 22 December, and its collector has run on the production server since 24 December ([ALR-002](decisions/ALR-002.md)).
 

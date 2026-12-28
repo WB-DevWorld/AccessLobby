@@ -1,6 +1,6 @@
 # Move Matlao to the new staging, then retire the old staging
 
-> **28 December 2026:** the old staging (`realjanelove.com` names) is stopped ([STG-002](../handoff/decisions/STG-002.md)). Matlao moved on 16 December. Of step 10, the backup and the stop are done; the copy off the server, the deletion and the DNS records are not. The text below describes the plan as it was.
+> **28 December 2026:** the old staging (`realjanelove.com` names) is stopped ([STG-002](../handoff/decisions/STG-002.md)). Matlao moved on 16 December. Of step 10, the backups and the stop are done; the deletion and the DNS records are not. The text below describes the plan as it was.
 
 Matlao's staging still signs in through the **old staging** (`accesslobby.realjanelove.com`, `iam.accesslobby.realjanelove.com`, `api.accesslobby.realjanelove.com`). The owner decided on 12 December 2026 ([GO-001](../handoff/DECISIONS_LOG.md#go-001)) that the **new staging** (`staging.accesslobby.com`, `stagingiam.accesslobby.com`, `stagingapi.accesslobby.com`) replaces it, and that the old one retires once the apps that use it have moved. No date was set and nothing has moved yet. This runbook is the order of work.
 
