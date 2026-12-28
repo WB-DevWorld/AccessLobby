@@ -266,6 +266,7 @@ A simplified picture; the SQL decides. Migrations are applied in the order in [`
 | `092_history_period_and_page_speed` | `history_period`, written only by the migration job, and `remove_old_history` for the three general history tables ([HIS-001](decisions/HIS-001.md)); `page_speed_days`, totals without a visitor ([SPD-001](decisions/SPD-001.md)) |
 | `093_platform_applications` | Which services may ask for the sign-in of new apps, and which app each asked for (PLT-001). Append-only. |
 | `094_application_entry_requests` | The newest question of each person to each restricted app they were not let into (ENT-001). It never grants entry. Deleted with the account. |
+| `095_company_access_separation` | The row-level security of `089` on 22 more tables ([SEC-010](decisions/SEC-010.md)): app access, jobs, guests, lent access, reviews, membership periods, installations and the staff import. |
 
 Person status is `active` or `suspended`. Rows are not deleted to suspend someone. IAM and identity use different databases. Do not add a foreign key from one product database to another.
 

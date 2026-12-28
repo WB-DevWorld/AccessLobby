@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { AuthenticatedSubject } from './auth.js';
+import { limitToOrganization } from './company-scope.js';
 import { ApplicationError } from './applications.js';
 import { lockApplicationManager } from './application-managers.js';
 import { OrganizationAssignmentStore } from './organization-assignments.js';
@@ -45,6 +46,7 @@ export class ExternalParticipantStore extends OrganizationAssignmentStore {
       if (!active.rowCount || !await lockApplicationManager(db, { owner_person_id: '', owner_organization_id: organizationId }, actor)) {
         return fail(404, 'organization_not_found');
       }
+      await limitToOrganization(db, organizationId);
       const member = (await db.query<{ id: string; role: string }>(`SELECT p.id,m.role FROM organization_membership_periods p
         JOIN organization_memberships m ON m.organization_id=p.organization_id AND m.person_id=p.person_id AND m.status='active'
         WHERE p.organization_id=$1 AND p.person_id=$2 AND p.ended_at IS NULL FOR SHARE OF p, m`, [organizationId, personId])).rows[0];
@@ -79,6 +81,7 @@ export class ExternalParticipantStore extends OrganizationAssignmentStore {
     if (!validId(organizationId)) return fail(404, 'organization_not_found');
     return this.transaction(actor, auth, async db => {
       if (!await lockApplicationManager(db, { owner_person_id: '', owner_organization_id: organizationId }, actor)) return fail(404, 'organization_not_found');
+      await limitToOrganization(db, organizationId);
       const rows = (await db.query<Row>(`SELECT x.term_id,p.person_id,x.kind,x.supplier_name,x.sponsor_person_id,x.ends_at,x.set_at
         FROM organization_external_participants x JOIN organization_membership_periods p ON p.id=x.term_id
         WHERE x.organization_id=$1 AND x.ended_at IS NULL ORDER BY x.ends_at,x.term_id LIMIT 500`, [organizationId])).rows;

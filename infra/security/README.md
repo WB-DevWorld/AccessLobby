@@ -19,7 +19,10 @@ earlier "no waivers" rule. It is deliberately narrow:
   red while any entry is pending, because publishing refuses that release.
 - `recorded` and `expires` are ISO dates. `expires` is the first day the entry
   stops working and must be 1 to 30 days after `recorded`. Renewing means a new
-  review, a new `recorded` date and a new justification check.
+  review, a new `recorded` date and a new justification check. One entry, the
+  Java one, is renewed under the owner's standing approval
+  ([DEP-003](../../docs/handoff/decisions/DEP-003.md)); its `reviewer` date is
+  then the renewal date.
 
 The audit fails on any unlisted HIGH or CRITICAL finding, on any expired
 entry, and on a missing, malformed or duplicate entry. Applied and unused
