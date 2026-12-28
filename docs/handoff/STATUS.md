@@ -86,6 +86,8 @@ Workstreams that span several pull requests, one bullet each, with a blank line 
 
 - An AI provider key in Dokploy (`ANTHROPIC_API_KEY`), with a $20 monthly limit at the provider, to switch on AI-written app descriptions ([DIR-002](decisions/DIR-002.md)).
 
+- For the January launch ([plan](../runbooks/launch-and-support.md), proposed): the day, who answers people, who stands in for the owner, and what proof is enough for a lost second step.
+
 - Later, the order for the load balancer, gateway and floating IP of the three production servers ([HOST-002](decisions/HOST-002.md)).
 
 - Two recovery rules the coordinator set for now ([REC-001](decisions/REC-001.md)): a 7-day wait with two operators, and refusing people who have no recovery key until ZeroTrust Verify is ready. Also a second identity operator, without whom no recovery can be completed.
