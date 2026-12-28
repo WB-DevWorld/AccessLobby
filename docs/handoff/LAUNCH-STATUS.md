@@ -1,6 +1,6 @@
 # AccessLobby status for the shops' launch (WooCommerce shops: 31 December 2026, 15:00; Matlao: no date)
 
-**Updated: 28 December 2026, 15:32 (Accra time, which is UTC).** Refreshed about every 15 minutes until the launch is finished. The other teams' repositories were last read at 15:32.
+**Updated: 28 December 2026, 15:37 (Accra time, which is UTC).** Refreshed about every 15 minutes until the launch is finished. The other teams' repositories were last read at 15:32.
 
 **The newest version is on the branch `claude/project-thread-2wrvl3`.** The file on `main` is a copy from the day it was merged. Updates stay on the branch because every merge to `main` installs a new release on staging and interrupts sign-in there for more than a minute. To read the newest version:
 
@@ -38,13 +38,13 @@ This page will say when our own steps start and finish.
 
 ## Readiness
 
-**Not fully ready. Sign-in for the launch works today, and no new AccessLobby production release is needed.** AccessLobby's production steps for the launch are finished since 16:18 on 24 December. Matlao turned on longer sign-ins at 18:56, which people paying by manual Mobile Money need. What is left is to see the first renewal on production, which needs one sign-in by the owner, kept open for 20 minutes.
+**AccessLobby's sign-in is ready for Thursday's opening of the WooCommerce shops; the opening as a whole is not.** The new release is on production since 28 December, and a real sign-in on the live CETECH shop works and lasted 25 minutes. Our part on Thursday: the go for the guest walk, card payments together with the owner, and refilling the stored pages. The opening also waits for the Delivery Engine's and ERPNext's steps from Wednesday evening on. Still untested: a sign-out at AccessLobby reaching the live shop, and the first sign-in renewal on matlao.com, which needs one sign-in kept open for 20 minutes.
 
 | Check | Result | Seen |
 | --- | --- | --- |
 | Production website, API and sign-in answer from outside | Passed | [Public check](https://github.com/WB-DevWorld/AccessLobby/actions/workflows/public-uptime.yml), 25 December 00:37 |
 | Production sign-in page opens | Passed. A full sign-in is not checked by machine, because no test account is stored | [Sign-in check](https://github.com/WB-DevWorld/AccessLobby/actions/workflows/sign-in-journey.yml), 23 December 07:10 |
-| Staging runs main's newest release | Yes: `c35e2fb`, since 05:43 on 27 December (documents and checks only). A switch between two real accounts worked at 05:25 on the version before (`4a20404`), and the full sign-in test passed at 03:13 on the one before that (`639ee9c`), both run by the CETECH shop's team | `/health/ready`, 28 December 15:32 |
+| Staging runs main's newest release | Yes: `c35e2fb`, since 05:43 on 27 December (documents and checks only). A switch between two real accounts worked at 05:25 on the version before (`4a20404`), and the full sign-in test passed at 03:13 on the one before that (`639ee9c`), both run by the CETECH shop's team | `/health/ready`, 28 December 15:37 |
 | Matlao's new sign-in code works with the older AccessLobby on production | Yes, by reading both sources. Not tried signed in | 23 December, Matlao `7f0bdd2` against AccessLobby `94baac1` |
 
 ## What AccessLobby owns
@@ -54,7 +54,7 @@ Sign-in, sign-up, email verification, password reset, two-step sign-in, the pers
 ## Done
 
 - Matlao is registered and active on production and on staging. Sign-up is open on AccessLobby's production.
-- Production runs `94baac1` (installed 14 December), since 27 December, 20:07 UTC, with a small addition for app sign-ins of up to 12 hours. The plan to leave it there until after the opening no longer holds: the WooCommerce shop needs AccessLobby to launch, and that probably takes a newer version. No date is set, and the owner has not approved an update yet. Matlao's username repair, which had to come first, is on matlao.com since 20:32 on 27 December ([issue 377](https://github.com/WB-DevWorld/AccessLobby/issues/377)); a real sign-in there with the new version is not tried yet.
+- **Production runs `79b9883`, the same release as staging, since 15:11 UTC on 28 December,** with the owner's yes. Sign-in was away for 57 seconds. The owner signed in afterwards and checked the live CETECH shop (15:36). Not tested on production yet: an email from the new release, and a sign-in on matlao.com since then. Matlao's username repair is on matlao.com since 20:32 on 27 December ([issue 377](https://github.com/WB-DevWorld/AccessLobby/issues/377)).
 - The client secret step for Matlao is done on production and tested with a real sign-in (24 December, 16:18).
 - Matlao's guide has a section on what to do before the 26th. The owner has it and passes it on.
 - Matlao's change M-149 was compared with both AccessLobby releases. Production refuses the newer organization contract with `unsupported_memberships_contract`, which is the answer Matlao's fallback expects. The refusal reasons Matlao shows match the ones production sends.
@@ -172,6 +172,7 @@ Read from their branches and documents. AccessLobby has not checked their live s
 
 | Time | What |
 | --- | --- |
+| 28 Dec 15:37 | **AccessLobby's production release is done and stays** (`79b9883`; issue 413, 15:37). The owner signed in and checked the live CETECH shop: "all fine" (15:36). No failed request was seen from 15:12 to 15:35. Not tested yet: an email from the new release, and a sign-in on matlao.com since then. |
 | 28 Dec 15:32 | **The real sign-in on AccessLobby's production after the release is still missing,** so our "done" isn't written yet. From outside, the live CETECH shop's sign-in link opens our sign-in page as before (15:13), and all our addresses answer. **Tool Tracker's turn on the shared staging server runs since 15:31** (issue 367), then Medusa. **Matlao plans production servers of its own** and has asked the monitoring, data platform and ERPNext teams about them; nothing is asked of AccessLobby. |
 | 28 Dec 15:17 | **AccessLobby's production release is installed, but not confirmed yet.** Production runs `79b9883` since 15:11 UTC; sign-in was away for 57 seconds, and the website, the API and the sign-in page for matlao.com open. The last check, a real sign-in, is still missing, and going back stays possible until then. **Matlao's release 7 is on staging** since 15:10, with 20 GB free afterwards (issue 367); Tool Tracker is next, then Medusa. |
 | 28 Dec 15:08 | **AccessLobby's production release starts at 15:10 UTC** (`79b9883`, the version on staging). Sign-in, website and API on production are away for about 3 minutes; please allow up to 10. "Done" follows on issue 413 after the checks. |
