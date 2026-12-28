@@ -173,7 +173,7 @@ Both databases every hour to another region, taken on server 2 whether its datab
 | Sign-in | `iam-db` | `keycloak` | `keycloak` |
 | AccessLobby | `identity-db` | `accesslobby` | `accesslobby` |
 
-For both: type PostgreSQL, the destination in another region with **encryption on**, a prefix of their own, every hour (`15 * * * *` for sign-in, `20 * * * *` for AccessLobby), keep 168, which is 7 days (owner, 28 December 2026). Run each once by hand and check that the file is not empty. Keep the destination's encryption key in the password manager: without it no backup can be read.
+For both: type PostgreSQL, the destination in another region with **encryption on**, a prefix of their own, every hour (`15 * * * *` for sign-in, `20 * * * *` for AccessLobby), keep 168, which is 7 days (owner, 28 December 2026). Add one a day under a prefix of its own, keep 35. Run each once by hand and check that the file is not empty. Keep the destination's encryption key in the password manager: without it no backup can be read.
 
 Dokploy runs `pg_dump` inside the container at `localhost`, without a password. `patroni.yml` allows that since 24 December 2026; an older database service answers "no password supplied". Deploy both database services once before setting this up (section 5).
 
