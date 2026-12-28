@@ -167,6 +167,7 @@ test('fixed browser security headers apply to every path, with no-referrer on au
   // Exactly the files the proxy leaves alone get a fixed HTTPS-only header; documents get theirs from the proxy, once.
   assert.deepEqual(rules.filter(rule => rule.headers.some(header => header.key === 'Strict-Transport-Security' && header.value === 'max-age=31536000')).map(rule => rule.source).sort(),
     ['/_next/image/:path*', '/_next/static/:path*', '/favicon.ico', '/icons/:path*', '/manifest.webmanifest', '/offline.html', '/robots.txt', '/sw.js']);
+  assert.equal(nextConfig.images?.unoptimized, true, 'No page uses the picture resizer, so its public address stays off');
 });
 
 test('proxy sends a fresh nonce CSP to Next.js and the browser, and HSTS only for an HTTPS origin', async () => {

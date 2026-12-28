@@ -5,6 +5,8 @@ import { authReferrerPolicy, offlinePageContentSecurityPolicy, proxyExcludedPath
 const noStore = { key: 'Cache-Control', value: 'private, no-store, max-age=0' };
 const config: NextConfig = {
   output: 'standalone',
+  // No page resizes pictures on the server, so the public resizing address stays off.
+  images: { unoptimized: true },
   // Fixed headers only. headers() is evaluated at build time, so the CSP nonce
   // and the HTTPS-only HSTS header are added per request by proxy.ts instead.
   async headers() {
