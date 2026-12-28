@@ -6,12 +6,14 @@ import { pathToFileURL, fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 
 const workerSha256 = 'ecde548e8472f7195c977da282774e9f4c56250835a19c121cc856a7a615565a';
-const provisionerSha256 = '66b9923dd1407d98dc78d2ad5f9f835ef3795748c7d8884e54bf2697fe0031b4';
-// The pin above registers apps with limited tokens (SCO-001). Two earlier builds
-// stay accepted: main from 2e9f5c5 until that change, for installed releases, and
-// the one before it, for the reviewed fixture images of 28-30 November. The next
-// iam-config run limits any app they register.
+const provisionerSha256 = 'ecef6d84ef3f97cd07c95cda0e6b22e96661d034d18447b1f04c0589a7cd41db';
+// The pin above also refuses an app of a suspended organization (ORG-003). Three
+// earlier builds stay accepted. The first is for installed releases from before
+// that, which cannot suspend an organization either. The other two are from before
+// limited tokens (SCO-001): main from 2e9f5c5 until that change, and the reviewed
+// fixture images of 28-30 November. The next iam-config run limits any app they register.
 const acceptedProvisionerSha256 = Object.freeze([provisionerSha256,
+  '66b9923dd1407d98dc78d2ad5f9f835ef3795748c7d8884e54bf2697fe0031b4',
   '1c45e80b4a9914f904844be58eaee605d773e1b648e2e524baa42780cf149320',
   '129cca64294120a8a9bde2edc4f5dfbea4f282e18228da265d775fe11c98cffc']);
 // Covers scoped-client setup, the worker's five-minute lease, and independent
