@@ -44,7 +44,7 @@ function callback(options: { pending?: Record<string, unknown>; session?: string
           if (options.sessionReadable) return { accessToken: 'still-valid' };
           throw new Error('expired');
         },
-        sessionCookieSeconds: 2592000,
+        sessionCookieSeconds: 2592000, sessionOver: async () => !options.sessionReadable,
         exchange: async () => { exchanges++; return { access_token: 'owned-access', expires_at: Math.floor(Date.now() / 1000) + 300 }; },
         sealUntil: async () => 'owned-new-session',
         clearCookie: (response: NextResponse, name: string) => response.cookies.set(name, '', { maxAge: 0 }),
