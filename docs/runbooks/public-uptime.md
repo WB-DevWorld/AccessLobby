@@ -41,7 +41,7 @@ One incident can raise several emails, one for each run in the 12 hours after it
 
 `.github/workflows/sign-in-journey.yml` is scheduled at 12 and 42 minutes past the hour, with the same delays. The log names the step that failed: `sign_in_page`, `sign_in`, `account_page` or `sign_out`.
 
-Without a test account it stops after the sign-in form and shows a warning. To check the whole journey, create one ordinary account per environment:
+Both environments have a stored test account since 28 December 2026, and the whole journey [passed on both](https://github.com/WB-DevWorld/AccessLobby/actions/runs/52329376518) that day. Without one it stops after the sign-in form and shows a warning. To replace an account, create one ordinary account per environment:
 
 1. Sign up at the environment's website with an address the owner controls, and confirm the email.
 2. Give it no organization, app or administrator role, and don't turn on two-step sign-in. Use a long random password that is used nowhere else.
