@@ -139,6 +139,7 @@ try {
     await says(page, 'Request saved.');
     await page.goto(await page.locator('.surface-card', { hasText: appName }).getByRole('link', { name: 'Manage request and progress' }).getAttribute('href').then(href => origin + href));
     appPath = new URL(page.url()).pathname; applicationId = appPath.split('/').at(-1);
+    await page.locator('#domain-verification code').nth(1).filter({ visible: true }).waitFor();
     const [host, value] = await page.locator('#domain-verification code').allInnerTexts();
     await page.getByRole('button', { name: 'Verify DNS record' }).click();
     await says(page, 'DNS record not found');
@@ -150,6 +151,7 @@ try {
   await step('an ordinary person cannot open the operator console', kofi.page, async () => {
     const { page } = kofi;
     await page.goto(`${origin}/admin`);
+    await page.waitForLoadState('networkidle');
     assert.equal(await page.getByRole('link', { name: 'Applications' }).count(), 0);
   });
   await step('a new operator sets up an authenticator app before the console opens', efua.page, async () => {
@@ -170,6 +172,7 @@ try {
     await page.fill('#review-reference', `journeys-${tag}`);
     await confirm(page, 'Approve first-party review');
     await page.goto(`${origin}/admin/activations`);
+    await page.waitForLoadState('networkidle');
     if (await page.getByRole('button', { name: 'Turn on automatic activation' }).count()) {
       await page.fill('#automation-reference', `journeys-${tag}`);
       await confirm(page, 'Turn on automatic activation');

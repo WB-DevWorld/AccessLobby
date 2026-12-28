@@ -55,6 +55,8 @@ async function openPage(person, path) {
   assert.equal(response.status(), 200, `${path} answers 200`);
   await at(person.page, path);
   await person.page.locator('h1').filter({ visible: true }).first().waitFor();
+  // The rest of the page can still be arriving. A missing part would read as "there is none".
+  await person.page.waitForLoadState('networkidle');
   assert.doesNotMatch(await person.page.locator('body').innerText(), /could not be (checked|loaded|confirmed)|cannot be checked|Sign in to continue/, `${path} is complete`);
 }
 async function signOutEverywhere(person) {
