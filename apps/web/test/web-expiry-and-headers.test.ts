@@ -60,7 +60,9 @@ test('shared sign-out reaches RP-initiated logout when the web cookie expired or
       method: 'POST', body: 'scope=all', headers: { origin, 'content-type': 'application/x-www-form-urlencoded',
         ...(cookie ? { cookie: `al-session=${cookie}; al-context=old` } : {}) } });
     assert.equal((await logout(request(expired, 'https://attacker.example'))).status, 403, 'CSRF origin check remains first');
-    for (const cookie of [expired, 'not-an-encrypted-session', undefined]) {
+    const justExpired = await new EncryptJWT({ accessToken: 'expired-server-only-token' }).setProtectedHeader({ alg: 'dir', enc: 'A256GCM' })
+      .setIssuedAt(now - 900).setExpirationTime(now - 1).encrypt(secret);
+    for (const cookie of [expired, justExpired, 'not-an-encrypted-session', undefined]) {
       const response = await logout(request(cookie));
       assert.equal(response.status, 303);
       const destination = new URL(response.headers.get('location')!);

@@ -44,7 +44,7 @@ What each kind of test proves, what it cannot prove, and which to write for a ch
 
 ## Where proof is missing
 
-- **Signed-in pages on staging** wait for ordinary test accounts ([known issues](ISSUES_AND_KNOWN_LIMITATIONS.md)).
-- **Load:** measured on a local copy only: 50 people at a time without a failure, 95% of pages within 500 ms with 10 at a time ([report](../qa/signed-in-load-2026-12-24/README.md)). Not measured on real servers, and signing in was not part of it.
+- **Signed-in pages on staging** wait for two ordinary test accounts. The [walk](../runbooks/signed-in-journeys.md#the-staging-walk) that uses them is ready ([known issues](ISSUES_AND_KNOWN_LIMITATIONS.md)).
+- **Load:** measured on a local copy only: 50 people at a time without a failure, 95% of pages within 500 ms with 10 at a time ([report](../qa/signed-in-load-2026-12-24/README.md)). Whole journeys with real sign-ins: 50 people at a time without a failure, also on a local copy, 28 December ([runbook](../runbooks/signed-in-journeys.md)). Not measured on real servers.
 - **Test coverage in percent** is not measured, so no figure is claimed. The [CI workflow](../../.github/workflows/ci.yml) shows what runs.
 - **An independent security test** has not been recorded in this repository.
