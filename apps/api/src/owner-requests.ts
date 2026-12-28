@@ -72,7 +72,7 @@ const organizationEvent = (db: PoolClient, organizationId: string, actor: string
 
 /** Closes open requests whose time ran out, or whose owner has signed in to any connected app since. AccessLobby's own
  * website is covered by `signedIn`. Pass an organization to look at that one only. */
-async function settle(db: PoolClient | Pool, organizationId: string | null) {
+export async function settle(db: PoolClient | Pool, organizationId: string | null) {
   await db.query(`UPDATE organization_owner_requests r SET code=NULL,closed_at=clock_timestamp(),status=CASE WHEN s.seen THEN 'owner_active' ELSE 'expired' END
     FROM (SELECT o.id,EXISTS(SELECT 1 FROM person_application_connections c WHERE c.person_id=ANY(o.earlier_owners) AND c.last_signed_in_at>o.requested_at) AS seen
       FROM organization_owner_requests o WHERE o.closed_at IS NULL AND ($1::uuid IS NULL OR o.organization_id=$1)) s
