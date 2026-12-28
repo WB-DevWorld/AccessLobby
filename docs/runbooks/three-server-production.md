@@ -233,7 +233,9 @@ A database with a missing value refuses to start and says which. Every command b
 
 **Rehearsed on 24 December 2026** on simulated servers with small databases. Both databases went back to a chosen second before and after a takeover: no saved row was missing and none was too new. Making the second databases took about 11 seconds for both. A wrong minute, key, server or name was refused. With the storage away, no saved change was lost. After losing every server, new databases held the last stored change. With the whole application, a damaged account came back and the person signed in again. That took about 4 minutes, most of it the two deployments.
 
-**Not proven yet:** the record of what people stopped together with this swap, real storage, real amounts of data, the memory it needs under load, and the steps on the real servers. **Not covered:** an alert when the archive falls behind.
+**Rehearsed on 28 December 2026** together with the record of what people stopped ([RST-002](../handoff/decisions/RST-002.md)): one suspension and one deletion request made after the chosen second were applied again, on both servers. That took 137 seconds in all.
+
+**Not proven yet:** real storage, real amounts of data, the memory it needs under load, and the steps on the real servers. **Not covered:** an alert when the archive falls behind.
 
 ## Monitoring
 
@@ -249,12 +251,31 @@ At the switch, the public addresses in `PROBE_URLS` and `ALARM_URLS` stay the sa
 
 ## 8. The switch (needs the owner's yes)
 
-1. Rehearse this whole section with a copy of the data and note the time it takes.
-2. Check the four things that must be there first: the load balancer with a test host name, the certificate on both servers, backups with one restore done, and all three collectors. Then announce a short stop. Stop the application on the old server.
-3. Dump both databases there, restore them into the main databases on server 3, and compare the number of people, apps and sign-in clients.
-4. Install the same release on servers 1 and 2. Check `node-health`, and one sign-in by a test host name.
-5. Point Cloudflare's three names at the load balancer. Check one sign-in through each connected app.
-6. Keep the old server stopped but whole. **Way back:** point Cloudflare at it again and start it. Anything changed since step 2 would be lost, so decide within the first hour.
+**Rehearsed on 28 December 2026** on simulated servers, from the release production ran then to this one, with made-up accounts. Sign-in was away 54 seconds, and 56 seconds with 20,000 accounts. Going back took 34 seconds. The real switch takes longer: the files travel between servers, a person checks before the names move, and Cloudflare needs its own time. Announce more than the rehearsal took.
+
+**Before the day**
+
+1. Check the four things that must be there first: the load balancer with a test host name, the certificate on both servers, backups with one restore done, and all three collectors.
+2. Copy these settings from the old server to `application-1` and `application-2` in Dokploy. The owner does this; nobody sends the values in a message.
+   - `IAM_ADMIN_USERNAME` and `IAM_ADMIN_PASSWORD`. The moved sign-in database holds the old administrator. With the new servers' own password the settings job stops with "was not ready for reconciliation", and sign-in stays away.
+   - `SESSION_SECRET`, so that people stay signed in.
+   - `PUBLIC_REGISTRATION_ENABLED`, `IAM_VERIFY_EMAIL`, `IAM_RESET_PASSWORD_ENABLED`, `IAM_TERMS_ACCEPTANCE_REQUIRED` and `OPERATOR_MFA_REQUIRED`. The setup script switches the first four off and the last one on, for a test install.
+
+   After this `setup_three_servers.py settings.json` lists these names as different from the plan, and its `--deploy` refuses. Deploy the two application services in Dokploy itself. The mail settings need nothing: they come along in the database.
+3. Leave `application-1` and `application-2` stopped, with their images already on the servers. Any test accounts on the new servers disappear at the switch.
+
+**The switch**
+
+1. Announce a short stop. Stop the application on the old server, but not its databases.
+2. Dump both databases there. Restore each beside the empty one on the main database server and put it in its place, as `production-restore.sh` does. The second database server follows by itself.
+3. Deploy `application-1`. It brings the databases up to the new release. Compare the number of people, apps and sign-in clients with the old server.
+4. Check `node-health`, and one sign-in by a test host name. Then point Cloudflare's three names at the load balancer.
+5. Deploy `application-2`. Nothing is away meanwhile.
+6. Check one sign-in through each connected app.
+
+Keep the old server stopped but whole. **Way back:** stop both new application services, start the old application, and point Cloudflare at it again. People who were signed in before the switch still are. Anything changed since the stop is lost, so decide within the first hour.
+
+**Not proven yet:** copying the files between real servers, Cloudflare's change, OVH's load balancer, and real amounts of data. A renewal, on the old server, of a session that was made or renewed on the new ones was not tried: expect those people to sign in again.
 
 ## Rehearsal
 

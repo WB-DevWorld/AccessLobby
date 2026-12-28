@@ -64,14 +64,12 @@ class ProductionTopologyTests(unittest.TestCase):
         copies = {name: self.app["services"][name]["environment"]["API_COPIES"] for name in ("api", "iam-gateway")}
         self.assertEqual(copies, {"api": "2", "iam-gateway": "2"})
 
-    def test_two_gateways_together_allow_no_more_than_one(self):
+    def test_two_gateways_share_the_rate_of_one(self):
         source = (ROOT / "infra/iam-gateway/default.conf").read_text(encoding="utf-8")
 
-        def limits(text):
-            return ([int(value) for value in re.findall(r"^\s*limit_req_zone .* rate=(\d+)r/m;", text, re.M)],
-                    [int(value) for value in re.findall(r"^\s*limit_req zone=\S+ burst=(\d+) nodelay;", text, re.M)])
-        rates, bursts = limits(source)
-        self.assertEqual((len(rates), len(bursts)), (source.count("rate="), source.count("burst=")))
+        rate = re.compile(r"^(limit_req_zone .* rate=)(\d+)(r/m;)$", re.M)
+        self.assertEqual(len(rate.findall(source)), source.count("rate="))
+        half = rate.sub(lambda found: f"{found[1]}{int(found[2]) // 2}{found[3]}", source)
         with tempfile.TemporaryDirectory() as folder:
             file = Path(folder, "default.conf")
             file.write_text(source, encoding="utf-8")
@@ -83,9 +81,7 @@ class ProductionTopologyTests(unittest.TestCase):
             self.assertEqual(file.read_text(encoding="utf-8"), source)
             for _ in range(2):  # A restart divides the original, not the half.
                 self.assertEqual(start("2"), 0)
-                half_rates, half_bursts = limits(file.read_text(encoding="utf-8"))
-                self.assertTrue(all(0 < 2 * half <= whole for half, whole in zip(half_rates, rates, strict=True)))
-                self.assertTrue(all(0 < 2 * (half + 1) <= whole + 1 for half, whole in zip(half_bursts, bursts, strict=True)))
+                self.assertEqual(file.read_text(encoding="utf-8"), half)
             for wrong in ("0", "10", "two"):
                 self.assertNotEqual(start(wrong), 0)
 
