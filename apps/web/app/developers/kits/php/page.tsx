@@ -100,7 +100,9 @@ if (in_array($organization['state'], ['not_chosen', 'ended'])) {
 
     <section id="existing"><h2>8. Connect accounts you already have</h2>
       <p>For an app that had its own sign-in first. Each person proves both accounts, sees them side by side and says yes. Read <Link href="/developers/moving">Move your users in</Link> first: it has the table for the links and the whole plan.</p>
-      <Code label="Connecting an account in PHP">{`$account = "$oldSessionId:$oldUserId"; // your old sign-in
+      <Code label="Connecting an account in PHP">{`use AccessLobby\\Kit\\{Person, SignInError};
+
+$account = "$oldSessionId:$oldUserId"; // your old sign-in
 
 // A button for someone signed in the old way
 $reply = $accessLobby->connect($account, '/account/connect');
@@ -110,10 +112,13 @@ $waiting = $accessLobby->pendingConnection($account);
 $waiting?->person->email; // null when nothing waits: offer the button again
 
 // The form on that page sends a POST
-$reply = $accessLobby->finishConnection($method, $originHeader, $account, function (Person $person) use ($oldUserId) {
-    if (!addLink($oldUserId, $person)) throw new SignInError('already_connected', 'link_exists');
+$save = function (Person $person) use ($oldUserId) {
+    if (!addLink($oldUserId, $person)) {
+        throw new SignInError('already_connected', 'link_exists');
+    }
     return ['userId' => $oldUserId]; // becomes $session->data
-}, '/account');`}</Code>
+};
+$reply = $accessLobby->finishConnection($method, $originHeader, $account, $save, '/account');`}</Code>
       <p>Send <code>$reply</code> as in the routes above. In plain PHP, that is <code>$reply-&gt;send()</code>.</p>
       <ul>
         <li>Give <code>account</code> your old session’s ID and the user’s ID, read on your server. If either changes on the way, nothing is connected.</li>

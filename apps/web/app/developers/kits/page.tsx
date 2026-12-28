@@ -105,7 +105,9 @@ return accessLobby.signIn(new Request(start), { email: order.email });`}</Code>
 
     <section id="existing"><h2>10. Connect accounts you already have</h2>
       <p>For an app that had its own sign-in first. Each person proves both accounts, sees them side by side and says yes. Read <Link href="/developers/moving">Move your users in</Link> first: it has the table for the links and the whole plan.</p>
-      <Code label="Connecting an account in Node.js">{`const account = \`\${old.sessionId}:\${old.userId}\`; // your old sign-in
+      <Code label="Connecting an account in Node.js">{`import { SignInError } from '@accesslobby/node-kit';
+
+const account = \`\${old.sessionId}:\${old.userId}\`; // your old sign-in
 
 // A button for someone signed in the old way
 return accessLobby.connect(request, { account, confirmPath: '/account/connect' });
@@ -119,7 +121,9 @@ return accessLobby.finishConnection(request, {
   account,
   returnTo: '/account',
   async save(person) {
-    if (!await addLink(old.userId, person)) throw new SignInError('already_connected', 'link_exists');
+    if (!await addLink(old.userId, person)) {
+      throw new SignInError('already_connected', 'link_exists');
+    }
     return { userId: old.userId }; // becomes session.data
   },
 });`}</Code>
