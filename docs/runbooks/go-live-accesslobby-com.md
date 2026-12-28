@@ -184,6 +184,17 @@ Do this separately for each environment, with a sender mailbox for that environm
 2. Wait for one scheduled run of each. Confirm the objects exist off-host and have a non-zero size and a checksum.
 3. **Restore test** ([recovery.md](recovery.md)): restore both dumps into isolated empty databases with no public route. Start the same pinned IAM and API against them, and check person and link counts, the issuer, and a test sign-in. Record the date, backup times, duration and result privately, with a safe reference in `CURRENT-WORK.md`. Production is not "live" until this has passed once.
 
+### A full release by hand
+
+Production was moved this way on 28 December 2026 ([REL-007](../handoff/decisions/REL-007.md)), away for 69 seconds. The workflow in section 10 changes only the API and website images, so it does not fit a release that also changes the sign-in service, the gateway or the Compose file. **[OWNER]** Each release needs the owner's yes.
+
+1. Install the release on staging and check it. Hold the merge queue: the production service deploys from `main`, so `main` must still be exactly the release commit when you press Deploy.
+2. On the server, download the release's images first, and run its `migrate` and `iam-config` jobs on a restored copy of production's own databases, on a network of their own. Compare every table's row count. Remove the copy.
+3. Check section 7's count, the leftover container names and the free memory and disk. Dump both databases, test each dump with `pg_restore --list`, and keep a copy of the service's code folder with its `.env`. This is the way back.
+4. In Dokploy → Environment, change the four image digests and `GIT_SHA`, and save. The editor is locked until its eye button shows the values: **take no screenshot and don't scroll with an automated browser while they show**, because that also returns a picture.
+5. Press **Deploy** once. Use **Rebuild** instead when you change a value within the release that is already installed: Deploy would fetch today's `main`.
+6. Check the containers and digests, the exit codes of `migrate` and `iam-config`, the row counts, `/health/ready`, a real sign-in on the website and one in a connected app. Give the [holding page](holding-page.md) the new gateway image.
+
 ## 10. Later production releases (workflow)
 
 `.github/workflows/promote-production.yml` is manual only. It runs `infra/scripts/staging_candidate.py` and `infra/operations/promote_staging.py --target production`, the same checks as staging.

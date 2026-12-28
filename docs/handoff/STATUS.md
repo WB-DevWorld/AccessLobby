@@ -10,21 +10,19 @@ Current state only, kept short. Read this after [AGENTS.md](../../AGENTS.md) and
 
 | Environment | Running | How it gets there | Evidence |
 | --- | --- | --- | --- |
-| Production (`accesslobby.com`, OVH d2-8) | `94baac1` (14 December), Keycloak 26.8.2, PostgreSQL 17.11 | Manual `Promote production` run, only after the owner says yes for that release | `/health/ready` read 21 December 19:05 UTC |
+| Production (`accesslobby.com`, OVH d2-8) | `79b9883` (installed 28 December 2026, 15:11 UTC), migrations to 094, Keycloak 26.8.4, PostgreSQL 17.12, `OPERATOR_MFA_REQUIRED=false` | By hand in Dokploy, only after the owner says yes for that release ([steps](../runbooks/go-live-accesslobby-com.md#a-full-release-by-hand)) | [REL-007](decisions/REL-007.md): `/health/ready`, container digests, a new sign-up with its email, and the owner's sign-ins on the website and in the live CETECH shop, 28 December |
 | New staging (`staging.accesslobby.com`) | Main's newest published release: `6c0c979` on 24 December 21:55 UTC (Keycloak 26.8.4, PostgreSQL 17.12, operator two-step on: `OPERATOR_MFA_REQUIRED=true`); merges install by themselves | `Promote audited staging application` installs main's newest published commit ([STG-CD-001](DECISIONS_LOG.md#stg-cd-001)); switch `ACCESSLOBBY_STAGING_CD_ENABLED` | The website's own release, read 24 December 21:55 UTC; the versions in brackets were read on 22 and 23 December. After a failed install, see [REL-004](decisions/REL-004.md) |
 | Old staging (`realjanelove.com`) | `94baac18` | Manual; being retired | Still serves Enben, the reference consumer and WordPress test sites |
 
-Production is behind main by every change since 14 December, including Keycloak 26.8.4 (security fixes, PAR off), PostgreSQL 17.12, Next.js 16.5.3 (security fixes), passkeys and security keys, operator two-step sign-in and the activation worker. The owner asked on 22 December to be asked again once all of it has passed on staging.
+Main can be ahead of production: compare the two commits. Still off on production: operator two-step sign-in (no operator there has a second step yet), search indexing, staff import, company sign-in, outside apps, billing and AI texts.
 
 ## In progress
 
 Workstreams that span several pull requests, one bullet each, with a blank line between bullets. Open pull requests are not listed: GitHub's list is the record.
 
-- **Opening of the Matlao and CETECH shops.** AccessLobby's production stays on `94baac1`. On 24 December production began to require the client secret of `matlao` (16:04 UTC), and the owner's sign-in on matlao.com passed at 16:18. The CETECH shop's sign-in has been active on production since 16:02, without a real sign-in yet; a signed-in order passed on staging on 24 December. Matlao turned on longer sign-ins at 18:56 UTC that day. Left: the first renewal on production, not seen yet, and a real sign-in to the CETECH shop once it is online. Current state: the launch file linked at the top.
+- **Opening of the Matlao and CETECH shops.** AccessLobby's production has run `79b9883` since 28 December. On 24 December production began to require the client secret of `matlao` (16:04 UTC), and the owner's sign-in on matlao.com passed at 16:18. The CETECH shop's sign-in has been active on production since 16:02, and the owner signed in to the live shop on 28 December, after the release; a signed-in order passed on staging on 24 December. Matlao turned on longer sign-ins at 18:56 UTC that day. Left: the first renewal on production, not seen yet. Current state: the launch file linked at the top.
 
 - **Production on three servers** ([HOST-002](decisions/HOST-002.md), [HOST-003](decisions/HOST-003.md), [ADR 038](../adr/038-three-server-production.md)). The databases' live copy takes over by itself. Going back to a chosen minute ([HOST-004](decisions/HOST-004.md)) is built and rehearsed on simulated servers, and switched off until the owner makes its storage. Compose files, scripts and [runbook](../runbooks/three-server-production.md) in source, rehearsed on simulated servers. Since 23 December installed with test data on the three OVH servers, without visitors or a public address. There, six failure tests lost no saved change ([evidence](https://github.com/WB-DevWorld/AccessLobby/pull/331)). Rehearsed on simulated servers since: a backup and full restore, Traefik behind a load balancer, and signing in during a takeover. On 24 December the real servers got release `c574630` and a monitoring collector each. A sudden loss of server 3 then lost no saved change, and the load balancer's health address stayed available. Next, after the launch: load balancer, certificate, scheduled backups with a restore from storage, and a sign-in by a real person. Moving live traffic or data needs the owner's separate yes, after the shops' opening.
-
-- **Staging checks before the production list.** Seen on `ddae1b9`, 22 December: both databases on the PostgreSQL 17.12 image, Keycloak 26.8.4, the activation worker healthy and "On" in the console, and an operator sign-in with an authenticator app. The longer time for a setup step ([MFA-002](decisions/MFA-002.md)) and the reset that returns to sign-in ([RST-001](decisions/RST-001.md)) are installed there. Left: one password reset there. Then one production list goes to the owner.
 
 - **Organization-owned apps** ([D6](#owner-decisions-22-december)). Membership terms (PR 234, migration 029) and organization owners ([OWN-001](decisions/OWN-001.md), 030) merged; transfers of a personal app to an organization ([OWN-002](decisions/OWN-002.md), 031) and the account removal record ([DAT-002](decisions/DAT-002.md), audit EX04, 032) merged.
 
@@ -64,13 +62,13 @@ Workstreams that span several pull requests, one bullet each, with a blank line 
 
 - **Sign-in for outside companies** ([PRV-001](decisions/PRV-001.md)). The 12 privacy and consent rules are adopted. Private IDs ([PID-001](decisions/PID-001.md)) and a separate sign-in service ([EXT-001](decisions/EXT-001.md)) with its switch, keys, limits and pages ([EXT-002](decisions/EXT-002.md)) are in source, with operator approval of each app, a container and a realm client ([EXT-003](decisions/EXT-003.md)). All switched off and installed nowhere. Next: the lawyer's check, then an address, a staging install and a trial, each with the owner's yes ([runbook](../runbooks/outside-sign-in.md)).
 
-- **Public status page** ([STS-001](decisions/STS-001.md)). Live at [status.accesslobby.com](https://status.accesslobby.com) since 26 December 2026, on the monitoring server ([runbook](../runbooks/status-page.md)). Links from the website, help and developer pages are in source. Next: one hand deploy of the holding page on staging, and the links on production with its next approved release.
+- **Public status page** ([STS-001](decisions/STS-001.md)). Live at [status.accesslobby.com](https://status.accesslobby.com) since 26 December 2026, on the monitoring server ([runbook](../runbooks/status-page.md)). Links from the website, help and developer pages are in source. The links are on production since 28 December. Next: one hand deploy of the holding page on staging.
 
 - **Release proof and deploy timing** ([REL-002](DECISIONS_LOG.md#rel-002), [REL-003](decisions/REL-003.md)). Every staging install is reported and timed. The 33 installs from 23 December 01:34 UTC to 24 December 00:51 UTC took sign-in down for at most 71 to 84 seconds each (budget 90). Next: a full sign-in, which waits on the staging test account below.
 
-- **Keycloak image without NSS and SQLite** ([IAM-PATCH-002](DECISIONS_LOG.md#iam-patch-002)). Clears CVE-2026-149235, which blocked every merge. On staging, where a password sign-in worked on 22 December (`ddae1b9`). Next: the production list.
+- **Keycloak image without NSS and SQLite** ([IAM-PATCH-002](DECISIONS_LOG.md#iam-patch-002)). Clears CVE-2026-149235, which blocked every merge. On staging since 22 December and on production since 28 December.
 
-- **Next.js 16.5.3** ([DEP-001](DECISIONS_LOG.md#dep-001)). On staging, where signed-in pages loaded on 22 December (`ddae1b9`). Next: the production list.
+- **Next.js 16.5.3** ([DEP-001](DECISIONS_LOG.md#dep-001)). On staging since 22 December and on production since 28 December.
 
 - **Automatic dependency updates** ([DEP-002](DECISIONS_LOG.md#dep-002)). [Runbook](../runbooks/dependency-updates.md). The daily merge task runs from 23 December. Node 24.24.0 and nginx 1.31.11 are on staging since 22 December 11:40 UTC. PR 268 is on staging since 22 December 19:54 UTC. The Java exception (CVE-2026-91403) expires on 10 January 2027: Keycloak 26.8.4-2 still has the same Java, so a fixed image or the owner's decision is needed before then. Next: a fresh sign-in on staging with these libraries.
 
@@ -114,7 +112,7 @@ D1 [GOV-001](DECISIONS_LOG.md#gov-001) autonomy model; D2 Keycloak and PostgreSQ
 
 ## Next action
 
-Merge open green pull requests through the merge queue; when the staging checks above pass on `6489cf6` or later, prepare the production list (release note, image digests, rollback) for the owner.
+Merge open green pull requests through the merge queue. The next production release starts from `79b9883`: list what changed since, rehearse it, and ask the owner.
 
 ## How to keep this file
 
