@@ -127,7 +127,7 @@ export async function runOperatorRound5Smoke({ browser, pool, issuer, apiOrigin,
       await readerPage.waitForFunction(() => navigator.serviceWorker.controller?.scriptURL === new URL('/sw.js', location.origin).href, null, { timeout: 20000 });
       const entry = await document(readerPage, '/admin/people', 'People'); assert(entry.fromServiceWorker());
       const form = readerPage.getByRole('search'); assert.equal(await form.getAttribute('method'), 'get');
-      await readerPage.getByLabel('AccessLobby ID or beginning of ID', { exact: true }).fill(prefix);
+      await readerPage.getByLabel('Name, or start of the AccessLobby ID', { exact: true }).fill(prefix);
       await readerPage.getByLabel('Status', { exact: true }).selectOption('active');
       const navigation = readerPage.waitForURL(url => url.pathname === '/admin/people' && url.searchParams.get('q') === prefix && url.searchParams.get('status') === 'active');
       await readerPage.getByRole('button', { name: 'Apply filters', exact: true }).click(); await navigation;
@@ -208,6 +208,21 @@ export async function runOperatorRound5Smoke({ browser, pool, issuer, apiOrigin,
     // fixture mutations cannot change the directory/paging expectations above.
     await runSelfServiceChecks();
     await runOperatorDirectoryChecks();
+
+    await check('NAM-002 the console finds, shows and exports a person by the name on their account', async () => {
+      await pool.query("INSERT INTO person_names(person_id,name) VALUES($1,'Ama Mensah-Boateng'),($2,'Kofi Owusu')", [actors.reader.id, actors.owner.id]);
+      const found = await json('/v1/admin/people?q=mensah'); assert.deepEqual(found.people.map(row => row.id), [actors.reader.id]);
+      assert.deepEqual(found.personNames, [{ personId: actors.reader.id, name: 'Ama Mensah-Boateng' }]);
+      await json('/v1/admin/people?q=mensah', tokens.owner, 403);
+      for (const [name, path, title] of [['people', '/admin/people', 'People'], ['operators', '/admin/operators', 'Operator access'], ['audit', `/admin/audit?targetId=${actors.reader.id}`, 'Operator history'], ['person', `/admin/people/${actors.owner.id}`, 'Person record']]) {
+        await readerPage.goto(origin + path); await readerPage.getByText(name === 'person' ? 'Kofi Owusu' : 'Ama Mensah-Boateng', { exact: true }).filter({ visible: true }).first().waitFor();
+        for (const width of [390, 1280]) {
+          await readerPage.setViewportSize({ width, height: 900 });
+          assert(await readerPage.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${title} is wider than the screen`);
+          await readerPage.screenshot({ path: `artifacts/operator-console/names-${name}-${width}.png`, fullPage: true });
+        }
+      }
+    });
 
     await check('round5 role revocation and expired authentication deny every new operator read and leave private caches empty', async () => {
       await manageOperatorRole(pool, actors.reader.id, 'revoke', 'support_reader', tag + '-revoke');
@@ -316,7 +331,7 @@ export async function runOperatorRound5Smoke({ browser, pool, issuer, apiOrigin,
       const stream = await download.createReadStream(); assert(stream); const chunks = []; let bytes = 0;
       for await (const chunk of stream) { bytes += chunk.length; assert(bytes <= 1024 * 1024); chunks.push(chunk); }
       assert.equal(Buffer.concat(chunks).toString('utf8'), csv);
-      assert(csv.startsWith('"personId","personStatus","grantStatus","effectiveStatus","grantedAt","grantedByPersonId","expiresAt","revokedAt","entryAllowed"\r\n'));
+      assert(csv.startsWith('"personId","personStatus","grantStatus","effectiveStatus","grantedAt","grantedByPersonId","expiresAt","revokedAt","entryAllowed","name"\r\n'));
       // The export deliberately has no free-text cells. Exercise the real row
       // cap with1001 extra valid isolated assignments rather than claiming a
       // truncation pass from an artificial HTTP fixture.

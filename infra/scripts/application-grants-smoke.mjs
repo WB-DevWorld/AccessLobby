@@ -130,7 +130,7 @@ export async function runApplicationGrantsSmoke({ browser, pool, issuer, apiOrig
 
   await check('native grant renewal and revocation affect only the selected person while foreign owner and CSRF actions fail', async () => {
     const renew = page.waitForURL(url => url.searchParams.get('personId') === actors.target.id);
-    await grantRow(actors.target.id).getByRole('link', { name: 'Renew', exact: true }).click(); await renew;
+    await grantRow(actors.target.id).getByRole('link', { name: `Renew entry for person with ID ${actors.target.id.slice(0, 8)}`, exact: true }).click(); await renew;
     // Next can update the URL before the streamed editor is committed. Wait
     // for the intended person's exact stored grant to reach the visible form.
     await page.waitForFunction(({ person, expiry }) => Array.from(document.querySelectorAll('#grant-editor')).some(form =>

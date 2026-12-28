@@ -195,7 +195,7 @@ try {
     const people = await json(`/v1/admin/people?q=${actors.owner.id}`, reviewerToken);
     assert.equal(people.people.length, 1); assert.equal(people.people[0].id, actors.owner.id);
     await json('/v1/admin/people?after=invalid', reviewerToken, 400);
-    await json('/v1/admin/people?q=not-an-id', reviewerToken, 400);
+    await json('/v1/admin/people?q=x', reviewerToken, 400);
     await json(`/v1/admin/applications/${randomUUID()}`, reviewerToken, 404);
     await json('/v1/admin/applications/not-an-id', reviewerToken, 404);
   });
