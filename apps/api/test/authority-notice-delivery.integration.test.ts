@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { ApplicationError, ApplicationStore } from '../src/applications.js';
 import { authorityNoticeContract } from '../src/authority-events.js';
 import { AuthorityNoticeEndpointStore, HttpsAuthorityTransport, authorityNoticesEnabled, isBlockedAddress, parseNoticeAddress,
-  startAuthorityNoticeDelivery } from '../src/authority-notice-delivery.js';
+  publicAddressesOnly, startAuthorityNoticeDelivery } from '../src/authority-notice-delivery.js';
 import { PostgresIdentityStore } from '../src/identity.js';
 import { OrganizationStore } from '../src/organizations.js';
 import { openIsolatedDatabase } from './isolated-database.js';
@@ -22,6 +22,19 @@ test('only public https addresses are accepted, and sending is off unless switch
   assert.equal(isBlockedAddress('93.184.215.14', 4), false);
   assert.deepEqual(['true', 'TRUE', '1', '', undefined].map(v => authorityNoticesEnabled(v)), [true, false, false, false, false]);
   assert.equal(startAuthorityNoticeDelivery({} as never, {}), false);
+});
+
+test('a checked name answers in the form the connection asked for (DLV-001)', () => {
+  const open = [{ address: '93.184.215.14', family: 4 }, { address: '2606:2800:21f:cb07:6820:80da:af6b:8b2c', family: 6 }];
+  const ask = (all: boolean, addresses = open) => {
+    let answer: unknown[] = [];
+    publicAddressesOnly((_host, _options, callback) => callback(null, addresses))('notices.example.com', { all }, (...values) => { answer = values; });
+    return answer;
+  };
+  // Node's https asks for the list; a single address there ends in ERR_INVALID_IP_ADDRESS and nothing is ever sent.
+  assert.deepEqual(ask(true), [null, open]);
+  assert.deepEqual(ask(false), [null, '93.184.215.14', 4]);
+  for (const all of [true, false]) assert.equal((ask(all, [...open, { address: '10.0.0.5', family: 4 }])[0] as NodeJS.ErrnoException).code, 'EBLOCKED');
 });
 
 test('managers set, replace and clear where notices go; the sender never reaches a private network (DLV-001)', live, async () => {
