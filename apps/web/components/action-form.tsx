@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef, useState, type FormHTMLAttributes, type FormEvent } from 'react';
+import { keepForm, onKeptPerson, putBack } from '@/lib/kept-form';
 
 type Props = FormHTMLAttributes<HTMLFormElement> & { pendingLabel?: string; confirmMessage?: string };
 const checkedNavigations = new WeakSet<Event>();
@@ -17,7 +18,19 @@ export function ActionForm({ children, pendingLabel = 'Saving…', confirmMessag
   const [pending, setPending] = useState(false);
   const [confirmation, setConfirmation] = useState('');
   const [errors, setErrors] = useState<{ id: string; label: string; message: string }[]>([]);
+  const [restored, setRestored] = useState(false);
   const errorId = useId();
+
+  // JRN-001: what was typed before the sign-in ended comes back; the person sends it again.
+  useEffect(() => {
+    const restore = () => {
+      if (!form.current || !putBack(form.current)) return;
+      setRestored(true);
+      form.current.scrollIntoView({ block: 'center' });
+    };
+    restore();
+    return onKeptPerson(restore);
+  }, []);
 
   useEffect(() => {
     const beforeUnload = (event: BeforeUnloadEvent) => {
@@ -74,7 +87,8 @@ export function ActionForm({ children, pendingLabel = 'Saving…', confirmMessag
       return;
     }
     approved.current = false;
-    busy.current = true; setPending(true); setErrors([]);
+    busy.current = true; setPending(true); setErrors([]); setRestored(false);
+    keepForm(event.currentTarget);
     // Disabling the submitter would discard its name/value in a native POST.
     if (button instanceof HTMLButtonElement) {
       originalButton.current = { button, text: button.textContent };
@@ -96,6 +110,7 @@ export function ActionForm({ children, pendingLabel = 'Saving…', confirmMessag
           }
         }
       }} onChange={() => { dirty.current = true; }}>
+      {restored && <p className="context-alert" role="status">Your sign-in had ended, so this was not saved. What you typed is back: check it and send it again.</p>}
       {children}
       {errors.length > 0 && <div className="form-errors" role="alert">
         <strong>Check these fields</strong>
