@@ -138,6 +138,8 @@ Nothing has to be done at once.
 
 People who are signing in just then see an error, and can go on 20 to 30 seconds later. A form that was already open says that the step expired and works again.
 
+What a lost application server was in the middle of saving is undone after about half a minute. Until then the rows concerned stay locked, and other changes to them wait. Without the `tcp_` settings in `patroni.yml` that would be about two hours. Rehearsed on 28 December 2026 by taking away a simulated server's network.
+
 A server that only restarts is back before the takeover, in 15 to 20 seconds, and keeps its role.
 
 A server that comes back joins again by itself, and its databases catch up. If it stays away, repair it soon: nothing takes over from a database that has no complete copy.
