@@ -7,6 +7,8 @@
 set -eu
 copies="${API_COPIES:-1}"
 case "$copies" in [1-9]) ;; *) echo "API_COPIES must be 1 to 9" >&2; exit 1 ;; esac
+# One gateway keeps the file as it is. It may not even be writable: the holding page brings its own.
+[ "$copies" != 1 ] || exit 0
 file="${1:-/etc/nginx/conf.d/default.conf}"
 original="$file.original"
 [ -f "$original" ] || cp "$file" "$original"

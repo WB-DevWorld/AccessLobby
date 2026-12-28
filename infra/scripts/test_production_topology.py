@@ -79,6 +79,7 @@ class ProductionTopologyTests(unittest.TestCase):
                                       env={"PATH": os.environ["PATH"], **({"API_COPIES": copies} if copies else {})}).returncode
             self.assertEqual(start(None), 0)
             self.assertEqual(file.read_text(encoding="utf-8"), source)
+            self.assertEqual(os.listdir(folder), ["default.conf"], "One gateway writes nothing: its file may be read-only")
             for _ in range(2):  # A restart divides the original, not the half.
                 self.assertEqual(start("2"), 0)
                 self.assertEqual(file.read_text(encoding="utf-8"), half)
