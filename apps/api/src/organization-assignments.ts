@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { Pool, PoolClient } from 'pg';
 import type { AuthenticatedSubject } from './auth.js';
+import { limitToOrganization } from './company-scope.js';
 import { ApplicationError, currentGrantOwnerAuthentication, lockApplicationOwnerClientAuthentication } from './applications.js';
 import { lockApplicationManager } from './application-managers.js';
 import { validId } from './organizations.js';
@@ -134,6 +135,8 @@ export class OrganizationAssignmentStore {
       `SELECT id,organization_id,state,revision::text AS revision FROM organization_installations WHERE id=$1 FOR ${lock}`, [installationId])).rows[0];
     if (!row || row.state !== 'confirmed') return fail(404, 'installation_not_found');
     if (!await lockApplicationManager(db, { owner_person_id: '', owner_organization_id: row.organization_id }, actor)) return fail(404, 'installation_not_found');
+    // SEC-010: from here to the end of the transaction the database shows only this organization.
+    await limitToOrganization(db, row.organization_id);
     return row;
   }
 

@@ -7,10 +7,10 @@
       "installedVersion": "1:21.0.13.1.2-1.2.el9",
       "role": "iam",
       "severity": "HIGH",
-      "justification": "Observed by CI run 48857577738 (11 Dec 2026) in the official quay.io/keycloak/keycloak:26.8.2-4 base. The scanner reports no fixed Red Hat OpenJDK 21 package at audit time. The JVM is supplied by the official image; re-check for a fixed rebuild before expiry.",
-      "reviewer": "owner approved 2026-12-11",
-      "recorded": "2026-12-11",
-      "expires": "2027-01-10"
+      "justification": "Observed by CI run 48857577738 (11 Dec 2026) in the official Keycloak image; Keycloak 26.8.4-2 has the same Java package. Red Hat plans no Java update for this CVE; its fix is the ca-certificates package (CVE-2026-114406). Reviewed 28 Dec 2026 in Keycloak 26.8.4-2: ca-certificates is 2026.2.92 and the distrusted emSign ECC Root CA - G3 is in neither the Java nor the PEM trust list. The scanner compares the Java version only. Renewal under DEP-003.",
+      "reviewer": "owner approved 2026-12-28",
+      "recorded": "2026-12-28",
+      "expires": "2027-01-27"
     }
   ]
 }
