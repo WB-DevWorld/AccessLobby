@@ -6,6 +6,7 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -17,7 +18,7 @@ DIFFERENT = {
     "iam": {"environment", "volumes", "ports", "depends_on"},
     "migrate": {"environment", "volumes", "depends_on"},
     "api": {"environment", "volumes", "depends_on"}, "web": {"environment", "volumes"},
-    "activation-worker": {"volumes"}, "description-writer": {"volumes"}, "mail-worker": {"volumes"},
+    "iam-gateway": {"environment"}, "activation-worker": {"volumes"}, "description-writer": {"volumes"}, "mail-worker": {"volumes"},
 }
 
 
@@ -60,6 +61,33 @@ class ProductionTopologyTests(unittest.TestCase):
         self.assertEqual(changed("migrate"), {"DATABASE_URL", "RUNTIME_DATABASE_PASSWORD", "ACTIVATION_WORKER_SECRET"})
         self.assertEqual(changed("api"), {"NODE_EXTRA_CA_CERTS", "API_COPIES"})
         self.assertEqual(changed("web"), {"NODE_EXTRA_CA_CERTS"})
+        copies = {name: self.app["services"][name]["environment"]["API_COPIES"] for name in ("api", "iam-gateway")}
+        self.assertEqual(copies, {"api": "2", "iam-gateway": "2"})
+
+    def test_two_gateways_together_allow_no_more_than_one(self):
+        source = (ROOT / "infra/iam-gateway/default.conf").read_text(encoding="utf-8")
+
+        def limits(text):
+            return ([int(value) for value in re.findall(r"^\s*limit_req_zone .* rate=(\d+)r/m;", text, re.M)],
+                    [int(value) for value in re.findall(r"^\s*limit_req zone=\S+ burst=(\d+) nodelay;", text, re.M)])
+        rates, bursts = limits(source)
+        self.assertEqual((len(rates), len(bursts)), (source.count("rate="), source.count("burst=")))
+        with tempfile.TemporaryDirectory() as folder:
+            file = Path(folder, "default.conf")
+            file.write_text(source, encoding="utf-8")
+
+            def start(copies):
+                return subprocess.run(["sh", str(ROOT / "infra/iam-gateway/40-share-limits.sh"), str(file)], capture_output=True, text=True,
+                                      env={"PATH": os.environ["PATH"], **({"API_COPIES": copies} if copies else {})}).returncode
+            self.assertEqual(start(None), 0)
+            self.assertEqual(file.read_text(encoding="utf-8"), source)
+            for _ in range(2):  # A restart divides the original, not the half.
+                self.assertEqual(start("2"), 0)
+                half_rates, half_bursts = limits(file.read_text(encoding="utf-8"))
+                self.assertTrue(all(0 < 2 * half <= whole for half, whole in zip(half_rates, rates, strict=True)))
+                self.assertTrue(all(0 < 2 * (half + 1) <= whole + 1 for half, whole in zip(half_bursts, bursts, strict=True)))
+            for wrong in ("0", "10", "two"):
+                self.assertNotEqual(start(wrong), 0)
 
     def test_website_and_api_reach_sign_in_on_their_own_server(self):
         """Otherwise neither server could start while the other is down."""

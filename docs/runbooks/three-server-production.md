@@ -264,4 +264,4 @@ On 24 December 2026 all 23 checks passed with the change archive on, and so did 
 
 ## Request limits on two copies
 
-Each API copy counts requests by itself. `API_COPIES` (2 in `compose.production-app.yaml`) divides every limit between the copies, so both together allow what one server allowed. Set it to 1 when a single server serves everyone for longer than a repair, otherwise people meet the limit at half the number.
+Each API copy and each sign-in gateway counts by itself. `API_COPIES` (2 in `compose.production-app.yaml`) divides every limit between the two servers, so both together allow what one server allowed. That covers the API's [request limits](request-budgets.md) and the gateway's [limits on sign-in, password reset and sign-up](sign-in-limits.md). The cost: a visitor whose requests all reach one server meets the limit at half the number. Set it to 1 and deploy when a single server serves everyone for longer than a repair, and back to 2 before the other server returns.
