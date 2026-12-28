@@ -263,8 +263,8 @@ try {
       await page.screenshot({ path: resolve(artifacts, `review-${width}.png`), fullPage: true });
     }
     await page.goto(`${origin}/admin/people?q=${actors.owner.id}`);
-    await page.getByText(actors.owner.id, { exact: true }).waitFor();
-    assert.equal(await page.getByText(actors.reader.id, { exact: true }).count(), 0);
+    await page.getByTitle(actors.owner.id, { exact: true }).waitFor();
+    assert.equal(await page.getByTitle(actors.reader.id, { exact: true }).count(), 0);
     // PPL-001: only an identity operator may search by email address.
     assert.equal(await page.getByLabel('Whole email address', { exact: true }).count(), 0);
     await json('/v1/admin/people/email-lookup', reviewerToken, 403, { method: 'POST', body: JSON.stringify({ email: 'ama@example.test' }) });

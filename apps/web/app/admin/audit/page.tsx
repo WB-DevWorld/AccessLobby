@@ -1,3 +1,4 @@
+import { OperatorPerson } from '@/components/person-name';
 import Link from 'next/link';
 import { AvailabilityPanel } from '@/components/ui';
 import { RetryButton } from '@/components/retry-button';
@@ -17,7 +18,8 @@ function AuditFiltersForm({ filters }: { filters: AuditFilters }) {
       <label htmlFor="audit-action">Action</label><input id="audit-action" name="action" list="audit-action-options" maxLength={100} defaultValue={filters.action ?? ''} autoCapitalize="none" spellCheck={false} />
       <datalist id="audit-action-options">{Object.entries(auditActionLabels).map(([value,label])=><option key={value} value={value} label={label}/>)}</datalist>
       <small>Choose an action or enter its exact recorded code.</small>
-      <label htmlFor="audit-actor">Actor AccessLobby ID</label><input id="audit-actor" name="actorPersonId" maxLength={36} defaultValue={filters.actorPersonId ?? ''} autoCapitalize="none" spellCheck={false} />
+      <label htmlFor="audit-actor-name">Name of who did it</label><input id="audit-actor-name" name="actorName" minLength={2} maxLength={80} defaultValue={filters.actorName ?? ''} />
+      <label htmlFor="audit-actor">Their AccessLobby ID</label><input id="audit-actor" name="actorPersonId" maxLength={36} defaultValue={filters.actorPersonId ?? ''} autoCapitalize="none" spellCheck={false} />
       <label htmlFor="audit-target-type">Target type</label><input id="audit-target-type" name="targetType" list="audit-target-options" maxLength={80} defaultValue={filters.targetType ?? ''} autoCapitalize="none" spellCheck={false}/>
       <datalist id="audit-target-options">{Object.entries(auditTargetLabels).map(([value,label])=><option key={value} value={value} label={label}/>)}</datalist>
       <label htmlFor="audit-target">Target ID</label><input id="audit-target" name="targetId" maxLength={36} defaultValue={filters.targetId ?? ''} autoCapitalize="none" spellCheck={false} />
@@ -36,14 +38,14 @@ function AuditAction({ action }: { action:string }) {
 }
 function AuditActor({ id }: { id:string|null }) {
   if(id===null)return <>Private operator tooling</>;
-  const record=operatorRecordHref('person',id),history=operatorActorHistoryHref(id);
-  return <>{record?<Link className="text-link" href={record}><code>{id}</code></Link>:<code>{id}</code>}
+  const history=operatorActorHistoryHref(id);
+  return <><OperatorPerson id={id}/>
     {history&&<><br/><Link className="text-link" href={history}>Actions by this person</Link></>}</>;
 }
 function AuditTarget({ type,id }: { type:string;id:string }) {
   const record=operatorRecordHref(type,id),history=operatorTargetHistoryHref(type,id);
   return <>{Object.hasOwn(auditTargetLabels,type)?auditTargetLabels[type]:type}<br/>
-    {record?<Link className="text-link" href={record}><code>{id}</code></Link>:<code>{id}</code>}
+    {record?.startsWith('/admin/people/')?<OperatorPerson id={id}/>:record?<Link className="text-link" href={record}><code>{id}</code></Link>:<code>{id}</code>}
     {history&&<><br/><Link className="text-link" href={history}>History for this record</Link></>}</>;
 }
 function AuditPagination({ filters, nextCursor }: { filters: AuditFilters; nextCursor: string | null }) {
@@ -61,9 +63,10 @@ export default async function AdminAudit({ searchParams }: { searchParams: Promi
   const filtered = filters && Object.keys(filters).some(key => key !== 'after');
   return <AdminFrame active="audit" title="Operator history" description="View operator changes and application decisions.">
     {filtered&&<section aria-label="Applied history filters">
-      {filters.targetId&&<p>{filters.targetType?`Target: ${Object.hasOwn(auditTargetLabels,filters.targetType)?auditTargetLabels[filters.targetType]:filters.targetType}`:'Target ID'} <code>{filters.targetId}</code></p>}
+      {filters.targetId&&<p>{filters.targetType?`Target: ${Object.hasOwn(auditTargetLabels,filters.targetType)?auditTargetLabels[filters.targetType]:filters.targetType}`:'Target ID'} {filters.targetType&&operatorRecordHref(filters.targetType,filters.targetId)?.startsWith('/admin/people/')?<OperatorPerson id={filters.targetId}/>:<code>{filters.targetId}</code>}</p>}
       {filters.targetType&&!filters.targetId&&<p>Target type: {Object.hasOwn(auditTargetLabels,filters.targetType)?auditTargetLabels[filters.targetType]:filters.targetType}</p>}
-      {filters.actorPersonId&&<p>Actions by <code>{filters.actorPersonId}</code></p>}
+      {filters.actorPersonId&&<p>Actions by <OperatorPerson id={filters.actorPersonId}/></p>}
+      {filters.actorName&&<p>Actions by people named like <strong>{filters.actorName}</strong></p>}
       {filters.action&&<p>Action: {auditActionLabel(filters.action)}</p>}
     </section>}
     <AuditFiltersForm filters={filters ?? {}} />

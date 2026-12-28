@@ -568,7 +568,7 @@ const api = createServer(async (req, res) => {
   if (requestUrl.pathname === `/v1/applications/${appId}/grants`) return json({
     contract: 'accesslobby.application-grants.v0.1', application: { id: appId, clientId: ownedApp.clientId,
       name: ownedApp.name, status: 'active', trustClass: 'first_party', admission: 'grant_required' }, nextCursor: null,
-    grants: [{ personId: otherId, personStatus: 'active', status: grantStatus, grantedAt: recordedAt,
+    grants: [{ personId: otherId, name: 'Kofi Boateng', signedIn: true, personStatus: 'active', status: grantStatus, grantedAt: recordedAt,
       grantedByPersonId: personId, expiresAt: null, revokedAt: grantStatus === 'revoked' ? recordedAt : null, expired: false }] });
   if (req.url === `/v1/applications/${appId}/insights`) return json({ contract: 'accesslobby.application-insights.v0.1',
     application: { id: appId, name: ownedApp.name }, countedAt: recordedAt, periodDays: 28, minimum: 5,

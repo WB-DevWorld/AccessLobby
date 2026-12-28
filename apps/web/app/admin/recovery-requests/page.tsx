@@ -1,3 +1,4 @@
+import { OperatorPerson } from '@/components/person-name';
 import Link from 'next/link';
 import { ActionForm } from '@/components/action-form';
 import { RetryButton } from '@/components/retry-button';
@@ -77,16 +78,16 @@ export default async function AdminRecoveryRequests({ searchParams }: { searchPa
       <section className="context-grid" aria-label={closed ? 'Closed recovery requests' : 'Open recovery requests'}>
         {data.requests.map(request => <SurfaceCard key={request.id} title={titles[request.status]}><dl className="admin-detail">
           <DataRow label="Request number" mono>{request.id}</DataRow>
-          <DataRow label="Person"><Link className="text-link" href={`/admin/people/${request.personId}`}><code>{request.personId}</code></Link></DataRow>
+          <DataRow label="Person"><OperatorPerson id={request.personId} /></DataRow>
           {request.signInIds.map(id => <DataRow key={id} label="Sign-in account ID" mono>{id}</DataRow>)}
           <DataRow label="Asked"><AdminDate value={request.requestedAt} /></DataRow>
           <DataRow label="Key created"><AdminDate value={request.keySavedAt} /></DataRow>
           {request.notifiedAt && <DataRow label="Notice sent"><AdminDate value={request.notifiedAt} /></DataRow>}
           <DataRow label="Approvals">{request.approvals.length} of {data.policy.approvals}</DataRow>
-          {request.approvals.map(item => <DataRow key={item.by} label="Approved by"><code>{item.by}</code> · <AdminDate value={item.at} /> · {item.reference}</DataRow>)}
+          {request.approvals.map(item => <DataRow key={item.by} label="Approved by"><OperatorPerson id={item.by} /> · <AdminDate value={item.at} /> · {item.reference}</DataRow>)}
           {recoveryIsOpen(request) ? <DataRow label="Closes if unfinished"><AdminDate value={request.expiresAt} /></DataRow>
             : request.closedAt && <DataRow label="Closed"><AdminDate value={request.closedAt} /></DataRow>}
-          {request.closedBy && <DataRow label="Closed by" mono>{request.closedBy}</DataRow>}
+          {request.closedBy && <DataRow label="Closed by"><OperatorPerson id={request.closedBy} /></DataRow>}
           {request.reference && <DataRow label="Change reference" mono>{request.reference}</DataRow>}
         </dl>
         {recoveryIsOpen(request) && data.canManage && <NextStep request={request} policy={data.policy} now={now} />}

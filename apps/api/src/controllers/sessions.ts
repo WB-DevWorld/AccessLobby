@@ -6,7 +6,7 @@ import { ClientRegistryUnavailable } from '../applications.js';
 import { PeerSessionError } from '../peer-sessions.js';
 import {
   settings, requestBudgets, verifyLogout, revocations, peerSessions,
-  personEmailLookup, accountConnections, accountRecovery, connectionSignals
+  personEmailLookup, personNames, accountConnections, accountRecovery, connectionSignals
 } from '../services.js';
 import { RequestHandling } from './request-handling.js';
 
@@ -22,6 +22,9 @@ export class SessionsController extends RequestHandling {
       // PPL-001: so an operator can find this account by its address. Never blocks sign-in either.
       try { await personEmailLookup.record(id, actor); }
       catch { console.warn(JSON.stringify({ event: 'person.email_lookup_record_failed', requestId })); }
+      // NAM-002: so operators and app managers read a name instead of an ID.
+      try { await personNames.record(id, actor); }
+      catch { console.warn(JSON.stringify({ event: 'person.name_record_failed', requestId })); }
       connectionSignals.accepted(actor.client, 'identity');
       return {
       contract: 'accesslobby.identity.v0.1', person: { id, status: 'active' }, requestId,

@@ -1,5 +1,6 @@
 import { createRemoteJWKSet, jwtVerify, type JWTPayload } from 'jose';
 import type { Config } from './config.js';
+import { accountName } from './person-names.js';
 
 /** `issuedAt` is the token's `iat`; `authTime` is the signed OIDC
  * `auth_time` (the sign-in itself), which a refresh or SSO reuse never advances. */
@@ -7,7 +8,9 @@ export interface AuthenticatedSubject { issuer: string; subject: string; client:
   authTime?: number; acr?: string;
   /** Lower-case address, only when the signed token says it is verified (INV-001).
    * Matches email invitations; never an identity key and never logged. */
-  verifiedEmail?: string }
+  verifiedEmail?: string;
+  /** NAM-002: the account's own name. Null: the token says there is none. Display only. */
+  accountName?: string | null }
 export type VerifyToken = (token: string) => Promise<AuthenticatedSubject>;
 
 /** The sign-in service could not be reached or did not answer yet. Worth retrying. */
@@ -107,7 +110,9 @@ export function validateClaims(payload: JWTPayload, settings: Config, allowed?: 
     // "Issue time" covers both iat and auth_time; the message is a stable contract.
     throw new Error('Invalid subject, client, expiry, issue time or session');
   }
+  const name = accountName(payload);
   return { issuer: payload.iss, subject: payload.sub, client,
+    ...(name === undefined ? {} : { accountName: name }),
     ...(typeof payload.sid === 'string' ? { sid: payload.sid } : {}),
     ...(Number.isSafeInteger(payload.iat) && payload.iat! >= 0 ? { issuedAt: payload.iat } : {}),
     ...(Number.isSafeInteger(signedAuthTime) && (signedAuthTime as number) >= 0 ? { authTime: signedAuthTime as number } : {}),

@@ -96,7 +96,9 @@ test('directory searches are bounded, parameterized and paginated without exposi
     const current = await store.organizations(operator, organizations[0]);
     assert.equal(current.organizations[0]?.memberCount, 0);
     assert.equal(current.organizations[0]?.ownerCount, 0);
-    for (const q of ['%', 'abc', "' OR 1=1", [], null, 'a'.repeat(121), '1111\n']) {
+    // NAM-002: any other text is a name to look for, and never becomes part of the query itself.
+    for (const q of ['%%', '__', '\\\\', "' OR 1=1"]) assert.deepEqual((await store.people(operator, q)).people, []);
+    for (const q of ['%', 'a', [], null, 'a'.repeat(121), '1111\n']) {
       await assert.rejects(store.people(operator, q), rejected(400, 'invalid_admin_search'));
     }
     for (const q of [[], null, 'x'.repeat(121), '\u0000']) {

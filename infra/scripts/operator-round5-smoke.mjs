@@ -347,9 +347,9 @@ export async function runOperatorRound5Smoke({ browser, pool, issuer, apiOrigin,
       const revoked = await json(`/v1/admin/operators?q=${prefix}&role=support_reader&state=revoked`);
       assert.equal(revoked.operators.length, 1); assert.equal(revoked.operators[0].personId, rosterIds[0]); assert.equal(revoked.operators[0].grants[0].effective, false);
       await json('/v1/admin/operators', tokens.owner, 403); await json('/v1/admin/operators', peerToken, 403);
-      for (const bad of ['unexpected=1', 'role=admin', 'state=unknown', 'state=active&state=all', 'q=abc', 'after=invalid']) await json(`/v1/admin/operators?${bad}`, tokens.reader, 400);
+      for (const bad of ['unexpected=1', 'role=admin', 'state=unknown', 'state=active&state=all', 'q=a', 'after=invalid']) await json(`/v1/admin/operators?${bad}`, tokens.reader, 400);
       await document(readerPage, '/admin/operators', 'Operator access');
-      await readerPage.getByLabel('AccessLobby ID prefix', { exact: true }).fill(prefix);
+      await readerPage.getByLabel('Name, or start of the AccessLobby ID', { exact: true }).fill(prefix);
       await readerPage.getByLabel('Role', { exact: true }).selectOption('support_reader');
       await readerPage.getByLabel('Grant status', { exact: true }).selectOption('active');
       const navigation = readerPage.waitForURL(url => url.pathname === '/admin/operators' && url.searchParams.get('q') === prefix && url.searchParams.get('role') === 'support_reader');

@@ -106,7 +106,7 @@ export default async function IdentityProfile({ searchParams }: { searchParams: 
       </SurfaceCard>
       <SurfaceCard id="your-data" title="Your data">
         {notice && <p className="context-alert" role={['deletion_requested', 'deletion_unchanged', 'deletion_cancelled'].includes(notice) ? 'status' : 'alert'}>{accountDeletionNotices[notice]}</p>}
-        <p>Download everything AccessLobby holds about you as one file: your ID, organizations, invitations, connected apps, app access and security history. Your name and email address are kept in your sign-in settings.</p>
+        <p>Download everything AccessLobby holds about you as one file: your ID, organizations, invitations, connected apps, app access and security history. Your email address is kept in your sign-in settings.</p>
         <p>Each list in the file holds up to 1,000 entries. If a list was cut short, the file says <code>&quot;truncated&quot;: true</code> near the top. To get the rest, <SupportContact legal={legal} lowercase fallback={<Link className="text-link inline-text-link" href="/help#support">see account help</Link>} />.</p>
         <dl className="data-list">
           <DataRow label="Download my data"><a className="text-link" href="/identity/export" download>Download (JSON file)</a></DataRow>
