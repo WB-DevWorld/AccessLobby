@@ -76,8 +76,8 @@ export async function mergeBlockers(db: PoolClient, personId: string, email: str
   if (!row) return ['account_suspended'];
   // OWN-003: until its own release is on this database there is nothing to ask.
   if ((await db.query<{ known: boolean }>("SELECT to_regclass('organization_owner_requests') IS NOT NULL AS known")).rows[0]!.known) {
-    row.owner_request_open = (await db.query(`SELECT 1 FROM organization_owner_requests WHERE (closed_at IS NULL AND asked_by=$1)
-      OR (status='completed' AND undo_until>clock_timestamp() AND (asked_by=$1 OR $1=ANY(earlier_owners))) LIMIT 1`, [personId])).rowCount !== 0;
+    row.owner_request_open = (await db.query(`SELECT 1 FROM organization_owner_requests WHERE (closed_at IS NULL OR status='completed' AND undo_until>clock_timestamp())
+      AND (asked_by=$1 OR $1=ANY(earlier_owners)) LIMIT 1`, [personId])).rowCount !== 0;
   }
   return (Object.keys(row) as MergeBlocker[]).filter(name => row[name]);
 }
