@@ -106,7 +106,7 @@ Workstreams that span several pull requests, one bullet each, with a blank line 
 
 - Old staging retirement, after its remaining sites move.
 
-- For the alerts ([ADR 036](../adr/036-error-and-sign-in-alerts.md); watching staging since 22 December, production from its next install): one ordinary test account on staging and one on production, stored as repository secrets ([steps](../runbooks/public-uptime.md#sign-in-journey)). The monitoring stack has checked the six public addresses and read `/health/alerts` since 22 December, and its collector has run on the production server since 24 December ([ALR-002](decisions/ALR-002.md)).
+- For the alerts ([ADR 036](../adr/036-error-and-sign-in-alerts.md); watching staging since 22 December, production from its first release that has the alert page): one ordinary test account on staging and one on production, stored as repository secrets ([steps](../runbooks/public-uptime.md#sign-in-journey)). Without them no automatic check completes a sign-in. The monitoring stack itself is finished: it checks 15 public addresses, among them AccessLobby's six and the status page, has collectors on the production server (24 December) and on shared staging (27 December), and since 25 December has rules that email when many containers stop, Docker restarts or a disk fills up or disappears. A test alert reached the owner's inbox that day ([ALR-002](decisions/ALR-002.md)).
 
 ## Owner decisions 22 December
 
