@@ -322,6 +322,8 @@ jobs:
         # Kept out of pnpm-lock.yaml. Exact version, no install scripts.
         run: npm install --prefix "$RUNNER_TEMP/axe" --no-save --no-package-lock --ignore-scripts --no-audit --no-fund axe-core@4.11.0
       - name: Verify refined production UI and native account actions
+        # Takes three to five minutes. Without a limit, a run that goes wrong holds a machine and the merge queue for half an hour.
+        timeout-minutes: 12
         env:
           UI_AXE_SOURCE: ${{ runner.temp }}/axe/node_modules/axe-core/axe.min.js
         run: node infra/scripts/ui-browser-smoke.mjs

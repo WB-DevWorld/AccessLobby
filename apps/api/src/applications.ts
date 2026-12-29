@@ -7,6 +7,7 @@ import { isCurrentPersonAuthentication } from './identity.js';
 import { lockRequestAuthentication, lockRequestClientAuthentication, RequestAuthenticationError } from './request-authentication.js';
 import { applicationEntryUrl } from './application-launch.js';
 import { lockApplicationManager, managedApplicationPredicate } from './application-managers.js';
+import { managersInTime } from './organization-managers.js';
 
 export class ApplicationError extends Error {
   constructor(public readonly status: number, public readonly code: string) { super(code); }
@@ -191,6 +192,7 @@ export class ApplicationStore {
         { owner_person_id: personId, owner_organization_id: (organizationId as string).toLowerCase() }, personId)) {
         return fail(403, 'organization_permission_denied');
       }
+      if (organizationId !== null && !await managersInTime(db, organizationId as string)) return fail(409, 'managers_required');
       const pending = await db.query<{ count: string }>(
         "SELECT count(*) FROM applications WHERE owner_person_id = $1 AND status = 'requested'", [personId]);
       if (!service && Number(pending.rows[0]?.count ?? 0) >= 10) return fail(429, 'too_many_application_requests');

@@ -6,7 +6,7 @@ import { ClientRegistryUnavailable } from '../applications.js';
 import { PeerSessionError } from '../peer-sessions.js';
 import {
   settings, requestBudgets, verifyLogout, revocations, peerSessions,
-  personEmailLookup, personNames, accountConnections, accountRecovery, connectionSignals
+  personEmailLookup, personNames, accountConnections, accountRecovery, ownerRequests, connectionSignals
 } from '../services.js';
 import { RequestHandling } from './request-handling.js';
 
@@ -22,6 +22,10 @@ export class SessionsController extends RequestHandling {
       // PPL-001: so an operator can find this account by its address. Never blocks sign-in either.
       try { await personEmailLookup.record(id, actor); }
       catch { console.warn(JSON.stringify({ event: 'person.email_lookup_record_failed', requestId })); }
+      // OWN-003: an owner who signs in anywhere ends a request to replace them. Never blocks sign-in; the next one tries again.
+      let ownerRequest = null;
+      try { ownerRequest = await ownerRequests.signedIn(id); }
+      catch { console.warn(JSON.stringify({ event: 'organization.owner_return_failed', requestId })); }
       // NAM-002: so operators and app managers read a name instead of an ID.
       try { await personNames.record(id, actor); }
       catch { console.warn(JSON.stringify({ event: 'person.name_record_failed', requestId })); }
@@ -29,7 +33,7 @@ export class SessionsController extends RequestHandling {
       return {
       contract: 'accesslobby.identity.v0.1', person: { id, status: 'active' }, requestId,
       // REC-001, REG-002: only the AccessLobby website learns this, for the person's own pages.
-      ...(actor.client === 'accesslobby-web' ? await accountRecovery.websiteNotes(id) : {}),
+      ...(actor.client === 'accesslobby-web' ? { ...await accountRecovery.websiteNotes(id), ...(ownerRequest ? { ownerRequest } : {}) } : {}),
       ...(['1', '2'].includes(req.headers['x-accesslobby-session-receipt']) ?
         { peerSession: await this.withSignal(actor.client, 'receipt', () => peerSessions.issue(actor, id, req.headers['x-accesslobby-session-receipt'] === '2')) } : {}),
       };

@@ -2,6 +2,7 @@
 export const operatorWaitingContract = 'accesslobby.operator-waiting.v0.1';
 export const operatorQueues = {
   recovery: { title: 'Recovery requests', href: '/admin/recovery-requests' },
+  owners: { title: 'New owner requests', href: '/admin/owner-requests' },
   approvals: { title: 'Approvals', href: '/admin/approvals' },
   changes: { title: 'App changes', href: '/admin/changes' },
   deletions: { title: 'Deletion requests', href: '/admin/deletion-requests' },

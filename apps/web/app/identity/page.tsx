@@ -6,6 +6,7 @@ import { getLegalLinks } from '@/lib/legal-links';
 import { AccountAccessState, DataRow, StatusBadge, SurfaceCard } from '@/components/ui';
 import { signInServiceAccountUrl } from '@/lib/sign-in-settings';
 import { getCurrentIdentity, identityApi } from '@/lib/current-identity';
+import { OwnerRequestAlert } from '@/components/owner-request-alert';
 import { RecoveryAlert } from '@/components/recovery-alert';
 import { TermsNotice } from '@/components/terms-notice';
 import { readAccountTerms } from '@/lib/account-terms';
@@ -76,6 +77,7 @@ export default async function IdentityProfile({ searchParams }: { searchParams: 
     : <span>Unavailable right now. <Link className="text-link inline-text-link" href="/recovery">Recovery &amp; help</Link></span>;
   return <AppShell active="identity" title="Your identity" description="Your AccessLobby ID, status and account settings." personStatus={identity.person.status}>
     <RecoveryAlert person={identity.person} />
+    <OwnerRequestAlert person={identity.person} />
     <TermsNotice terms={terms} />
     <section className="identity-hero compact-identity"><div className="identity-avatar" aria-hidden="true">AL</div><div className="identity-hero-copy"><h2>Your personal identity</h2><StatusBadge>{formatIdentityStatus(identity.person.status)}</StatusBadge></div><CopyIdentifier label="AccessLobby ID" value={identity.person.id} description="Your lasting ID, separate from app account IDs." /></section>
     <section className="context-grid">

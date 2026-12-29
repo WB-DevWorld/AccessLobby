@@ -3,6 +3,7 @@ import { LocalTime } from '@/components/local-time';
 import { RetryButton } from '@/components/retry-button';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { OwnerRequestAlert } from '@/components/owner-request-alert';
 import { OrganizationTabs } from '@/components/organization-tabs';
 import { notFound } from 'next/navigation';
 import { MemberLabel, MemberListVisibilityForm, MemberName, OwnNameCard } from '@/components/member-name';
@@ -28,6 +29,7 @@ import { invitationUrl } from '@/lib/invitation-links';
 import { departuresPath } from '@/lib/organization-departures';
 import { memberChangeHref, memberChangeLabels } from '@/lib/member-changes';
 import { origin } from '@/lib/oidc';
+import { ownerRequestPath } from '@/lib/owner-requests';
 import { getLegalLinks } from '@/lib/legal-links';
 import { loadSuspendedStanding } from '@/lib/organization-suspension';
 import { workAppsPath } from '@/lib/organization-sharing';
@@ -141,15 +143,29 @@ function IncomingTransfers({ id, name, transfers }: { id: string; name: string; 
 }
 
 /** NOTE-001: requests to decide, access lent to you, guests ending, guests without a sponsor, and your own end date. */
-function Notices({ org, path, notices }: { org: string; path: string; notices: NoticesLoad }) {
+function Notices({ org, path, notices, owner }: { org: string; path: string; notices: NoticesLoad; owner: boolean }) {
   if (notices.state === 'signed-out') return null;
   if (notices.state !== 'ready') return <AvailabilityPanel title="What needs your attention could not be checked" description="Other parts of this page still work. Refresh to try again." action={<RetryButton />} />;
   const data = notices.data;
   if (!noticeCount(data)) return null;
   const who = (item: { kind: 'guest' | 'supplier'; supplierName?: string }) => item.kind === 'supplier' ? `supplier from ${item.supplierName}` : 'guest';
+  const { managers } = data, needed = managers && (managers.missing === 1 ? 'one more administrator' : `${managers.missing} more administrators`);
+  const invite = <a className="button button-secondary button-compact" href={`${path}#invite`}>Invite people</a>;
   return <section id="notices"><SurfaceCard title="Needs your attention">
     <ul className="context-list">
       {data.myParticipation && <li><div>You are a {who(data.myParticipation)} here until <LocalTime value={data.myParticipation.endsAt} />. Your sponsor can extend it.</div></li>}
+      {managers && managers.missing > 0 && <li>
+        <div>{managers.appsPaused ? <>This organization cannot add apps until it has <strong>{needed}</strong>. Everything else keeps working.</>
+          : <>This organization needs <strong>{needed}</strong>{managers.dueAt && <> by <LocalTime value={managers.dueAt} dateOnly /></>}. After that date it cannot add apps until it has enough.</>}
+          {' '}{owner ? 'Change a member’s role below, or invite someone.' : 'Only an owner can choose administrators, so tell an owner.'}</div>
+        {owner && invite}
+      </li>}
+      {managers && !managers.missing && managers.oneOwner && <li>
+        <div>This organization has only <strong>one owner</strong>. {owner ? 'Make a second person owner, so the organization is not stuck if you cannot sign in one day.' : 'Ask them to make a second person owner, so the organization is not stuck if they cannot sign in one day.'}</div>
+      </li>}
+      {data.leavingSoon.map(item => <li key={`leaving-${item.personId}`}>
+        <div><MemberName organizationId={org} id={item.personId} />, an administrator, is leaving and can go from <LocalTime value={item.leavesFrom} dateOnly />.</div>
+      </li>)}
       {data.waitingRequests.map(item => <li key={`request-${item.installationId}`}>
         <div><strong>{item.applicationName}</strong>: {item.waiting} access {item.waiting === 1 ? 'request is' : 'requests are'} waiting, the first since <LocalTime value={item.oldestAt} />.</div>
         <Link className="button button-secondary button-compact" href={`${path}/apps/${item.installationId}#requests`}>Decide</Link>
@@ -243,8 +259,9 @@ export default async function OrganizationPage({ params, searchParams }: {
     {error && <p className="context-alert" role="alert">{error}</p>}
     {notice && <p className="context-alert context-success" role="status">{notice}</p>}
     {transferNotice && <p className={`context-alert${transferSuccess ? ' context-success' : ''}`} role={transferSuccess ? 'status' : 'alert'}>{transferNotice}</p>}
+    <OwnerRequestAlert person={identity.person} organizationId={id} />
     <OrganizationTabs id={id} active={settings ? 'settings' : 'people'} />
-    {noticeResult && <Notices org={id} path={path} notices={noticeResult} />}
+    {noticeResult && <Notices org={id} path={path} notices={noticeResult} owner={role === 'owner'} />}
     {!settings && !overview.data.ownName && <OwnNameCard id={id} ownName={null} suggested={await currentPersonName()} />}
     {manager && <IncomingTransfers id={id} name={overview.data.organization.name} transfers={transfers} />}
     {!query ? <AvailabilityPanel title="These filters are not valid" description="Reset the view and choose supported filters." action={<Link className="text-link" href={path}>Reset organization view</Link>} /> :
@@ -329,7 +346,8 @@ export default async function OrganizationPage({ params, searchParams }: {
       {manager && <OrganizationContactsCard id={id} contacts={overview.data.contacts} />}
     </section>}
     {settings && <details className="information-details"><summary>Membership and ownership rules</summary>
-      <p>Only owners can assign owner or administrator roles. The last owner must appoint another before leaving. App access and billing stay separate.</p>
+      <p>Only owners can assign owner or administrator roles. The last owner must appoint another before leaving. From three people on, an organization needs an owner and at least two administrators; more owners count too. Nobody can leave or step down if that would break this. If somebody is removed, there are 14 days to name another. After the time runs out the organization cannot add apps, but nobody loses access. App access and billing stay separate.</p>
+      {role === 'administrator' && <p>No owner can be reached any more? <Link className="text-link inline-text-link" href={ownerRequestPath(id)}>Ask to become an owner</Link>. It takes at least a month.</p>}
       <p>Organization ID: <code>{id}</code>. Lists show up to 25 records at a time; a page is not the complete owner count.</p>
       <p>A replacement invitation is a new invitation for the same person and role. It does not restore an old link or send email.</p>
     </details>}

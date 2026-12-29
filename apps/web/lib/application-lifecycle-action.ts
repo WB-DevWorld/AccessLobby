@@ -9,7 +9,7 @@ const redirect = (path: string, origin: string) => new Response(null, { status: 
 const originalErrors = new Set(['invalid_application_url', 'application_origin_mismatch', 'application_path_mismatch', 'invalid_application_platform',
   'invalid_client_id', 'client_id_taken', 'too_many_application_requests', 'invalid_application_name', 'invalid_visibility', 'invalid_admission',
   'invalid_application_description', 'person_not_found', 'application_not_found', 'application_grants_unavailable', 'grant_not_found', 'origin_proof_missing',
-  'origin_verification_unavailable', 'application_verification_unavailable', 'public_domain_required']);
+  'origin_verification_unavailable', 'application_verification_unavailable', 'public_domain_required', 'managers_required']);
 const record = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === 'object' && !Array.isArray(value);
 
 async function form(request: Request): Promise<URLSearchParams | null> {

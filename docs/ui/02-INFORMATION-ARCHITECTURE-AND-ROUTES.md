@@ -32,6 +32,7 @@ Navigation items whose products are not implemented must be hidden, disabled wit
 | `/directory/[clientId]` | One listed app, its long description and sources | Public ([DIR-002](../handoff/decisions/DIR-002.md)) | `GET /v1/public/applications/:clientId` |
 | `/admin/directory` | Show or hide the app directory for people who are not signed in | Operators; three roles may change it | `/v1/admin/directory` |
 | `/admin/changes` | Review the changes owners ask for | Operators; an independent application reviewer decides ([CHG-001](../handoff/decisions/CHG-001.md)) | `/v1/admin/application-changes` |
+| `/admin/owner-requests` | Requests for a new owner, one next step each | Operators; two different identity operators approve ([OWN-003](../handoff/decisions/OWN-003.md)) | `/v1/admin/owner-requests` |
 | `/admin/ai` | AI health, spending, the switch and monthly limit, and the long descriptions AI wrote | Operators; three roles may change it | `/v1/admin/ai` |
 | `/apps/manage/[id]/listing` | An app's descriptions and public listing | App owner | `/v1/applications/:id/listing`, `.../long-description` |
 | `/switch` | Open another app quickly; other apps link here | Signed-in; own openable apps ([DEV-007](../handoff/decisions/DEV-007.md)) | `/v1/applications/visible` |
@@ -47,6 +48,7 @@ Navigation items whose products are not implemented must be hidden, disabled wit
 | `/developers/wordpress` | WordPress plugin download, setup steps and fixes; the plugin links on to the request form with its addresses filled in | Public ([WPP-001](../handoff/decisions/WPP-001.md)) | `apps/web/public/downloads/wordpress/latest.json` |
 | `/account` | Personal Account Overview | Wave 1, production route | Session + `/v1/me` |
 | `/organizations/[id]/structure` and `/structure/[unitId]` | Branches, departments and teams, and the people in one | Members see it, owners and administrators change it and can give an app to everyone in one ([UNIT-001](../handoff/decisions/UNIT-001.md), [UNIT-002](../handoff/decisions/UNIT-002.md)) | `/v1/organizations/{id}/units`, `…/units/{unitId}/app-rules` |
+| `/organizations/[id]/new-owner` | An administrator asks to become an owner; others stop it, an earlier owner undoes it | Owners and administrators; asking needs a second sign-in step ([OWN-003](../handoff/decisions/OWN-003.md)) | `/v1/organizations/{id}/owner-request`, `…/owner-request/actions` |
 | `/identity` | Identity Profile | Wave 1 | `/v1/me`; future typed profile adapter |
 | `/identity/responsibilities` | Organizations, apps and operator roles the person looks after | Signed in, read only | `GET /v1/account/responsibilities` |
 | `/recovery` | Recovery & Trusted Contacts | Wave 1 shell; feature-flagged/unavailable until API exists | Future recovery contract |

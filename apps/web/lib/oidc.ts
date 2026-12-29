@@ -99,7 +99,7 @@ export function challenge() {
 /** Request assurance from the issuer; this URL never establishes authority.
  * kcAction comes only from parseSignInAction's finite list (sign-in-actions.ts). */
 export function authorizationUrl(doc: Pick<Discovery, 'authorization_endpoint'>,
-  flow: { state: string; nonce: string; codeChallenge: string }, intent: 'register' | 'switch' | 'operator' | 'verify-email' | 'two-step' | 'renew' | 'company' | null, kcAction?: string, company?: string, loginHint?: string) {
+  flow: { state: string; nonce: string; codeChallenge: string }, intent: 'register' | 'switch' | 'operator' | 'verify-email' | 'two-step' | 'renew' | 'company' | 'confirm' | null, kcAction?: string, company?: string, loginHint?: string) {
   const url = new URL(doc.authorization_endpoint);
   for (const [name, value] of Object.entries({ client_id: clientId(), redirect_uri: callbackUrl(), response_type: 'code',
     scope: 'openid profile email', state: flow.state, nonce: flow.nonce, code_challenge: flow.codeChallenge, code_challenge_method: 'S256' })) {
@@ -109,7 +109,8 @@ export function authorizationUrl(doc: Pick<Discovery, 'authorization_endpoint'>,
   if (intent === 'switch') url.searchParams.set('prompt', 'login');
   // Fills in the address of the account the person chose. It proves nothing about who signs in.
   if (loginHint !== undefined) url.searchParams.set('login_hint', loginHint);
-  if (intent === 'operator') url.searchParams.set('acr_values', '2');
+  // OWN-003 `confirm` is the same for a person who is no operator: the engine asks for the second step, or helps to set one up.
+  if (intent === 'operator' || intent === 'confirm') url.searchParams.set('acr_values', '2');
   // Renewal never shows a page: the issuer answers at once with a code or an error.
   if (intent === 'renew') url.searchParams.set('prompt', 'none');
   // Application-initiated action: the engine sends the email and proves the mailbox.

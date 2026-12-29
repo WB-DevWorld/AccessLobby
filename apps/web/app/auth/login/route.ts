@@ -5,7 +5,7 @@ import { authorizationUrl, challenge, discover, flowCookie, flowSeconds, origin,
 import { emailVerificationPath } from '@/lib/email-verification';
 import { twoStepPath } from '@/lib/two-step';
 import { companySlug } from '@/lib/company-sign-in';
-import { accountLoginReturn, invitationLoginReturn, operatorLoginReturn, sealedLoginReturn } from '@/lib/auth-return';
+import { accountLoginReturn, invitationLoginReturn, operatorLoginReturn, ownerRequestReturn, sealedLoginReturn } from '@/lib/auth-return';
 import { decodeJwt } from 'jose';
 import { getCurrentAccessToken } from '@/lib/current-identity';
 import { parseSignInAction, signInMethodsReturn } from '@/lib/sign-in-actions';
@@ -73,9 +73,9 @@ export async function GET(request: Request) {
     intent === 'register' ? invitationLoginReturn(query.get('returnTo')) ?? accountLoginReturn(query.get('returnTo')) :
       sealedLoginReturn(query.get('returnTo'))) : intent === 'operator' ? '/admin' :
       intent === 'verify-email' ? emailVerificationPath : intent === 'two-step' ? twoStepPath : null;
-  if ((intent !== null && intent !== 'register' && intent !== 'switch' && intent !== 'operator' && intent !== 'verify-email' && intent !== 'two-step' && intent !== 'company' && !renew) ||
+  if ((intent !== null && intent !== 'register' && intent !== 'switch' && intent !== 'operator' && intent !== 'verify-email' && intent !== 'two-step' && intent !== 'company' && intent !== 'confirm' && !renew) ||
       (intent === 'company') !== query.has('company') || query.getAll('company').length > 1 || (query.has('company') && !companySlug(company)) ||
-      query.getAll('intent').length > 1 || (renew && !returnTo) ||
+      query.getAll('intent').length > 1 || (renew && !returnTo) || (intent === 'confirm' && !ownerRequestReturn(returnTo)) ||
       query.getAll('returnTo').length > 1 || (query.has('returnTo') && !returnTo)) {
     return NextResponse.redirect(new URL('/?error=login_failed', origin()));
   }
@@ -87,7 +87,7 @@ export async function GET(request: Request) {
     const doc = await discover();
     const flow = challenge();
     const { state, nonce, verifier } = flow;
-    const url = authorizationUrl(doc, flow, intent as 'register' | 'switch' | 'operator' | 'verify-email' | 'two-step' | 'renew' | 'company' | null, undefined, company ?? undefined);
+    const url = authorizationUrl(doc, flow, intent as 'register' | 'switch' | 'operator' | 'verify-email' | 'two-step' | 'renew' | 'company' | 'confirm' | null, undefined, company ?? undefined);
     const response = NextResponse.redirect(url), lifetime = flowSeconds(intent);
     response.cookies.set(flowCookie(), await seal({ state, nonce, verifier, ...(returnTo ? { returnTo } : {}), ...(renew ? { renew: true } : {}) }, lifetime), {
       httpOnly: true,
