@@ -244,7 +244,7 @@ A database with a missing value refuses to start and says which. Every command b
 
 ### On one server
 
-Staging and today's production use `compose.dokploy.yaml` ([HOST-005](../handoff/decisions/HOST-005.md)). Add the same values to its Environment, and `DATABASE_IMAGE` with the published digest of our database image, then deploy. Both databases restart over the same data, so sign-in is away for a moment: on production this needs the owner's yes. The databases use an outgoing network of their own, `10.213.53.0/28`; set `ARCHIVE_EGRESS_SUBNET` if that range is taken. Take the image and the release from the same commit, or a later image.
+Staging and today's production use `compose.dokploy.yaml` ([HOST-005](../handoff/decisions/HOST-005.md)). Add the same values to its Environment, and `DATABASE_IMAGE` with the published digest of our database image, then deploy. Both databases restart over the same data, so expect sign-in to be away for a minute or more, about 30 seconds longer than in a normal install (staging, 29 December 2026: 62 to 66 seconds): on production this needs the owner's yes. The databases use an outgoing network of their own, `10.213.53.0/28`; set `ARCHIVE_EGRESS_SUBNET` if that range is taken. Take the image and the release from the same commit, or a later image.
 
 Everything above works in the same way, with these differences: there is one server to stop and deploy, and no `database-route` or `sign-in-route`. While a minute is rebuilt, it takes about the size of the database twice on the server's disk: check the free space first.
 
