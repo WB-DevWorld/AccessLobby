@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useRef } from 'react';
+import { usePathname } from 'next/navigation';
 import { signInActionHref } from '@/lib/sign-in-actions';
 
 /**
@@ -13,6 +14,7 @@ import { signInActionHref } from '@/lib/sign-in-actions';
  */
 export function TwoStepDialog({ returnTo, name }: { returnTo: string; name: string | null }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const page = usePathname();
   useEffect(() => { if (dialog.current && !dialog.current.open) dialog.current.showModal(); }, []);
   return <dialog ref={dialog} className="two-step-dialog" aria-labelledby="two-step-title" aria-describedby="two-step-description">
     <div className="two-step-mark" aria-hidden="true">
@@ -32,6 +34,8 @@ export function TwoStepDialog({ returnTo, name }: { returnTo: string; name: stri
     <p className="two-step-hint" id="two-step-primary-hint">Uses a free authenticator app on your phone. Takes about 2 minutes.</p>
     <a className="button button-secondary two-step-other" href={signInActionHref('add-security-key')}>Use a security key instead</a>
     <form method="post" action="/two-step/later" className="two-step-later">
+      {/* The page the person is on. `returnTo` is the start of its section, for a page the route does not know. */}
+      <input type="hidden" name="page" value={page} />
       <input type="hidden" name="returnTo" value={returnTo} />
       <button className="button button-quiet" type="submit">Remind me later</button>
     </form>
