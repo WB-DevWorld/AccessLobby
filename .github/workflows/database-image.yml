@@ -8,8 +8,10 @@ on:
       - infra/production/database-route.cfg
       - infra/production/make-private-certificates.sh
       - infra/scripts/three_server_rehearsal.py
+      - infra/scripts/single_server_archive_rehearsal.py
       - compose.production-database.yaml
       - compose.production-voter.yaml
+      - compose.dokploy.yaml
       - .github/workflows/database-image.yml
   push:
     branches: [main]
@@ -18,8 +20,10 @@ on:
       - infra/production/database-route.cfg
       - infra/production/make-private-certificates.sh
       - infra/scripts/three_server_rehearsal.py
+      - infra/scripts/single_server_archive_rehearsal.py
       - compose.production-database.yaml
       - compose.production-voter.yaml
+      - compose.dokploy.yaml
       - .github/workflows/database-image.yml
 permissions:
   contents: read
@@ -46,9 +50,19 @@ jobs:
         run: |
           python3 -u infra/scripts/three_server_rehearsal.py up databases
           python3 -u infra/scripts/three_server_rehearsal.py test databases
+  # The same archive on one server (HOST-005).
+  single-server-rehearsal:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - run: docker build --platform linux/amd64 -f infra/production/database/Dockerfile -t accesslobby-database:ci .
+      - run: python3 -u infra/scripts/single_server_archive_rehearsal.py accesslobby-database:ci
   publish:
     if: github.event_name == 'push'
-    needs: takeover-rehearsal
+    needs: [takeover-rehearsal, single-server-rehearsal]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:

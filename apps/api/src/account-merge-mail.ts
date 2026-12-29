@@ -1,5 +1,5 @@
 import type { Pool } from 'pg';
-import { mailLayout } from './invitation-mail.js';
+import { mailLayout } from './mail-layout.js';
 import type { MailMessage, SendMail } from './mail-sender.js';
 import { mergePolicy } from './account-merge.js';
 
@@ -34,8 +34,7 @@ export function mergeMail(row: MailRow, webOrigin: string): MailMessage {
   };
   const mail = text[row.kind];
   return { to: row.email, subject: mail.title, messageId: `account-merge-${row.id}-${row.attempts}`,
-    text: ['AccessLobby', mail.title, ...mail.lines, `${mail.button}:\n${link}`, mail.note].join('\n\n') + '\n',
-    html: mailLayout(mail.title, mail.lines, { label: mail.button, href: link }, [], mail.note) };
+    ...mailLayout({ title: mail.title, before: mail.lines, button: { label: mail.button, link }, after: [], note: mail.note }) };
 }
 
 /** At most one email. Null when none is waiting. The days to object count from the last warning that was really sent. */

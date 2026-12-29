@@ -14,7 +14,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const output = join(root, 'artifacts/production-capacity/report.json');
 const sha256 = value => createHash('sha256').update(value).digest('hex');
 const jsonLimit = 128 * 1024, csvLimit = 1024 * 1024;
-const csvHeader = ['personId', 'personStatus', 'grantStatus', 'effectiveStatus', 'grantedAt', 'grantedByPersonId', 'expiresAt', 'revokedAt', 'entryAllowed'];
+const csvHeader = ['personId', 'personStatus', 'grantStatus', 'effectiveStatus', 'grantedAt', 'grantedByPersonId', 'expiresAt', 'revokedAt', 'entryAllowed', 'name'];
 const round = number => Math.round(number * 1000) / 1000;
 const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 
@@ -213,7 +213,7 @@ export async function runProductionCapacitySmoke({ pool, issuer, apiOrigin, mint
       assert.deepEqual(value.grants.map(grant => grant.personId), wanted);
       assert(value.grants.every(grant => grant.personStatus === 'active' && grant.status === 'active' && grant.expired === false));
       for (const grant of value.grants) assert.deepEqual(Object.keys(grant).sort(),
-        ['expired', 'expiresAt', 'grantedAt', 'grantedByPersonId', 'personId', 'personStatus', 'revokedAt', 'status']);
+        ['expired', 'expiresAt', 'grantedAt', 'grantedByPersonId', 'name', 'personId', 'personStatus', 'revokedAt', 'signedIn', 'status']);
       assert.equal(value.nextCursor, page === 2 ? null : wanted.at(-1)); return wanted.length;
     };
     const grantsPath = page => '/v1/applications/' + app.id + '/grants' + (page ? '?after=' + grantIds[page === 2 ? 999 : 24] : '');
@@ -228,11 +228,11 @@ export async function runProductionCapacitySmoke({ pool, issuer, apiOrigin, mint
       for (let i = 0; i < 1000; i++) {
         // Independent parser for this fixture's UUID/status/time/boolean-only
         // columns. Arbitrary quoted user metadata is not a CSV column here.
-        assert.match(lines[i + 1], /^"[^"\r\n]*"(?:,"[^"\r\n]*"){8}$/);
+        assert.match(lines[i + 1], /^"[^"\r\n]*"(?:,"[^"\r\n]*"){9}$/);
         const cells = lines[i + 1].slice(1, -1).split('","');
         assert.equal(cells[0], grantIds[i]); assert.equal(cells[1], 'active'); assert.equal(cells[2], 'active');
         assert.equal(cells[3], 'active'); assert.equal(cells[5], actors.owner.id);
-        assert.equal(cells[6], ''); assert.equal(cells[7], ''); assert.equal(cells[8], 'true');
+        assert.equal(cells[6], ''); assert.equal(cells[7], ''); assert.equal(cells[8], 'true'); assert.equal(cells[9], '');
       }
       assert(!text.includes(grantIds.at(-1)), 'Truncated CSV disclosed its omitted row'); return 1000;
     };

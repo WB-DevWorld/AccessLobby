@@ -19,9 +19,9 @@ Original runbook, 2026-11-25. Use this procedure with a qualified artifact that 
 | Containers, qualified images, domains, secrets and backups | The Dokploy instance hosting AccessLobby |
 | Local WordPress roles, orders and connector settings | Each installation's WordPress dashboard |
 
-The deployed staging web route is `https://accesslobby.realjanelove.com/admin`. The reported document200 is a page shell. Private role bootstrap and signed-in acceptance are still required for management access; a successful login alone grants no console role.
+The deployed staging web route is `https://staging.accesslobby.com/admin`. The reported document200 is a page shell. Private role bootstrap and signed-in acceptance are still required for management access; a successful login alone grants no console role.
 
-Do not confuse that address with `https://iam.accesslobby.realjanelove.com/admin/`. The public IAM administration path remains blocked. No working private Keycloak browser URL has been verified in this record.
+Do not confuse that address with `https://stagingiam.accesslobby.com/admin/`. The public IAM administration path remains blocked. No working private Keycloak browser URL has been verified in this record.
 
 ## Deploy and bootstrap
 
@@ -49,7 +49,7 @@ These commands were prepared for authorized operators. No actual live grants, re
 | Route | Available work |
 |---|---|
 | `/admin` | Overview, current role and capability boundaries |
-| `/admin/people` | Search by durable ID or ID prefix; inspect status, creation time and participation counts |
+| `/admin/people` | Search by name, ID or ID prefix; inspect status, creation time and participation counts |
 | `/admin/organizations` | Search names or exact IDs; inspect status and member/owner counts |
 | `/admin/applications` | Find applications across owners by name or client ID |
 | `/admin/applications/APPLICATION_UUID` | Inspect exact requested configuration, proof and review; authorized independent reviewer records a decision |
@@ -58,7 +58,7 @@ These commands were prepared for authorized operators. No actual live grants, re
 
 List pages return at most 25 records at a time. Use their next-page controls instead of treating one page as the full inventory. The round-one directory is read-only. Round two adds eligible person status controls and private activation progress; merge, delete, credential-reset and organization-owner takeover remain outside these increments.
 
-People data currently contains IDs and status rather than a complete profile. The operator audit is limited to this workflow's events. Existing organization, application, IAM and WordPress event sources are not automatically combined into it.
+People data contains the name on the account ([NAM-002](../handoff/decisions/NAM-002.md)), the ID and the status, never an email address. The operator audit is limited to this workflow's events. Existing organization, application, IAM and WordPress event sources are not automatically combined into it.
 
 ## Review an application and hand it to the private provisioner
 
@@ -159,6 +159,18 @@ Decisions are in `/admin/audit` as `application.change_approved` and `applicatio
 ### Show or hide the directory for visitors
 
 A platform owner, platform administrator or application operator opens `/admin/directory`, enters a change reference and selects **Hide from visitors** or **Show to everyone** (second sign-in step required). It takes effect on the next page load. Signed-in people can always read the directory, and the switch never lists an app: only its owner can. Each change is in `/admin/audit` as `operator.directory.closed` or `operator.directory.opened`.
+
+### Suspend an organization, or lift the suspension
+
+For an identity operator, with a fresh second step ([ORG-003](../handoff/decisions/ORG-003.md)). Only for a whole organization that breaks the rules. For one person use their record; for one app use its suspension page; to hide only the public page, take the listing down (below).
+
+1. Open the organization under **Organizations**, compare its ID with the case, and choose **Suspend**.
+2. Read who is affected: the number of members, apps and services. Choose the reason. Its owners and administrators will read it, except for "Legal request" and "Other".
+3. Enter the case number as the reference, type the organization's name and confirm.
+4. Look at **Its own apps keep running**. Suspend an app there only if the app itself is part of the problem: other companies may depend on it.
+5. AccessLobby sends no message. If the owners should hear from us, write to the contacts on the organization's record.
+
+To lift it, open the same page, enter a reference and choose **Lift suspension**. Everything works again as it was, except access whose end date passed meanwhile. A member of the organization cannot lift what a colleague decided. If the page says that someone decided meanwhile, read their decision before you try again.
 
 ### Take an organization's public listing or an app's pictures down
 

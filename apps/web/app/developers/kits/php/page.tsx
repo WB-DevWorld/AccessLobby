@@ -95,6 +95,44 @@ if (in_array($organization['state'], ['not_chosen', 'ended'])) {
 }`}</Code>
       <p>The states mean the same as in the <Link href="/developers/kits#organization">Node.js kit</Link>.</p></section>
 
+    <section id="fresh"><h2>7. Ask for the password again</h2>
+      <p>Send the person to <code>/auth/sign-in?fresh=1</code> before something sensitive. They enter their password or use their passkey, even if they are already signed in to AccessLobby. The kit refuses the return if they did not. Check that <code>$session-&gt;person-&gt;id</code> is still the person you expect. <code>$session-&gt;signedInAt</code> tells you when the person last did this.</p></section>
+
+    <section id="existing"><h2>8. Connect accounts you already have</h2>
+      <p>For an app that had its own sign-in first. Each person proves both accounts, sees them side by side and says yes. Read <Link href="/developers/moving">Move your users in</Link> first: it has the table for the links and the whole plan.</p>
+      <Code label="Connecting an account in PHP">{`use AccessLobby\\Kit\\{Person, SignInError};
+
+$account = "$oldSessionId:$oldUserId"; // your old sign-in
+
+// A button for someone signed in the old way
+$reply = $accessLobby->connect($account, '/account/connect');
+
+// The page /account/connect: show both accounts and ask
+$waiting = $accessLobby->pendingConnection($account);
+$waiting?->person->email; // null when nothing waits: offer the button again
+
+// The form on that page sends a POST
+$save = function (Person $person) use ($oldUserId) {
+    if (!addLink($oldUserId, $person)) {
+        throw new SignInError('already_connected', 'link_exists');
+    }
+    return ['userId' => $oldUserId]; // becomes $session->data
+};
+$reply = $accessLobby->finishConnection($method, $originHeader, $account, $save, '/account');`}</Code>
+      <p>Send <code>$reply</code> as in the routes above. In plain PHP, that is <code>$reply-&gt;send()</code>.</p>
+      <ul>
+        <li>Give <code>account</code> your old session’s ID and the user’s ID, read on your server. If either changes on the way, nothing is connected.</li>
+        <li>Nothing is saved before the person says yes. They have 10 minutes. The first step always asks for their password or passkey again.</li>
+        <li><code>$save</code> must refuse a second link, for the user and for the person, in one database transaction. If the same link is already there, let it succeed: people press twice. A second press can still show “This sign-in took too long”; the link is saved.</li>
+        <li>Write a line in your security log when you save.</li>
+      </ul></section>
+
+    <section id="more"><h2>9. Several apps on one host name, and guests who bought</h2>
+      <ul>
+        <li>For an app under a path, add <code>store: new PhpSession(name: &apos;shop&apos;, path: &apos;/shop&apos;)</code> and a <code>callbackPath</code> inside that path. Each app needs its own registration.</li>
+        <li>To offer an account after buying as a guest, call <code>$accessLobby-&gt;signIn([&apos;create&apos; =&gt; &apos;1&apos;], $order-&gt;email)</code>. The rules are the same as for the <Link href="/developers/kits#after-buying">Node.js kit</Link>.</li>
+      </ul></section>
+
     <section id="limits"><h2>Good to know</h2>
       <ul>
         <li>The browser gets only your session cookie, never a token.</li>
@@ -103,6 +141,6 @@ if (in_array($organization['state'], ['not_chosen', 'ended'])) {
         <li>Your session cookie must be <code>SameSite=Lax</code>. With <code>Strict</code>, sign-in cannot finish.</li>
         <li>To prove it is your app, set <code>privateKey</code> and <Link href="/developers/connect#keys">register its public half</Link>.</li>
       </ul>
-      <p>The kit does not link accounts your app already has. Follow <Link href="/developers/moving">Move your users in</Link> for that, and run the <Link href="/developers/connect#before-live">checks before you go live</Link>.</p></section>
+      <p>Run the <Link href="/developers/connect#before-live">checks before you go live</Link>.</p></section>
   </DeveloperPage>;
 }

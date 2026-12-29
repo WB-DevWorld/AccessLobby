@@ -27,12 +27,15 @@ export function parseAccountContexts(value: unknown, personId: string): Contexts
         !uuid(invite.organizationId) || typeof invite.organizationName !== 'string' ||
         (invite.role !== 'administrator' && invite.role !== 'member') ||
         typeof invite.expiresAt !== 'string')) return null;
+  const suspended = value.suspendedOrganizations;
+  if (suspended !== undefined && (!Array.isArray(suspended) || suspended.some(org => !isRecord(org) || !uuid(org.id) || typeof org.name !== 'string' ||
+      !role(org.role) || (org.since !== null && (typeof org.since !== 'string' || !Number.isFinite(Date.parse(org.since))))))) return null;
   return value as Contexts;
 }
 
 export function accountLanding(contexts: Contexts): '/account' | '/contexts' {
   // Never silently select an organization because of membership or role.
-  return contexts.contexts.length > 1 || contexts.invitations.length > 0 ? '/contexts' : '/account';
+  return contexts.contexts.length > 1 || contexts.invitations.length > 0 || !!contexts.suspendedOrganizations?.length ? '/contexts' : '/account';
 }
 
 export async function resolveAccountLanding(

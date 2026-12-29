@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const compose = readFileSync(new URL('../../compose.dokploy.yaml', import.meta.url), 'utf8');
-const references = new Set([...compose.matchAll(/^\s+image: (postgres:\S+)$/gm)].map(match => match[1]));
+const references = new Set([...compose.matchAll(/^\s+image: (?:\$\{DATABASE_IMAGE:-)?(postgres:[^\s}]+)}?$/gm)].map(match => match[1]));
 assert.equal(references.size, 1, 'Compose must name exactly one PostgreSQL image');
 export const [POSTGRES_IMAGE] = references;
 const pinned = /^postgres:(17)\.([0-9]{1,2})@sha256:[0-9a-f]{64}$/.exec(POSTGRES_IMAGE);

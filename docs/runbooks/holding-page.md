@@ -11,7 +11,7 @@ People see this page while a release is installed ([DEL-004](../handoff/decision
 3. Before deploying, check in the AccessLobby service's Preview Compose that no router sets a `priority` label.
 4. Deploy. Open all three addresses: each must still show AccessLobby, not the holding page. If one shows the holding page, delete this service and stop.
 
-Production needs the owner's yes, like every production change.
+Production needs the owner's yes, like every production change. It runs there since 28 December 2026, with the rule for `app`, `api` and `accounts.accesslobby.com`.
 
 ## Check
 

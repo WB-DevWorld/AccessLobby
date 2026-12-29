@@ -10,6 +10,7 @@ import { ApplicationError, ClientRegistryUnavailable } from '../applications.js'
 import { PeerSessionError } from '../peer-sessions.js';
 import { OperatorError } from '../operators.js';
 import { assertOperatorAssurance } from '../operator-assurance.js';
+import { withPersonNames } from '../person-names.js';
 import type { PictureFile } from '../application-pictures.js';
 import type { ConnectionSignal } from '../application-connection.js';
 import { closedByOpenMerge } from '../account-merge.js';
@@ -84,7 +85,8 @@ export abstract class RequestHandling {
     return this.withPerson(req, res, async (id, requestId, actor) => {
       const before = await operators.access(id, actor);
       assertOperatorAssurance(actor, before.roles, settings.operatorMfaRequired);
-      const result = await work(id, requestId, actor);
+      // NAM-002: files and pictures carry their own names; every other answer gets them here.
+      const answer = await work(id, requestId, actor), result = write ? answer : await withPersonNames(pool, answer);
       const after = await operators.access(id, actor);
       assertOperatorAssurance(actor, after.roles, settings.operatorMfaRequired);
       return result;

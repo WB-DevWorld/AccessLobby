@@ -15,9 +15,9 @@ const reference = (v: unknown): v is string => typeof v === 'string' && /^[A-Za-
 export function operatorDirectoryPath(query: Record<string, unknown>, web = false, cursor?: string) {
   if (!query || Object.keys(query).some(k => !['q', 'role', 'state', 'after'].includes(k)) ||
       Object.values(query).some(v => v !== undefined && (typeof v !== 'string' || v.length > 120 || /[\x00-\x1f\x7f]/.test(v)))) return null;
-  const q = typeof query.q === 'string' ? query.q.trim().toLowerCase() : '';
+  const q = typeof query.q === 'string' ? query.q.trim() : '';
   const role = query.role || '', state = query.state || 'active', after = cursor ?? query.after;
-  if ((q && !/^[0-9a-f][0-9a-f-]{3,35}$/.test(q)) || (role && !directoryRoles.includes(role as DirectoryRole)) ||
+  if ((q && [...q].length < 2) || (role && !directoryRoles.includes(role as DirectoryRole)) ||
       !['active', 'ended', 'revoked', 'all'].includes(state as string) || (after && !uuid(after))) return null;
   const params = new URLSearchParams();
   if (q) params.set('q', q);

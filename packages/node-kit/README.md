@@ -11,7 +11,7 @@ It is not published on npm. Build it with `npm pack`, then install the file.
 
 ## What it checks
 
-- Sign-in uses PKCE, `state` and `nonce`, held in an encrypted cookie for 10 minutes.
+- Sign-in uses PKCE, `state` and `nonce`, held in an encrypted cookie for 30 minutes.
 - Both tokens: signature, issuer, audience, expiry, client, and that they belong to the same person and sign-in.
 - Entry is asked **before** `onSignIn` runs, so someone who may not enter never gets an account in your app.
 - The session is checked when the person does something and 30 seconds have passed, once for all requests waiting. During an outage it holds for less than 90 seconds after the last good check, then `state` is `unavailable`.
@@ -40,12 +40,38 @@ For a guest who just bought something, call `signIn(request, { email })` with `?
 
 `session.signedInAt` is when the person last proved who they are, maybe for another app.
 
+## Connect the accounts your app already has
+
+For an app that had its own sign-in first. The person proves both accounts; the email address decides nothing. The guide `/developers/moving` has the whole plan and the table for the links.
+
+```js
+// 1. A button on a page for someone signed in the old way. `old` comes from your own session, never from the page.
+const account = `${old.sessionId}:${old.userId}`;
+return accessLobby.connect(request, { account, confirmPath: '/account/connect' });
+
+// 2. The page /account/connect. Show both accounts and ask "Connect these two?"
+const waiting = await accessLobby.pendingConnection(request, { account }); // null: nothing waits, offer step 1 again
+
+// 3. The form on that page sends a POST.
+return accessLobby.finishConnection(request, { account, returnTo: '/account', save: async person => {
+  if (!await links.add(old.userId, person)) throw new SignInError('already_connected', 'link_exists');
+  return { userId: old.userId }; // becomes session.data
+} });
+```
+
+- Step 1 always asks for the password or passkey again. Entry is asked before the person comes back.
+- Nothing is saved, and nobody is signed in with AccessLobby, until step 3. The answer waits 10 minutes in an encrypted cookie that works only with the same `account`. If the old session ended or another user signed in, start again.
+- Step 3 accepts only a POST from your own origin, and checks that the AccessLobby session is still good.
+- `save` must add the link and check both sides in one database transaction, with unique keys on the user and on the person. A second press must not fail: treat the same link as success. Write a line in your security log there.
+- Someone without a link who signs in with AccessLobby reaches `onSignIn`. Ask them there whether they already have an account. Don't match by email.
+- In Next.js, `getPendingConnection({ account })` does step 2 in a server component.
+
 ## Limits
 
 - A cookie path is no wall between apps you don't trust: scripts on one host name can reach each other's pages. Give such apps their own host names.
 - Sessions live in the cookie. An ended session is remembered in the process that ended it, so a copied cookie could work on another process until the session runs out, about 15 minutes. Signing out everywhere ends it on all of them at the next check.
 - `session.organization` is what the person chose when they signed in. A change arrives with their next sign-in, within about 15 minutes. It gives no entry and no role.
-- It does not link accounts your app already has, and has no backchannel sign-out route; the session check covers that.
+- It has no backchannel sign-out route; the session check covers that.
 - Your app decides what a person may do. Signing in gives nobody a role.
 
 Test with `node --test test/*.test.mjs`.

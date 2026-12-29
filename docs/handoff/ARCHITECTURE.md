@@ -35,7 +35,7 @@ flowchart TB
 | `iam-config` | Runs once per install: applies and reads back the realm settings | Keycloak |
 | `migrate` | Runs once per install: applies database migrations and makes the API's limited database account | Identity database |
 | `activation-worker` | Registers approved apps in Keycloak, and moves them to an approved new address, with a narrow account ([ADR 034](../adr/034-activation-from-the-operator-console.md)) | Identity database, Keycloak, DNS |
-| `mail-worker` | Sends queued invitation emails ([ADR 037](../adr/037-private-mail-worker.md)). Without the `MAIL_*` settings it sends nothing. Also removes old addresses, and once an hour sharing records that ended 3 years ago ([CNS-007](decisions/CNS-007.md)) | Identity database, mail provider |
+| `mail-worker` | Sends queued invitation emails ([ADR 037](../adr/037-private-mail-worker.md)) and, to app managers who asked for them, emails about new requests ([NOTE-002](decisions/NOTE-002.md)). Without the `MAIL_*` settings it sends nothing. Also removes old addresses, and once an hour sharing records that ended 3 years ago ([CNS-007](decisions/CNS-007.md)) | Identity database, mail provider |
 | `description-writer` | Writes long app descriptions within a spending limit ([DIR-002](decisions/DIR-002.md)). Idle without a provider key | Identity database, AI provider |
 | `iam-db`, `identity-db` | Two separate PostgreSQL 17 databases with separate accounts | Nothing |
 
@@ -48,7 +48,7 @@ The gateway refuses an account creation unless the API says that sign-up is open
 | Environment | Shape | Files |
 | --- | --- | --- |
 | Your computer | Two databases and Keycloak in Compose; API and website run on the host | [`infra/compose.local.yaml`](../../infra/compose.local.yaml) |
-| Staging and today's production | One server each, all services above | [`compose.dokploy.yaml`](../../compose.dokploy.yaml) |
+| Staging and today's production | One server each, all services above. The databases can send every change to storage elsewhere too ([HOST-005](decisions/HOST-005.md)), switched off | [`compose.dokploy.yaml`](../../compose.dokploy.yaml) |
 | Next production, no visitors yet | Three servers: two run the application, two hold the databases, and each has a voter for automatic takeover. Every database change can also go, encrypted, to storage in another region ([HOST-004](decisions/HOST-004.md)), switched off | [`compose.production-app.yaml`](../../compose.production-app.yaml), [`-database`](../../compose.production-database.yaml), [`-voter`](../../compose.production-voter.yaml), [ADR 038](../adr/038-three-server-production.md) |
 | During an install | A small separate page that says AccessLobby will be back | [`infra/holding-page`](../../infra/holding-page), [runbook](../runbooks/holding-page.md) |
 | On the monitoring server | The [public status page](https://status.accesslobby.com) that reads the checks made there, so it does not depend on AccessLobby | [`infra/status-page`](../../infra/status-page), [runbook](../runbooks/status-page.md) |
@@ -101,6 +101,8 @@ At startup it reads [`config.ts`](../../apps/api/src/config.ts), finds the issue
 | Sessions of connected apps | `v1/peer-sessions/*`, `v1/session/end`, `v1/backchannel-logout` | `peer-sessions.ts`, `logout.ts` |
 | May this person enter? | `v1/application-entry`, `v1/my-organizations`, `v1/my-organization-access/check` | `application-grants.ts`, `organization-access.ts` |
 | Asking to be let in ([ENT-001](decisions/ENT-001.md)) | `v1/entry-requests/:clientId` for the person, `v1/applications/:id/entry-requests` for the app's managers | `application-entry-requests.ts` |
+| Suspending an organization ([ORG-003](decisions/ORG-003.md)) | `v1/admin/organizations/:id/suspension` for operators, `v1/organizations/:id/standing` for its members, also while it is suspended | `organization-suspension.ts` |
+| What waits for an app's managers ([NOTE-002](decisions/NOTE-002.md)) | `v1/application-requests` for both kinds of request, `v1/application-requests/email` for the email about new ones | `application-requests.ts` |
 | Who left an organization | `v1/organizations/:id/departures` ([LEAVE-001](decisions/LEAVE-001.md)) | `organization-departures.ts` |
 | Own account | `v1/account/*`: sessions, devices, connections, responsibilities, export, deletion, terms, recovery, history, identity check result | `account-*.ts`, `verification-results.ts` |
 | Joining two accounts (off) | `v1/account/merge/*`, `v1/organizations/:id/account-merges`. Nothing starts unless `ACCOUNT_MERGE_ENABLED` is `true` and the mail worker runs ([MRG-001](decisions/MRG-001.md)) | `account-merge.ts`, `account-merge-moves.ts`, `account-merge-mail.ts` |
@@ -120,7 +122,7 @@ At startup it reads [`config.ts`](../../apps/api/src/config.ts), finds the issue
 
 The API counts how often directory listings are shown and opened ([INS-003](decisions/INS-003.md)). The website marks a real page view with `x-accesslobby-page-view: 1`; `directory-visibility.ts` keeps the counts in memory and saves them about once a minute and at shutdown, so a crash can lose the last minute.
 
-The API also runs a timer, `access-review-scheduler.ts`, 30 seconds after start and then every 5 minutes: it closes access reviews past their due date and starts the reviews of due schedules ([AREV-002](decisions/AREV-002.md)). Several API instances can run it together; each skips the rows another holds. A second timer in `rule-renewals.ts` renews, a week before it ends, the access of job and team rules set to renew by themselves ([RENEW-001](decisions/RENEW-001.md)). A third, in `authority-notice-delivery.ts`, sends recorded access changes to apps every 15 seconds, and starts only when `AUTHORITY_NOTICES_ENABLED` is `true`, which no deployment sets ([DLV-001](decisions/DLV-001.md)).
+The API also runs a timer, `access-review-scheduler.ts`, 30 seconds after start and then every 5 minutes: it closes access reviews past their due date and starts the reviews of due schedules ([AREV-002](decisions/AREV-002.md)). It skips a suspended organization, and closes nothing there for seven days after the suspension is lifted. Several API instances can run it together; each skips the rows another holds. A second timer in `rule-renewals.ts` renews, a week before it ends, the access of job and team rules set to renew by themselves ([RENEW-001](decisions/RENEW-001.md)). A third, in `authority-notice-delivery.ts`, sends recorded access changes to apps every 15 seconds, and starts only when `AUTHORITY_NOTICES_ENABLED` is `true`, which no deployment sets ([DLV-001](decisions/DLV-001.md)).
 
 Private commands run inside the API image: `migrate.ts`, `manage-operator.ts` (the first owner), `provision-app.ts`, `suspend-app.ts`, `apply-registration.ts`, `invalidate-person-authentication-cli.ts` and `restore-record-cli.ts` ([RST-002](decisions/RST-002.md), [RST-003](decisions/RST-003.md)).
 
@@ -268,7 +270,10 @@ A simplified picture; the SQL decides. Migrations are applied in the order in [`
 | `093_platform_applications` | Which services may ask for the sign-in of new apps, and which app each asked for (PLT-001). Append-only. |
 | `094_application_entry_requests` | The newest question of each person to each restricted app they were not let into (ENT-001). It never grants entry. Deleted with the account. |
 | `095_company_access_separation` | The row-level security of `089` on 22 more tables ([SEC-010](decisions/SEC-010.md)): app access, jobs, guests, lent access, reviews, membership periods, installations and the staff import. |
+| `096_application_request_emails` | The address of a person who asked for emails about new requests for their apps, and how far those emails got ([NOTE-002](decisions/NOTE-002.md)). Deleted when they turn it off, manage no app any more or close their account. |
+| `097_organization_standing` | `organization_standing_changes`: every decision to suspend an organization or lift that, kept for good ([ORG-003](decisions/ORG-003.md)). A trigger moves on the change stream of each app the organization uses. |
 | `099_account_merges` | A person joins two accounts of their own ([MRG-001](decisions/MRG-001.md)): the merge and its proof, accepted apps, roles an owner agreed to, what moved (for undoing) and the warning emails. Email addresses are removed when the merge ends. |
+| `100_person_names` | The name on a person's account, copied from their verified token at their own visit, for operators and the managers of apps they use ([NAM-002](decisions/NAM-002.md)). Deleted with the account. |
 
 Person status is `active` or `suspended`. Rows are not deleted to suspend someone. IAM and identity use different databases. Do not add a foreign key from one product database to another.
 

@@ -49,7 +49,7 @@ export default async function AskForEntry({ params, searchParams }: {
       </ActionForm>{other}
     </SurfaceCard>}
     {data.state === 'waiting' && <SurfaceCard title="Waiting for an answer">
-      <p>You asked as {data.name} on <LocalTime value={data.requestedAt} />. AccessLobby does not send a message about it.</p>
+      <p>You asked as {data.name} on <LocalTime value={data.requestedAt} />. The people who run {app} can see your question in AccessLobby. We do not send you a message when they answer.</p>
       <p><strong>Next:</strong> tell the person who runs {app} that you asked, and give them your code {code}. It shows them that the question is yours.</p>
       <p>When they have let you in, check again here or sign in to {app}. A question without an answer ends after 30 days.</p>
       <p><a className="button button-primary" href={returnTo}>Check again</a></p>{other}

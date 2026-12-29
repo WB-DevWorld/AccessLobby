@@ -23,6 +23,8 @@ export const auditActionLabels: Readonly<Record<string, string>> = {
   'operator.registration.closed': 'Sign-up closing saved',
   'operator.directory.opened': 'Directory opened to everyone',
   'operator.directory.closed': 'Directory closed to visitors',
+  'operator.organization.suspended': 'Organization suspended',
+  'operator.organization.reinstated': 'Organization suspension lifted',
   'operator.organization_listing.blocked': 'Organization listing taken down',
   'operator.organization_listing.allowed': 'Organization listing allowed again',
   'operator.ai.enabled': 'AI turned on',

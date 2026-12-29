@@ -11,7 +11,7 @@ Steps marked **[OWNER]** need the owner: a Dokploy or DNS login, a secret, or an
 | Web (`web`, container port 3000) | `https://staging.accesslobby.com` | `https://app.accesslobby.com` |
 | Keycloak issuer host (`iam-gateway`, container port 8080) | `https://stagingiam.accesslobby.com` | `https://accounts.accesslobby.com` |
 | API (`api`, container port 3001) | `https://stagingapi.accesslobby.com` | `https://api.accesslobby.com` |
-| Host | The existing staging host, as a **new** Dokploy Compose service. Old staging (realjanelove.com names) keeps running until it is retired separately. | For the pilot, its own OVHcloud Public Cloud d2-8 instance, added as a remote server of the existing Dokploy panel ([HOST-001](../handoff/DECISIONS_LOG.md#host-001)). Originally the shared business host ([GO-001](../handoff/DECISIONS_LOG.md#go-001)). |
+| Host | The existing staging host, as a **new** Dokploy Compose service. Old staging (realjanelove.com names) was stopped on 28 December 2026 ([STG-002](../handoff/decisions/STG-002.md)). | For the pilot, its own OVHcloud Public Cloud d2-8 instance, added as a remote server of the existing Dokploy panel ([HOST-001](../handoff/DECISIONS_LOG.md#host-001)). Originally the shared business host ([GO-001](../handoff/DECISIONS_LOG.md#go-001)). |
 | Compose file | `./compose.dokploy.yaml` | `./compose.dokploy.yaml` (same file, different environment values) |
 
 The issuer is the Keycloak host plus `/realms/accesslobby-first-party`. Production and staging never share secrets, databases, volumes, realms, test accounts or backups.
@@ -71,6 +71,8 @@ Each environment gets its own values. **S** marks a secret: generate it fresh, k
 | `ANTHROPIC_API_KEY` | S | unset until the owner makes a key ([DIR-002](../handoff/decisions/DIR-002.md)). Reaches only the `description-writer` service; without it no long description is written. | own key |
 | `DESCRIPTION_WRITER_MAX_PER_DAY` | | `3` (optional, default; 0 to 500). The monthly limit is at `/admin/ai` and, as a second stop, in the Claude Console. | `3` |
 | `WRITER_EGRESS_SUBNET` | | `10.213.47.0/28` (optional, default). Set another free private range if this one is used on the server, or for a second copy on one server. | `10.213.47.0/28` |
+| `ARCHIVE_*` (six values), `DATABASE_IMAGE` | S | unset. They switch on [going back to a chosen minute](three-server-production.md#on-one-server) | own values, with the owner's yes |
+| `ARCHIVE_EGRESS_SUBNET` | | `10.213.53.0/28` (optional, default). As `WRITER_EGRESS_SUBNET`. | `10.213.53.0/28` |
 
 Write each value unquoted on its own line. The promotion adapter refuses duplicate, multi-line or missing pin values, and needs all four policy switches set explicitly. Keycloak's own SMTP details are **not** environment values: they are set only in Keycloak (section 8). The `MAIL_*` values reach only the `mail-worker` service.
 
@@ -111,7 +113,7 @@ Write each value unquoted on its own line. The promotion adapter refuses duplica
      --expected-web-sha <GIT_SHA> --output /tmp/staging-accesslobby-com-pwa.json
    ```
 
-   These check discovery and the issuer, JWKS, `/health/live`, `/health/ready`, `401` from `/v1/me`, gateway denial of `/admin`, `/realms/master`, `/metrics`, `/health` and `/`, and the PWA assets. You can also run the **Public staging preflight** workflow with target `accesslobby-com` and `include_consumer` off. Then **[OWNER]**: create one test person in the realm through the private admin route, sign in at `https://staging.accesslobby.com`, open the account page, and sign out. Signing back in must ask for credentials again. Record the pass or failure, without the account details.
+   These check discovery and the issuer, JWKS, `/health/live`, `/health/ready`, `401` from `/v1/me`, gateway denial of `/admin`, `/realms/master`, `/metrics`, `/health` and `/`, and the PWA assets. You can also run the **Public staging preflight** workflow. Then **[OWNER]**: create one test person in the realm through the private admin route, sign in at `https://staging.accesslobby.com`, open the account page, and sign out. Signing back in must ask for credentials again. Record the pass or failure, without the account details.
 9. Continue with sections 8 and 9 for staging. Production starts only after staging passes sections 5, 8 and 9.
 
 Automated staging promotion (`promote-staging.yml`) is still enrolled for the **old** staging service and its origins. It is switched off. Move it to the new service only after old staging retires: change the staging target in `infra/operations/promote_staging.py`, run a new enrollment snapshot, and get it reviewed in a separate PR.
@@ -183,6 +185,17 @@ Do this separately for each environment, with a sender mailbox for that environm
 1. **[OWNER]** Configure scheduled, encrypted, off-host backups of `iam-db` and `identity-db` for this environment. Use either Dokploy's backup settings to the existing S3-compatible destination, under a prefix just for this environment, or the [backup jobs](production-operations.md). Also back up Dokploy's own configuration. Never put bucket names, keys or prefixes in Git.
 2. Wait for one scheduled run of each. Confirm the objects exist off-host and have a non-zero size and a checksum.
 3. **Restore test** ([recovery.md](recovery.md)): restore both dumps into isolated empty databases with no public route. Start the same pinned IAM and API against them, and check person and link counts, the issuer, and a test sign-in. Record the date, backup times, duration and result privately, with a safe reference in `CURRENT-WORK.md`. Production is not "live" until this has passed once.
+
+### A full release by hand
+
+Production was moved this way on 28 December 2026 ([REL-007](../handoff/decisions/REL-007.md)), away for 69 seconds. The workflow in section 10 changes only the API and website images, so it does not fit a release that also changes the sign-in service, the gateway or the Compose file. **[OWNER]** Each release needs the owner's yes.
+
+1. Install the release on staging and check it. Hold the merge queue: the production service deploys from `main`, so `main` must still be exactly the release commit when you press Deploy.
+2. On the server, download the release's images first, and run its `migrate` and `iam-config` jobs on a restored copy of production's own databases, on a network of their own. Compare every table's row count. Remove the copy.
+3. Check section 7's count, the leftover container names and the free memory and disk. Dump both databases, test each dump with `pg_restore --list`, and keep a copy of the service's code folder with its `.env`. This is the way back.
+4. In Dokploy → Environment, change the four image digests and `GIT_SHA`, and save. The editor is locked until its eye button shows the values: **take no screenshot and don't scroll with an automated browser while they show**, because that also returns a picture.
+5. Press **Deploy** once. Use **Rebuild** instead when you change a value within the release that is already installed: Deploy would fetch today's `main`.
+6. Check the containers and digests, the exit codes of `migrate` and `iam-config`, the row counts, `/health/ready`, a real sign-in on the website and one in a connected app. Give the [holding page](holding-page.md) the new gateway image.
 
 ## 10. Later production releases (workflow)
 

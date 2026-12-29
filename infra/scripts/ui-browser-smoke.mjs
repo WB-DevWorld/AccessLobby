@@ -87,8 +87,14 @@ let entryState = 'can_ask';
 const entryQuestion = () => ({ contract: 'accesslobby.entry-request.v0.1', application: { clientId: 'stock-room', name: 'Stock room' }, personId: askerId, state: entryState,
   ...(entryState === 'waiting' ? { name: 'Ama Mensah with a longer family name', requestedAt: '2026-12-26T12:00:00.000Z' } : {}),
   ...(entryState === 'declined' ? { askAgainAt: '2099-01-01T00:00:00.000Z' } : {}), ...(entryState === 'open' ? { launchUrl: 'https://stock.example.test/' } : {}) });
+const requestEmail = { on: false, sending: true, failed: false };
+const applicationRequests = () => ({ contract: 'accesslobby.application-requests.v0.1', truncated: false,
+  applications: empty ? [] : [{ id: appId, name: ownedApp.name, people: 2, services: 1, oldestAt: recordedAt },
+    { id: otherId, name: 'Stock room with a much longer name', people: 1, services: 0, oldestAt: recordedAt }],
+  email: { available: true, sending: requestEmail.sending, address: requestEmail.on ? 'ama.mensah.with-a-long-address@example.test' : null, failedAt: requestEmail.failed ? recordedAt : null } });
 let identityDelay = 0, sectionDelay = 0, operatorRecords = 0, unavailable = false, sectionsUnavailable = false, empty = false, manyConnections = false, membership = true, organizationRole = 'owner';
 let grantStatus = 'active', directoryOpen = true, emailDelivery = 'on', staffImport = 'on', sameName = false, adminStaffStatus = 'off';
+let organizationDecisions = []; // ORG-003: the newest first.
 let organizationChoice = { organizationId: null, version: 0 };
 const invitationId = '77777777-7777-4777-8777-777777777777';
 const organizationFacts = { organizationType: 'business', typeStatus: 'self_described', businessCategory: 'Hardware retail', createdAt: '2026-11-01T09:00:00.000Z' };
@@ -264,6 +270,7 @@ const api = createServer(async (req, res) => {
       ownerMerges = mutations.at(-1).body.action === 'stop' ? [] : ownerMerges.map(item => ({ ...item, higherRole: 'agreed' }));
       return json({ contract: 'accesslobby.organization-account-merges.v0.1', organizationId, merges: ownerMerges });
     }
+    if (req.url === '/v1/application-requests/email') { Object.assign(requestEmail, { on: mutations.at(-1).body.on, failed: false }); return json(applicationRequests()); }
     if (req.url === '/v1/account/recovery/key') { savedKey = true; return json({ ...recoveryState(), recoveryKey }); }
     if (req.url === '/v1/account/terms') { terms = 'accepted'; return json({ ...accountTerms(), changed: true }); }
     if (req.url === '/v1/admin/terms-versions') { const { body } = mutations.at(-1); termsPublished = [{ ...termsVersion(body.version, body.changes), publishedBy: personId, reference: body.reference, people: 0 }]; return json({ ...adminTerms(), changed: true }); }
@@ -336,6 +343,11 @@ const api = createServer(async (req, res) => {
       organizationId, role: 'member', created: mutations.at(-1).body.emails.length, alreadyWaiting: 0, leftOutYourself: false });
     if (req.url === `/v1/organizations/${organizationId}/staff-import/keys`) return json({ contract: 'accesslobby.staff-import.v0.1', organizationId,
       id: otherId, key: staffKey, expiresAt: '2027-12-01T00:00:00.000Z' });
+    if (req.url === `/v1/admin/organizations/${organizationId}/suspension`) {
+      const { status, reason, reference } = mutations.at(-1).body, version = String(organizationDecisions.length + 1);
+      organizationDecisions = [{ version, status, reason, reference, changedBy: otherId, changedAt: recordedAt }, ...organizationDecisions];
+      return json({ contract: 'accesslobby.organization-suspension.v0.1', changed: true, organization: { id: organizationId, status, version } });
+    }
     if (req.url === `/v1/admin/organizations/${organizationId}/staff-import`) { adminStaffStatus = mutations.at(-1).body.status; return json(adminStaffImport()); }
     if (req.url.startsWith(`/v1/organizations/${organizationId}/staff-import/keys/`)) return json({ contract: 'accesslobby.staff-import.v0.1', organizationId, id: otherId, ended: true });
     if (req.url.startsWith(`/v1/organizations/${organizationId}/staff-import/people/`)) return json({ contract: 'accesslobby.staff-import.v0.1', organizationId, id: otherId, invited: true });
@@ -384,6 +396,15 @@ const api = createServer(async (req, res) => {
   if (waitingChanges && req.url === '/v1/admin/access') return json({ contract: 'accesslobby.admin.v0.1', roles: ['application_reviewer'], capabilities: { read: true, reviewApplications: true, managePeople: false } });
   if (waitingChanges && req.url === '/v1/admin/application-changes') return json({ contract: 'accesslobby.admin-application-changes.v0.1', truncated: false, changes: waitingChanges });
   if (!operatorRecords && req.url === '/v1/admin/access') return json({ contract: 'accesslobby.admin.v0.1', roles: ['identity_operator'], capabilities: { read: true, reviewApplications: false, managePeople: true } });
+  const suspended = organizationDecisions[0]?.status === 'suspended';
+  if (req.url === `/v1/admin/organizations/${organizationId}/suspension`) return json({ contract: 'accesslobby.organization-suspension.v0.1',
+    organization: { id: organizationId, name: 'Sample organization', status: suspended ? 'suspended' : 'active', version: organizationDecisions[0]?.version ?? '0' },
+    reach: { members: 12, installations: 3, services: 1, applications: 1 }, activeApplications: [{ id: appId, name: 'Sample app' }], changes: organizationDecisions, permission: 'allowed' });
+  if (requestUrl.pathname === `/v1/organizations/${organizationId}/standing`) return json({ contract: 'accesslobby.organization-standing.v0.1',
+    organization: { id: organizationId, name: 'Sample organization', role: organizationRole, status: suspended ? 'suspended' : 'active', since: suspended ? recordedAt : null, reason: suspended ? organizationDecisions[0].reason : null } });
+  if (suspended && requestUrl.pathname === `/v1/organizations/${organizationId}/overview`) { res.statusCode = 404; return json({ error: 'organization_not_found' }); }
+  if (suspended && req.url === '/v1/contexts') return json({ person: { id: personId }, contexts: [{ type: 'personal' }], invitations: [],
+    suspendedOrganizations: [{ id: organizationId, name: 'Sample organization', role: 'owner', since: recordedAt }] });
   if (!operatorRecords && req.url === `/v1/admin/organizations/${organizationId}/staff-import`) return json(adminStaffImport());
   if (recoveryReview && req.url === '/v1/admin/access') return json({ contract: 'accesslobby.admin.v0.1', roles: ['identity_operator'], capabilities: { read: true, reviewApplications: false, managePeople: true } });
   if (recoveryReview && requestUrl.pathname === '/v1/admin/recovery-requests') return json({ contract: 'accesslobby.admin-recovery-requests.v0.1', status: 'open', canManage: true,
@@ -510,7 +531,7 @@ const api = createServer(async (req, res) => {
   if (requestUrl.pathname === '/v1/applications/mine-page') {
     const q = requestUrl.searchParams.get('q') ?? '', status = requestUrl.searchParams.get('status') || null,
       after = requestUrl.searchParams.get('after');
-    return json({ contract: 'accesslobby.owned-applications-page.v0.1', query: { q, status }, nextCursor: null, registrationOrganizations: [],
+    return json({ contract: 'accesslobby.owned-applications-page.v0.1', query: { q, status }, nextCursor: null, registrationOrganizations: [], waitingRequests: 3,
       applications: (!status || status === ownedApp.status) && (!after || ownedApp.id > after) &&
         (!q || `${ownedApp.name} ${ownedApp.clientId}`.toLowerCase().includes(q.toLowerCase())) ? [ownedApp] : [] });
   }
@@ -589,7 +610,7 @@ const api = createServer(async (req, res) => {
   if (requestUrl.pathname === `/v1/applications/${appId}/grants`) return json({
     contract: 'accesslobby.application-grants.v0.1', application: { id: appId, clientId: ownedApp.clientId,
       name: ownedApp.name, status: 'active', trustClass: 'first_party', admission: 'grant_required' }, nextCursor: null,
-    grants: [{ personId: otherId, personStatus: 'active', status: grantStatus, grantedAt: recordedAt,
+    grants: [{ personId: otherId, name: 'Kofi Boateng', signedIn: true, personStatus: 'active', status: grantStatus, grantedAt: recordedAt,
       grantedByPersonId: personId, expiresAt: null, revokedAt: grantStatus === 'revoked' ? recordedAt : null, expired: false }] });
   if (req.url === `/v1/applications/${appId}/insights`) return json({ contract: 'accesslobby.application-insights.v0.1',
     application: { id: appId, name: ownedApp.name }, countedAt: recordedAt, periodDays: 28, minimum: 5,
@@ -613,6 +634,7 @@ const api = createServer(async (req, res) => {
       revision: '2', offeredAt: recordedAt, expiresAt: '2099-01-01T00:00:00.000Z', workspaceBindingRef: 'workspace/sample', decidedAt: recordedAt, endedAt: null }] });
   if (req.url === `/v1/applications/${appId}/support`) return json({ contract: 'accesslobby.application-support.v0.1',
     application: { id: appId, clientId: ownedApp.clientId, name: ownedApp.name }, siteHost: 'app.shop.com', contact: 'mailto:help@shop.com', version: 1, updatedAt: recordedAt, hidden: false, canChange: true });
+  if (req.url === '/v1/application-requests') return json(applicationRequests());
   if (req.url === '/v1/application-tests') {
     const made = (id, clientId, name, state) => ({ id, clientId, name, redirectUri: 'http://localhost:3000/callback', logoutUri: 'http://localhost:3000/', createdAt: recordedAt, state });
     return json({ contract: 'accesslobby.test-applications.v0.1', limit: 5,
@@ -663,7 +685,8 @@ api.listen(3213, '127.0.0.1'); await once(api, 'listening');
 const output = resolve(web, '.next/standalone/apps/web');
 cpSync(resolve(web, 'public'), resolve(output, 'public'), { recursive: true });
 cpSync(resolve(web, '.next/static'), resolve(output, '.next/static'), { recursive: true });
-const server = spawn(process.execPath, [resolve(output, 'server.js')], { cwd: root, env: { ...process.env, WEB_BASE_URL: origin, API_INTERNAL_URL: apiOrigin, OIDC_ISSUER: `${apiOrigin}/iam`, OIDC_CLIENT_ID: 'accesslobby-web', SESSION_SECRET: key.toString('base64url'), PUBLIC_REGISTRATION_ENABLED: 'false', OUTSIDE_APPS_ENABLED: 'true', BILLING_ENABLED: 'true', ACCOUNT_MERGE_ENABLED: 'true', OUTSIDE_SIGN_IN_ORIGIN: apiOrigin, NODE_ENV: 'production', HOSTNAME: '127.0.0.1', PORT: '3321' }, stdio: ['ignore', 'pipe', 'pipe'] });
+const startServer = GIT_SHA => spawn(process.execPath, [resolve(output, 'server.js')], { cwd: root, env: { ...process.env, GIT_SHA, WEB_BASE_URL: origin, API_INTERNAL_URL: apiOrigin, OIDC_ISSUER: `${apiOrigin}/iam`, OIDC_CLIENT_ID: 'accesslobby-web', SESSION_SECRET: key.toString('base64url'), PUBLIC_REGISTRATION_ENABLED: 'false', OUTSIDE_APPS_ENABLED: 'true', BILLING_ENABLED: 'true', ACCOUNT_MERGE_ENABLED: 'true', OUTSIDE_SIGN_IN_ORIGIN: apiOrigin, NODE_ENV: 'production', HOSTNAME: '127.0.0.1', PORT: '3321' }, stdio: ['ignore', 'pipe', 'pipe'] });
+let server = startServer('a'.repeat(40));
 let serverOutput = ''; server.stdout.on('data', chunk => serverOutput += chunk); server.stderr.on('data', chunk => serverOutput += chunk);
 let browser;
 const artifacts = resolve(root, 'artifacts/ui-refinement'); mkdirSync(artifacts, { recursive: true });
@@ -869,7 +892,7 @@ try {
   const token = await new EncryptJWT({ accessToken: 'ui-test-only' }).setProtectedHeader({ alg: 'dir', enc: 'A256GCM' }).setIssuedAt().setExpirationTime('1h').encrypt(key);
   // Its own line, so that two changes adding pages do not clash on the long lists below.
   const agentPaths = ['/apps/agents', `/apps/agents/${agentId}`, `/apps/manage/${appId}/agents`, `/apps/manage/${appId}/market`, '/apps/record'];
-  const appToolPaths = [...agentPaths, `/apps/manage/${appId}/support`, `/help/app/${ownedApp.clientId}`, '/apps/manage/agents', '/apps/manage/groups', '/apps/manage/tests', `/apps/manage/agents/${agentId}`, '/apps/sharing', sharingUrl, companyUrl, stoppedUrl, workUrl];
+  const appToolPaths = [...agentPaths, `/apps/manage/${appId}/support`, `/help/app/${ownedApp.clientId}`, '/apps/manage/agents', '/apps/manage/groups', '/apps/manage/tests', '/apps/manage/requests', `/apps/manage/agents/${agentId}`, '/apps/sharing', sharingUrl, companyUrl, stoppedUrl, workUrl];
   const session = () => context.addCookies([{ name: 'al-session', value: token, url: origin, httpOnly: true, sameSite: 'Lax' }]);
   await session();
   const rememberedAt = Math.floor(Date.now() / 1000), rememberedList = await new EncryptJWT({ contract: 'accesslobby.remembered-accounts.v0.1', accounts: [
@@ -1249,6 +1272,31 @@ try {
     assert((await list.locator('code').first().innerText()).includes('OIDC_CLIENT_ID=test-0123456789abcdef'));
     assert.equal(await list.getByRole('button', { name: 'End test app Shop (test)', exact: true }).count(), 1);
   });
+  await check('requests for your apps: each app leads to its answers, and the email choice says what happens', async () => {
+    try {
+      for (const width of [320, 390, 1366]) {
+        await page.setViewportSize({ width, height: 900 });
+        for (const [state, choice] of Object.entries({ off: { on: false, sending: true, failed: false }, on: { on: true, sending: false, failed: false }, stopped: { on: true, sending: true, failed: true } })) {
+          Object.assign(requestEmail, choice);
+          await page.goto(`${origin}/apps/manage/requests`);
+          await page.getByRole('heading', { name: 'Email about new requests', exact: true }).waitFor();
+          assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `${state} ${width}`);
+          await page.screenshot({ path: resolve(artifacts, `app-requests-${state}-${width}.png`), fullPage: true });
+        }
+      }
+      const list = page.getByRole('region', { name: 'Apps with requests' });
+      assert.equal(await list.getByRole('link', { name: `Answer 2 people for ${ownedApp.name}`, exact: true }).getAttribute('href'), `/apps/manage/${appId}/grants#asked`);
+      assert.equal(await list.getByRole('link', { name: `Answer 1 service or AI agent for ${ownedApp.name}`, exact: true }).getAttribute('href'), `/apps/manage/${appId}/agents`);
+      await page.getByRole('button', { name: 'Turn on again', exact: true }).waitFor();
+      Object.assign(requestEmail, { on: true, failed: false });
+      const before = mutations.length;
+      await page.goto(`${origin}/apps/manage/requests`); await page.getByRole('button', { name: 'Turn off', exact: true }).waitFor();
+      await page.getByRole('button', { name: 'Turn off', exact: true }).click();
+      await page.getByText('Emails about new requests are off.', { exact: false }).filter({ visible: true }).waitFor();
+      assert.deepEqual(mutations.slice(before).map(item => item.body), [{ on: false }]);
+      await page.goto(`${origin}/apps/manage`); await page.getByRole('link', { name: 'See them', exact: true }).waitFor();
+    } finally { Object.assign(requestEmail, { on: false, sending: true, failed: false }); mutations.length = 0; await page.setViewportSize({ width: 1366, height: 900 }); }
+  });
   await check('app groups: live and test versions are shown together, and another app can join', async () => {
     for (const width of [390, 1366]) {
       await page.setViewportSize({ width, height: 900 });
@@ -1459,12 +1507,12 @@ try {
     sectionsUnavailable = true;
     try {
       for (const path of [...agentPaths, '/account', '/contexts', '/apps', '/apps/access', '/apps/connected', '/apps/connected/connected-sample-app/organization', '/apps/enter/stock-room', '/apps/manage', `/apps/manage/${appId}`,
-        `/apps/manage/${appId}/grants`, `/apps/manage/${appId}/insights`, '/apps/manage/agents', '/apps/manage/groups', '/apps/manage/tests', `/apps/manage/agents/${agentId}`, '/apps/sharing', sharingUrl, companyUrl, stoppedUrl, workUrl, `/apps/manage/${appId}/connection`, `/apps/manage/${appId}/change`, `/apps/manage/${appId}/keys`, `/apps/manage/${appId}/support`, `/apps/manage/${appId}/listing`, '/switch', '/security', '/security/history', `/organizations/${organizationId}`, structure, `${structure}/${unitIds[1]}`]) {
+        `/apps/manage/${appId}/grants`, `/apps/manage/${appId}/insights`, '/apps/manage/agents', '/apps/manage/groups', '/apps/manage/tests', '/apps/manage/requests', `/apps/manage/agents/${agentId}`, '/apps/sharing', sharingUrl, companyUrl, stoppedUrl, workUrl, `/apps/manage/${appId}/connection`, `/apps/manage/${appId}/change`, `/apps/manage/${appId}/keys`, `/apps/manage/${appId}/support`, `/apps/manage/${appId}/listing`, '/switch', '/security', '/security/history', `/organizations/${organizationId}`, structure, `${structure}/${unitIds[1]}`]) {
         await page.goto(`${origin}${path}`);
         await page.getByText(/could not be (checked|loaded|confirmed)|cannot be checked/).filter({ visible: true }).first().waitFor();
         await page.getByRole('button', { name: /^(Try|Check) again$/ }).filter({ visible: true }).first().waitFor();
         const text = (await page.locator('#main-content').filter({ visible: true }).allInnerTexts()).join(' ');
-        assert.doesNotMatch(text, /No apps listed|No grants|No apps are|not registered|Nobody has signed in|No services or agents|You share nothing|No agent acts for you|Nobody has asked|Nothing shared yet|not enough other apps|Nothing to delete|No outside apps yet|in the past 30 days\./, path);
+        assert.doesNotMatch(text, /No apps listed|No grants|No apps are|not registered|Nobody has signed in|No services or agents|You share nothing|No agent acts for you|Nobody has asked|Nothing waits for you|Nothing shared yet|not enough other apps|Nothing to delete|No outside apps yet|in the past 30 days\./, path);
       }
     } finally { sectionsUnavailable = false; }
     await page.goto(`${origin}/organizations/${otherId}`);
@@ -1675,14 +1723,17 @@ try {
   await check('grant/revoke confirmation preserves the chosen action and prevents duplicate POSTs', async () => {
     await page.getByRole('link', { name: 'Choose who can enter', exact: true }).click();
     await page.waitForURL(`**/apps/manage/${appId}/grants`);
-    const revoke = page.getByRole('button', { name: `Revoke entry for ${otherId}`, exact: true });
+    const revoke = page.getByRole('button', { name: `Revoke entry for Kofi Boateng, ID ${otherId.slice(0, 8)}`, exact: true });
+    // NAM-002: the manager reads who it is, and the question before the change says it too.
+    await page.getByRole('rowheader', { name: /Kofi Boateng/ }).waitFor();
+    assert(!(await page.locator('main').innerText()).includes(otherId), 'a whole person ID stands on the page');
     await revoke.click();
     const dialog = page.getByRole('dialog'); await dialog.waitFor();
     assert.equal(await dialog.getByRole('button', { name: 'Cancel', exact: true }).evaluate(el => document.activeElement === el), true);
     await page.keyboard.press('Escape'); assert.equal(mutations.length, 1);
     await revoke.click();
     await dialog.getByRole('button', { name: 'Confirm change', exact: true }).evaluate(el => {
-      const submitter = document.querySelector('button[aria-label="Revoke entry for 44444444-4444-4444-8444-444444444444"]');
+      const submitter = document.querySelector('button[aria-label="Revoke entry for Kofi Boateng, ID 44444444"]');
       el.click(); submitter.click();
     });
     await page.waitForURL(`**/apps/manage/${appId}/grants?notice=revoked`);
@@ -1726,7 +1777,7 @@ try {
       // The update box needs a second release, so its place is checked with a copy of its markup.
       const covered = await page.evaluate(selector => {
         const update = document.createElement('aside'); update.className = 'pwa-update';
-        for (const [tag, text] of [['strong', 'Update ready'], ['span', 'A newer version of AccessLobby is available.'], ['button', 'Update now'], ['button', 'Later']]) update.append(Object.assign(document.createElement(tag), { textContent: text }));
+        for (const [tag, text] of [['strong', 'Update ready'], ['span', 'A newer version of AccessLobby is available. You stay signed in.'], ['button', 'Update now'], ['button', 'Later']]) update.append(Object.assign(document.createElement(tag), { textContent: text }));
         document.querySelector('.floating-notices').prepend(update);
         document.documentElement.style.scrollBehavior = 'auto'; scrollTo(0, document.documentElement.scrollHeight);
         const hit = item => { const box = item.getClientRects()[0]; return document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2); };
@@ -1863,6 +1914,39 @@ try {
       await page.setViewportSize({ width, height: 900 });
       await page.screenshot({ path: resolve(artifacts, `admin-staff-import-${width}.png`), fullPage: true });
     }
+  });
+  await check('operators suspend an organization and lift it again, and its members read why (ORG-003)', async () => {
+    const path = `${origin}/admin/organizations/${organizationId}/suspension`, company = `${origin}/organizations/${organizationId}`;
+    const look = async name => {
+      for (const width of [320, 390, 1366]) {
+        await page.setViewportSize({ width, height: 900 });
+        assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${name} at ${width}`);
+        await page.screenshot({ path: resolve(artifacts, `${name}-${width}.png`), fullPage: true });
+        if (axeSource) assert.deepEqual(await scanAccessibility(), [], `${name} at ${width}`);
+      }
+    };
+    try {
+      await page.goto(path); await look('admin-suspend');
+      await page.getByLabel('Reason', { exact: true }).selectOption('impersonation');
+      await page.getByLabel('Change reference', { exact: true }).fill('CASE-1');
+      await page.getByLabel('Type the organization’s name', { exact: true }).fill('Sample organization');
+      const before = mutations.length, suspend = page.getByRole('button', { name: 'Suspend organization', exact: true });
+      await suspend.click(); await page.getByRole('dialog').getByRole('button', { name: 'Cancel', exact: true }).click(); assert.equal(mutations.length, before);
+      await suspend.click(); await page.getByRole('dialog').getByRole('button', { name: 'Confirm change', exact: true }).click(); await page.waitForURL('**/suspension?notice=suspended');
+      assert.deepEqual(mutations.at(-1).body, { status: 'suspended', reason: 'impersonation', reference: 'CASE-1', expectedVersion: '0', confirmationName: 'Sample organization' });
+      await page.getByRole('heading', { name: 'Lift the suspension', exact: true }).waitFor(); await look('admin-suspended');
+
+      await page.goto(`${origin}/contexts`); await page.getByRole('link', { name: 'What this means: Sample organization', exact: true }).waitFor(); await look('contexts-suspended');
+      await page.goto(company); await page.getByRole('heading', { name: 'This organization is suspended', exact: true }).waitFor();
+      await page.getByText('it pretends to be another person or company', { exact: false }).waitFor(); await look('organization-suspended');
+      await page.goto(`${company}?error=last_owner`); await page.getByText('Assign another owner before this owner leaves', { exact: false }).waitFor();
+
+      await page.goto(path); await page.getByLabel('Change reference', { exact: true }).fill('CASE-2');
+      await page.getByRole('button', { name: 'Lift suspension', exact: true }).click();
+      await page.getByRole('dialog').getByRole('button', { name: 'Confirm change', exact: true }).click(); await page.waitForURL('**/suspension?notice=active');
+      assert.deepEqual(mutations.at(-1).body, { status: 'active', reason: null, reference: 'CASE-2', expectedVersion: '1', confirmationName: null });
+      await page.goto(company); await page.getByRole('heading', { name: 'Members', exact: true }).waitFor();
+    } finally { organizationDecisions = []; await page.setViewportSize({ width: 1366, height: 900 }); }
   });
   await check('Security shows a company that can open the account, and disconnects it once confirmed', async () => {
     await page.goto(`${origin}/security`);
@@ -2227,6 +2311,51 @@ try {
       await form.screenshot({ path: resolve(artifacts, 'form-not-saved-320.png') });
       unavailable = false; await form.goBack(); await field.waitFor();
     } finally { unavailable = false; await own.close(); }
+  });
+  await check('UPD-001: an update keeps the page, the sign-in and what was typed; passwords and one-time keys hold it', async () => {
+    const own = await browser.newContext({ serviceWorkers: 'allow' });
+    try {
+      // Typing is only ever kept for a known person, so this session carries a name and an email address.
+      const sealed = await new EncryptJWT({ accessToken: namedToken }).setProtectedHeader({ alg: 'dir', enc: 'A256GCM' }).setIssuedAt().setExpirationTime('1h').encrypt(key);
+      await own.addCookies([{ name: 'al-session', value: sealed, url: origin, httpOnly: true, sameSite: 'Lax' }]);
+      const typing = await own.newPage(), importing = await own.newPage();
+      for (const open of [typing, importing]) open.setDefaultTimeout(8000);
+      await openAppManagement(typing);
+      await importing.goto(`${origin}/organizations/${organizationId}/staff-import`);
+      await typing.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
+      await importing.getByRole('button', { name: 'Create a key', exact: true }).click();
+      await importing.getByText('Your new key', { exact: true }).waitFor();
+      const created = mutations.length;
+      server.kill('SIGTERM'); await once(server, 'exit'); server = startServer('b'.repeat(40));
+      for (let i = 0; i < 100; i++) { try { if ((await fetch(`${origin}/manifest.webmanifest`)).ok) break; } catch { /* starting */ } await new Promise(done => setTimeout(done, 100)); }
+      await typing.evaluate(async () => { window.earlierDocument = true; await (await navigator.serviceWorker.getRegistration()).update(); });
+      await typing.locator('#app-name').fill('Half-finished app'); await typing.locator('#app-description').fill('Typed before the update.');
+      await importing.evaluate(() => { window.earlierDocument = true; });
+      await importing.getByRole('button', { name: 'Update now', exact: true }).click();
+      await importing.getByText('Something on this page is not saved.', { exact: false }).waitFor();
+      assert(await importing.evaluate(() => window.earlierDocument), 'A key that is shown once stays on the page');
+      await typing.setViewportSize({ width: 390, height: 844 });
+      await typing.getByRole('button', { name: 'Update now', exact: true }).waitFor();
+      await typing.screenshot({ path: resolve(artifacts, 'update-ready-390.png') });
+      // Narrow, with doubled text: the box stays inside the window, and its buttons stay large enough.
+      await typing.setViewportSize({ width: 320, height: 800 });
+      await typing.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+      const parts = await typing.locator('.pwa-update, .pwa-update button').evaluateAll(items => items.map(item => { const box = item.getBoundingClientRect(); return { left: box.left, right: box.right, width: box.width, height: box.height }; }));
+      assert(parts.length === 3 && parts.every(box => box.left >= 0 && box.right <= 320 && box.width >= 24 && box.height >= 24), JSON.stringify(parts));
+      await typing.evaluate(() => { document.documentElement.style.fontSize = ''; });
+      await typing.setViewportSize({ width: 1366, height: 900 });
+      await typing.screenshot({ path: resolve(artifacts, 'update-ready-1366.png') });
+      await typing.getByRole('button', { name: 'Update now', exact: true }).focus(); await typing.keyboard.press('Enter');
+      await typing.waitForFunction(() => !window.earlierDocument);
+      await typing.getByText('AccessLobby was updated. What you typed is back and is not saved yet: check it, then send it.', { exact: true }).filter({ visible: true }).waitFor();
+      assert.equal(new URL(typing.url()).pathname, '/apps/manage');
+      assert.equal(await typing.locator('#app-name').filter({ visible: true }).inputValue(), 'Half-finished app');
+      assert.equal(await typing.locator('#app-description').filter({ visible: true }).inputValue(), 'Typed before the update.');
+      assert.equal(await typing.evaluate(() => sessionStorage.getItem('accesslobby-kept-form')), null, 'What was kept is removed once it is used');
+      assert.equal(await typing.getByRole('button', { name: 'Update now', exact: true }).count(), 0);
+      await typing.screenshot({ path: resolve(artifacts, 'update-typing-back-1366.png') });
+      assert.equal(mutations.length, created, 'Nothing was sent by the update');
+    } finally { await own.close(); }
   });
   await check('no hydration errors; missing-page navigation works', async () => {
     await page.goto(`${origin}/not-a-real-page`); await page.getByRole('heading', { name: 'Let’s find your way back.', exact: true }).waitFor();

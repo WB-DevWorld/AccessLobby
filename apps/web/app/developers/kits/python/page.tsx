@@ -90,6 +90,45 @@ if organization["state"] in ("not_chosen", "ended"):
     ...  # Show a link to organization["choose_url"]`}</Code>
       <p>The states mean the same as in the <Link href="/developers/kits#organization">Node.js kit</Link>.</p></section>
 
+    <section id="fresh"><h2>8. Ask for the password again</h2>
+      <p>Send the person to <code>/auth/sign-in?fresh=1</code> before something sensitive. They enter their password or use their passkey, even if they are already signed in to AccessLobby. The kit refuses the return if they did not. Check that <code>session.person.id</code> is still the person you expect. <code>session.signed_in_at</code> tells you when the person last did this.</p></section>
+
+    <section id="existing"><h2>9. Connect accounts you already have</h2>
+      <p>For an app that had its own sign-in first. Each person proves both accounts, sees them side by side and says yes. Read <Link href="/developers/moving">Move your users in</Link> first: it has the table for the links and the whole plan.</p>
+      <Code label="Connecting an account in Python">{`from accesslobby_kit import SignInError
+from accesslobby_kit.flask import to_response  # or .django, .fastapi
+
+account = f"{old.session_id}:{old.user_id}"  # your old sign-in
+
+# A button for someone signed in the old way
+return to_response(kit.connect(account, "/account/connect"))
+
+# The page /account/connect: show both accounts and ask
+waiting = kit.pending_connection(request.cookies, account)
+# waiting.person.email; None when nothing waits: offer the button again
+
+# The form on that page sends a POST
+def save(person):
+    if not add_link(old.user_id, person):
+        raise SignInError("already_connected", "link_exists")
+    return {"user_id": old.user_id}  # becomes session.data
+
+return to_response(kit.finish_connection(
+    request.method, request.cookies, request.headers.get("Origin"), account, save, "/account"))`}</Code>
+      <p>In Django the cookies are <code>request.COOKIES</code>. In FastAPI, use plain <code>def</code> functions.</p>
+      <ul>
+        <li>Give <code>account</code> your old session’s ID and the user’s ID, read on your server. If either changes on the way, nothing is connected.</li>
+        <li>Nothing is saved before the person says yes. They have 10 minutes. The first step always asks for their password or passkey again.</li>
+        <li><code>save</code> must refuse a second link, for the user and for the person, in one database transaction. If the same link is already there, let it succeed: people press twice.</li>
+        <li>Write a line in your security log when you save.</li>
+      </ul></section>
+
+    <section id="more"><h2>10. Several apps on one host name, and guests who bought</h2>
+      <ul>
+        <li>For an app under a path, set <code>cookie_name=&quot;shop&quot;</code>, <code>cookie_path=&quot;/shop&quot;</code> and a <code>callback_path</code> inside that path. Give the framework helper the same prefix, for example <code>/shop/auth</code>. Each app needs its own registration.</li>
+        <li>To offer an account after buying as a guest, call <code>kit.sign_in(&quot;create=1&quot;, order.email)</code>. The rules are the same as for the <Link href="/developers/kits#after-buying">Node.js kit</Link>.</li>
+      </ul></section>
+
     <section id="limits"><h2>Good to know</h2>
       <ul>
         <li>The browser gets one encrypted cookie that scripts cannot read. It never gets a token.</li>
@@ -98,6 +137,6 @@ if organization["state"] in ("not_chosen", "ended"):
         <li>“Sign out of this app” removes the cookie from that browser. If you run several server processes, a stolen copy of the cookie could work on another one until the session runs out. Signing out of AccessLobby ends every copy within 30 seconds.</li>
         <li>To prove it is your app, set <code>private_key</code> and <Link href="/developers/connect#keys">register its public half</Link>.</li>
       </ul>
-      <p>The kit does not link accounts your app already has. Follow <Link href="/developers/moving">Move your users in</Link> for that, and run the <Link href="/developers/connect#before-live">checks before you go live</Link>.</p></section>
+      <p>Run the <Link href="/developers/connect#before-live">checks before you go live</Link>.</p></section>
   </DeveloperPage>;
 }

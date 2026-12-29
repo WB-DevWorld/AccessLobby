@@ -222,6 +222,7 @@ test('SEC-010 over HTTP: nobody outside a company reads or changes anything of i
     for (const person of [owner, member]) await f.pool.query('INSERT INTO iam_subject_links(issuer,subject,person_id) VALUES($1,$2::text,$2::uuid)', [issuer, person]);
     await f.pool.query("INSERT INTO organization_memberships(organization_id,person_id,role,status) VALUES($1,$2,'member','active')", [orgId, member]);
     await f.pool.query(`INSERT INTO staff_import_settings(organization_id,status,domains,changed_by,reference) VALUES($1,'on',$2,$3,'ticket:1')`, [orgId, [`${slug}.example.test`], owner]);
+    await f.pool.query(`INSERT INTO organization_standing_changes(organization_id,version,status,reference,changed_by) VALUES($1,1,'active',$2,$3)`, [orgId, `case:${slug}`, owner]);
     await must(owner, 'PUT', `${org}/my-name`, { name: `${word} Owner` });
     await must(member, 'PUT', `${org}/my-name`, { name: `${word} Member` });
     await must(owner, 'PUT', `${org}/contacts/billing`, { contact: { name: `${word} Billing`, email: `billing@${slug}.example.test` }, expected: null });

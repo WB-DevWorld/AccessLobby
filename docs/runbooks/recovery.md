@@ -4,6 +4,8 @@ Back up **both** Keycloak and AccessLobby PostgreSQL independently with encrypte
 
 Restore drill: create isolated empty staging databases; restore each dump with `pg_restore --clean --if-exists --no-owner` to its corresponding store; launch the pinned IAM and API versions against these isolated copies without public routing; verify person/link counts, issuer mapping and login with a test account. Never restore production dumps into a public test endpoint. Record date, source backup ID, checksum, versions, test results and elapsed recovery time.
 
+To lose less than the time between two backups, both databases can also [go back to a chosen minute](three-server-production.md#go-back-to-a-chosen-minute), on one server or three. Not switched on anywhere yet.
+
 ## Never restore over the database in use
 
 Restore into a **new, empty database beside it**, check that, then swap the names. `pg_restore --clean --if-exists` removes only what the backup itself contains, and it goes on after an error. We tried it on 25 December 2026 with our own migrations and small test data, on a throwaway PostgreSQL 16:
@@ -17,11 +19,23 @@ Restore into a **new, empty database beside it**, check that, then swap the name
 The first backup restored into a new, empty database was complete, and the newer migrations ran on it without an error.
 
 1. Make the new database from `template0`, with a name that says the time of the backup.
-2. Restore into it. Any error means: delete it and try another backup. Do not repair it by hand.
+2. Restore into it, with the [error output kept away from logs](#a-failed-restore-prints-peoples-data). Any error means: delete it and try another backup. Do not repair it by hand.
 3. Compare the list of **all** tables with the release that made the backup, and the number of people, apps and links with what you expect. Look for one person you know.
 4. Rename the database in use to `<name>_before_<time>`, and the new one to `<name>`. Keep the old one until all is well.
+5. **Deploy the application again before anyone uses it.** Our backups hold no database users and no permissions. The API's own database user has no rights on the restored tables until the release's migration job has run ([SEC-002](../handoff/DECISIONS_LOG.md#sec-002)), and a plain restart does not run it. On an empty server the deployment also makes that user. We rehearsed this on simulated servers with three-server production on 25 December 2026, not on one server.
 
 If you must use `pg_restore` on a database that holds data, add `--single-transaction --exit-on-error`: with a cut file, all test data stayed.
+
+## A failed restore prints people's data
+
+When a row is refused, `pg_restore` prints it: names, addresses and all. PostgreSQL writes it to its own log too. Tried on 27 December 2026 with invented people on PostgreSQL 16.
+
+- Add `2>/dev/null; echo "exit $?"` and go by the exit code. To learn more, let only the start of the **first** error through: `2>&1 | grep -m1 -oE '^pg_restore: error: (COPY failed for table "[^"]+"|could not execute query)'`. Keep the `-m1`. A person's text can hold a line break and then imitate an error line; without `-m1` an invented name came through in our trial of 28 December.
+- Keep the rows out of the server's log too. Put `PGOPTIONS='-c log_min_messages=fatal'` before `pg_restore`, signed in as the database administrator. It counts for this one restore and changes no setting of the server. In our four trials the log then held no person: a refused row and a value of the wrong type, each with an ordinary backup and one made with `--inserts`. `log_error_verbosity=terse`, our first advice, still let people through in three of the four.
+- Never show or copy a whole log after a failed load. Look at its size and the exit code first. A terminal, a build log and the record of an AI session are copies too.
+- If it happened: say so at once, name every copy, and delete them with the owner's yes.
+
+Not tried: what Dokploy's restore window shows after an error.
 
 ## After a restore, repeat what people stopped
 
@@ -58,7 +72,7 @@ A backup also brings back permissions that people withdrew, accounts they asked 
    | `merge_to_repeat` | This person had joined this account into another one, and the backup has both open again | Nothing is unsafe. Tell the person that both accounts are back and that they can join them again |
    | `merge_undone` | This person had undone joining their accounts, but the backup has this account closed | Ask the person to undo it again, from either account, within the days shown there |
 
-6. **Compare the end dates of operator roles by hand** at `/admin/operators`. The record repeats what ended, not a date that was brought forward and has not come yet, and nothing that was given: new members, higher roles and new keys since the backup must be given again. A record made by a release before RST-003 says `accessIncluded: false`; then also compare every operator role, and tell organization owners to check their members and access.
+6. **Compare the end dates of operator roles by hand** at `/admin/operators`. The record repeats what ended, not a date that was brought forward and has not come yet, and nothing that was given: new members, higher roles and new keys since the backup must be given again. A record that says `suspendedOrganizationsIncluded: false` was made before [ORG-003](../handoff/decisions/ORG-003.md); then compare the suspended organizations at `/admin/organizations` too. A record made by a release before RST-003 says `accessIncluded: false`; then also compare every operator role, and tell organization owners to check their members and access.
 7. Start `iam-gateway` and `web`, check one sign-in, and put `OUTSIDE_APPS_ENABLED` back with the next deployment if the owner had opened it.
 8. **Remove the sign-in accounts again.** The restored sign-in service holds them once more. They wait at `/admin/deletion-requests`, under removals that are not confirmed ([steps](account-deletion.md)).
 9. Delete `restore-record.json`. It holds IDs and dates, no names.

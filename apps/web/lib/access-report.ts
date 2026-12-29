@@ -1,6 +1,7 @@
 import { adminUuid } from './admin-model';
 import { capabilities, capabilityLabels, sourceLabels, type Capability, type Load } from './company-access';
 import type { CurrentIdentityResult } from './current-identity-model';
+import { loadMemberNames } from './member-names';
 import { exportFailurePage } from './export-failure';
 
 /** RPT-001: who has access across an organization, for its owners and administrators.
@@ -71,9 +72,9 @@ const cell = (value: string | null | undefined) => {
 export const reportSourceLabel = (row: AccessReportRow) =>
   row.sourceKind === 'group' && row.groupName ? `${sourceLabels.group}: ${row.groupName}` : sourceLabels[row.sourceKind];
 
-export function accessReportCsv(report: AccessReport): string {
-  const head = ['App', 'AccessLobby ID', 'Role', 'Job', 'Guest or supplier', 'Supplier', 'Guest or supplier until', 'Access', 'Why', 'Until'];
-  const lines = report.rows.map(row => [row.applicationName, row.personId, row.role, row.job, row.participant?.kind ?? null,
+export function accessReportCsv(report: AccessReport, names: ReadonlyMap<string, string> = new Map()): string {
+  const head = ['App', 'Name', 'AccessLobby ID', 'Role', 'Job', 'Guest or supplier', 'Supplier', 'Guest or supplier until', 'Access', 'Why', 'Until'];
+  const lines = report.rows.map(row => [row.applicationName, names.get(row.personId) ?? null, row.personId, row.role, row.job, row.participant?.kind ?? null,
     row.participant?.supplierName ?? null, row.participant?.endsAt ?? null, capabilityLabels[row.capability], reportSourceLabel(row), row.expiresAt].map(cell).join(','));
   return [head.join(','), ...lines].join('\r\n') + '\r\n';
 }
@@ -97,7 +98,10 @@ export async function handleAccessReportExport(request: Request, organizationId:
   if (report.state === 'signed-out') return failure(401, 'unauthorized');
   if (report.state === 'not-found') return failure(404, 'organization_not_found');
   if (report.state !== 'ready') return failure(503, 'access_report_unavailable');
-  return new Response(accessReportCsv(report.data), { headers: { ...headers, 'content-type': 'text/csv; charset=utf-8',
+  // NAM-001: the names people chose to show here. Without them the file still says who, by ID.
+  const names = new Map((await loadMemberNames(organizationId, [...new Set(report.data.rows.map(row => row.personId))], dependencies.api))
+    .map(item => [item.personId, item.name]));
+  return new Response(accessReportCsv(report.data, names), { headers: { ...headers, 'content-type': 'text/csv; charset=utf-8',
     'content-disposition': `attachment; filename="${accessReportFilename}"`, 'x-accesslobby-export-count': String(report.data.rows.length),
     'x-accesslobby-export-truncated': String(report.data.truncated) } });
 }

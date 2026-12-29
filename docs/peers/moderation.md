@@ -66,7 +66,7 @@ Matlao's design is a worked example: [Matlao's implementation of the platform co
 | `standing: "suspended"` from `accesslobby.standing.v0.1` | Suspended. It may be lifted, so delete nothing | As for 403: hide content. Ask again later. |
 | `standing: "active"` again | Reinstated | Restore only what you hid **because of the signal**. Never lift your own sanctions. |
 | `standing: "closed"` | Account closed | Hide permanently, then delete or anonymise under your retention rules. |
-| `organizationStatus: "suspended"` in memberships v0.2 (pending, PR #158) | The organisation is suspended platform-wide | End "acting for" sessions for it. Show it as "unavailable". |
+| `organizationStatus: "suspended"` in memberships v0.2 | The organisation is suspended platform-wide | End "acting for" sessions for it. Show it as "unavailable". |
 | An organisation missing from `/v1/my-organizations` | The membership ended, or (before v0.2) the organisation was suspended | End "acting for" that organisation. |
 | 403 `application_entry_denied` | No admission to your app | Show "no access yet". This is not a sanction. |
 

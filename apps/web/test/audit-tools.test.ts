@@ -6,8 +6,8 @@ import { auditExportHref, auditListApiPath, auditPageHref, handleAuditExport, pa
 
 const origin = 'https://accesslobby.example.test';
 const person = '18b72d01-8ac8-4afe-b75b-779c2ec09745';
-const header = '"id","occurredAt","action","actorPersonId","targetType","targetId","reference"\r\n';
-const row = `"1","2026-11-28T12:00:00.000Z","person.suspended","${person}","person","${person}","change-ref"\r\n`;
+const header = '"id","occurredAt","action","actorPersonId","targetType","targetId","reference","actorName","targetName"\r\n';
+const row = `"1","2026-11-28T12:00:00.000Z","person.suspended","${person}","person","${person}","change-ref","Olu Operator",""\r\n`;
 const csv = header + row;
 const ready = async () => ({ state: 'ready' as const, access: { capabilities: { read: true as const } } });
 const request = (query = '', method = 'GET', headers?: HeadersInit) => new Request(`${origin}/admin/audit/export${query}`, { method, headers });
@@ -34,12 +34,12 @@ test('audit search, paging and export links preserve only reviewed filters; date
   }
   for (const value of [[], null, new Date(), new Map(), new URLSearchParams('action=person.suspended'), { action: ['person.suspended'] }, { from: '2026-02-29' }, { from: '0000-01-01' },
     { to: '2026-11-30', from: '2026-12-01' }, { after: '9223372036854775808' }, { targetId: 'raw-session-id' },
-    { reference: '\nvalue' }, { action: 'realm.delete' }, { reference: 'x'.repeat(121) }, { arbitraryUrl: 'https://evil.test' }]) {
+    { reference: '\nvalue' }, { actorName: 'x' }, { action: 'realm.delete' }, { reference: 'x'.repeat(121) }, { arbitraryUrl: 'https://evil.test' }]) {
     assert.equal(parseAuditFilters(value), null);
   }
 });
 
-test('CSV parser requires the seven-column quoted schema, count agreement and spreadsheet-safe cells', () => {
+test('CSV parser requires the nine-column quoted schema, count agreement and spreadsheet-safe cells', () => {
   assert.equal(validAuditCsv(header, 0), true);
   assert.equal(validAuditCsv(csv, 1), true);
   assert.equal(validAuditCsv(csv.replace('change-ref', "'-formula-ref"), 1), true);

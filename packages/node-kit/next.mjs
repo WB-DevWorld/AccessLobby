@@ -19,5 +19,10 @@ export function createNextAccessLobby(options) {
     },
     /** For server components, server actions and route handlers. Call it on every page and action that needs a person. */
     async getSession() { return accessLobby.sessionFrom((await cookies()).get(accessLobby.sessionCookie)?.value); },
+    /** For the page at `confirmPath`: who waits to be connected to the account that is signed in the old way. */
+    async getPendingConnection(options) {
+      const cookie = (await cookies()).getAll().map(({ name, value }) => `${name}=${value}`).join('; ');
+      return accessLobby.pendingConnection(new Request(accessLobby.origin, { headers: { cookie } }), options);
+    },
   };
 }

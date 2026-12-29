@@ -2,12 +2,12 @@ import { adminUuid } from './admin-model';
 import { exportFailurePage } from './export-failure';
 import { needsOperatorVerification, operatorStepUpDenied, operatorStepUpRedirect, type OperatorDeniedState } from './operator-step-up-remedy';
 
-export type AuditFilters = { action?: string; actorPersonId?: string; targetType?: string; targetId?: string; reference?: string;
+export type AuditFilters = { action?: string; actorPersonId?: string; actorName?: string; targetType?: string; targetId?: string; reference?: string;
   from?: string; to?: string; after?: string };
-const keys = ['action', 'actorPersonId', 'targetType', 'targetId', 'reference', 'from', 'to', 'after'] as const;
+const keys = ['action', 'actorPersonId', 'actorName', 'targetType', 'targetId', 'reference', 'from', 'to', 'after'] as const;
 export const auditCsvFilename = 'accesslobby-operator-history.csv';
 export const auditExportLimit = 1000;
-const csvHeader = '"id","occurredAt","action","actorPersonId","targetType","targetId","reference"';
+const csvHeader = '"id","occurredAt","action","actorPersonId","targetType","targetId","reference","actorName","targetName"';
 const byteLimit = 1024 * 1024;
 
 function day(value: string) {
@@ -26,6 +26,7 @@ export function parseAuditFilters(value: unknown): AuditFilters | null {
     const text = source.trim();
     if (!text) continue;
     if (key === 'action' && (text.length > 100 || !/^(?:operator|application|person|machine_identity)\.[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*){0,3}$/.test(text))) return null;
+    if (key === 'actorName' && ([...text].length < 2 || [...text].length > 80)) return null;
     if (key === 'targetType' && !/^[a-z][a-z0-9_]{0,79}$/.test(text)) return null;
     if ((key === 'actorPersonId' || key === 'targetId') && !adminUuid(text)) return null;
     if ((key === 'from' || key === 'to') && !day(text)) return null;
@@ -80,7 +81,7 @@ async function boundedCsv(response: Response): Promise<string | null> {
   finally { reader.releaseLock(); }
 }
 
-// A successful download accepts only the seven fixed, fully quoted CSV columns.
+// A successful download accepts only the nine fixed, fully quoted CSV columns.
 // This also refuses a mislabeled HTML/JSON document or spreadsheet expression.
 export function validAuditCsv(csv: string, count: number): boolean {
   if (!Number.isInteger(count) || count < 0 || count > auditExportLimit || !csv.startsWith(csvHeader + '\r\n')) return false;
@@ -98,12 +99,12 @@ export function validAuditCsv(csv: string, count: number): boolean {
       }
       if (!closed || value.length > 2048 || /^[\s\p{Cc}\p{Cf}]*[=+\-@]/u.test(value)) return false;
       fields.push(value);
-      if (fields.length > 7) return false;
+      if (fields.length > 9) return false;
       if (csv[index] === ',') { index++; continue; }
       if (csv.slice(index, index + 2) !== '\r\n') return false;
       index += 2; break;
     }
-    if (fields.length !== 7 || !/^[1-9][0-9]{0,18}$/.test(fields[0]!) ||
+    if (fields.length !== 9 || !/^[1-9][0-9]{0,18}$/.test(fields[0]!) ||
         !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(fields[1]!) ||
         !Number.isFinite(Date.parse(fields[1]!)) || (fields[3] !== '' && !adminUuid(fields[3]))) return false;
     if (++rows > auditExportLimit) return false;

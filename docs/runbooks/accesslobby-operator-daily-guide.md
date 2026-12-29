@@ -24,7 +24,7 @@
 | Investigate operator changes or download CSV | `/admin/audit` → **Filters** → **Apply filters**; **Export CSV** uses `/admin/audit/export` |
 | Create a realm or configure a technical client | Separately qualified private Keycloak Admin Console → **Create realm** / **Clients**; see the private procedure below |
 
-Use the approved web origin and existing record UUIDs. Find people by durable ID. **Next page** / **First page** usually cover 25 records per page.
+Use the approved web origin and existing record UUIDs. Find people by name, by the start of their ID, or by their whole email address. A name appears after the person's next visit; until then the console says "No name known". People choose their own names, so compare the ID before you change anything. **Next page** / **First page** usually cover 25 records per page.
 
 ## Access and daily checks
 
@@ -32,7 +32,7 @@ Use the approved web origin and existing record UUIDs. Find people by durable ID
 2. Confirm target/state and use a non-secret change reference. Reload stale pages. Re-enabling a person requires fresh authentication.
 3. Platform administrators and owners manage operator roles at `/admin/operators` ([rules](operator-console.md#platform-roles-and-sign-up-adr-031)); [protected tooling](operator-console.md#deploy-and-bootstrap) grants the first owner. Organization roles and app ownership apply to their own screens.
 
-Organization **Members → Filters** combines membership status, role and **Person ID starts with**. The operator view is read-only; names are self-asserted. Person relationships link to records and targeted history.
+Organization **Members → Filters** combines membership status, role and **Name** and **Person ID starts with**. The operator view is read-only; names are self-asserted. Person relationships link to records and targeted history.
 
 ## Application workflow
 
@@ -48,7 +48,7 @@ Launch links use public HTTPS on the callback origin. Suspension ends AccessLobb
 
 Recorded sessions cover participating apps' unexpired associations, not every device/sign-in. Peers apply endings on their next check/expiry policy; the person may authenticate again. Entry grants and peer permissions remain separate.
 
-Own history shows recorded endings within 30 days. Audit filters cover exact action, actor/target IDs, reference substring and inclusive UTC days. CSV starts at the first match, capped at 1,000. Keep downloads private; Keycloak/apps retain additional histories.
+Own history shows recorded endings within 30 days. Audit filters cover exact action, the operator's name, actor/target IDs, reference substring and inclusive UTC days. CSV starts at the first match, capped at 1,000. Keep downloads private; Keycloak/apps retain additional histories.
 
 </details>
 

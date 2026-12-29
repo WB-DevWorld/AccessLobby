@@ -44,7 +44,10 @@ test('grant DTOs retain stored status separately from expiry/person status and s
   const parsed = parseApplicationGrants({ ...envelope([expired]), application: { ...application, secret: 'never-display-secret' } }, applicationId);
   assert.ok(parsed); assert.equal(parsed.grants[0]?.status, 'active'); assert.equal(parsed.grants[0]?.expired, true);
   assert.equal(parsed.grants[0]?.personStatus, 'suspended'); assert.equal(JSON.stringify(parsed).includes('never-display'), false);
-  assert.deepEqual(Object.keys(parsed.grants[0]!).sort(), ['expired', 'expiresAt', 'grantedAt', 'grantedByPersonId', 'personId', 'personStatus', 'revokedAt', 'status']);
+  assert.deepEqual(Object.keys(parsed.grants[0]!).sort(), ['expired', 'expiresAt', 'grantedAt', 'grantedByPersonId', 'name', 'personId', 'personStatus', 'revokedAt', 'signedIn', 'status']);
+  assert.equal(parsed.grants[0]?.name, null, 'an answer without a name shows none');
+  assert.equal(parseApplicationGrants(envelope([{ ...active, name: 'Ama Mensah', signedIn: true }]), applicationId)?.grants[0]?.name, 'Ama Mensah');
+  assert.equal(parseApplicationGrants(envelope([{ ...active, name: 'Ama\u202eMensah' }]), applicationId), null);
   assert.ok(parseApplicationGrants(envelope([{ ...active, status: 'revoked', revokedAt: '2026-11-28T12:10:00Z' }]), applicationId));
   const historical = parseApplicationGrants(envelope([{ ...active, status: 'revoked', revokedAt: null }]), applicationId);
   assert.equal(historical?.grants[0]?.status, 'revoked'); assert.equal(historical?.grants[0]?.revokedAt, null);
@@ -168,7 +171,7 @@ test('ordinary native request/DNS/lifecycle forms still delegate through their e
     redirectUri: requestFields.redirectUri, logoutUri: requestFields.logoutUri, backchannelLogoutUri: '', visibility: 'hidden', admission: 'grant_required' });
 });
 
-const csvRow = `"${personId}","active","active","active","2026-11-28T12:00:00.000Z","${ownerId}","","","true"\r\n`;
+const csvRow = `"${personId}","active","active","active","2026-11-28T12:00:00.000Z","${ownerId}","","","true","Ama Mensah"\r\n`;
 const grantCsv = `${applicationGrantsCsvHeader}\r\n${csvRow}`;
 const exportRequest = (search = '', method = 'GET') => new Request(`${origin}/apps/manage/${applicationId}/grants/export${search}`, { method });
 const exportIdentity = { state: 'ready' as const, person: { id: ownerId, status: 'active' } };

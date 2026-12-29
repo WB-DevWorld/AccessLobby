@@ -17,5 +17,12 @@ fi
 # "id, started, server-3, https://server-3:2380, ..."; a voter that never started has no name, so match the address.
 id=$(ctl "$here" "member list" | grep -F "https://$lost:2380" | cut -d, -f1)
 [ -z "$id" ] || ctl "$here" "member remove $id"
-ctl "$here" "member add $lost --peer-urls=https://$lost:2380" >/dev/null
+# The voters refuse a new member until the ones left have been in touch for five seconds without a break,
+# for instance right after one of them returned. Stopping here would leave the job half done.
+tries=0
+until ctl "$here" "member add $lost --peer-urls=https://$lost:2380" >/dev/null; do
+  tries=$((tries + 1))
+  [ "$tries" -lt 12 ] || { echo "The voters still refuse it: check that the other two servers run, then run this again" >&2; exit 1; }
+  sleep 5
+done
 echo "Next: deploy the voter on $lost with VOTER_STATE=existing."

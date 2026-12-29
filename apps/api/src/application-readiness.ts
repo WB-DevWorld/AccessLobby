@@ -1,3 +1,4 @@
+import { ownerActiveSql } from './organization-suspension.js';
 import type { Pool } from 'pg';
 import { currentOperatorRole } from './operator-role-status.js';
 import { exactApplicationUrl } from './applications.js';
@@ -52,7 +53,7 @@ export class ApplicationReadinessStore {
       const result = await db.query<ReadinessRow>(`SELECT a.id,a.client_id,a.name,a.owner_person_id,a.owner_organization_id,
         a.status,a.trust_class,a.platform,a.redirect_uri,a.logout_uri,a.backchannel_logout_uri,a.visibility,a.admission,
         a.origin_challenge,a.origin_verified_at,a.origin_verified_host,a.review_revision,a.activated_at,
-        (owner.status='active') AS owner_active,
+        ${ownerActiveSql('a', 'owner')} AS owner_active,
         CASE WHEN r.id IS NULL THEN NULL ELSE json_build_object(
           'id',r.id::text,'decision',r.decision,'configuration_hash',r.configuration_hash,'reference',r.reference,
           'reviewed_at',r.reviewed_at,'independent',r.reviewer_person_id<>a.owner_person_id,

@@ -21,6 +21,7 @@ import { InviterNameField } from '@/components/inviter-name-field';
 import { InvitationShareLink } from '@/components/invitation-share-link';
 import { EmailInvitationsCard } from '@/components/email-invitations';
 import { OrganizationContactsCard } from '@/components/organization-contacts';
+import { OrganizationSuspended } from '@/components/organization-suspended';
 import { OrganizationProfileCard } from '@/components/organization-profile';
 import { loadEmailInvitations } from '@/lib/email-invitations';
 import { currentPersonName } from '@/lib/current-name';
@@ -29,6 +30,8 @@ import { invitationUrl } from '@/lib/invitation-links';
 import { departuresPath } from '@/lib/organization-departures';
 import { memberChangeHref, memberChangeLabels } from '@/lib/member-changes';
 import { origin } from '@/lib/oidc';
+import { getLegalLinks } from '@/lib/legal-links';
+import { loadSuspendedStanding } from '@/lib/organization-suspension';
 import { workAppsPath } from '@/lib/organization-sharing';
 import { outsideAppsEnabled } from '@/lib/sharing-permissions';
 import { applicationTransferNotices, parseIncomingTransfers, type ApplicationTransfer } from '@/lib/application-transfers';
@@ -183,6 +186,16 @@ export default async function OrganizationPage({ params, searchParams }: {
   if (identity.state !== 'ready') return <AccountAccessState result={identity} returnTo={path} />;
   const overview = await loadOrganizationOverview(id, identity.person.id, identityApi), query = parseWorkspaceQuery(await searchParams);
   if (overview.state === 'signed-out') return <AccountAccessState result={{ state: 'signed-out' }} returnTo={path} />;
+  // ORG-003: a suspended organization answers "not found" everywhere but here, where its members read what happened.
+  const standing = overview.state === 'not-found' ? await loadSuspendedStanding(id, identityApi) : null;
+  if (standing) {
+    const problem = parseWorkspaceQuery(await searchParams)?.error;
+    return <AppShell active="contexts" returnTo={path} title={standing.name} description={`Your role here: ${standing.role}.`} personStatus={identity.person.status}>
+      {contextError(problem) && <p className="context-alert" role="alert">{contextError(problem)}</p>}
+      <OrganizationSuspended standing={standing} personId={identity.person.id} legal={await getLegalLinks()} />
+      <Link className="text-link" href="/contexts">Personal & organizations</Link>
+    </AppShell>;
+  }
   if (overview.state !== 'ready') return <AppShell active="contexts" title="Organization" description="Manage members and invitations.">
     {overview.state === 'not-found' || overview.state === 'forbidden'
       ? <AvailabilityPanel title="You cannot open this organization" description="You are not a member of it now, or it no longer exists. If you still need access, ask one of its owners for an invitation." />

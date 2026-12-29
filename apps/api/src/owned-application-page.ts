@@ -1,6 +1,7 @@
 import type { Pool } from 'pg';
 import type { AuthenticatedSubject } from './auth.js';
 import { ApplicationError } from './applications.js';
+import { answerableRequests } from './application-requests.js';
 import { validId } from './organizations.js';
 import { authenticateApplicationOwnerRead, lockApplicationOwnerReadClient } from './application-owner-read.js';
 import { managedApplicationPredicate } from './application-managers.js';
@@ -62,6 +63,8 @@ export class OwnedApplicationPageStore {
       const registrable = (await db.query<{ id: string; name: string }>(`SELECT o.id,o.name FROM organization_memberships m
         JOIN organizations o ON o.id=m.organization_id WHERE m.person_id=$1 AND m.status='active'
           AND m.role IN ('owner','administrator') AND o.status='active' ORDER BY o.name,o.id LIMIT 50`, [owner])).rows;
+      // NOTE-002: how many requests wait for this person's answer, in all their apps.
+      const waiting = (await db.query<{ n: number }>(`SELECT count(*)::int AS n FROM (${answerableRequests('$1')}) q`, [owner])).rows[0]!.n;
       await authenticateApplicationOwnerRead(db, owner, actor);
       const rows = result.rows.slice(0, ownedApplicationPageSize);
       const response = { contract: ownedApplicationPageContract,
@@ -69,6 +72,7 @@ export class OwnedApplicationPageStore {
           status: row.status, visibility: row.visibility, admission: row.admission, createdAt: row.created_at.toISOString(),
           organization: row.organization_id ? { id: row.organization_id, name: row.organization_name } : null })),
         registrationOrganizations: registrable.map(org => ({ id: org.id, name: org.name })),
+        waitingRequests: waiting,
         nextCursor: result.rows.length > ownedApplicationPageSize ? rows.at(-1)!.id : null,
         query: { q: query.q, status: query.status } };
       await db.query('COMMIT');

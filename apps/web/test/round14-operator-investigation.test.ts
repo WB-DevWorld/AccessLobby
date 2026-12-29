@@ -41,7 +41,7 @@ test('typed target filters survive history pagination and first-page CSV export 
   for(const value of ['Person','person/../application','person\n','a'.repeat(81),['person'],{}])assert.equal(parseAuditFilters({targetType:value}),null);
   assert.deepEqual(parseAuditFilters({targetType:'future_record'}),{targetType:'future_record'});
   const calls:string[]=[];
-  const csv='"id","occurredAt","action","actorPersonId","targetType","targetId","reference"\r\n';
+  const csv='"id","occurredAt","action","actorPersonId","targetType","targetId","reference","actorName","targetName"\r\n';
   const result=await handleAuditExport(new Request(origin+auditExportHref(filters)),{
     getAccess:async()=>({state:'ready',access:{capabilities:{read:true}}}),
     api:async path=>{calls.push(path);return new Response(csv,{headers:{'content-type':'text/csv','x-accesslobby-export-count':'0','x-accesslobby-export-truncated':'false'}});},

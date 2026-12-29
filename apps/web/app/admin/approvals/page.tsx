@@ -1,3 +1,4 @@
+import { OperatorPerson } from '@/components/person-name';
 import Link from 'next/link';
 import { ActionForm } from '@/components/action-form';
 import { RetryButton } from '@/components/retry-button';
@@ -31,9 +32,9 @@ export default async function Approvals({ searchParams }: { searchParams: Promis
     {data.truncated && <p className="context-alert">Only the 100 oldest requests are shown.</p>}
     <section className="context-grid" aria-label="Waiting requests">{data.requests.map(item => <SurfaceCard key={item.id} title={title(item)}>
       <dl className="admin-detail">
-        <DataRow label="Person" mono>{item.details.personId}</DataRow>
+        <DataRow label="Person"><OperatorPerson id={item.details.personId} /></DataRow>
         {item.kind === 'role_change' && item.details.operation === 'grant' && <DataRow label="Last day">{item.details.lastDay ?? 'No end date'}</DataRow>}
-        <DataRow label="Asked by" mono>{item.yours ? 'You' : item.requestedBy}</DataRow>
+        <DataRow label="Asked by">{item.yours ? 'You' : <OperatorPerson id={item.requestedBy} />}</DataRow>
         <DataRow label="Asked"><AdminDate value={item.requestedAt} /></DataRow>
         <DataRow label="Lapses"><AdminDate value={item.expiresAt} /></DataRow>
         <DataRow label="Change reference" mono>{item.reference}</DataRow>

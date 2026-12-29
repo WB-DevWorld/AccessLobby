@@ -1,3 +1,4 @@
+import { OperatorPerson } from '@/components/person-name';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ActionForm } from '@/components/action-form';
@@ -48,7 +49,7 @@ export default async function AdminApplication({ params, searchParams }: {
       <SurfaceCard title="Registered request"><dl className="admin-detail">
         <DataRow label="State">{applicationState({ status: app.status, reviewDecision: currentReview?.decision==='approved'&&!reviewAuthorityCurrent?null:currentReview?.decision ?? null })}</DataRow>
         <DataRow label="Client ID" mono>{app.clientId}</DataRow>
-        <DataRow label="Owner AccessLobby ID" mono>{app.ownerPersonId}</DataRow>
+        <DataRow label="Owner"><OperatorPerson id={app.ownerPersonId} /></DataRow>
         {app.requestedByService && <DataRow label="Requested by">The service {app.requestedByService.name}, for its organization</DataRow>}
         <DataRow label="Platform">{app.platform === 'wordpress' ? 'WordPress' : 'Web application'}</DataRow>
         <DataRow label="Classification">{app.trustClass === 'first_party' ? 'First party' : app.trustClass === 'external' ? 'External' : 'Unreviewed'}</DataRow>
@@ -69,7 +70,7 @@ export default async function AdminApplication({ params, searchParams }: {
       <dl className="admin-detail"><DataRow label="Decision">{app.review.decision === 'approved' ? 'Approved' : 'Rejected'}</DataRow>
         <DataRow label="Review reference">{app.review.reference}</DataRow></dl>
       <details className="information-details"><summary>Decision details</summary><dl className="admin-detail">
-        <DataRow label="Reviewer AccessLobby ID" mono>{app.review.reviewerPersonId}</DataRow>
+        <DataRow label="Reviewer"><OperatorPerson id={app.review.reviewerPersonId} /></DataRow>
         <DataRow label="Recorded"><AdminDate value={app.review.reviewedAt} /></DataRow></dl></details>
       {!currentReview && <p className="context-alert">The app has changed. This earlier decision no longer applies.</p>}
       {currentReview?.decision === 'approved' && requested && (reviewAuthorityCurrent?

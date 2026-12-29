@@ -61,6 +61,10 @@ export class AccountExportStore extends AccountSessionsStore {
           JOIN organizations o ON o.id=n.organization_id WHERE n.person_id=$1 ORDER BY n.organization_id LIMIT $2`, [personId, limit]);
       // PPL-001: that an operator can find this account by its address, and since when. The fingerprint itself says nothing to a person.
       const emailLookup = (await db.query<{ updated_at: Date }>('SELECT updated_at FROM person_email_lookups WHERE person_id=$1', [personId])).rows[0];
+      // NOTE-002: the address kept while the person wants emails about requests for their apps.
+      const requestEmails = (await db.query<{ email: string; chosen_at: Date; sent_at: Date | null }>('SELECT email,chosen_at,sent_at FROM application_request_emails WHERE person_id=$1', [personId])).rows[0];
+      // NAM-002: the copy of the account's name that operators and app managers may see.
+      const accountName = (await db.query<{ name: string; updated_at: Date }>('SELECT name,updated_at FROM person_names WHERE person_id=$1', [personId])).rows[0];
       const reports = await db.query<{ invitation_id: string; organization_id: string; reason: string; status: string; created_at: Date; closed_at: Date | null }>(
         `SELECT invitation_id,organization_id,reason,status,created_at,closed_at FROM organization_invitation_reports
           WHERE reporter_person_id=$1 ORDER BY created_at,id LIMIT $2`, [personId, limit]);
@@ -164,7 +168,7 @@ export class AccountExportStore extends AccountSessionsStore {
         contract: accountExportContract,
         exportedAt: new Date().toISOString(),
         truncated,
-        about: 'Everything AccessLobby holds about you. Your name, email address, password and two-step sign-in are kept by the AccessLobby sign-in service: see them in your sign-in settings. Each connected app keeps its own data; ask that app for it.',
+        about: 'Everything AccessLobby holds about you. Your email address, password and two-step sign-in are kept by the AccessLobby sign-in service, and so is your name, of which AccessLobby keeps a copy to show: see them in your sign-in settings. Each connected app keeps its own data; ask that app for it.',
         person: { id: person.id, status: person.status, createdAt: iso(person.created_at) },
         signInLinks: list(links.rows, row => ({ issuer: row.issuer, subject: row.subject, linkedAt: iso(row.created_at) })),
         organizations: list(memberships.rows, row => ({ organizationId: row.organization_id, name: row.name, role: row.role,
@@ -174,7 +178,9 @@ export class AccountExportStore extends AccountSessionsStore {
         invitationsReceived: list(invitations.rows, row => ({ invitationId: row.id, organizationId: row.organization_id,
           organizationName: row.name, role: row.role, status: row.status, createdAt: iso(row.created_at),
           expiresAt: iso(row.expires_at), decidedAt: iso(row.decided_at), ...(row.email ? { sentToEmail: row.email } : {}) })),
+        nameShownToOperatorsAndAppManagers: accountName ? { name: accountName.name, copiedAt: iso(accountName.updated_at) } : null,
         findableByEmailSince: iso(emailLookup?.updated_at ?? null),
+        emailsAboutAppRequests: requestEmails ? { address: requestEmails.email, since: iso(requestEmails.chosen_at), lastSentAt: iso(requestEmails.sent_at) } : null,
         namesGivenOnInvitations: list(names.rows, row => row.inviter_name),
         namesShownToOrganizations: list(memberNames.rows, row => ({ organizationId: row.organization_id, organizationName: row.organization_name,
           name: row.name, updatedAt: iso(row.updated_at) })),
