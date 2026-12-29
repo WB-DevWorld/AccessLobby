@@ -54,6 +54,7 @@ export const workNotices: Record<string, { text: string; good: boolean }> = {
   withdrawn: { text: 'Stopped. The app receives no more work details.', good: true },
   unchanged: { text: 'Nothing changed: this was already your choice.', good: true },
   invalid_workspace: { text: 'Not saved. Enter 4 to 100 letters, numbers or . _ / -', good: false },
+  managers_required: { text: 'Not saved. Your organization has too few owners and administrators, and the time to name more has passed. Name them on its People page, then try again.', good: false },
   workspace_already_bound: { text: 'Not saved. Another organization already uses this workspace name in the app.', good: false },
   stale_installation: { text: 'Not saved. This changed while you were reading. Check it again.', good: false },
   installation_closed: { text: 'Not saved. This offer has ended.', good: false },

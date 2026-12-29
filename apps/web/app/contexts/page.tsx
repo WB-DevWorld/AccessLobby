@@ -1,6 +1,7 @@
 import { ActionForm } from '@/components/action-form';
 import { LocalTime } from '@/components/local-time';
 import { OrganizationFacts } from '@/components/organization-facts';
+import { OwnerRequestAlert } from '@/components/owner-request-alert';
 import { RetryButton } from '@/components/retry-button';
 import Link from 'next/link';
 import { AppShell } from '@/components/app-shell';
@@ -33,6 +34,7 @@ export default async function ContextPage({ searchParams }: { searchParams: Prom
     personStatus={identity.person.status}>
     {error && <p className="context-alert" role="alert">{error}</p>}
     {notice && <p className="context-alert context-success" role="status">{notice}</p>}
+    <OwnerRequestAlert person={identity.person} />
     {!data ? <AvailabilityPanel title="Organizations could not be checked" description="Please try again before acting for an organization." action={<RetryButton />} /> : <>
       <p>Selected in AccessLobby: <strong>{current?.name ?? 'Personal use'}</strong>{current && shared.has(current.id) && <> (ID <code>{current.id.slice(0, 8)}</code>)</>}</p>
       {shared.size > 0 && <p className="context-alert" role="note">Some organizations here have the same name. Check their details before you choose.</p>}

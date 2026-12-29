@@ -39,6 +39,7 @@ const notices: Record<string, string> = {
   grant_not_found: 'There is no active grant for that person.',
   invalid_expiry: 'Use a future UTC date such as 2027-01-01T18:30:00Z, or leave expiry blank.',
   organization_permission_denied: 'Only the organization’s owners and administrators can register an app for it. Choose “Me”, or ask one of them.',
+  managers_required: 'Your organization has too few owners and administrators, and the time to name more has passed. Name them on its People page, then try again.',
   invalid_organization: 'Choose yourself or one of your organizations as the owner.',
   identity_unavailable: 'The result could not be confirmed. Check the current request before trying again.'
 };

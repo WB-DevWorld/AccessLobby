@@ -18,6 +18,7 @@
 | Review a reported invitation | `/admin/invitation-reports`; check the organization and the inviter, act on them separately if needed, then close the report with a reference ([INV-002](../handoff/decisions/INV-002.md)) |
 | Handle an account deletion request (within 30 days) | `/admin/deletion-requests` → **Complete or decline**, then **Removals to verify** for each sign-in binding; follow [account deletion](account-deletion.md) |
 | Handle a recovery request from someone who lost their email address | `/admin/recovery-requests` → **Notice sent, start the wait**, **Approve recovery** (two operators), **Email changed, complete** or **Decline**; follow [account recovery](account-recovery.md) |
+| Handle a request for a new owner of an organization | `/admin/owner-requests` → **Code sent** (only for a code to a contact), **Message sent, start the wait**, **Approve new owner** (two operators) or **Decline**; follow [new owner for a company](company-owner-rescue.md) |
 | Set the support contact shown on help pages | `/admin/legal` → **Support contact** (email address or HTTPS page) → **Save legal links** |
 | Inspect another person's recorded sessions | `/admin/people/{id}/sessions` → reference → **End app association** |
 | End your own recorded app session | `/security` → **End recorded session** → confirmation; `/security/history` → own ending history |

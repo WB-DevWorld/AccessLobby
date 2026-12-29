@@ -3,7 +3,7 @@ import { operatorAssuranceCapability } from '../operator-assurance.js';
 import { parseAdminDirectoryQuery } from '../admin-directory-query.js';
 import {
   settings, operators, personControls, personEmailLookup, adminDeletionRequests,
-  invitationReports, sessionInspection, adminRecoveryRequests, personRelationships, operatorDirectory,
+  invitationReports, sessionInspection, adminRecoveryRequests, adminOwnerRequests, personRelationships, operatorDirectory,
   platformRoles, operatorApprovals, operatorWaiting
 } from '../services.js';
 import { RequestHandling } from './request-handling.js';
@@ -76,6 +76,18 @@ export class AdminPeopleController extends RequestHandling {
   @HttpCode(200)
   operatorDeletionDecision(@Req() req: any, @Res() res: any, @Param('requestId') requestId: string, @Body() body: unknown) {
     return this.withOperatorPerson(req, res, (id, _requestId, actor) => adminDeletionRequests.decide(id, requestId, body, actor));
+  }
+
+  /** OWN-003: companies whose owner is gone. */
+  @Get('v1/admin/owner-requests')
+  operatorOwnerRequests(@Req() req: any, @Res() res: any) {
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => adminOwnerRequests.list(id, req.query, actor));
+  }
+
+  @Post('v1/admin/owner-requests/:requestId/decision')
+  @HttpCode(200)
+  operatorOwnerDecision(@Req() req: any, @Res() res: any, @Param('requestId') requestId: string, @Body() body: unknown) {
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => adminOwnerRequests.decide(id, requestId, body, actor));
   }
 
   @Get('v1/admin/recovery-requests')

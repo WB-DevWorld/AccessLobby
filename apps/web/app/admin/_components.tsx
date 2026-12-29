@@ -35,6 +35,7 @@ const sections = [
   { key: 'reports', href: '/admin/invitation-reports', label: 'Reported invitations' },
   { key: 'deletions', href: '/admin/deletion-requests', label: 'Deletion requests' },
   { key: 'recovery', href: '/admin/recovery-requests', label: 'Recovery requests' },
+  { key: 'owners', href: '/admin/owner-requests', label: 'New owner requests' },
 ] as const;
 
 // Pages await identity, current grants and records before returning this frame.

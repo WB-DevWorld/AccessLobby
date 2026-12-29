@@ -5,6 +5,7 @@ import { limitToOrganization } from './company-scope.js';
 import { ApplicationError, currentGrantOwnerAuthentication, lockApplicationOwnerClientAuthentication } from './applications.js';
 import { lockApplicationManager } from './application-managers.js';
 import { validId } from './organizations.js';
+import { managersInTime } from './organization-managers.js';
 
 /** INST-001 (audit EX08). An organization that owns an app (the publisher)
  * offers it to a customer organization; the customer's owners or
@@ -153,6 +154,7 @@ export class OrganizationInstallationStore {
       if (row.revision !== input.expected) return fail(409, 'stale_installation');
       if (row.state !== 'offered') return fail(409, 'installation_closed');
       if (input.decision === 'accept' && app.status !== 'active') return fail(409, 'application_not_active');
+      if (input.decision === 'accept' && !await managersInTime(db, row.organization_id)) return fail(409, 'managers_required');
       try {
         await db.query(`UPDATE organization_installations SET state=$2,revision=revision+1,decided_by=$3,decided_at=clock_timestamp(),
           workspace_binding_ref=$4 WHERE id=$1`,
