@@ -751,6 +751,8 @@ async function checkManagementLabels(page) {
 async function check(name, fn) {
   try { await fn(); console.log(`PASS ${name}`); }
   catch (error) { failures.push({ name, message: String(error) }); console.error(`FAIL ${name}: ${error}`); }
+  // A check that fails while answers are slowed down must not slow down and fail all the checks after it.
+  finally { identityDelay = 0; sectionDelay = 0; }
 }
 try {
   for (let i = 0; i < 100; i++) { try { if ((await fetch(`${origin}/manifest.webmanifest`)).ok) break; } catch {} if (server.exitCode !== null) throw new Error(serverOutput); await new Promise(resolve => setTimeout(resolve, 100)); }
@@ -1092,7 +1094,8 @@ try {
     await page.getByText('Loading identity', { exact: true }).waitFor();
     assert.equal(await page.getByRole('heading', { name: "You're signed in", exact: true }).count(), 0);
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    assert.equal(await page.locator('.skeleton').first().evaluate(el => getComputedStyle(el).animationName), 'none');
+    // Found and read in one step: a skeleton that the page has just replaced has no style any more, and read '' here.
+    await page.waitForFunction(() => { const el = document.querySelector('.skeleton'); return el && getComputedStyle(el).animationName === 'none'; });
     await page.screenshot({ path: resolve(artifacts, 'account-loading.png') });
     await page.getByRole('heading', { name: "You're signed in", exact: true }).waitFor();
     await page.getByText('Loading organizations and invitations', { exact: true }).waitFor();
