@@ -16,7 +16,7 @@ on:
         required: true
         default: https://staging.accesslobby.com
         type: choice
-        options: [https://staging.accesslobby.com, https://accesslobby.realjanelove.com]
+        options: [https://staging.accesslobby.com]
       expected_web_sha:
         description: Full source SHA the web image must have (empty means the version the new staging API reports)
         required: false

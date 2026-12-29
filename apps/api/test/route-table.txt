@@ -70,6 +70,7 @@ GET v1/app-logos/:clientId public unmetered
 GET v1/app-support/:clientId public unmetered
 GET v1/application-entry any-client private-read
 GET v1/application-groups accesslobby-web private-read
+GET v1/application-requests accesslobby-web private-read
 GET v1/application-tests accesslobby-web private-read
 GET v1/applications/:applicationId accesslobby-web private-read
 GET v1/applications/:applicationId/authority-notices any-client private-read
@@ -205,6 +206,7 @@ POST v1/admin/sharing-requests/:requestId/decision operator invitation-write 200
 POST v1/admin/terms-versions operator invitation-write 200
 POST v1/application-groups accesslobby-web invitation-write 200
 POST v1/application-groups/:groupId accesslobby-web invitation-write 200
+POST v1/application-requests/email accesslobby-web invitation-write 200
 POST v1/application-tests accesslobby-web app-registration-write
 POST v1/application-tests/:applicationId/end accesslobby-web app-registration-write
 POST v1/application-transfers/:transferId/decision accesslobby-web invitation-write 200

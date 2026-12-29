@@ -188,7 +188,7 @@ try {
     issueMode = '2'; await ordinary.page.getByRole('link', { name: 'Verify access', exact: true }).click();
     await ordinary.page.waitForURL(origin + '/admin/people'); await ordinary.page.getByRole('heading', { name: 'People', exact: true }).waitFor();
     assert.equal(await ordinary.page.getByRole('link', { name: 'Verify access', exact: true }).count(), 0);
-    assert(await ordinary.page.locator('table').innerText().then(value => value.includes(person)));
+    assert(await ordinary.page.locator('table').getByTitle(person, { exact: true }).count());
     const session = await decoded(ordinary.context); assert.equal((await jwtVerify(session.accessToken, publicKey)).payload.acr, '2');
     noPrivate(await ordinary.page.content());
   });

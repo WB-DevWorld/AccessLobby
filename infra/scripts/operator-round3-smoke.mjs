@@ -335,7 +335,7 @@ try {
       readerPage.getByRole('link',{name:'Next page',exact:true}).click()]);
     await Promise.all([readerPage.waitForURL(url=>url.searchParams.get('section')==='invitations'),
       readerPage.getByRole('link',{name:'Invitations',exact:true}).click()]);
-    await readerPage.getByText(actors.outsider.id,{exact:true}).waitFor();
+    await readerPage.getByTitle(actors.outsider.id,{exact:true}).first().waitFor();
     await Promise.all([readerPage.waitForURL(url=>url.searchParams.get('section')==='events'),
       readerPage.getByRole('link',{name:'Organization history',exact:true}).click()]);
     assert((await readerPage.content()).includes('Recorded event')||(await readerPage.content()).includes('Invitation'));

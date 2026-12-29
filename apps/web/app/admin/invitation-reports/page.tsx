@@ -1,3 +1,4 @@
+import { OperatorPerson } from '@/components/person-name';
 import Link from 'next/link';
 import { ActionForm } from '@/components/action-form';
 import { AvailabilityPanel, DataRow, SurfaceCard } from '@/components/ui';
@@ -59,9 +60,9 @@ export default async function AdminInvitationReports({ searchParams }: { searchP
           <DataRow label="Organization"><Link className="text-link" href={`/admin/organizations/${report.organization.id}`}>{report.organization.name}</Link>
             {report.organization.status === 'suspended' && ' · Suspended'}<br />Created <AdminDate value={report.organization.createdAt} /> · {reports(report.organization.reports, data.historyDays)}</DataRow>
           <DataRow label="Name the inviter gave">{report.inviter.name ?? 'None, or already erased'}</DataRow>
-          <DataRow label="Inviter"><Link className="text-link" href={`/admin/people/${report.inviter.personId}`}><code>{report.inviter.personId}</code></Link>
+          <DataRow label="Inviter"><OperatorPerson id={report.inviter.personId} />
             {report.inviter.status === 'suspended' && ' · Suspended'}<br />{reports(report.inviter.reports, data.historyDays)}</DataRow>
-          <DataRow label="Reported by"><Link className="text-link" href={`/admin/people/${report.reporterPersonId}`}><code>{report.reporterPersonId}</code></Link></DataRow>
+          <DataRow label="Reported by"><OperatorPerson id={report.reporterPersonId} /></DataRow>
           {report.closedAt && <DataRow label="Closed"><AdminDate value={report.closedAt} /></DataRow>}
           {report.reference && <DataRow label="Change reference" mono>{report.reference}</DataRow>}
         </dl>

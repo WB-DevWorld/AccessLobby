@@ -1,6 +1,6 @@
 # HOST-004
 
-**24 December 2026 UTC · Accepted, built in source, switched off, rehearsed on simulated servers only · Agent, from the owner's checklist · Going back to a chosen minute on the three production servers · Adds to [HOST-003](HOST-003.md)**
+**24 December 2026 UTC · Accepted, built in source, switched off, rehearsed on simulated servers only · Agent, from the owner's checklist · Going back to a chosen minute on the three production servers · Adds to [HOST-003](HOST-003.md) · Extended by [HOST-005](HOST-005.md), 28 December 2026: one server, Backblaze and a signal**
 
 - **Problem.** The live copy repeats every mistake at once, and the backups are taken every 6 hours. A wrong deletion, or the loss of all three servers, could cost up to 6 hours of changes.
 - **Decision.** WAL-G, one pinned file in our database image, sends every change of both databases to storage in another region, encrypted with our own key before it leaves the server. Both copies send, so a takeover leaves no hole. The main database makes a full copy each day, and 8 are kept: any minute of the last 7 days. `archive.sh back` rebuilds a minute as a **second database beside the live one**. A person compares them, stops the application and swaps the names with `archive.sh use`. The former database stays, so the swap can be undone, and whatever was deleted or withdrawn since that minute can still be read from it. The record of [RST-002](RST-002.md) repeats it.

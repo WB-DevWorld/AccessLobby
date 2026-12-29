@@ -10,7 +10,7 @@ export default function CodeKit() {
       <p>You need Node.js 20 or newer. The kit is not on npm yet, so build the package from our source and add it to your project:</p>
       <Code label="Install commands">{`git clone --depth 1 https://github.com/wb-devworld/accesslobby
 npm pack ./accesslobby/packages/node-kit
-npm install ./accesslobby-node-kit-0.2.0.tgz`}</Code></section>
+npm install ./accesslobby-node-kit-0.4.0.tgz`}</Code></section>
 
     <section id="settings"><h2>2. Add your settings</h2>
       <Code label="Environment settings">{`ACCESSLOBBY_ISSUER={issuer}
@@ -103,6 +103,38 @@ return accessLobby.signIn(new Request(start), { email: order.email });`}</Code>
       </ol>
       <p>Read the address on your server, never from the page’s address. Add the order to the account only if <code>person.emailVerified</code> is true and <code>person.email</code> is the order’s address.</p></section>
 
+    <section id="existing"><h2>10. Connect accounts you already have</h2>
+      <p>For an app that had its own sign-in first. Each person proves both accounts, sees them side by side and says yes. Read <Link href="/developers/moving">Move your users in</Link> first: it has the table for the links and the whole plan.</p>
+      <Code label="Connecting an account in Node.js">{`import { SignInError } from '@accesslobby/node-kit';
+
+const account = \`\${old.sessionId}:\${old.userId}\`; // your old sign-in
+
+// A button for someone signed in the old way
+return accessLobby.connect(request, { account, confirmPath: '/account/connect' });
+
+// The page /account/connect: show both accounts and ask
+const waiting = await accessLobby.pendingConnection(request, { account });
+waiting?.person.email; // null when nothing waits: offer the button again
+
+// The form on that page sends a POST
+return accessLobby.finishConnection(request, {
+  account,
+  returnTo: '/account',
+  async save(person) {
+    if (!await addLink(old.userId, person)) {
+      throw new SignInError('already_connected', 'link_exists');
+    }
+    return { userId: old.userId }; // becomes session.data
+  },
+});`}</Code>
+      <p>In a Next.js page, use <code>getPendingConnection({'{ account }'})</code> for the middle step.</p>
+      <ul>
+        <li>Give <code>account</code> your old session’s ID and the user’s ID, read on your server. If either changes on the way, nothing is connected.</li>
+        <li>Nothing is saved before the person says yes. They have 10 minutes. The first step always asks for their password or passkey again.</li>
+        <li><code>save</code> must refuse a second link, for the user and for the person, in one database transaction. If the same link is already there, let it succeed: people press twice.</li>
+        <li>Write a line in your security log when you save.</li>
+      </ul></section>
+
     <section id="limits"><h2>Good to know</h2>
       <ul>
         <li>The browser gets one encrypted cookie that scripts cannot read. It never gets a token.</li>
@@ -111,6 +143,6 @@ return accessLobby.signIn(new Request(start), { email: order.email });`}</Code>
         <li>“Sign out of this app” removes the cookie from that browser. If you run several server processes, a stolen copy of the cookie could work on another one until the session runs out. Signing out of AccessLobby ends every copy within 30 seconds.</li>
         <li>To prove it is your app, set the private key and <Link href="/developers/connect#keys">register its public half</Link>.</li>
       </ul>
-      <p>The kit does not link accounts your app already has. Follow <Link href="/developers/moving">Move your users in</Link> for that, and run the <Link href="/developers/connect#before-live">checks before you go live</Link>.</p></section>
+      <p>Run the <Link href="/developers/connect#before-live">checks before you go live</Link>.</p></section>
   </DeveloperPage>;
 }

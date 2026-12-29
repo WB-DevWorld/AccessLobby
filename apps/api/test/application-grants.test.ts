@@ -67,7 +67,7 @@ test('owner-only grant lists are bounded, deterministically paged and separate r
     assert.equal(rows[2]?.status, 'revoked'); assert.equal(rows[2]?.expired, false);
     assert.equal(rows[3]?.status, 'active'); assert.equal(rows[3]?.expired, true); assert.equal(rows[4]?.expiresAt, null);
     assert(!JSON.stringify(first).includes(f.auth.subject)); assert(!JSON.stringify(first).includes(f.auth.sid!));
-    assert.deepEqual(Object.keys(rows[0]!).sort(), ['expired', 'expiresAt', 'grantedAt', 'grantedByPersonId', 'personId', 'personStatus', 'revokedAt', 'status']);
+    assert.deepEqual(Object.keys(rows[0]!).sort(), ['expired', 'expiresAt', 'grantedAt', 'grantedByPersonId', 'name', 'personId', 'personStatus', 'revokedAt', 'signedIn', 'status']);
     for (const after of [null, [], [targetId(0)], 'invalid', 'x'.repeat(200)]) await assert.rejects(f.grants.list(f.owner, f.appId, after, f.auth), denied('invalid_grant_cursor', 400));
     await f.pool.query("UPDATE applications SET admission='authenticated_open' WHERE id=$1", [f.appId]);
     await assert.rejects(f.grants.list(f.owner, f.appId, undefined, f.auth), denied('application_grants_unavailable', 409));
@@ -288,7 +288,7 @@ test('grant CSV presents a stored expiry passed during the real commit reply wit
     assert.equal(observed.commits(), 1);
     assert.equal(result.count, 1); assert.equal(result.truncated, false);
     assert(result.csv.includes(`"${targetId(0)}","active","active","expired"`));
-    assert(result.csv.includes(`"${deadline.toISOString()}","","false"\r\n`));
+    assert(result.csv.includes(`"${deadline.toISOString()}","","false",""\r\n`));
     await assert.rejects(f.apps.entry(targetId(0), client), denied('application_entry_denied', 403));
     assert.equal((await f.pool.query('SELECT status FROM application_grants WHERE application_id=$1', [f.appId])).rows[0].status, 'active');
   } finally { await f.close(); }

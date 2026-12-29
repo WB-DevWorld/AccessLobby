@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use AccessLobby\Kit\AccessLobby;
 use AccessLobby\Kit\LaravelSession;
+use AccessLobby\Kit\PhpSession;
 use AccessLobby\Kit\Reply;
 use AccessLobby\Kit\SessionStore;
 use AccessLobby\Kit\SignInError;
@@ -188,7 +189,7 @@ final class KitTest extends TestCase
         }
         $this->store->held = [];
         $state = self::query($kit->signIn())['state'];
-        $this->clock += 601;
+        $this->clock += 1801;
         self::assertSame(400, $kit->callback(['code' => 'c', 'state' => $state])->status, 'open too long');
         foreach ([['id' => ['azp' => 'other']], ['access' => ['azp' => 'other']], ['access' => ['sub' => 'other']], ['access' => ['sid' => 'other']], ['id' => ['exp' => 1]],
             ['id' => ['iss' => 'https://other.test']], ['id' => ['nonce' => 'other']], ['id' => ['iat' => time() + 9000]], ['id' => ['aud' => ['example', 'x'], 'azp' => null]]] as $change) {
@@ -383,5 +384,115 @@ final class KitTest extends TestCase
         $store->update('flow', static fn (): null => null);
         $store->renew();
         self::assertSame(6, $looked);
+    }
+
+    public function testAFreshSignInIsAskedForAndProvedByTheSignedTime(): void
+    {
+        $given = [];
+        $kit = $this->kit(onSignIn: static function ($person, $organization, array $details) use (&$given): void {
+            $given[] = [$details['signedInAt']?->getTimestamp(), $details['fresh']];
+        });
+        $query = self::query($kit->signIn(['fresh' => '1']));
+        self::assertSame(['login', '0'], [$query['prompt'], $query['max_age']]);
+        self::assertArrayNotHasKey('max_age', self::query($kit->signIn([])));
+        self::assertSame(['create', '0'], array_values(array_intersect_key(self::query($kit->signIn(['fresh' => '1', 'create' => '1'])), ['prompt' => 1, 'max_age' => 1])));
+        $at = $this->clock;
+        foreach ([[$at, 303], [$at - 5, 303], [$at - 6, 400], [null, 400], [(string) $at, 400]] as [$time, $status]) {
+            $this->world = ['id' => ['auth_time' => $time]];
+            self::assertSame($status, $this->enter($kit, ['fresh' => '1'])->status, json_encode($time, JSON_THROW_ON_ERROR));
+        }
+        self::assertSame(['sign_in_not_fresh', 'sign_in_not_fresh', 'sign_in_not_fresh'], $this->errors);
+        $this->world = ['id' => ['auth_time' => $at - 6000]];
+        $this->enter($kit);
+        self::assertSame([$at - 6000, [[$at, true], [$at - 5, true], [$at - 6000, false]]], [$kit->session()->signedInAt?->getTimestamp(), $given]);
+    }
+
+    public function testAnEmailIsOnlyFilledIn(): void
+    {
+        $kit = $this->kit();
+        self::assertSame('ama@shop.test', self::query($kit->signIn(['create' => '1'], 'ama@shop.test'))['login_hint']);
+        foreach (['no address', "a@b.test\n", str_repeat('a', 250) . '@b.test', null] as $bad) {
+            self::assertArrayNotHasKey('login_hint', self::query($kit->signIn(['login_hint' => 'x@y.test', 'email' => 'x@y.test'], $bad)));
+        }
+    }
+
+    public function testAppsInOnePhpSessionDoNotReadEachOther(): void
+    {
+        $this->enter($this->kit());
+        self::assertSame(['active', 'signed-out'], [$this->kit()->session()->state, $this->kit(clientId: 'other')->session()->state]);
+        foreach ([[true, '123'], [true, 'a b'], [true, 'shop', '/shop/'], [true, 'shop', '/a;b'], [true, 'shop', 'shop']] as $bad) {
+            try {
+                new PhpSession(...$bad);
+                self::fail(json_encode($bad, JSON_THROW_ON_ERROR));
+            } catch (InvalidArgumentException) {
+                self::addToAssertionCount(1);
+            }
+        }
+    }
+
+    private function comeBack(AccessLobby $kit, ?int $signedInAt = null): Reply
+    {
+        $query = self::query($kit->connect('session-1:user-1', '/account/connect'));
+        self::assertSame(['login', '0'], [$query['prompt'], $query['max_age']]);
+        $this->nonce = $query['nonce'];
+        $this->world['id'] = ['auth_time' => $signedInAt ?? $this->clock];
+        return $kit->callback(['code' => 'c', 'state' => $query['state']]);
+    }
+
+    public function testAnAccountTheAppAlreadyHasIsConnectedOnlyAfterAFreshSignInAndAYes(): void
+    {
+        [$signedIn, $saved] = [0, []];
+        $kit = $this->kit(onSignIn: static function () use (&$signedIn): void {
+            $signedIn++;
+        });
+        self::assertSame(self::ORIGIN . '/account/connect', $this->comeBack($kit)->headers['Location']);
+        self::assertSame([0, 'signed-out', 0], [$signedIn, $kit->session()->state, $this->store->renewed], 'nobody is signed in yet');
+        $waiting = $kit->pendingConnection('session-1:user-1');
+        self::assertSame([self::PERSON, 'a@b.test', $this->clock + 600], [$waiting?->person->id, $waiting?->person->email, $waiting?->expiresAt->getTimestamp()]);
+        $reply = $kit->finishConnection('POST', self::ORIGIN, 'session-1:user-1', static function ($person) use (&$saved): array {
+            $saved[] = $person->id;
+            return ['user' => 'user-1'];
+        }, '/account');
+        self::assertSame([303, self::ORIGIN . '/account', [self::PERSON], 1], [$reply->status, $reply->headers['Location'], $saved, $this->store->renewed]);
+        self::assertSame(['active', ['user' => 'user-1'], null], [$kit->session()->state, $kit->session()->data, $kit->pendingConnection('session-1:user-1')]);
+    }
+
+    public function testAnotherUserAnotherSignInAnotherSiteOrALateAnswerConnectsNothing(): void
+    {
+        $kit = $this->kit();
+        $save = static fn () => self::fail('nothing may be saved');
+        $this->comeBack($kit);
+        foreach (['session-1:user-2', 'session-2:user-1'] as $account) {
+            self::assertSame([null, 400], [$kit->pendingConnection($account), $kit->finishConnection('POST', self::ORIGIN, $account, $save)->status]);
+        }
+        self::assertSame([403, 403, 405], [$kit->finishConnection('POST', 'https://evil.test', 'session-1:user-1', $save)->status, $kit->finishConnection('POST', null, 'session-1:user-1', $save)->status,
+            $kit->finishConnection('GET', self::ORIGIN, 'session-1:user-1', $save)->status]);
+        $this->clock += 600;
+        self::assertSame([null, 400], [$kit->pendingConnection('session-1:user-1'), $kit->finishConnection('POST', self::ORIGIN, 'session-1:user-1', $save)->status]);
+        $this->comeBack($kit);
+        $this->clock += 31;
+        $this->world['active'] = false;
+        self::assertSame(401, $kit->finishConnection('POST', self::ORIGIN, 'session-1:user-1', $save)->status, 'the AccessLobby session ended while the page was open');
+        foreach ([['', '/x'], ['a', 'https://evil.test']] as $bad) {
+            try {
+                $kit->connect(...$bad);
+                self::fail('accepted');
+            } catch (InvalidArgumentException) {
+                self::addToAssertionCount(1);
+            }
+        }
+    }
+
+    public function testAnOldSignInARefusedEntryOrAnotherLinkConnectsNothing(): void
+    {
+        $kit = $this->kit();
+        self::assertSame([400, ['sign_in_not_fresh']], [$this->comeBack($kit, $this->clock - 60)->status, $this->errors]);
+        $this->world = ['entry' => [403, 'application_entry_denied']];
+        self::assertSame([403, null], [$this->comeBack($kit)->status, $kit->pendingConnection('session-1:user-1')]);
+        $this->world = [];
+        $this->comeBack($kit);
+        $reply = $kit->finishConnection('POST', self::ORIGIN, 'session-1:user-1', static fn () => throw new SignInError('already_connected', 'link_exists'));
+        self::assertSame([409, 'signed-out', 'link_exists'], [$reply->status, $kit->session()->state, end($this->errors)]);
+        self::assertStringContainsString('already connected', $reply->body);
     }
 }

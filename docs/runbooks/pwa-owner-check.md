@@ -8,7 +8,7 @@ The **PWA staging browser qualification** GitHub workflow checks the background 
 
 ## Install this version on one device
 
-1. Open **https://accesslobby.realjanelove.com** in Chrome on your computer or Android phone, or Safari on your iPhone.
+1. Open **https://staging.accesslobby.com** in Chrome on your computer or Android phone, or Safari on your iPhone.
 2. Install it:
    - Computer Chrome: use the install icon beside the website address, or the browser menu's option to install the page as an app.
    - Android Chrome: open the three-dot menu and choose **Install app** or **Add to Home screen**.
@@ -26,7 +26,7 @@ Report the device and browser, and what happened at steps 3–5. Keep AccessLobb
 
 ## Check the next-version update
 
-Keep the first version installed. The release engineer must deploy the next qualified version to the same website. Reopen AccessLobby afterward. It should show **Update ready**. While you are on an account or access-management step, it must let you finish. Return home and choose **Update now**. Your normal sign-in session and display preference should survive unless the server session expired independently.
+Keep the first version installed. The release engineer must deploy the next qualified version to the same website. Reopen AccessLobby afterward. If it was still open during the update, it shows **Update ready** on whatever page you are on. Choose **Update now** there: the same page comes back in the new version, and a half-filled form is filled in again. If something could not be kept, such as a typed password, it asks you to save it first. If you see no message, the page was new already. Your normal sign-in session and display preference should survive unless the server session expired independently.
 
 Exact release pins and technical checks are in [the rollout handoff](../history/runbooks/pwa-staging-handoff-2026-09-30.md) and [the staging runbook](pwa-staging-acceptance.md).
 

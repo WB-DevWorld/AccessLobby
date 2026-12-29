@@ -1,5 +1,7 @@
 # Enben Notes: connect a small test app
 
+> **28 December 2026:** the old staging (`realjanelove.com` names) is stopped ([STG-002](../handoff/decisions/STG-002.md)). Enben Notes was stopped with it. To use it again, connect it to today's staging first.
+
 The owner approved `enben.realjanelove.com` as an empty test-app hostname on October 1, 2026. Enben is a small notes app, deployed separately from the working consumer pilot. It lets us test one simple rule: **you can open your own private note; a different account cannot**. It also tests app entry and the two sign-out choices. This is partial progress on [#44](https://github.com/WB-DevWorld/AccessLobby/issues/44).
 
 Notes, app accounts and sessions live in server memory. Restarting Enben deletes them. This is a disposable test app: do not use it for important notes. It creates no new IAM realm, database, offline authority or public-post system. It uses the existing independent consumer's Code + PKCE and signed token checks, with opaque HttpOnly cookies. The API checks app entry; Enben owns its note permissions. Every note response is `no-store`. All writes require a signed-in session, the exact Enben Origin header and a successful current app-entry check. There is no offline write queue.

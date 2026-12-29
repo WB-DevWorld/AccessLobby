@@ -173,6 +173,36 @@ class SetupTests(unittest.TestCase):
         self.assertNotIn(password, "\n".join(self.said))
         self.assertTrue(setup.report(self.dokploy, SETTINGS, self.said.append))
 
+    def test_both_databases_get_the_same_storage_and_one_encryption_key_for_good(self):
+        self.apply()
+        before = self.envs()
+        with tempfile.TemporaryDirectory() as folder:
+            file, beside = Path(folder, "key.txt"), Path(folder, "AccessLobby encryption key.txt")
+            lines = ["bucket=accesslobby-test", "region=eu-test-1", "endpoint=https://s3.example.test", "keyID=0011223344", "applicationKey=K00secretsecretsecret="]
+            file.write_text("\n".join(lines[:4]), encoding="utf-8")
+            with self.assertRaises(setup.Problem):
+                setup.archive(self.dokploy, SETTINGS, file, self.said.append)
+            self.assertEqual((self.envs(), beside.exists()), (before, False))
+            file.write_text("\n".join(lines) + "\n", encoding="utf-8")
+            setup.archive(self.dokploy, SETTINGS, file, self.said.append)
+            after, encryption = self.envs(), beside.read_text(encoding="utf-8").strip()
+            for service, env in after.items():
+                added = {name: value for name, value in env.items() if before[service].get(name) != value}
+                self.assertEqual(added, {"ARCHIVE_S3_PREFIX": "accesslobby-test/accesslobby", "ARCHIVE_S3_ENDPOINT": "https://s3.example.test",
+                                         "ARCHIVE_S3_REGION": "eu-test-1", "ARCHIVE_S3_KEY_ID": "0011223344", "ARCHIVE_S3_SECRET": "K00secretsecretsecret=",
+                                         "ARCHIVE_ENCRYPTION_KEY": encryption} if service.startswith("database") else {}, service)
+            beside.unlink()  # The owner has put it in the password manager.
+            self.dokploy.writes = []
+            setup.archive(self.dokploy, SETTINGS, file, self.said.append)
+            self.assertEqual((self.envs(), self.dokploy.writes), (after, []))
+            beside.write_text("0" * 64, encoding="utf-8")
+            with self.assertRaises(setup.Problem):
+                setup.archive(self.dokploy, SETTINGS, file, self.said.append)
+        said = "\n".join(self.said)
+        self.assertNotIn(encryption, said)
+        self.assertNotIn("K00secret", said)
+        self.assertTrue(setup.report(self.dokploy, SETTINGS, self.said.append))
+
     def test_a_missing_certificate_leaves_nothing_half_made(self):
         (self.certificates / "voter/voter.key").unlink()
         with self.assertRaises(FileNotFoundError):

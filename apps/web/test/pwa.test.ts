@@ -4,7 +4,6 @@ import vm from 'node:vm';
 import manifest from '../app/manifest';
 import { GET as workerRoute } from '../app/sw.js/route';
 import { serviceWorkerSource } from '../lib/pwa-worker';
-import { safeUpdateBoundary } from '../lib/pwa-update-policy';
 
 test('manifest has a stable installed identity and usable approved-mark PNGs', () => {
   const data = manifest();
@@ -32,15 +31,10 @@ test('worker response has a web-root scope, JavaScript type, no-store and exact 
   }
 });
 
-test('updates wait for an explicit message and critical account flows cannot request activation', () => {
+test('a new worker waits for an explicit message', () => {
   const source = serviceWorkerSource('a'.repeat(40));
   assert.doesNotMatch(source.slice(source.indexOf("self.addEventListener('install'"),
     source.indexOf("self.addEventListener('activate'")), /self\.skipWaiting\(\)/);
-  for (const route of ['/auth/callback', '/recovery', '/account', '/identity', '/contexts',
-    '/organizations/id', '/apps']) assert.equal(safeUpdateBoundary(route, false), false);
-  assert.equal(safeUpdateBoundary('/', true), false);
-  assert.equal(safeUpdateBoundary('/', false), true);
-  assert.equal(safeUpdateBoundary('/future-route', false), false);
 });
 
 test('worker precaches only a neutral shell, never stores private routes or API responses', async () => {

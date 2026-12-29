@@ -418,7 +418,7 @@ jobs:
           import json, os, subprocess
           with open('/tmp/accesslobby-compose.json') as source:
               config = json.load(source)
-          assert set(config['networks']) == {'backend', 'iam-edge', 'iam-egress', 'registration-gate', 'activation-egress', 'mail-egress', 'writer-egress'}, 'No shared proxy network belongs in source Compose'
+          assert set(config['networks']) == {'backend', 'iam-edge', 'iam-egress', 'registration-gate', 'activation-egress', 'mail-egress', 'writer-egress', 'archive-egress'}, 'No shared proxy network belongs in source Compose'
           assert config['networks']['backend']['internal'] is True
           assert config['networks']['iam-edge']['internal'] is True
           assert config['networks']['registration-gate']['internal'] is True
@@ -435,9 +435,13 @@ jobs:
           assert config['networks']['writer-egress']['driver'] == 'bridge'
           # A fixed range: the staging server has no automatic Docker address ranges left.
           assert config['networks']['writer-egress']['ipam']['config'] == [{'subnet': '10.213.47.0/28'}]
+          # HOST-005: the databases' own outbound bridge, for storage in another region. Off unless the owner sets it.
+          assert config['networks']['archive-egress'].get('internal', False) is False
+          assert config['networks']['archive-egress']['ipam']['config'] == [{'subnet': '10.213.53.0/28'}]
+          assert all(config['services'][name]['environment']['ARCHIVE_S3_PREFIX'] == '' for name in ('iam-db', 'identity-db'))
           assert not any(network.get('external') for network in config['networks'].values())
           expected = {
-              'iam-db': {'backend'}, 'identity-db': {'backend'},
+              'iam-db': {'backend', 'archive-egress'}, 'identity-db': {'backend', 'archive-egress'},
               'iam': {'backend', 'iam-edge', 'iam-egress'}, 'iam-config': {'backend'},
               'iam-gateway': {'iam-edge', 'registration-gate'}, 'migrate': {'backend'},
               'api': {'backend', 'registration-gate'}, 'web': {'backend'},

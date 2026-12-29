@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ActionForm } from '@/components/action-form';
 import { OperatorVerificationAction } from '@/components/operator-verification-action';
+import { OperatorPerson } from '@/components/person-name';
 import { DataRow, StatusBadge, SurfaceCard } from '@/components/ui';
 import { getAdminContext, getAdminRecord } from '@/lib/admin';
 import { adminUuid } from '@/lib/admin-model';
@@ -92,7 +93,7 @@ export default async function AdminOrganizationSuspension({ params, searchParams
       {changes.length > 0 && <SurfaceCard title="Decisions">
         <ul className="context-list">{changes.map(item => <li key={item.version}>
           <strong>{item.status === 'suspended' ? 'Suspended' : 'Suspension lifted'}</strong>{item.reason && <> · {suspensionReasons[item.reason].label}</>}
-          <p><AdminDate value={item.changedAt} /> · <span className="data-mono">{item.reference}</span> · by <Link className="text-link data-mono" href={`/admin/people/${item.changedBy}`}>{item.changedBy.slice(0, 8)}</Link></p>
+          <p><AdminDate value={item.changedAt} /> · <span className="data-mono">{item.reference}</span> · by <OperatorPerson id={item.changedBy} /></p>
         </li>)}</ul>
         {changes.length === 10 && <p className="hero-note">The last ten. The operator history has them all.</p>}
       </SurfaceCard>}

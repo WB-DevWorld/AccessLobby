@@ -279,6 +279,100 @@ class KitTest(WithWorld):
         self.assertEqual(local_path("/a.b/c?b=//1#c"), "/a.b/c?b=//1#c")
 
 
+    def test_a_fresh_sign_in_is_asked_for_and_proved_by_the_signed_time(self):
+        kit, at = self.kit(), int(self.world.clock)
+        self.assertEqual([self.start(kit, "fresh=1")[0].get(name) for name in ("prompt", "max_age")], ["login", "0"])
+        self.assertEqual([self.start(kit, "fresh=1&create=1")[0].get(name) for name in ("prompt", "max_age")], ["create", "0"])
+        self.assertNotIn("max_age", self.start(kit)[0])
+        for time_, status in ((at, 303), (at - 5, 303), (at - 6, 400), (None, 400), (str(at), 400), (True, 400)):
+            self.world.settings = {"id": {"auth_time": time_}}
+            sent, cookies, _ = self.start(kit, "fresh=1")
+            self.assertEqual(kit.callback(f"code=c&state={sent['state']}", cookies).status, status, time_)
+        self.assertEqual(self.world.errors, ["sign_in_not_fresh"] * 4)
+        self.world.settings = {"id": {"auth_time": at - 6000}}
+        self.assertEqual(kit.session(self.signed_in(kit)).signed_in_at, datetime.fromtimestamp(at - 6000, timezone.utc))
+
+    def test_an_email_is_only_filled_in(self):
+        hint = lambda *given: parse_qs(urlsplit(location(self.kit().sign_in(*given))).query).get("login_hint")  # noqa: E731
+        self.assertEqual(hint("create=1", "ama+1@shop.test"), ["ama+1@shop.test"])
+        for bad in ("no address", "a@b.test\n", "a" * 250 + "@b.test", None):
+            self.assertIsNone(hint("login_hint=x@y.test&email=x@y.test", bad))
+
+    def test_apps_on_one_host_name_keep_their_cookies_apart(self):
+        kit = self.kit(cookie_name="shop", cookie_path="/shop", callback_path="/shop/auth/callback")
+        sent, cookies, reply = self.start(kit)
+        self.assertRegex(dict(reply.headers)["Set-Cookie"], r"^__Secure-shop-flow=[^;]+; Path=/shop; HttpOnly; SameSite=Lax; Max-Age=1800; Secure$")
+        self.assertEqual(kit.session(cookies_of(kit.callback(f"code=c&state={sent['state']}", cookies))).state, "active")
+        with self.assertRaises(ValueError):
+            kit.connect("a", "/account/connect")
+        for bad in ({"cookie_name": "A b"}, {"cookie_path": "/shop"}, {"cookie_path": "/a/", "callback_path": "/a/auth"}, {"cookie_path": "/a;b", "callback_path": "/a;b/auth"}):
+            with self.assertRaises(ValueError, msg=str(bad)):
+                self.kit(**bad)
+
+    ACCOUNT = "session-1:user-1"
+
+    def come_back(self, kit, signed_in_at=None):
+        reply = kit.connect(self.ACCOUNT, "/account/connect")
+        sent = {name: values[0] for name, values in parse_qs(urlsplit(location(reply)).query).items()}
+        self.assertEqual((sent["prompt"], sent["max_age"]), ("login", "0"))
+        self.world.nonce = sent["nonce"]
+        self.world.settings["id"] = {"auth_time": signed_in_at or int(self.world.clock)}
+        return kit.callback(f"code=c&state={sent['state']}", cookies_of(reply))
+
+    def test_an_account_the_app_already_has_is_connected_only_after_a_fresh_sign_in_and_a_yes(self):
+        signed_in, saved = [], []
+        kit = self.kit(on_sign_in=lambda person, organization: signed_in.append(person))
+        back = self.come_back(kit)
+        self.assertEqual(location(back), f"{ORIGIN}/account/connect")
+        cookies = cookies_of(back)
+        self.assertEqual((signed_in, set(cookies)), ([], {"__Host-al-connect", "__Host-al-flow"}), "nobody is signed in yet")
+        self.assertEqual(kit.session({kit.session_cookie: cookies["__Host-al-connect"]}).state, "signed-out")
+        waiting = kit.pending_connection(cookies, self.ACCOUNT)
+        self.assertEqual((waiting.person.id, waiting.person.email, waiting.expires_at), (PERSON, "a@b.test", datetime.fromtimestamp(self.world.clock + 600, timezone.utc)))
+
+        def save(person):
+            saved.append(person.id)
+            return {"user": "user-1"}
+
+        done = kit.finish_connection("POST", cookies, ORIGIN, self.ACCOUNT, save, "/account")
+        self.assertEqual((done.status, location(done), saved, cookies_of(done)["__Host-al-connect"]), (303, f"{ORIGIN}/account", [PERSON], ""))
+        session = kit.session(cookies_of(done))
+        self.assertEqual((session.state, session.data, session.expires_at), ("active", {"user": "user-1"}, datetime.fromtimestamp(self.world.clock + 900, timezone.utc)))
+
+    def test_another_user_another_sign_in_another_site_or_a_late_answer_connects_nothing(self):
+        kit, save = self.kit(), lambda person: self.fail("nothing may be saved")
+        cookies = cookies_of(self.come_back(kit))
+        for account in ("session-1:user-2", "session-2:user-1"):
+            self.assertIsNone(kit.pending_connection(cookies, account))
+            self.assertEqual(kit.finish_connection("POST", cookies, ORIGIN, account, save).status, 400)
+        self.assertEqual([kit.finish_connection(method, cookies, origin, self.ACCOUNT, save).status for method, origin in (("POST", "https://evil.test"), ("POST", None), ("GET", ORIGIN))], [403, 403, 405])
+        self.assertEqual(kit.finish_connection("POST", {}, ORIGIN, self.ACCOUNT, save).status, 400)
+        self.world.clock += 31
+        self.world.settings["active"] = False
+        self.assertEqual(kit.finish_connection("POST", cookies, ORIGIN, self.ACCOUNT, save).status, 401, "the AccessLobby session ended while the page was open")
+        self.world.settings, self.world.clock = {}, self.world.clock + 569
+        self.assertEqual(self.kit().finish_connection("POST", cookies, ORIGIN, self.ACCOUNT, save).status, 400, "after ten minutes the person starts again")
+        for bad in (("", "/x"), ("a", "https://evil.test")):
+            with self.assertRaises(ValueError):
+                kit.connect(*bad)
+
+    def test_an_old_sign_in_a_refused_entry_or_another_link_connects_nothing(self):
+        kit = self.kit()
+        back = self.come_back(kit, int(self.world.clock) - 60)
+        self.assertEqual((back.status, self.world.errors, cookies_of(back)), (400, ["sign_in_not_fresh"], {}))
+        self.world.settings = {"entry": (403, "application_entry_denied")}
+        back = self.come_back(kit)
+        self.assertEqual((back.status, cookies_of(back)), (403, {}))
+        self.world.settings = {}
+
+        def taken(person):
+            raise SignInError("already_connected", "link_exists")
+
+        reply = kit.finish_connection("POST", cookies_of(self.come_back(kit)), ORIGIN, self.ACCOUNT, taken)
+        self.assertEqual((reply.status, self.world.errors[-1], cookies_of(reply)), (409, "link_exists", {}))
+        self.assertIn("already connected", reply.body)
+
+
 class FrameworkTest(WithWorld):
     """The same sign-in through each framework's own test client."""
 

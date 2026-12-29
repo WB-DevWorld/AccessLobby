@@ -2,6 +2,7 @@ import type { Pool, PoolClient } from 'pg';
 import type { AuthenticatedSubject } from './auth.js';
 import { OperatorError, OperatorStore, operatorContract } from './operators.js';
 import { validId } from './organizations.js';
+import { afterPerson, nameOrder, nameSearch } from './person-names.js';
 import { readOrganizationDirectoryState } from './organization-directory.js';
 import { readOrganizationContacts } from './organization-contacts.js';
 import { organizationProfile, type OrganizationProfileRow } from './organization-profile.js';
@@ -30,7 +31,9 @@ function eventCursor(value: unknown): string | null {
 const iso = (value: Date): string => value.toISOString();
 
 export type OrganizationMembersQuery = { after?: string; membershipStatus?: 'active' | 'left' | 'removed';
-  role?: 'owner' | 'administrator' | 'member'; personIdPrefix?: string };
+  role?: 'owner' | 'administrator' | 'member'; personIdPrefix?: string;
+  /** NAM-002: part of the name on the account. */
+  name?: string };
 const uuidLayout = 'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx';
 function personPrefix(value: string): boolean {
   return /^[0-9a-f-]{4,36}$/.test(value) && [...value].every((character, index) =>
@@ -47,7 +50,7 @@ export function parseOrganizationMembersQuery(value: unknown): OrganizationMembe
       ![Object.prototype, null].includes(Object.getPrototypeOf(value))) throw new OperatorError(400, 'invalid_admin_query');
   const query: OrganizationMembersQuery = {};
   for (const [key, source] of Object.entries(value)) {
-    if (!['after', 'membershipStatus', 'role', 'personIdPrefix'].includes(key)) throw new OperatorError(400, 'invalid_admin_query');
+    if (!['after', 'membershipStatus', 'role', 'personIdPrefix', 'name'].includes(key)) throw new OperatorError(400, 'invalid_admin_query');
     if (key === 'after') {
       const after = uuidCursor(source);
       if (after) query.after = after;
@@ -61,6 +64,8 @@ export function parseOrganizationMembersQuery(value: unknown): OrganizationMembe
       query.role = source;
     } else if (key === 'personIdPrefix' && personPrefix(source.toLowerCase())) {
       query.personIdPrefix = source.toLowerCase();
+    } else if (key === 'name' && [...source.trim()].length >= 2 && [...source].length <= 80 && !/[\x00-\x1f\x7f]/.test(source)) {
+      query.name = source.trim();
     } else throw new OperatorError(400, 'invalid_admin_query');
   }
   return query;
@@ -115,11 +120,12 @@ export class OrganizationInspectionStore {
       const result = await db.query<{ person_id: string; person_status: 'active' | 'suspended'; role: 'owner' | 'administrator' | 'member';
         status: 'active' | 'left' | 'removed'; joined_at: Date; ended_at: Date | null }>(`SELECT m.person_id, p.status AS person_status,
         m.role, m.status, m.joined_at, m.ended_at FROM organization_memberships m JOIN persons p ON p.id = m.person_id
-        WHERE m.organization_id = $1 AND ($2::uuid IS NULL OR m.person_id > $2::uuid)
+        LEFT JOIN person_names n ON n.person_id = m.person_id
+        WHERE m.organization_id = $1 AND ${afterPerson('$2', 'n.name', 'm.person_id')}
           AND ($3::text IS NULL OR m.status=$3) AND ($4::text IS NULL OR m.role=$4)
-          AND ($5::text IS NULL OR m.person_id::text LIKE $5 || '%' ESCAPE '\\')
-        ORDER BY m.person_id LIMIT $6`, [organizationId, query.after ?? null, query.membershipStatus ?? null,
-        query.role ?? null, query.personIdPrefix ?? null, pageSize + 1]);
+          AND ($5::text IS NULL OR m.person_id::text LIKE $5 || '%' ESCAPE '\\') AND ($7::text IS NULL OR n.name ILIKE $7 ESCAPE '\\')
+        ORDER BY ${nameOrder('n.name', 'm.person_id')} LIMIT $6`, [organizationId, query.after ?? null, query.membershipStatus ?? null,
+        query.role ?? null, query.personIdPrefix ?? null, pageSize + 1, query.name ? nameSearch(query.name) : null]);
       const rows = result.rows.slice(0, pageSize);
       const response = { contract: operatorContract, organizationId, members: rows.map(row => ({ personId: row.person_id,
         personStatus: row.person_status, role: row.role, membershipStatus: row.status, joinedAt: iso(row.joined_at),

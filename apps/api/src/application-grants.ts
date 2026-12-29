@@ -2,18 +2,28 @@ import type { Pool } from 'pg';
 import { lockApplicationManager } from './application-managers.js';
 import { ApplicationError, currentGrantOwnerAuthentication, lockApplicationOwnerClientAuthentication } from './applications.js';
 import { validId } from './organizations.js';
+import { afterPerson, nameOrder, nameSearch } from './person-names.js';
 import type { AuthenticatedSubject } from './auth.js';
 
 export const applicationGrantsContract = 'accesslobby.application-grants.v0.1' as const;
 export const applicationGrantsCsvFilename = 'app-entry-grants.csv';
 export const applicationGrantsExportLimit = 1000;
 export const applicationGrantsCsvByteLimit = 1024 * 1024;
-export const applicationGrantsCsvHeader = '"personId","personStatus","grantStatus","effectiveStatus","grantedAt","grantedByPersonId","expiresAt","revokedAt","entryAllowed"';
+export const applicationGrantsCsvHeader = '"personId","personStatus","grantStatus","effectiveStatus","grantedAt","grantedByPersonId","expiresAt","revokedAt","entryAllowed","name"';
 const pageSize = 25;
 const fail = (status: number, code: string): never => { throw new ApplicationError(status, code); };
 
 interface ExportRow { person_id: string; person_status: 'active' | 'suspended'; status: 'active' | 'revoked';
-  granted_at: Date; granted_by: string; expires_at: Date | null; revoked_at: Date | null }
+  granted_at: Date; granted_by: string; expires_at: Date | null; revoked_at: Date | null; name: string | null }
+/** NAM-002: the names an app's managers may see. A person who signed in to the app and is still connected already gave it
+ * the name on their account; one who asked to be let in typed a name for these managers. Anyone else stays unnamed, so
+ * that typing an ID never tells who it belongs to. $1 is the app. */
+const grantNames = `SELECT g.person_id,c.person_id IS NOT NULL AS signed_in,COALESCE(n.name,r.name) AS name FROM application_grants g
+  JOIN applications a ON a.id=g.application_id
+  LEFT JOIN person_application_connections c ON c.person_id=g.person_id AND c.client_id=a.client_id AND c.disconnected_at IS NULL
+  LEFT JOIN person_names n ON n.person_id=c.person_id
+  LEFT JOIN application_entry_requests r ON r.application_id=g.application_id AND r.person_id=g.person_id AND g.granted_at>=r.requested_at
+  WHERE g.application_id=$1`;
 /** Fully quoted UTF-8 CSV. Neutralize expressions even after invisible whitespace. */
 export function applicationGrantCsvCell(value: string | null): string {
   const text = value ?? '';
@@ -26,7 +36,7 @@ export function applicationGrantRowsCsv(rows: readonly ExportRow[], now = Date.n
     const effective = row.status === 'revoked' ? 'revoked' : row.expires_at !== null && row.expires_at.getTime() <= now ? 'expired' : 'active';
     return [row.person_id, row.person_status, row.status, effective, row.granted_at.toISOString(), row.granted_by,
       row.expires_at?.toISOString() ?? null, row.revoked_at?.toISOString() ?? null,
-      String(row.person_status === 'active' && effective === 'active')].map(applicationGrantCsvCell).join(',');
+      String(row.person_status === 'active' && effective === 'active'), row.name].map(applicationGrantCsvCell).join(',');
   });
   const csv = [applicationGrantsCsvHeader, ...lines].join('\r\n') + '\r\n';
   if (Buffer.byteLength(csv, 'utf8') > applicationGrantsCsvByteLimit) throw new Error('Grant export byte limit exceeded');
@@ -54,8 +64,8 @@ export class ApplicationGrantsStore {
       if (!owner) return fail(403, 'application_owner_unavailable');
       await currentGrantOwnerAuthentication(db, actor, owner, auth);
       if (app.status !== 'active' || app.trust_class !== 'first_party' || app.admission !== 'grant_required') return fail(409, 'application_grants_unavailable');
-      const found = (await db.query<ExportRow>(`SELECT g.person_id,p.status AS person_status,g.status,g.granted_at,g.granted_by,g.expires_at,g.revoked_at
-        FROM application_grants g JOIN persons p ON p.id=g.person_id WHERE g.application_id=$1
+      const found = (await db.query<ExportRow>(`WITH named AS (${grantNames}) SELECT g.person_id,p.status AS person_status,g.status,g.granted_at,g.granted_by,g.expires_at,g.revoked_at,s.name
+        FROM application_grants g JOIN persons p ON p.id=g.person_id JOIN named s ON s.person_id=g.person_id WHERE g.application_id=$1
         ORDER BY g.person_id LIMIT $2 FOR SHARE OF g`, [appId, applicationGrantsExportLimit + 1])).rows;
       const rows = found.slice(0, applicationGrantsExportLimit);
       // A table/row wait can outlive a session even while the owner person is
@@ -72,7 +82,7 @@ export class ApplicationGrantsStore {
     finally { db.release(); }
   }
 
-  async list(actor: string, appId: string, after?: unknown, auth?: AuthenticatedSubject) {
+  async list(actor: string, appId: string, after?: unknown, auth?: AuthenticatedSubject, q?: unknown) {
     if (!validId(actor) || !validId(appId)) return fail(404, 'application_not_found');
     const db = await this.pool.connect();
     try {
@@ -87,12 +97,15 @@ export class ApplicationGrantsStore {
       await currentGrantOwnerAuthentication(db, actor, owner, auth);
       if (app.status !== 'active' || app.trust_class !== 'first_party' || app.admission !== 'grant_required') return fail(409, 'application_grants_unavailable');
       if (after !== undefined && !validId(after)) return fail(400, 'invalid_grant_cursor');
+      if (q !== undefined && (typeof q !== 'string' || [...q.trim()].length < 2 || [...q].length > 80 || /[\x00-\x1f\x7f]/.test(q))) return fail(400, 'invalid_grant_search');
+      const wanted = typeof q === 'string' ? q.trim() : null, prefix = wanted && /^[0-9a-f][0-9a-f-]{3,35}$/i.test(wanted) ? wanted.toLowerCase() : null;
       const result = await db.query<{ person_id: string; person_status: 'active' | 'suspended'; status: 'active' | 'revoked';
-        granted_at: Date; granted_by: string; expires_at: Date | null; revoked_at: Date | null }>(`SELECT g.person_id,p.status AS person_status,
-        g.status,g.granted_at,g.granted_by,g.expires_at,g.revoked_at
-        FROM application_grants g JOIN persons p ON p.id=g.person_id
-        WHERE g.application_id=$1 AND ($2::uuid IS NULL OR g.person_id>$2::uuid)
-        ORDER BY g.person_id LIMIT $3`, [appId, after ?? null, pageSize + 1]);
+        granted_at: Date; granted_by: string; expires_at: Date | null; revoked_at: Date | null; name: string | null; signed_in: boolean }>(`WITH named AS (${grantNames}) SELECT g.person_id,p.status AS person_status,
+        g.status,g.granted_at,g.granted_by,g.expires_at,g.revoked_at,s.name,s.signed_in
+        FROM application_grants g JOIN persons p ON p.id=g.person_id JOIN named s ON s.person_id=g.person_id
+        WHERE g.application_id=$1 AND ${afterPerson('$2', 's.name', 'g.person_id', 'named')}
+          AND ($4::text IS NULL OR s.name ILIKE $4 ESCAPE '\\' OR g.person_id::text LIKE $5 || '%')
+        ORDER BY ${nameOrder('s.name', 'g.person_id')} LIMIT $3`, [appId, after ?? null, pageSize + 1, wanted ? nameSearch(wanted) : null, prefix]);
       const rows = result.rows.slice(0, pageSize);
       await currentGrantOwnerAuthentication(db, actor, owner, auth);
       await db.query('COMMIT');
@@ -101,7 +114,7 @@ export class ApplicationGrantsStore {
       const now = Date.now();
       return { contract: applicationGrantsContract, application: { id: app.id, clientId: app.client_id, name: app.name,
         status: 'active' as const, trustClass: 'first_party' as const, admission: 'grant_required' as const },
-        grants: rows.map(row => ({ personId: row.person_id, personStatus: row.person_status, status: row.status,
+        grants: rows.map(row => ({ personId: row.person_id, name: row.name, signedIn: row.signed_in, personStatus: row.person_status, status: row.status,
           grantedAt: row.granted_at.toISOString(), grantedByPersonId: row.granted_by, expiresAt: row.expires_at?.toISOString() ?? null,
           revokedAt: row.revoked_at?.toISOString() ?? null,
           expired: row.status === 'active' && row.expires_at !== null && row.expires_at.getTime() <= now })),

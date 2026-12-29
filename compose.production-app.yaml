@@ -185,6 +185,9 @@ services:
     memswap_limit: 128m
     cpus: 0.5
     expose: ["8080"]
+    environment:
+      # Two gateways count beside each other; each takes half of every sign-in limit.
+      API_COPIES: ${API_COPIES:-2}
     # The gateway asks the API whether registration is open. It has no route
     # to the databases.
     networks: [iam-edge, registration-gate]
