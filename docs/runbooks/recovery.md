@@ -4,6 +4,8 @@ Back up **both** Keycloak and AccessLobby PostgreSQL independently with encrypte
 
 Restore drill: create isolated empty staging databases; restore each dump with `pg_restore --clean --if-exists --no-owner` to its corresponding store; launch the pinned IAM and API versions against these isolated copies without public routing; verify person/link counts, issuer mapping and login with a test account. Never restore production dumps into a public test endpoint. Record date, source backup ID, checksum, versions, test results and elapsed recovery time.
 
+To lose less than the time between two backups, both databases can also [go back to a chosen minute](three-server-production.md#go-back-to-a-chosen-minute), on one server or three. Not switched on anywhere yet.
+
 ## Never restore over the database in use
 
 Restore into a **new, empty database beside it**, check that, then swap the names. `pg_restore --clean --if-exists` removes only what the backup itself contains, and it goes on after an error. We tried it on 25 December 2026 with our own migrations and small test data, on a throwaway PostgreSQL 16:
@@ -20,6 +22,7 @@ The first backup restored into a new, empty database was complete, and the newer
 2. Restore into it, with the [error output kept away from logs](#a-failed-restore-prints-peoples-data). Any error means: delete it and try another backup. Do not repair it by hand.
 3. Compare the list of **all** tables with the release that made the backup, and the number of people, apps and links with what you expect. Look for one person you know.
 4. Rename the database in use to `<name>_before_<time>`, and the new one to `<name>`. Keep the old one until all is well.
+5. **Deploy the application again before anyone uses it.** Our backups hold no database users and no permissions. The API's own database user has no rights on the restored tables until the release's migration job has run ([SEC-002](../handoff/DECISIONS_LOG.md#sec-002)), and a plain restart does not run it. On an empty server the deployment also makes that user. We rehearsed this on simulated servers with three-server production on 25 December 2026, not on one server.
 
 If you must use `pg_restore` on a database that holds data, add `--single-transaction --exit-on-error`: with a cut file, all test data stayed.
 

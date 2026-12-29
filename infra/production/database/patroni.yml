@@ -73,10 +73,16 @@ postgresql:
     wal_sender_timeout: 5s
     wal_receiver_timeout: 5s
     wal_receiver_status_interval: 1s
+    # An application server that loses its power never says goodbye. Without these its unfinished
+    # save would keep its rows locked for about two hours; with them for about half a minute.
+    tcp_keepalives_idle: 15s
+    tcp_keepalives_interval: 5s
+    tcp_keepalives_count: 3
+    tcp_user_timeout: 30s
     # Every change also goes to storage in another region, when that is set (archive.sh).
     # "always": both copies send it, so a takeover leaves no hole. At most 5 minutes wait.
     archive_mode: always
-    archive_command: 'bash /opt/accesslobby/archive.sh push "%p"'
+    archive_command: 'archive push "%p"'
     archive_timeout: 5min
     # Backups may run on the copy.
     hot_standby_feedback: "on"

@@ -78,7 +78,7 @@ def inventory(project: str) -> list[dict]:
 
 
 def network_inventory(project: str) -> list[dict]:
-    names = [project + "_" + name for name in ("backend", "iam-edge", "iam-egress", "registration-gate", "activation-egress", "mail-egress", "writer-egress")]
+    names = [project + "_" + name for name in ("backend", "iam-edge", "iam-egress", "registration-gate", "activation-egress", "mail-egress", "writer-egress", "archive-egress")]
     return [json.loads(line) for line in docker("network", "inspect", "--format", NETWORK_INSPECT_FORMAT,
                                                *names).splitlines() if line.strip()]
 
@@ -99,7 +99,7 @@ def assess(manifest: dict, projects: dict[str, str], containers: dict[str, list[
     expected_networks = {projects["main"] + "_" + name: internal for name, internal in
                          (("backend", True), ("iam-edge", True), ("iam-egress", False),
                           ("registration-gate", True), ("activation-egress", False), ("mail-egress", False),
-                          ("writer-egress", False))}
+                          ("writer-egress", False), ("archive-egress", False))}
     found_networks = {}
     for network in network_metadata:
         name = network.get("name")
@@ -119,6 +119,8 @@ def assess(manifest: dict, projects: dict[str, str], containers: dict[str, list[
             fail("mail_egress_not_exclusive", "main", "mail-worker", network=True)
         if name.endswith("_writer-egress") and network.get("peerCount") != 1:
             fail("writer_egress_not_exclusive", "main", "description-writer", network=True)
+        if name.endswith("_archive-egress") and network.get("peerCount") != 2:
+            fail("archive_egress_not_exclusive", "main", "iam-db", network=True)
     if set(found_networks) != set(expected_networks):
         fail("missing_network", "main", "network-policy", network=True)
 
@@ -183,6 +185,9 @@ def assess(manifest: dict, projects: dict[str, str], containers: dict[str, list[
                 # DIR-002: the description writer's own outbound bridge, for the AI provider only.
                 if service == "description-writer":
                     allowed.add(projects["main"] + "_writer-egress")
+                # HOST-005: both databases send their changes to storage in another region.
+                if service in {"iam-db", "identity-db"}:
+                    allowed.add(projects["main"] + "_archive-egress")
                 # Stopped one-shot containers may no longer retain a network attachment.
                 if (service in JOBS and set(networks) - allowed) or (service not in JOBS and set(networks) != allowed):
                     fail("private_network_mismatch", role, service, network=True)
@@ -199,6 +204,8 @@ def assess(manifest: dict, projects: dict[str, str], containers: dict[str, list[
                 fail("mail_egress_not_exclusive", role, service, network=True)
             if service != "description-writer" and projects["main"] + "_writer-egress" in networks:
                 fail("writer_egress_not_exclusive", role, service, network=True)
+            if service not in {"iam-db", "identity-db"} and projects["main"] + "_archive-egress" in networks:
+                fail("archive_egress_not_exclusive", role, service, network=True)
 
     report["networkPolicyPassed"] = not network_failed
     report["passed"] = not report["failures"]

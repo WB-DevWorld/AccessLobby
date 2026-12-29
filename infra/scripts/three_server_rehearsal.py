@@ -528,7 +528,7 @@ def archive(name, service, *arguments, check=True, **environment):
     """The archive's own command, as a person runs it in the container. Gives the exit code and all it said."""
     options = [part for key, value in environment.items() for part in ("-e", f"{key}={value}")]
     result = subprocess.run(["docker", "exec", f"{PREFIX}-{name}", "docker", "exec", *options, f"database-{service}-1",
-                             "bash", "/opt/accesslobby/archive.sh", *arguments], capture_output=True, text=True, timeout=600)
+                             "archive", *arguments], capture_output=True, text=True, timeout=600)
     said = result.stdout + result.stderr
     if check and result.returncode:
         raise SystemExit(f"archive {arguments} for {service} on {name}: {said[-2000:]}")
@@ -834,6 +834,31 @@ for url, data in (("https://%s:2379/v3/kv/range", b'{"key":"Lw=="}'), ("https://
         time.sleep(8)
     record(results, "all three servers stop at once and return by themselves", sql("app2", "identity-db", "SELECT count(*) FROM rehearsal") == before
            and (not visitors or still_signed_in(sign_in())), databases_seconds=round(took), all_seconds=round(time.monotonic() - at))
+    test_unfinished_save(results)
+
+
+def test_unfinished_save(results):
+    """A server without power never closes its connections. What it was saving must not stay locked."""
+    saved, main = json.loads((STATE / "saved.json").read_text()), next(name for name in ("db", "app2") if sql(name, "identity-db", "SELECT pg_is_in_recovery()") == "f")
+    sql(main, "identity-db", "CREATE TABLE half_saved (id int PRIMARY KEY, n int); INSERT INTO half_saved VALUES (1, 0)")
+    node("app1", "docker", "run", "-d", "--name", "half-saved", "--network", "app_backend", "--entrypoint", "bash", "-e", "PGPASSWORD=" + saved["IDENTITY_DB_PASSWORD"],
+         "-e", "PGHOST=identity-db", "-e", "PGPORT=5433", "-e", "PGUSER=accesslobby", "-e", "PGDATABASE=accesslobby", "-e", "PGSSLMODE=require",
+         saved["DATABASE_IMAGE"].split("@")[0], "-c", "(echo 'BEGIN; UPDATE half_saved SET n = 1;'; sleep 600) | psql")
+
+    def open_saves():
+        return sql(main, "identity-db", "SELECT count(*) FROM pg_stat_activity WHERE state = 'idle in transaction' AND query LIKE '%half_saved SET%'")
+    wait(lambda: open_saves() == "1", 30, "the unfinished save")
+    # Killing the container would still close the connections. Without its network nothing leaves it.
+    run("docker", "network", "disconnect", "-f", NETWORK, f"{PREFIX}-app1")
+    at = time.monotonic()
+    wait(lambda: open_saves() == "0", 90, "the database to let go of the unfinished save")
+    took = round(time.monotonic() - at)
+    sql(main, "identity-db", "UPDATE half_saved SET n = n + 2")
+    result = sql(main, "identity-db", "SELECT n FROM half_saved")
+    run("docker", "network", "connect", "--ip", NODES["app1"], NETWORK, f"{PREFIX}-app1")
+    node("app1", "docker", "rm", "-f", "half-saved")
+    sql(main, "identity-db", "DROP TABLE half_saved")
+    record(results, "server 1 loses its network in the middle of a save: the save is undone and its rows are free again", result == "2", seconds=took)
 
 
 def test(databases_only):
