@@ -5,7 +5,7 @@
 const storageKey = 'accesslobby-kept-form', keptMinutes = 30;
 const typed = ['text', 'email', 'url', 'search', 'tel', 'number', 'date', 'checkbox', 'radio'];
 type Field = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
-export type KeptForm = { person: string; path: string; action: string; names: string; hidden: string; at: number; refused: boolean; values: (string | boolean)[] };
+export type KeptForm = { person: string; path: string; action: string; names: string; hidden: string; at: number; refused: boolean; updated?: boolean; values: (string | boolean)[] };
 
 // The person whose page this is, once the page has said so. Without it nothing is kept or put back.
 let person: string | null = null;
@@ -42,6 +42,21 @@ export function keepForm(form: HTMLFormElement) {
     values: fields.map(field => ticked(field) ? field.checked : field.value) });
 }
 
+/** UPD-001. Called just before this page reloads for a new release. True only when nothing typed would be lost. */
+export function keepFormForUpdate(form: HTMLFormElement): boolean {
+  const lost = Array.from(form.elements).some(field => {
+    if (field instanceof HTMLTextAreaElement) return !(field.name && keepable(field)) && field.value !== field.defaultValue;
+    if (!(field instanceof HTMLInputElement) || field.type === 'hidden' || (field.name && keepable(field))) return false;
+    return field.checked !== field.defaultChecked || (!/^(checkbox|radio)$/.test(field.type) && field.value !== field.defaultValue);
+  });
+  if (lost) return false;
+  keepForm(form);
+  const kept = read();
+  if (!kept) return false;
+  write({ ...kept, refused: true, updated: true });
+  return read()?.updated === true;
+}
+
 /** Called by the page that says a change was not saved. */
 export function keptFormRefused() {
   const kept = read();
@@ -57,14 +72,18 @@ export function onKeptPerson(work: () => void) {
   return () => removeEventListener(storageKey, work);
 }
 
-/** Puts the values back into this form when it is the one that was refused. */
-export function putBack(form: HTMLFormElement): boolean {
+/** Puts the values back into this form when it is the one that was refused, or open during an update.
+ * `changed`: the new release asks for other things here, so the values no longer fit. */
+export function putBack(form: HTMLFormElement): 'refused' | 'updated' | 'changed' | null {
   const kept = person ? read() : null;
-  if (!kept || !person) return false;
-  if (!stillKept(kept, { person, path: location.pathname, time: Date.now() })) { forget(); return false; }
+  if (!kept || !person) return null;
+  if (!stillKept(kept, { person, path: location.pathname, time: Date.now() })) { forget(); return null; }
   const own = describe(form), fields = allFields(form).filter(keepable);
-  if (own.action !== kept.action || own.names !== kept.names || own.hidden !== kept.hidden || fields.length !== kept.values.length) return false;
+  if (own.action !== kept.action || own.hidden !== kept.hidden) return null;
+  const same = own.names === kept.names && fields.length === kept.values.length;
+  if (!same && !kept.updated) return null;
   forget();
+  if (!same) return 'changed';
   fields.forEach((field, index) => {
     const value = kept.values[index];
     if (ticked(field)) { if (field.checked !== value) field.click(); return; }
@@ -76,5 +95,5 @@ export function putBack(form: HTMLFormElement): boolean {
   });
   const disclosure = form.closest('details');
   if (disclosure) disclosure.open = true;
-  return true;
+  return kept.updated ? 'updated' : 'refused';
 }
