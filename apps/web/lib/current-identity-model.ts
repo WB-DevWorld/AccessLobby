@@ -3,6 +3,8 @@ export type CurrentPerson = Readonly<{
   status: string;
   /** REC-001: someone used this person's recovery key and the request is still open. */
   accountRecoveryOpen?: true;
+  /** MRG-001: this person's account is being joined with another one. */
+  accountMergeOpen?: true;
   /** REG-002: the account is less than a day old, so its first visit is not interrupted. */
   newAccount?: true;
   /** OWN-003: a request for a new owner that this owner or administrator should know about. */
@@ -39,6 +41,7 @@ export function parseCurrentPersonResponse(value: unknown): CurrentPerson | null
 
   const request = ownerRequest(value.ownerRequest);
   return { id: id.trim(), status: status.trim(), ...(value.accountRecoveryOpen === true ? { accountRecoveryOpen: true as const } : {}),
+    ...(value.accountMergeOpen === true ? { accountMergeOpen: true as const } : {}),
     ...(value.newAccount === true ? { newAccount: true as const } : {}), ...(request ? { ownerRequest: request } : {}) };
 }
 

@@ -106,6 +106,7 @@ export const ownerRequestNotices: Record<string, Notice> = {
   administrator_too_new: bad('You have not been an administrator here for long enough yet.'),
   already_an_owner: bad('You are already an owner of this organization.'),
   owner_request_open: bad('A request is already open, or a recent change can still be undone.'),
+  account_merge_open: bad('Your account is being joined with another one, or that can still be undone. You can ask once that is over.'),
   owner_request_limit: bad('This organization has had too many requests lately. Try again later, or ask AccessLobby support.'),
   proof_not_available: bad('That proof can no longer be used, because the address or the contact has changed. Choose another one.'),
   owner_request_changed: bad('This request changed while you were reading. Check it below.'),

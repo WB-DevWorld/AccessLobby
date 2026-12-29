@@ -63,9 +63,16 @@ export function validEndedAccess(value: unknown): value is EndedAccess {
 
 /** Reads only, inside the transaction of the whole record. */
 export async function takeEndedAccess(rows: <T>(sql: string) => Promise<T[]>): Promise<EndedAccess> {
+  // MRG-001: what ended because two accounts were joined is not a stop by anybody. Repeated on a backup without the merge,
+  // it would leave the person with neither membership.
+  const mergedTerms = `SELECT t.id FROM account_merges g JOIN account_merge_moves v ON v.merge_id=g.id AND v.kind='membership' JOIN organization_membership_periods t
+    ON t.organization_id=v.organization_id AND t.person_id=g.closing_person_id AND t.end_reason='left' AND t.ended_at BETWEEN v.moved_at-interval '1 minute' AND v.moved_at WHERE g.status IN ('merged','finished')`;
+  const byMerge = (table: string) => table === 'organization_unit_members'
+    ? `x.end_reason='membership_ended' AND EXISTS(SELECT 1 FROM organization_membership_periods t WHERE t.id IN (${mergedTerms}) AND t.organization_id=x.organization_id AND t.person_id=x.person_id AND abs(extract(epoch FROM x.ended_at-t.ended_at))<60)`
+    : table === 'assignment_group_members' || table === 'organization_assignments' ? `x.end_reason IN ('term_ended','group_membership_ended') AND x.term_id IN (${mergedTerms})` : 'false';
   const ended = {} as EndedAccess['ended'], invitations = {} as EndedAccess['invitations'];
   for (const [table, again] of Object.entries(endedTables)) {
-    ended[table as EndedTable] = await rows<EndedRow>(`SELECT x.id,x.ended_at,x.ended_by,x.end_reason FROM ${table} x WHERE x.ended_at IS NOT NULL
+    ended[table as EndedTable] = await rows<EndedRow>(`SELECT x.id,x.ended_at,x.ended_by,x.end_reason FROM ${table} x WHERE x.ended_at IS NOT NULL AND NOT (${byMerge(table)})
       AND NOT EXISTS(SELECT 1 FROM ${table} n WHERE n.ended_at IS NULL AND ${again})`);
   }
   for (const table of invitationTables) {
@@ -75,7 +82,7 @@ export async function takeEndedAccess(rows: <T>(sql: string) => Promise<T[]>): P
       SELECT 1 FROM organization_memberships m WHERE m.organization_id=i.organization_id AND m.person_id=${by} AND m.status='active'))`)).map(row => row.id);
   }
   return { ended, invitations,
-    memberships: await rows(`SELECT p.id AS period_id,p.organization_id,p.person_id,p.end_reason,p.ended_at FROM organization_membership_periods p WHERE p.ended_at IS NOT NULL
+    memberships: await rows(`SELECT p.id AS period_id,p.organization_id,p.person_id,p.end_reason,p.ended_at FROM organization_membership_periods p WHERE p.ended_at IS NOT NULL AND p.id NOT IN (${mergedTerms})
       AND NOT EXISTS(SELECT 1 FROM organization_membership_periods n WHERE n.organization_id=p.organization_id AND n.person_id=p.person_id AND n.ended_at IS NULL)`),
     // Everybody who is in now and whose role may once have been a higher one.
     roles: await rows(`SELECT m.organization_id,m.person_id,m.role FROM organization_memberships m WHERE m.status='active' AND m.role<>'owner'

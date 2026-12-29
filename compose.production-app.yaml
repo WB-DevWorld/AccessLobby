@@ -265,6 +265,7 @@ services:
       WEB_BASE_URL: ${WEB_BASE_URL:?}
       # Plans and invoices (BILL-001). Off unless exactly "true", which needs the owner's prices and yes.
       BILLING_ENABLED: ${BILLING_ENABLED:-false}
+      ACCOUNT_MERGE_ENABLED: ${ACCOUNT_MERGE_ENABLED:-false}
       AUTHORITY_NOTICES_ENABLED: ${AUTHORITY_NOTICES_ENABLED:-false}
       API_PUBLIC_ORIGIN: ${API_PUBLIC_ORIGIN:-}
       # The registered service that may send identity and business check results (VER-001). Empty: nobody may.
@@ -431,6 +432,7 @@ services:
       OUTSIDE_APPS_ENABLED: ${OUTSIDE_APPS_ENABLED:-false}
       # Plans and invoices (BILL-001). Off unless exactly "true", which needs the owner's prices and yes.
       BILLING_ENABLED: ${BILLING_ENABLED:-false}
+      ACCOUNT_MERGE_ENABLED: ${ACCOUNT_MERGE_ENABLED:-false}
       OUTSIDE_SIGN_IN_ORIGIN: ${OUTSIDE_SIGN_IN_ORIGIN:-}
     volumes: ["../files/private-tls/ca.crt:/opt/accesslobby/private-ca.crt:ro"]
     mem_limit: 512m

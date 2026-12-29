@@ -117,7 +117,7 @@ test('rehearsal: what people stopped after the backup stays stopped after it is 
     }
     assert.match(rig.cli('restored', ['apply', ...options], taken.stdout.slice(0, -20)).stderr, /invalid_restore_record/);
 
-    const expected = { sharingStopped: 1, organizationSharingStopped: 1, agentPermissionsEnded: 1, requestEmailsStopped: 0, peopleSuspended: 4, organizationsSuspended: 0, deletionRequestsAdded: 1, deletionRequestsClosed: 3,
+    const expected = { sharingStopped: 1, organizationSharingStopped: 1, agentPermissionsEnded: 1, requestEmailsStopped: 0, mergesStopped: 0, peopleSuspended: 4, organizationsSuspended: 0, deletionRequestsAdded: 1, deletionRequestsClosed: 3,
       ...noAccessChanges(), operatorRolesRevoked: 1 };
     const check = JSON.parse(rig.cli('restored', ['check', ...options], taken.stdout).stdout);
     assert.deepEqual(check.changes, expected); assert.equal(check.applied, false);

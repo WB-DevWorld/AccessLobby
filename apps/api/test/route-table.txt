@@ -15,6 +15,8 @@ GET v1/account/connections accesslobby-web private-read
 GET v1/account/connections/:clientId/organization accesslobby-web private-read
 GET v1/account/deletion-request accesslobby-web private-read
 GET v1/account/export accesslobby-web expensive-export
+GET v1/account/merge accesslobby-web private-read
+GET v1/account/merge/closed closed-account private-read
 GET v1/account/recovery accesslobby-web private-read
 GET v1/account/responsibilities accesslobby-web private-read
 GET v1/account/security-events accesslobby-web private-read
@@ -119,6 +121,7 @@ GET v1/organization-installations/:installationId/job-rules accesslobby-web priv
 GET v1/organization-installations/:installationId/members/:personId/term accesslobby-web private-read
 GET v1/organizations/:organizationId accesslobby-web private-read
 GET v1/organizations/:organizationId/access-report accesslobby-web private-read
+GET v1/organizations/:organizationId/account-merges accesslobby-web private-read
 GET v1/organizations/:organizationId/application-transfers accesslobby-web private-read
 GET v1/organizations/:organizationId/billing accesslobby-web private-read
 GET v1/organizations/:organizationId/company-apps accesslobby-web private-read
@@ -164,6 +167,12 @@ POST v1/account/connections/:clientId/organization accesslobby-web invitation-wr
 POST v1/account/deletion-request accesslobby-web invitation-write 200
 POST v1/account/deletion-request/cancel accesslobby-web invitation-write 200
 POST v1/account/devices/end-others accesslobby-web invitation-write 200
+POST v1/account/merge/closed/undo closed-account invitation-write 200
+POST v1/account/merge/confirm accesslobby-web invitation-write 200
+POST v1/account/merge/join accesslobby-web invitation-write 200
+POST v1/account/merge/start accesslobby-web invitation-write 200
+POST v1/account/merge/stop accesslobby-web invitation-write 200
+POST v1/account/merge/undo accesslobby-web invitation-write 200
 POST v1/account/recovery/cancel accesslobby-web invitation-write 200
 POST v1/account/recovery/key accesslobby-web invitation-write 200
 POST v1/account/recovery/key/remove accesslobby-web invitation-write 200
@@ -271,6 +280,7 @@ POST v1/organization-installations/:installationId/job-rules accesslobby-web inv
 POST v1/organization-installations/:installationId/job-rules/:ruleId/renew accesslobby-web invitation-write 200
 POST v1/organization-installations/:installationId/job-rules/:ruleId/retire accesslobby-web invitation-write 200
 POST v1/organizations accesslobby-web invitation-write
+POST v1/organizations/:organizationId/account-merges/:mergeId accesslobby-web invitation-write 200
 POST v1/organizations/:organizationId/company-checks accesslobby-web invitation-write
 POST v1/organizations/:organizationId/email-invitations accesslobby-web invitation-write
 POST v1/organizations/:organizationId/email-invitations/batch accesslobby-web invitation-write 200

@@ -27,7 +27,7 @@ export async function lockRequestClientAuthentication(db: PoolClient, actor: Aut
  * All queries use the caller's transaction: application → person → provider link.
  * Only idempotent own shared logout may permit an already-ended browser SID. */
 export async function lockRequestAuthentication(db: PoolClient, personId: string, actor: AuthenticatedSubject,
-  options: { allowEndedSession?: boolean } = {}): Promise<void> {
+  options: { allowEndedSession?: boolean; closedByMerge?: boolean } = {}): Promise<void> {
   const ended = (): never => { throw new RequestAuthenticationError(401, 'session_ended'); };
   const unexpired = () => Number.isSafeInteger(actor?.expiresAt) && actor.expiresAt! > Math.floor(Date.now() / 1000);
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(personId)) return ended();
@@ -35,7 +35,8 @@ export async function lockRequestAuthentication(db: PoolClient, personId: string
   const person = (await db.query<{ status: string; session_not_before: string }>(
     'SELECT status,session_not_before FROM persons WHERE id=$1 FOR SHARE', [personId])).rows[0];
   if (!person || !unexpired()) return ended();
-  if (person.status !== 'active') throw new RequestAuthenticationError(403, 'identity_suspended');
+  // MRG-001: only the caller that then checks the open merge asks for a suspended account.
+  if (person.status !== (options.closedByMerge ? 'suspended' : 'active')) throw new RequestAuthenticationError(403, 'identity_suspended');
   if (!isCurrentPersonAuthentication({ sessionNotBefore: Number(person.session_not_before) }, actor)) return ended();
   const link = await db.query('SELECT 1 FROM iam_subject_links WHERE person_id=$1 AND issuer=$2 AND subject=$3 FOR SHARE',
     [personId, actor.issuer, actor.subject]);

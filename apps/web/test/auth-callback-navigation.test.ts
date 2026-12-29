@@ -33,6 +33,7 @@ function callback(options: { pending?: Record<string, unknown>; session?: string
       if (name === '@/lib/sign-in-actions') return signInActions;
       if (name === '@/lib/remembered-accounts') return { rememberAccount: async () => {}, rememberedAccountsCookie: () => 'al-accounts' };
       if (name === '@/lib/session-receipt') return { webSessionPayload: () => ({ accessToken: 'owned-access' }) };
+      if (name === '@/lib/account-merge') return { mergeCookie: () => 'al-merge', closedAccountPage: '/accounts/merge/closed', closedCookieSeconds: 600, readClosedMerge: async () => null };
       if (name === '@/lib/account-landing') return { AccountResolutionError,
         resolveAccountSession: async () => { resolutions++; return { destination: '/account' }; } };
       if (name === '@/lib/oidc') return {

@@ -1,5 +1,6 @@
 import { randomBytes, randomInt, randomUUID } from 'node:crypto';
 import type { Pool, PoolClient } from 'pg';
+import { mergeUnderWay } from './account-merge.js';
 import type { AuthenticatedSubject } from './auth.js';
 import { currentOperatorAuthentication, lockOperatorClientAuthentication } from './operator-authentication.js';
 import { currentOperatorRole } from './operator-role-status.js';
@@ -158,6 +159,8 @@ export class OwnerRequestStore {
       if (role === 'owner') return refuse(409, 'already_an_owner');
       const since = await administratorSince(db, orgId, me);
       if (!since || since.getTime() > daysAgo(ownerRequestPolicy.administratorDays)) return refuse(409, 'administrator_too_new');
+      // MRG-001: the role may move to another account, or back, so the request waits until that is settled.
+      if (await mergeUnderWay(db, me)) return refuse(409, 'account_merge_open');
       await settle(db, orgId);
       const row = await latest(db, orgId);
       if (row && (!row.closed_at || row.status === 'completed' && row.undo_until!.getTime() > Date.now())) return refuse(409, 'owner_request_open');

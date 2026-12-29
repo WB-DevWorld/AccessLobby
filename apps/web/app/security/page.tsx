@@ -4,7 +4,7 @@ import { AppShell } from '@/components/app-shell';
 import { ActionForm } from '@/components/action-form';
 import { AccountAccessState, AvailabilityPanel, DataRow, SurfaceCard } from '@/components/ui';
 import { OwnerRequestAlert } from '@/components/owner-request-alert';
-import { RecoveryAlert } from '@/components/recovery-alert';
+import { MergeAlert, RecoveryAlert } from '@/components/recovery-alert';
 import { RetryButton } from '@/components/retry-button';
 import { signInServiceAccountUrl } from '@/lib/sign-in-settings';
 import { getCurrentAccessToken, getCurrentIdentity, identityApi } from '@/lib/current-identity';
@@ -52,6 +52,7 @@ export default async function Security({ searchParams }: { searchParams: Promise
   const deviceOf = (session: AccountSessions['sessions'][number]) => session.signIn && deviceNames.get(session.signIn);
   return <AppShell active="security" title="Security" description="Your sign-in methods and the sessions recorded by participating apps.">
     <RecoveryAlert person={identity.person} />
+    <MergeAlert person={identity.person} />
     <OwnerRequestAlert person={identity.person} />
     {methodNotice && <p className="context-alert" role={methodNotice.role}>{methodNotice.text}</p>}
     {notice && <p className="context-alert" role={['ended', 'unchanged', 'others_ended'].includes(query.notice ?? '') ? 'status' : 'alert'}>{notice}</p>}

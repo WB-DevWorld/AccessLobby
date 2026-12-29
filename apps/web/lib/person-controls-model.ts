@@ -31,6 +31,7 @@ export const personControlNotices: Record<string, string> = {
   protected_operator_person: 'This person holds a platform operator role. Use the protected operator offboarding process.',
   self_status_change_forbidden: 'You cannot change your own person status here.',
   invalid_person_change: 'Check the change reference and current page before submitting again.',
+  merged_person: 'This account was closed because its owner joined it with another account. The owner can undo that; an operator cannot reopen it here.',
   person_not_found: 'This person is unavailable.',
   unavailable: 'The result could not be confirmed. Check the current status before retrying.',
 };

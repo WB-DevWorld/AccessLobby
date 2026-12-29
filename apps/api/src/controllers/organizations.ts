@@ -9,7 +9,7 @@ import {
   organizations, organizationWorkspace, organizationUnits, emailInvitations, staffImport,
   organizationContacts, organizationMemberNames, memberChanges, departures, unitAppRules, ownerRequests, organizationLeaving,
   staffScim, organizationDirectory, applicationTransfers, organizationInstallations, organizationAccess,
-  accessReport, ruleRenewals, organizationNotices, jobRules, externalParticipants,
+  accessReport, ruleRenewals, organizationNotices, organizationMerges, jobRules, externalParticipants,
   companyApps, invitationLinks, companyChecks, billing
 } from '../services.js';
 import { RequestHandling } from './request-handling.js';
@@ -130,6 +130,18 @@ export class OrganizationsController extends RequestHandling {
   @Get('v1/organizations/:organizationId/notices')
   organizationNoticeList(@Req() req: any, @Res() res: any, @Param('organizationId') organizationId: string) {
     return this.withPerson(req, res, (id, _requestId, actor) => organizationNotices.notices(id, organizationId, actor), true);
+  }
+
+  // MRG-001: a member is joining two accounts. Owners can stop it, or agree to the higher role.
+  @Get('v1/organizations/:organizationId/account-merges')
+  organizationAccountMerges(@Req() req: any, @Res() res: any, @Param('organizationId') organizationId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => organizationMerges.list(id, organizationId, actor), true);
+  }
+
+  @Post('v1/organizations/:organizationId/account-merges/:mergeId')
+  @HttpCode(200)
+  organizationAccountMergeDecision(@Req() req: any, @Res() res: any, @Param('organizationId') organizationId: string, @Param('mergeId') mergeId: string, @Body() body: unknown) {
+    return this.withPerson(req, res, (id, _requestId, actor) => organizationMerges.decide(id, organizationId, mergeId, body, actor), true);
   }
 
   // GUEST-001: guests and suppliers with a sponsor and an end date.

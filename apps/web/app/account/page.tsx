@@ -5,7 +5,7 @@ import { CopyIdentifier } from '@/components/copy-identifier';
 import { AccountAccessState, ArrowLink, AvailabilityPanel, SurfaceCard } from '@/components/ui';
 import { SectionSkeleton } from '@/components/skeleton';
 import { OwnerRequestAlert } from '@/components/owner-request-alert';
-import { RecoveryAlert } from '@/components/recovery-alert';
+import { MergeAlert, RecoveryAlert } from '@/components/recovery-alert';
 import { AccountTermsNotice } from '@/components/terms-notice';
 import { RetryButton } from '@/components/retry-button';
 import { EmailVerificationNotice } from '@/components/email-verification-notice';
@@ -48,6 +48,7 @@ export default async function Account() {
   const name = greetingName(await currentPersonName());
   return <AppShell active="overview" title="Your account" description="Your apps and organizations." personStatus={identity.person.status}>
     <RecoveryAlert person={identity.person} />
+    <MergeAlert person={identity.person} />
     <OwnerRequestAlert person={identity.person} />
     <Suspense fallback={null}><EmailVerificationNotice /></Suspense>
     <Suspense fallback={null}><AccountTermsNotice /></Suspense>

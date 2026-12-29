@@ -13,6 +13,7 @@ import { assertOperatorAssurance } from '../operator-assurance.js';
 import { withPersonNames } from '../person-names.js';
 import type { PictureFile } from '../application-pictures.js';
 import type { ConnectionSignal } from '../application-connection.js';
+import { closedByOpenMerge } from '../account-merge.js';
 import { outsideAppsEnabled } from '../sharing-permissions.js';
 import { settings, requestBudgets, pool, revocations, operators, connectionSignals } from '../services.js';
 
@@ -90,6 +91,35 @@ export abstract class RequestHandling {
       assertOperatorAssurance(actor, after.roles, settings.operatorMfaRequired);
       return result;
     }, true, write, budgetClass);
+  }
+
+  /**
+   * MRG-001. An account that a merge closed may still sign in to undo it. The
+   * same bearer, session and budget checks apply; only here does "suspended"
+   * pass, and only while that merge can be undone. The store checks it again
+   * under its own locks.
+   */
+  protected async withClosedAccount(req: any, res: any, work: (id: string, actor: AuthenticatedSubject) => Promise<unknown>) {
+    const requestId = randomUUID();
+    res.setHeader('x-request-id', requestId); res.setHeader('cache-control', 'no-store');
+    try {
+      const authenticated = await authenticateBearer({ budgets: requestBudgets, verifyToken: this.verifyToken,
+        isUnavailable: error => error instanceof ClientRegistryUnavailable,
+        isRevoked: (issuer, sid, authTime) => revocations.isRevoked(issuer, sid, authTime),
+        resolve: async actor => {
+          const person = await this.identities.resolve(actor);
+          // An account that is open has its own routes: here it is refused like any suspended one.
+          return { ...person, status: person.status === 'suspended' && await closedByOpenMerge(pool, person.id) ? 'active' as const : 'suspended' as const };
+        },
+      }, { authorization: req.headers.authorization, serverRemoteAddress: req.socket?.remoteAddress, firstParty: true,
+        charge: subject => requestBudgets.decidePrivate(req.method === 'GET' ? 'private-read' : 'invitation-write', subject) });
+      if (!authenticated.ok) return sendRejection(res, authenticated.rejection, requestId);
+      return res.json(await work(authenticated.person.id, authenticated.actor));
+    } catch (error) {
+      if (error instanceof OperatorError) return res.status(error.status).json({ error: error.code, requestId });
+      console.error(JSON.stringify({ event: 'account.merge_undo_unavailable', requestId }));
+      return res.status(503).json({ error: 'identity_unavailable', requestId });
+    }
   }
 
   /** Only ever the two picture types that were checked when the picture was added. */

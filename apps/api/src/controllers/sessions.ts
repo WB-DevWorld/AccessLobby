@@ -6,7 +6,7 @@ import { ClientRegistryUnavailable } from '../applications.js';
 import { PeerSessionError } from '../peer-sessions.js';
 import {
   settings, requestBudgets, verifyLogout, revocations, peerSessions,
-  personEmailLookup, personNames, accountConnections, accountRecovery, ownerRequests, connectionSignals
+  personEmailLookup, personNames, accountConnections, accountRecovery, accountMerges, ownerRequests, connectionSignals
 } from '../services.js';
 import { RequestHandling } from './request-handling.js';
 
@@ -33,7 +33,7 @@ export class SessionsController extends RequestHandling {
       return {
       contract: 'accesslobby.identity.v0.1', person: { id, status: 'active' }, requestId,
       // REC-001, REG-002: only the AccessLobby website learns this, for the person's own pages.
-      ...(actor.client === 'accesslobby-web' ? { ...await accountRecovery.websiteNotes(id), ...(ownerRequest ? { ownerRequest } : {}) } : {}),
+      ...(actor.client === 'accesslobby-web' ? Object.assign(ownerRequest ? { ownerRequest } : {}, ...await Promise.all([accountRecovery.websiteNotes(id), accountMerges.websiteNotes(id)])) : {}),
       ...(['1', '2'].includes(req.headers['x-accesslobby-session-receipt']) ?
         { peerSession: await this.withSignal(actor.client, 'receipt', () => peerSessions.issue(actor, id, req.headers['x-accesslobby-session-receipt'] === '2')) } : {}),
       };
