@@ -4,15 +4,14 @@
 
 [Current status](STATUS.md#next-action) owns priority. This guide explains what the observations prove and how to check the outstanding risks. The first section is current; the later ones are dated records from 11 December.
 
-## Known issues and technical debt, 26 December 2026
+## Known issues and technical debt, 28 December 2026
 
-Read from main at `639ee9c`, the open issues, the [experience audit](../ui/EXPERIENCE-AUDIT.md) and [STATUS.md](STATUS.md). Refreshed every day ([MEM-007](decisions/MEM-007.md)). Remove a row when it is fixed; its pull request keeps the evidence.
+Read from main at `090425d`, the open issues, the [experience audit](../ui/EXPERIENCE-AUDIT.md) and [STATUS.md](STATUS.md). Refreshed every day ([MEM-007](decisions/MEM-007.md)). Remove a row when it is fixed; its pull request keeps the evidence.
 
 ### Not proven yet
 
 | Gap | Why it matters | What closes it |
 | --- | --- | --- |
-| Production runs the 14 December release | Everything merged since then reaches nobody outside staging | Staging checks, then the owner's yes for a production release |
 | Many new pages have had no signed-in look on staging | Tests cannot see confusing or broken journeys | Ordinary test accounts, then the checks in [issue 237](https://github.com/WB-DevWorld/AccessLobby/issues/237) |
 | No study with real people, screen reader or real phone (EA-002, EA-003) | We do not know whether people understand it | The [second app study](../runbooks/second-app-study.md) and one pass on each device |
 | Handoffs between AccessLobby and apps are not shown on one release (EA-011) | Each side can pass alone and fail together | One recorded journey with both sides |
