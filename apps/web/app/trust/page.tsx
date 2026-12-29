@@ -39,6 +39,7 @@ export default async function Trust() {
       <li>Operators need a role for each kind of work. Every change they make is recorded, and those records cannot be edited or deleted through the service.</li>
       <li>The operator console shows the name on your account, your AccessLobby ID, organizations, apps and sessions, but not your sign-in email address. An operator who already knows your whole email address can find your account with it, for example when you ask for help. Each search is recorded. The few people who run the sign-in service can see email addresses. Operators can also read the contacts an organization gives for itself.</li>
       <li>An operator can suspend an account. You then cannot use it to enter connected apps.</li>
+      <li>An operator can suspend an organization that breaks the rules. Nobody can then work for it in connected apps. Its members keep their own accounts, and nothing is deleted. Its owners see that it is suspended and can ask us about it.</li>
       <li>When more than one operator could approve it, giving someone a powerful role or completing an account deletion takes two of them, within {facts.approvalDays} days.</li>
     </ul></section>
     <section aria-labelledby="choices"><h2 id="choices">Your choices</h2>

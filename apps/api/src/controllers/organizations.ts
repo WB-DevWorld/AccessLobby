@@ -22,6 +22,12 @@ export class OrganizationsController extends RequestHandling {
     return this.withPerson(req, res, (id, _requestId, actor) => organizations.list(id, actor), true);
   }
 
+  /** ORG-003: answers a member while the organization is suspended too, when nothing else about it does. */
+  @Get('v1/organizations/:organizationId/standing')
+  organizationStanding(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => organizations.standing(id, this.id(orgId), actor), true);
+  }
+
   // AIC-001: the AI switch, its monthly limit and spending, and the texts it writes.
   /** BILL-001: plans and invoices. Every route answers "not found" unless BILLING_ENABLED is `true`. */
   @Get('v1/organizations/:organizationId/billing')

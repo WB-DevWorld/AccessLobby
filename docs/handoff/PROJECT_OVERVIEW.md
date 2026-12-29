@@ -60,7 +60,7 @@ AccessLobby signs people in itself. It takes no sign-in from social networks. Th
 | **Connected app** | Learn who signed in and whether they may enter | List people or read other apps |
 | **Service or AI agent** | Sign in with its own key to the apps its owner chose | Act as a person |
 
-Operator roles: `support_reader` reads, `application_reviewer` decides on apps, `identity_operator` manages people, `application_operator` activates and suspends apps, `platform_admin` and `platform_owner` manage operators and settings ([ADR 031](../adr/031-platform-roles-and-registration-control.md)). Roles can end by themselves, and high-risk actions can need a second operator ([ROL-001](decisions/ROL-001.md), [ROL-002](decisions/ROL-002.md)). The first owner is made with a private command; nobody receives a role through a token or an organization.
+Operator roles: `support_reader` reads, `application_reviewer` decides on apps, `identity_operator` manages people and suspends organizations, `application_operator` activates and suspends apps, `platform_admin` and `platform_owner` manage operators and settings ([ADR 031](../adr/031-platform-roles-and-registration-control.md)). Roles can end by themselves, and high-risk actions can need a second operator ([ROL-001](decisions/ROL-001.md), [ROL-002](decisions/ROL-002.md)). The first owner is made with a private command; nobody receives a role through a token or an organization.
 
 More detail: [account actors and workflows](../account-types-and-workflows.md).
 

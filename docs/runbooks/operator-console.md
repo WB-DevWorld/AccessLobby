@@ -160,6 +160,18 @@ Decisions are in `/admin/audit` as `application.change_approved` and `applicatio
 
 A platform owner, platform administrator or application operator opens `/admin/directory`, enters a change reference and selects **Hide from visitors** or **Show to everyone** (second sign-in step required). It takes effect on the next page load. Signed-in people can always read the directory, and the switch never lists an app: only its owner can. Each change is in `/admin/audit` as `operator.directory.closed` or `operator.directory.opened`.
 
+### Suspend an organization, or lift the suspension
+
+For an identity operator, with a fresh second step ([ORG-003](../handoff/decisions/ORG-003.md)). Only for a whole organization that breaks the rules. For one person use their record; for one app use its suspension page; to hide only the public page, take the listing down (below).
+
+1. Open the organization under **Organizations**, compare its ID with the case, and choose **Suspend**.
+2. Read who is affected: the number of members, apps and services. Choose the reason. Its owners and administrators will read it, except for "Legal request" and "Other".
+3. Enter the case number as the reference, type the organization's name and confirm.
+4. Look at **Its own apps keep running**. Suspend an app there only if the app itself is part of the problem: other companies may depend on it.
+5. AccessLobby sends no message. If the owners should hear from us, write to the contacts on the organization's record.
+
+To lift it, open the same page, enter a reference and choose **Lift suspension**. Everything works again as it was, except access whose end date passed meanwhile. A member of the organization cannot lift what a colleague decided. If the page says that someone decided meanwhile, read their decision before you try again.
+
 ### Take an organization's public listing or an app's pictures down
 
 An organization's owner may list it in the directory without a review ([DIR-004](../handoff/decisions/DIR-004.md)), so a misleading one is taken down afterwards. A platform owner, platform administrator or application operator opens the organization's record under `/admin/organizations`, opens **Take the listing down** in the **Public directory** card, enters a change reference and selects **Take down** (second sign-in step required). It takes effect on the next page load. The owner sees that AccessLobby took it down and cannot list the organization again until an operator selects **Allow listing again**. Each decision is in `/admin/audit` as `operator.organization_listing.blocked` or `operator.organization_listing.allowed`.

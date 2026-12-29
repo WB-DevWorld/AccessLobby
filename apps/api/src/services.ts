@@ -14,6 +14,7 @@ import { UnitAppRuleStore } from './unit-app-rules.js';
 import { ApplicationError, ApplicationStore } from './applications.js';
 import { PeerSessions } from './peer-sessions.js';
 import { OperatorStore } from './operators.js';
+import { OrganizationSuspensionStore } from './organization-suspension.js';
 import { OperatorWaitingStore } from './operator-waiting.js';
 import { ApplicationReviewStore } from './application-reviews.js';
 import { PersonNamesStore } from './person-names.js';
@@ -159,6 +160,7 @@ export const directoryVisibility = new DirectoryVisibility(pool);
 /** INS-003: the website says when a person opened the page. Its other reads, and robots, are not counted. */
 export const pageView = (req: any) => req.method === 'GET' && req.headers['x-accesslobby-page-view'] === '1' ? directoryVisibility : undefined;
 export const organizationInspection = new OrganizationInspectionStore(pool, operators);
+export const organizationSuspension = new OrganizationSuspensionStore(pool, operators);
 export const accountSessions = new AccountSessionsStore(pool);
 export const accountConnections = new AccountConnectionsStore(pool);
 export const accountResponsibilities = new AccountResponsibilitiesStore(pool);

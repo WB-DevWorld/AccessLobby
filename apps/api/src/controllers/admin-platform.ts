@@ -3,7 +3,7 @@ import { OperatorError } from '../operators.js';
 import { auditCsvFilename, AuditToolsStore } from '../audit-tools.js';
 import { parseAdminDirectoryQuery } from '../admin-directory-query.js';
 import {
-  operators, adminStaffImport, organizationDirectory, organizationInspection, auditTools,
+  operators, adminStaffImport, organizationDirectory, organizationInspection, organizationSuspension, auditTools,
   platformRegistration, legalLinks, pageSpeed, billing, termsVersions,
   platformAi
 } from '../services.js';
@@ -103,6 +103,18 @@ export class AdminPlatformController extends RequestHandling {
   @Get('v1/admin/organizations/:organizationId')
   operatorOrganizationDetail(@Req() req: any, @Res() res: any, @Param('organizationId') organizationId: string) {
     return this.withOperatorPerson(req, res, (id, _requestId, actor) => organizationInspection.detail(id, organizationId, actor));
+  }
+
+  /** ORG-003. Suspends an organization that breaks the rules, or lifts the suspension. */
+  @Get('v1/admin/organizations/:organizationId/suspension')
+  adminOrganizationSuspension(@Req() req: any, @Res() res: any, @Param('organizationId') organizationId: string) {
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => organizationSuspension.detail(id, organizationId, actor));
+  }
+
+  @Post('v1/admin/organizations/:organizationId/suspension')
+  @HttpCode(200)
+  adminOrganizationSuspensionChange(@Req() req: any, @Res() res: any, @Param('organizationId') organizationId: string, @Body() body: unknown) {
+    return this.withOperatorPerson(req, res, (id, _requestId, actor) => organizationSuspension.change(id, organizationId, body, actor));
   }
 
   /** DIR-004. Takes an organization's public listing down, or lets its owner choose again. */

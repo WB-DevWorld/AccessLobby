@@ -8,6 +8,7 @@ import { organizationProfile, organizationProfileColumns, type OrganizationProfi
   type OrganizationProfileRow } from './organization-profile.js';
 import { limitToOrganization } from './company-scope.js';
 import { recordDeparture } from './organization-departures.js';
+import { shownReason } from './organization-suspension.js';
 import { saveMemberName, type MemberListVisibility } from './organization-member-names.js';
 
 export type OrganizationRole = 'owner' | 'administrator' | 'member';
@@ -121,11 +122,11 @@ export class OrganizationStore {
     return { person: person!, people: result.rows };
   }
 
-  private async membership(db: PoolClient, orgId: string, personId: string, lock: 'none' | 'share' | 'update' = 'none'): Promise<OrganizationRole> {
+  private async membership(db: PoolClient, orgId: string, personId: string, lock: 'none' | 'share' | 'update' = 'none', suspendedToo = false): Promise<OrganizationRole> {
     // All writers lock the organization first, so owner changes and invitations serialize.
     const org = await db.query('SELECT status FROM organizations WHERE id = $1' +
       (lock === 'share' ? ' FOR SHARE' : lock === 'update' ? ' FOR UPDATE' : ''), [orgId]);
-    if (org.rows[0]?.status !== 'active') return fail(404, 'organization_not_found');
+    if (!org.rowCount || (org.rows[0].status !== 'active' && !suspendedToo)) return fail(404, 'organization_not_found');
     const member = await db.query<{ role: OrganizationRole }>(
       "SELECT role FROM organization_memberships WHERE organization_id = $1 AND person_id = $2 AND status = 'active'",
       [orgId, personId]
@@ -169,6 +170,11 @@ export class OrganizationStore {
           JOIN organizations o ON o.id = i.organization_id WHERE i.expires_at > clock_timestamp() AND o.status = 'active'
             AND ${inviterAuthorityPredicate} ORDER BY i.created_at LIMIT 1000`,
         [personId, auth?.verifiedEmail ?? null]);
+      // ORG-003: a suspended organization is named, so that it doesn't just disappear. It is never a context to act in.
+      const suspended = await db.query<{ id: string; name: string; role: OrganizationRole; since: Date | null }>(`SELECT o.id,o.name,m.role,
+          (SELECT max(c.changed_at) FROM organization_standing_changes c WHERE c.organization_id=o.id) AS since
+        FROM organization_memberships m JOIN organizations o ON o.id=m.organization_id
+        WHERE m.person_id=$1 AND m.status='active' AND o.status='suspended' ORDER BY o.name,o.id`, [personId]);
       await this.current(db, person, auth);
       // INV-002: what tells two organizations with the same name apart. Additive fields.
       const facts = (row: { created_at: Date } & OrganizationProfileRow) => ({ ...organizationProfile(row), createdAt: row.created_at.toISOString() });
@@ -176,7 +182,24 @@ export class OrganizationStore {
         ...memberships.rows.map(row => ({ type: 'organization' as const, id: row.id, name: row.name, role: row.role, ...facts(row),
           ...(row.participant_kind && row.participant_ends_at ? { participation: { kind: row.participant_kind, endsAt: row.participant_ends_at.toISOString() } } : {}) }))],
         invitations: invitations.rows.map(row => ({ id: row.id, organizationId: row.organizationId, organizationName: row.organizationName,
-          role: row.role, expiresAt: row.expiresAt, inviterName: row.inviterName, organization: facts(row) })) };
+          role: row.role, expiresAt: row.expiresAt, inviterName: row.inviterName, organization: facts(row) })),
+        suspendedOrganizations: suspended.rows.map(row => ({ id: row.id, name: row.name, role: row.role, since: row.since?.toISOString() ?? null })) };
+    });
+  }
+
+  /** ORG-003: what a member may know while the organization is suspended. Only people who run it see why. */
+  async standing(personId: string, orgId: string, auth: AuthenticatedSubject) {
+    return this.transaction(auth, async db => {
+      const role = await this.membership(db, orgId, personId, 'share', true);
+      const { person } = await this.people(db, personId, auth);
+      const row = (await db.query<{ id: string; name: string; status: 'active' | 'suspended'; reason: string | null; changed_at: Date | null }>(
+        `SELECT o.id,o.name,o.status,c.reason,c.changed_at FROM organizations o LEFT JOIN LATERAL (SELECT reason,changed_at
+          FROM organization_standing_changes WHERE organization_id=o.id ORDER BY version DESC LIMIT 1) c ON true WHERE o.id=$1`, [orgId])).rows[0]!;
+      await this.current(db, person, auth);
+      const suspended = row.status === 'suspended';
+      return { contract: 'accesslobby.organization-standing.v0.1' as const, organization: { id: row.id, name: row.name, role, status: row.status,
+        since: suspended ? row.changed_at?.toISOString() ?? null : null,
+        reason: suspended && role !== 'member' ? shownReason(row.reason) : null } };
     });
   }
 
@@ -396,7 +419,8 @@ export class OrganizationStore {
   async leaveOrRemove(actor: string, orgId: string, target: string, auth?: AuthenticatedSubject) {
     if (!validId(target)) return fail(400, 'invalid_member');
     return this.transaction(auth, async db => {
-      const actorRole = await this.membership(db, orgId, actor, 'update');
+      // ORG-003: anyone may leave a suspended organization; nobody can be removed from one.
+      const actorRole = await this.membership(db, orgId, actor, 'update', actor.toLowerCase() === target.toLowerCase());
       const member = await db.query<{ role: OrganizationRole }>(
         "SELECT role FROM organization_memberships WHERE organization_id = $1 AND person_id = $2 AND status = 'active'", [orgId, target]);
       if (!member.rows[0]) return fail(404, 'member_not_found');

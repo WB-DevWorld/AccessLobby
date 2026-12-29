@@ -1,3 +1,4 @@
+import { ownerActiveSql } from './organization-suspension.js';
 import { currentOperatorAuthentication, lockOperatorClientAuthentication } from './operator-authentication.js';
 import { currentOperatorRole } from './operator-role-status.js';
 import { createHash } from 'node:crypto';
@@ -127,7 +128,7 @@ export class ApplicationReviewStore {
       await db.query("SET LOCAL statement_timeout = '5000ms'");
       await lockOperatorClientAuthentication(db, auth);
       const found = await db.query<ReviewApplicationRow & { owner_active: boolean }>(`
-        SELECT a.*, (p.status='active') AS owner_active FROM applications a
+        SELECT a.*, ${ownerActiveSql('a', 'p')} AS owner_active FROM applications a
         JOIN persons p ON p.id=a.owner_person_id WHERE a.id=$1 FOR UPDATE OF a`, [appId]);
       const app = found.rows[0];
       if (!app) throw new OperatorError(404, 'application_not_found');
@@ -135,7 +136,7 @@ export class ApplicationReviewStore {
       await currentOperatorAuthentication(db, actor, auth);
       const owner = await db.query<{ status: string }>('SELECT status FROM persons WHERE id=$1', [app.owner_person_id]);
       if (app.owner_person_id === actor) throw new OperatorError(403, 'independent_reviewer_required');
-      if (app.test_only || app.status !== 'requested' || app.trust_class !== 'unreviewed' || owner.rows[0]?.status !== 'active') {
+      if (app.test_only || app.status !== 'requested' || app.trust_class !== 'unreviewed' || !app.owner_active || owner.rows[0]?.status !== 'active') {
         throw new OperatorError(409, 'application_review_unavailable');
       }
       const fingerprint = applicationConfigurationHash(app);

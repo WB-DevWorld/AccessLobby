@@ -94,6 +94,7 @@ const applicationRequests = () => ({ contract: 'accesslobby.application-requests
   email: { available: true, sending: requestEmail.sending, address: requestEmail.on ? 'ama.mensah.with-a-long-address@example.test' : null, failedAt: requestEmail.failed ? recordedAt : null } });
 let identityDelay = 0, sectionDelay = 0, operatorRecords = 0, unavailable = false, sectionsUnavailable = false, empty = false, manyConnections = false, membership = true, organizationRole = 'owner';
 let grantStatus = 'active', directoryOpen = true, emailDelivery = 'on', staffImport = 'on', sameName = false, adminStaffStatus = 'off';
+let organizationDecisions = []; // ORG-003: the newest first.
 let organizationChoice = { organizationId: null, version: 0 };
 const invitationId = '77777777-7777-4777-8777-777777777777';
 const organizationFacts = { organizationType: 'business', typeStatus: 'self_described', businessCategory: 'Hardware retail', createdAt: '2026-11-01T09:00:00.000Z' };
@@ -323,6 +324,11 @@ const api = createServer(async (req, res) => {
       organizationId, role: 'member', created: mutations.at(-1).body.emails.length, alreadyWaiting: 0, leftOutYourself: false });
     if (req.url === `/v1/organizations/${organizationId}/staff-import/keys`) return json({ contract: 'accesslobby.staff-import.v0.1', organizationId,
       id: otherId, key: staffKey, expiresAt: '2027-12-01T00:00:00.000Z' });
+    if (req.url === `/v1/admin/organizations/${organizationId}/suspension`) {
+      const { status, reason, reference } = mutations.at(-1).body, version = String(organizationDecisions.length + 1);
+      organizationDecisions = [{ version, status, reason, reference, changedBy: otherId, changedAt: recordedAt }, ...organizationDecisions];
+      return json({ contract: 'accesslobby.organization-suspension.v0.1', changed: true, organization: { id: organizationId, status, version } });
+    }
     if (req.url === `/v1/admin/organizations/${organizationId}/staff-import`) { adminStaffStatus = mutations.at(-1).body.status; return json(adminStaffImport()); }
     if (req.url.startsWith(`/v1/organizations/${organizationId}/staff-import/keys/`)) return json({ contract: 'accesslobby.staff-import.v0.1', organizationId, id: otherId, ended: true });
     if (req.url.startsWith(`/v1/organizations/${organizationId}/staff-import/people/`)) return json({ contract: 'accesslobby.staff-import.v0.1', organizationId, id: otherId, invited: true });
@@ -371,6 +377,15 @@ const api = createServer(async (req, res) => {
   if (waitingChanges && req.url === '/v1/admin/access') return json({ contract: 'accesslobby.admin.v0.1', roles: ['application_reviewer'], capabilities: { read: true, reviewApplications: true, managePeople: false } });
   if (waitingChanges && req.url === '/v1/admin/application-changes') return json({ contract: 'accesslobby.admin-application-changes.v0.1', truncated: false, changes: waitingChanges });
   if (!operatorRecords && req.url === '/v1/admin/access') return json({ contract: 'accesslobby.admin.v0.1', roles: ['identity_operator'], capabilities: { read: true, reviewApplications: false, managePeople: true } });
+  const suspended = organizationDecisions[0]?.status === 'suspended';
+  if (req.url === `/v1/admin/organizations/${organizationId}/suspension`) return json({ contract: 'accesslobby.organization-suspension.v0.1',
+    organization: { id: organizationId, name: 'Sample organization', status: suspended ? 'suspended' : 'active', version: organizationDecisions[0]?.version ?? '0' },
+    reach: { members: 12, installations: 3, services: 1, applications: 1 }, activeApplications: [{ id: appId, name: 'Sample app' }], changes: organizationDecisions, permission: 'allowed' });
+  if (requestUrl.pathname === `/v1/organizations/${organizationId}/standing`) return json({ contract: 'accesslobby.organization-standing.v0.1',
+    organization: { id: organizationId, name: 'Sample organization', role: organizationRole, status: suspended ? 'suspended' : 'active', since: suspended ? recordedAt : null, reason: suspended ? organizationDecisions[0].reason : null } });
+  if (suspended && requestUrl.pathname === `/v1/organizations/${organizationId}/overview`) { res.statusCode = 404; return json({ error: 'organization_not_found' }); }
+  if (suspended && req.url === '/v1/contexts') return json({ person: { id: personId }, contexts: [{ type: 'personal' }], invitations: [],
+    suspendedOrganizations: [{ id: organizationId, name: 'Sample organization', role: 'owner', since: recordedAt }] });
   if (!operatorRecords && req.url === `/v1/admin/organizations/${organizationId}/staff-import`) return json(adminStaffImport());
   if (recoveryReview && req.url === '/v1/admin/access') return json({ contract: 'accesslobby.admin.v0.1', roles: ['identity_operator'], capabilities: { read: true, reviewApplications: false, managePeople: true } });
   if (recoveryReview && requestUrl.pathname === '/v1/admin/recovery-requests') return json({ contract: 'accesslobby.admin-recovery-requests.v0.1', status: 'open', canManage: true,
@@ -1878,6 +1893,39 @@ try {
       await page.setViewportSize({ width, height: 900 });
       await page.screenshot({ path: resolve(artifacts, `admin-staff-import-${width}.png`), fullPage: true });
     }
+  });
+  await check('operators suspend an organization and lift it again, and its members read why (ORG-003)', async () => {
+    const path = `${origin}/admin/organizations/${organizationId}/suspension`, company = `${origin}/organizations/${organizationId}`;
+    const look = async name => {
+      for (const width of [320, 390, 1366]) {
+        await page.setViewportSize({ width, height: 900 });
+        assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${name} at ${width}`);
+        await page.screenshot({ path: resolve(artifacts, `${name}-${width}.png`), fullPage: true });
+        if (axeSource) assert.deepEqual(await scanAccessibility(), [], `${name} at ${width}`);
+      }
+    };
+    try {
+      await page.goto(path); await look('admin-suspend');
+      await page.getByLabel('Reason', { exact: true }).selectOption('impersonation');
+      await page.getByLabel('Change reference', { exact: true }).fill('CASE-1');
+      await page.getByLabel('Type the organization’s name', { exact: true }).fill('Sample organization');
+      const before = mutations.length, suspend = page.getByRole('button', { name: 'Suspend organization', exact: true });
+      await suspend.click(); await page.getByRole('dialog').getByRole('button', { name: 'Cancel', exact: true }).click(); assert.equal(mutations.length, before);
+      await suspend.click(); await page.getByRole('dialog').getByRole('button', { name: 'Confirm change', exact: true }).click(); await page.waitForURL('**/suspension?notice=suspended');
+      assert.deepEqual(mutations.at(-1).body, { status: 'suspended', reason: 'impersonation', reference: 'CASE-1', expectedVersion: '0', confirmationName: 'Sample organization' });
+      await page.getByRole('heading', { name: 'Lift the suspension', exact: true }).waitFor(); await look('admin-suspended');
+
+      await page.goto(`${origin}/contexts`); await page.getByRole('link', { name: 'What this means: Sample organization', exact: true }).waitFor(); await look('contexts-suspended');
+      await page.goto(company); await page.getByRole('heading', { name: 'This organization is suspended', exact: true }).waitFor();
+      await page.getByText('it pretends to be another person or company', { exact: false }).waitFor(); await look('organization-suspended');
+      await page.goto(`${company}?error=last_owner`); await page.getByText('Assign another owner before this owner leaves', { exact: false }).waitFor();
+
+      await page.goto(path); await page.getByLabel('Change reference', { exact: true }).fill('CASE-2');
+      await page.getByRole('button', { name: 'Lift suspension', exact: true }).click();
+      await page.getByRole('dialog').getByRole('button', { name: 'Confirm change', exact: true }).click(); await page.waitForURL('**/suspension?notice=active');
+      assert.deepEqual(mutations.at(-1).body, { status: 'active', reason: null, reference: 'CASE-2', expectedVersion: '1', confirmationName: null });
+      await page.goto(company); await page.getByRole('heading', { name: 'Members', exact: true }).waitFor();
+    } finally { organizationDecisions = []; await page.setViewportSize({ width: 1366, height: 900 }); }
   });
   await check('Security shows a company that can open the account, and disconnects it once confirmed', async () => {
     await page.goto(`${origin}/security`);

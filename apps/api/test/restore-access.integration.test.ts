@@ -9,6 +9,8 @@ import { manageOperatorRole } from '../src/manage-operator.js';
 import { effectiveReasons, OrganizationAssignmentStore, type Capability } from '../src/organization-assignments.js';
 import { OrganizationInstallationStore } from '../src/organization-installations.js';
 import { OrganizationUnitStore } from '../src/organization-units.js';
+import { OrganizationSuspensionStore } from '../src/organization-suspension.js';
+import { OperatorStore } from '../src/operators.js';
 import { OrganizationStore } from '../src/organizations.js';
 import { UnitAppRuleStore } from '../src/unit-app-rules.js';
 import { restoreDatabases } from './restore-databases.js';
@@ -22,7 +24,7 @@ test('rehearsal: staff who were removed and access that was ended stay that way 
     const stores = () => { const organizations = new OrganizationStore(pool); return { organizations, apps: new ApplicationStore(pool, ['accesslobby-web']), installations: new OrganizationInstallationStore(pool),
       assignments: new OrganizationAssignmentStore(pool), delegations: new DelegationStore(pool), units: new OrganizationUnitStore(organizations), rules: new UnitAppRuleStore(pool) }; };
     let s = stores();
-    const names = ['publisher', 'owner', 'oldOwner', 'newOwner', 'clerk', 'again', 'lowered', 'packer', 'buyer', 'keeper', 'helper', 'invited', 'accepted', 'returned', 'reviewer', 'operator', 'exOperator'] as const;
+    const names = ['publisher', 'owner', 'oldOwner', 'newOwner', 'clerk', 'again', 'lowered', 'packer', 'buyer', 'keeper', 'helper', 'invited', 'accepted', 'returned', 'reviewer', 'operator', 'exOperator', 'cheat'] as const;
     const who = Object.fromEntries(names.map(name => [name, randomUUID()])) as Record<typeof names[number], string>;
     await pool.query("INSERT INTO persons(id,status) SELECT unnest($1::uuid[]),'active'", [Object.values(who)]);
     const now = Math.floor(Date.now() / 1000), auth: AuthenticatedSubject = { issuer: 'https://iam.restore.example.test/realms/fixture', subject: randomUUID(), sid: randomUUID(), client: 'accesslobby-web', issuedAt: now - 1, expiresAt: now + 600 };
@@ -31,6 +33,9 @@ test('rehearsal: staff who were removed and access that was ended stay that way 
 
     // Before the backup: a shop with staff, an app they use, a team, and a second shop that will be handed over.
     const publisher = await s.organizations.create(who.publisher, 'Shop platform'), shop = await s.organizations.create(who.owner, 'Ama Shop'), handed = await s.organizations.create(who.oldOwner, 'Kofi Shop');
+    const [stopped, freed] = [await s.organizations.create(who.cheat, 'Not a Bank Shop'), await s.organizations.create(who.cheat, 'Cleared Shop')];
+    const standing = (organization: { id: string; name: string }, status: 'active' | 'suspended', expectedVersion: string) => new OrganizationSuspensionStore(pool, new OperatorStore(pool))
+      .change(who.operator, organization.id, { status, reason: status === 'suspended' ? 'fraud' : null, reference: 'case:7', expectedVersion, confirmationName: status === 'suspended' ? organization.name : null });
     const join = (organization: string, person: string, role = 'member') => pool.query("INSERT INTO organization_memberships(organization_id,person_id,role,status) VALUES($1,$2,$3,'active')", [organization, person, role]);
     for (const person of [who.clerk, who.again, who.packer, who.buyer, who.keeper, who.helper]) await join(shop.id, person);
     await join(shop.id, who.lowered, 'administrator'); await join(handed.id, who.newOwner);
@@ -78,6 +83,9 @@ test('rehearsal: staff who were removed and access that was ended stay that way 
     await pool.query('UPDATE application_keys SET removed_by=$2,removed_at=now() WHERE id=$1', [key, who.publisher]);
     await manageOperatorRole(pool, who.exOperator, 'revoke', 'identity_operator', 'ticket:left');
 
+    await standing(stopped, 'suspended', '0');
+    await standing(freed, 'suspended', '0'); await standing(freed, 'active', '1'); // Lifted again: it stays open.
+
     const taken = rig.cli('live', ['take']);
     assert.equal(taken.status, 0, taken.stderr);
     assert.doesNotMatch(taken.stdout, /Shop|Packers|Stock|example/, 'the record holds no names or addresses');
@@ -98,7 +106,7 @@ test('rehearsal: staff who were removed and access that was ended stay that way 
     assert(Object.values(await access()).every(Boolean), 'checking changes nothing');
     const applied = run('apply');
     assert.deepEqual(applied.changes, checked.changes);
-    assert.deepEqual(applied.changes, { sharingStopped: 0, organizationSharingStopped: 0, agentPermissionsEnded: 0, requestEmailsStopped: 0, peopleSuspended: 0, deletionRequestsAdded: 0, deletionRequestsClosed: 0,
+    assert.deepEqual(applied.changes, { sharingStopped: 0, organizationSharingStopped: 0, agentPermissionsEnded: 0, requestEmailsStopped: 0, peopleSuspended: 0, organizationsSuspended: 1, deletionRequestsAdded: 0, deletionRequestsClosed: 0,
       membershipsEnded: 1, rolesLowered: 1, grantsRevoked: 1, installationsEnded: 1, accessEnded: 3, invitationsClosed: 2, operatorRolesRevoked: 1, machinesStopped: 1, machinePermissionsEnded: 0, keysRemoved: 1 });
     // The old owner is the only owner the backup knows, so a person decides about that shop.
     assert.deepEqual(applied.needsAttention, [{ kind: 'last_owner', organizationId: handed.id, personId: who.oldOwner }, { kind: 'app_without_key', applicationId: app }]);
@@ -114,13 +122,22 @@ test('rehearsal: staff who were removed and access that was ended stay that way 
       await one('SELECT revision>applied_revision FROM application_key_settings WHERE application_id=$1', [app])], ['ended', 'revoked', 'revoked', 'stopped', true]);
     assert.equal(await one('SELECT ended_at IS NULL FROM organization_unit_app_rules WHERE id=$1', [rule]), true, 'the rule goes on for the rest of the team');
 
+    const standings = () => Promise.all([stopped, freed].map(row => one('SELECT status FROM organizations WHERE id=$1', [row.id])));
+    assert.deepEqual(await standings(), ['suspended', 'active']);
+    assert.deepEqual(Object.values((await pool.query('SELECT version::int,reason,reference,changed_by FROM organization_standing_changes WHERE organization_id=$1', [stopped.id])).rows[0]), [1, 'fraud', 'case:7', who.operator]);
+    // A record made before suspended organizations were in it still works, and says so.
+    const { suspendedOrganizations: _, ...before } = JSON.parse(taken.stdout), older = JSON.parse(rig.cli('restored', ['check', ...options], JSON.stringify(before)).stdout);
+    assert.deepEqual([older.suspendedOrganizationsIncluded, checked.suspendedOrganizationsIncluded], [false, true]);
+
     const again = run('apply');
     assert(Object.values(again.changes).every(count => count === 0), 'a repeat changes nothing');
     // What is given afterwards is newer than the record.
     await s.organizations.changeRole(who.owner, shop.id, who.lowered, 'administrator');
     await pool.query("UPDATE organization_memberships SET status='active',ended_at=NULL WHERE organization_id=$1 AND person_id=$2", [shop.id, who.clerk]); await give(who.clerk, 'sales.read');
     await s.apps.grant(who.publisher, app, who.clerk, undefined);
+    await standing(stopped, 'active', '1');
     assert(Object.values(run('apply').changes).every(count => count === 0));
+    assert.deepEqual(await standings(), ['active', 'active']);
     assert.deepEqual([await role(who.lowered), await role(who.clerk), await can(who.clerk, 'sales.read'), await grant(who.clerk)], ['administrator active', 'member active', true, 'active']);
   } finally { await rig.close(); }
 });
