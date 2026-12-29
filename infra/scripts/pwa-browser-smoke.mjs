@@ -120,80 +120,64 @@ try {
   await page.getByRole('link', { name: 'Retry connection' }).click();
   await page.getByRole('heading', { name: 'One account for your apps.', exact: true }).waitFor();
 
+  await page.goto(`${origin}/account`);
+  const peer = await context.newPage(), form = await context.newPage();
+  await peer.goto(`${origin}/directory`); await form.goto(`${origin}/recovery/request`);
+  for (const open of [page, peer, form]) await open.evaluate(() => { window.pwaSmokeDocument = 'open since the previous release'; });
+
   await stop(server);
   for (const asset of retainedAssets) rmSync(resolve(output, '.next/static', asset.path.slice('/_next/static/'.length)));
   server = await start('b'.repeat(40));
-  await page.goto(`${origin}/account`);
-  await page.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.update());
-  await page.getByText('Update ready').waitFor({ timeout: 15000 });
-  assert.equal(await page.getByRole('button', { name: 'Update now' }).count(), 0);
-  await page.goto(origin);
+  // UPD-001: windows that were open before the release are offered it where they are.
+  const updateNow = target => target.getByRole('button', { name: 'Update now', exact: true });
+  const findRelease = target => target.evaluate(async () => { await (await navigator.serviceWorker.getRegistration()).update(); });
+  const waitingWorker = target => target.evaluate(async () => Boolean((await navigator.serviceWorker.getRegistration()).waiting));
+  const documentMark = target => target.evaluate(() => window.pwaSmokeDocument);
+  await findRelease(page);
+  for (const open of [page, peer, form]) await updateNow(open).waitFor({ timeout: 15000 });
+  assert.equal(await page.locator('.pwa-update').getByText(/home/i).count(), 0);
 
-  const peer = await context.newPage();
-  await peer.goto(`${origin}/account`);
-  await peer.getByText('Update ready', { exact: true }).waitFor();
-  await page.getByRole('button', { name: 'Update now', exact: true }).click();
-  await page.getByText('Finish or close other AccessLobby windows, then try Update now again.', { exact: true }).waitFor();
-  assert(await page.evaluate(async () => Boolean((await navigator.serviceWorker.getRegistration()).waiting)));
-  await peer.getByRole('heading', { name: 'Sign in to continue', exact: true }).waitFor();
+  // A release that is still being installed: the page stays, and says when to try again.
+  await page.route('**/sw.js', route => route.fulfill({ status: 503, body: '' }));
+  await updateNow(page).click();
+  await page.getByText('AccessLobby cannot be reached right now. Try again in a minute.', { exact: true }).waitFor();
+  assert.equal(await documentMark(page), 'open since the previous release');
+  assert(await waitingWorker(page), 'Nothing took over');
+  await page.unroute('**/sw.js');
 
-  async function editFixtureForm(target) {
-    // A temporary browser-only fixture exercises the app's real global dirty-form guard.
-    await target.evaluate(() => {
-      const form = document.createElement('form');
-      const input = document.createElement('input');
-      input.setAttribute('aria-label', 'Update guard fixture');
-      form.append(input); document.body.append(form);
-    });
-    await target.getByRole('textbox', { name: 'Update guard fixture' }).fill('unfinished');
-  }
-  await peer.goto(origin);
-  await peer.getByRole('button', { name: 'Update now', exact: true }).waitFor();
-  await editFixtureForm(peer);
-  await peer.getByText('Finish this account step, then return home to update.', { exact: true }).waitFor();
-  await page.getByRole('button', { name: 'Update now', exact: true }).click();
-  await page.getByText('Finish or close other AccessLobby windows, then try Update now again.', { exact: true }).waitFor();
-  assert.equal(await peer.getByRole('textbox', { name: 'Update guard fixture' }).inputValue(), 'unfinished');
+  // Typing that cannot be carried over holds the reload, on the page's own real form.
+  await form.getByLabel('New email address').fill('ama@example.test');
+  await updateNow(form).click();
+  await form.getByText('Something on this page is not saved. Save it or leave the page first, then update.', { exact: true }).waitFor();
+  assert.equal(await documentMark(form), 'open since the previous release');
+  assert.equal(await form.getByLabel('New email address').inputValue(), 'ama@example.test');
 
-  await editFixtureForm(page);
-  await page.getByText('Finish this account step, then return home to update.', { exact: true }).waitFor();
-  assert.equal(await page.getByRole('button', { name: 'Update now', exact: true }).count(), 0);
-  // Explicit user reload ends the fixture edits; an update must never do this on their behalf.
-  await page.reload(); await peer.reload();
-  await page.getByRole('button', { name: 'Update now', exact: true }).waitFor();
-  await peer.getByRole('button', { name: 'Update now', exact: true }).waitFor();
-
-  const inert = await context.newPage();
-  await inert.addInitScript(() => {
-    // Simulate a stalled window without changing service-worker network/caching behavior.
-    navigator.serviceWorker.addEventListener('message', event => {
-      if (event.data?.type === 'ACCESSLOBBY_CHECK_UPDATE_SAFETY') event.stopImmediatePropagation();
-    }, true);
-  });
-  await inert.goto(origin);
-  await inert.getByRole('button', { name: 'Update now', exact: true }).waitFor();
-  await page.getByRole('button', { name: 'Update now', exact: true }).click();
-  await page.getByText('Finish or close other AccessLobby windows, then try Update now again.', { exact: true }).waitFor();
-  assert(await page.evaluate(async () => Boolean((await navigator.serviceWorker.getRegistration()).waiting)));
-  await inert.close();
-
+  // The update works on the account page while the other windows show other pages.
   await context.addCookies([{ name: 'pwa-smoke-state', value: 'preserved', url: origin, httpOnly: true }]);
   await page.evaluate(() => localStorage.setItem('accesslobby-theme', 'dark'));
-  await peer.evaluate(() => { window.pwaSmokeDocument = 'unchanged'; });
-  const priorPeerController = await peer.evaluateHandle(() => navigator.serviceWorker.controller);
-  await page.getByRole('button', { name: 'Update now' }).click();
-  await peer.waitForFunction(previous => navigator.serviceWorker.controller !== previous, priorPeerController, { timeout: 15000 });
-  await page.getByRole('heading', { name: 'One account for your apps.', exact: true }).waitFor();
+  await updateNow(page).click();
+  await page.waitForFunction(() => window.pwaSmokeDocument === undefined, null, { timeout: 15000 });
+  assert.equal(new URL(page.url()).pathname, '/account', 'The person stays on the page they were on');
+  await page.getByRole('heading', { name: 'Sign in to continue', exact: true }).waitFor();
   await page.waitForFunction(async () => !(await navigator.serviceWorker.getRegistration()).waiting, null, { timeout: 15000 });
-  assert.equal(await peer.evaluate(() => window.pwaSmokeDocument), 'unchanged', 'other window must not reload');
-  await peer.getByText('Update ready', { exact: true }).waitFor({ state: 'hidden' });
+  await updateNow(page).waitFor({ state: 'hidden' });
   assert.equal(await page.evaluate(() => localStorage.getItem('accesslobby-theme')), 'dark');
   assert((await context.cookies()).some(cookie => cookie.name === 'pwa-smoke-state' && cookie.value === 'preserved' && cookie.httpOnly));
+  // No other window reloads by itself, and each can still be updated where it is.
+  assert.equal(await documentMark(peer), 'open since the previous release');
+  assert.equal(await form.getByLabel('New email address').inputValue(), 'ama@example.test');
   for (const asset of retainedAssets) {
     assert.equal((await fetch(origin + asset.path)).status, 404, 'The new deployment no longer serves the previous asset');
     assert.equal(await peer.evaluate(async path => (await fetch(path)).text(), asset.path), asset.body,
       'The unchanged peer document can still load its exact old cached asset through the new worker');
   }
+  await updateNow(form).waitFor();
+  await form.reload({ waitUntil: 'load' });
+  await updateNow(peer).click();
+  await peer.waitForFunction(() => window.pwaSmokeDocument === undefined, null, { timeout: 15000 });
+  assert.equal(new URL(peer.url()).pathname, '/directory');
+  await peer.evaluate(() => { window.pwaSmokeDocument = 'unchanged'; });
+  await form.close();
   await stop(server);
   server = await start('c'.repeat(40));
   await peer.evaluate(async () => (await navigator.serviceWorker.getRegistration()).update());
@@ -207,10 +191,19 @@ try {
     assert.equal(await peer.evaluate(async path => (await fetch(path, { cache: 'no-store' })).text(), asset.path), asset.body,
       'Installing waiting generation C must not hide retained A assets from active B');
   }
-  assert(await peer.evaluate(async () => Boolean((await navigator.serviceWorker.getRegistration()).waiting)),
-    'The third worker remains waiting; this control must not activate it to obtain a pass');
-  await priorPeerController.dispose();
-  console.log('PWA_BROWSER_SMOKE_PASS manifest worker offline isolated-offline-cache protected-route update-A-to-B critical-peer dirty-forms unresponsive-peer retry peer-no-reload state-preserved retained-build-assets waiting-generation-retention');
+  assert(await waitingWorker(peer), 'The third worker remains waiting; this control must not activate it to obtain a pass');
+  // Any full page load already brings the new release, so the worker follows without a message.
+  await peer.goto(`${origin}/help`);
+  await peer.waitForFunction(async () => !(await navigator.serviceWorker.getRegistration()).waiting, null, { timeout: 15000 });
+  assert.equal(await updateNow(peer).count(), 0, 'A page that is new already asks for nothing');
+  // Going back a release is an update too.
+  await peer.evaluate(() => { window.pwaSmokeDocument = 'before going back'; });
+  await stop(server);
+  server = await start('b'.repeat(40));
+  await findRelease(peer);
+  await updateNow(peer).click();
+  await peer.waitForFunction(() => window.pwaSmokeDocument === undefined, null, { timeout: 15000 });
+  console.log('PWA_BROWSER_SMOKE_PASS manifest worker offline isolated-offline-cache protected-route update-on-the-same-page unreachable-release unsaved-form-held peer-no-reload state-preserved retained-build-assets waiting-generation-retention quiet-after-page-load going-back');
 } finally {
   await browser?.close();
   await stop(server);

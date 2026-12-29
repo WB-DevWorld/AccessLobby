@@ -2,7 +2,7 @@
   "name": "accesslobby/php-kit",
   "description": "AccessLobby sign-in for PHP and Laravel apps",
   "type": "library",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "require": {
     "php": ">=8.3",
     "ext-curl": "*",

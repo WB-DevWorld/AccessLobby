@@ -642,7 +642,8 @@ api.listen(3213, '127.0.0.1'); await once(api, 'listening');
 const output = resolve(web, '.next/standalone/apps/web');
 cpSync(resolve(web, 'public'), resolve(output, 'public'), { recursive: true });
 cpSync(resolve(web, '.next/static'), resolve(output, '.next/static'), { recursive: true });
-const server = spawn(process.execPath, [resolve(output, 'server.js')], { cwd: root, env: { ...process.env, WEB_BASE_URL: origin, API_INTERNAL_URL: apiOrigin, OIDC_ISSUER: `${apiOrigin}/iam`, OIDC_CLIENT_ID: 'accesslobby-web', SESSION_SECRET: key.toString('base64url'), PUBLIC_REGISTRATION_ENABLED: 'false', OUTSIDE_APPS_ENABLED: 'true', BILLING_ENABLED: 'true', OUTSIDE_SIGN_IN_ORIGIN: apiOrigin, NODE_ENV: 'production', HOSTNAME: '127.0.0.1', PORT: '3321' }, stdio: ['ignore', 'pipe', 'pipe'] });
+const startServer = GIT_SHA => spawn(process.execPath, [resolve(output, 'server.js')], { cwd: root, env: { ...process.env, GIT_SHA, WEB_BASE_URL: origin, API_INTERNAL_URL: apiOrigin, OIDC_ISSUER: `${apiOrigin}/iam`, OIDC_CLIENT_ID: 'accesslobby-web', SESSION_SECRET: key.toString('base64url'), PUBLIC_REGISTRATION_ENABLED: 'false', OUTSIDE_APPS_ENABLED: 'true', BILLING_ENABLED: 'true', OUTSIDE_SIGN_IN_ORIGIN: apiOrigin, NODE_ENV: 'production', HOSTNAME: '127.0.0.1', PORT: '3321' }, stdio: ['ignore', 'pipe', 'pipe'] });
+let server = startServer('a'.repeat(40));
 let serverOutput = ''; server.stdout.on('data', chunk => serverOutput += chunk); server.stderr.on('data', chunk => serverOutput += chunk);
 let browser;
 const artifacts = resolve(root, 'artifacts/ui-refinement'); mkdirSync(artifacts, { recursive: true });
@@ -1708,7 +1709,7 @@ try {
       // The update box needs a second release, so its place is checked with a copy of its markup.
       const covered = await page.evaluate(selector => {
         const update = document.createElement('aside'); update.className = 'pwa-update';
-        for (const [tag, text] of [['strong', 'Update ready'], ['span', 'A newer version of AccessLobby is available.'], ['button', 'Update now'], ['button', 'Later']]) update.append(Object.assign(document.createElement(tag), { textContent: text }));
+        for (const [tag, text] of [['strong', 'Update ready'], ['span', 'A newer version of AccessLobby is available. You stay signed in.'], ['button', 'Update now'], ['button', 'Later']]) update.append(Object.assign(document.createElement(tag), { textContent: text }));
         document.querySelector('.floating-notices').prepend(update);
         document.documentElement.style.scrollBehavior = 'auto'; scrollTo(0, document.documentElement.scrollHeight);
         const hit = item => { const box = item.getClientRects()[0]; return document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2); };
@@ -2167,6 +2168,51 @@ try {
       await form.screenshot({ path: resolve(artifacts, 'form-not-saved-320.png') });
       unavailable = false; await form.goBack(); await field.waitFor();
     } finally { unavailable = false; await own.close(); }
+  });
+  await check('UPD-001: an update keeps the page, the sign-in and what was typed; passwords and one-time keys hold it', async () => {
+    const own = await browser.newContext({ serviceWorkers: 'allow' });
+    try {
+      // Typing is only ever kept for a known person, so this session carries a name and an email address.
+      const sealed = await new EncryptJWT({ accessToken: namedToken }).setProtectedHeader({ alg: 'dir', enc: 'A256GCM' }).setIssuedAt().setExpirationTime('1h').encrypt(key);
+      await own.addCookies([{ name: 'al-session', value: sealed, url: origin, httpOnly: true, sameSite: 'Lax' }]);
+      const typing = await own.newPage(), importing = await own.newPage();
+      for (const open of [typing, importing]) open.setDefaultTimeout(8000);
+      await openAppManagement(typing);
+      await importing.goto(`${origin}/organizations/${organizationId}/staff-import`);
+      await typing.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
+      await importing.getByRole('button', { name: 'Create a key', exact: true }).click();
+      await importing.getByText('Your new key', { exact: true }).waitFor();
+      const created = mutations.length;
+      server.kill('SIGTERM'); await once(server, 'exit'); server = startServer('b'.repeat(40));
+      for (let i = 0; i < 100; i++) { try { if ((await fetch(`${origin}/manifest.webmanifest`)).ok) break; } catch { /* starting */ } await new Promise(done => setTimeout(done, 100)); }
+      await typing.evaluate(async () => { window.earlierDocument = true; await (await navigator.serviceWorker.getRegistration()).update(); });
+      await typing.locator('#app-name').fill('Half-finished app'); await typing.locator('#app-description').fill('Typed before the update.');
+      await importing.evaluate(() => { window.earlierDocument = true; });
+      await importing.getByRole('button', { name: 'Update now', exact: true }).click();
+      await importing.getByText('Something on this page is not saved.', { exact: false }).waitFor();
+      assert(await importing.evaluate(() => window.earlierDocument), 'A key that is shown once stays on the page');
+      await typing.setViewportSize({ width: 390, height: 844 });
+      await typing.getByRole('button', { name: 'Update now', exact: true }).waitFor();
+      await typing.screenshot({ path: resolve(artifacts, 'update-ready-390.png') });
+      // Narrow, with doubled text: the box stays inside the window, and its buttons stay large enough.
+      await typing.setViewportSize({ width: 320, height: 800 });
+      await typing.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+      const parts = await typing.locator('.pwa-update, .pwa-update button').evaluateAll(items => items.map(item => { const box = item.getBoundingClientRect(); return { left: box.left, right: box.right, width: box.width, height: box.height }; }));
+      assert(parts.length === 3 && parts.every(box => box.left >= 0 && box.right <= 320 && box.width >= 24 && box.height >= 24), JSON.stringify(parts));
+      await typing.evaluate(() => { document.documentElement.style.fontSize = ''; });
+      await typing.setViewportSize({ width: 1366, height: 900 });
+      await typing.screenshot({ path: resolve(artifacts, 'update-ready-1366.png') });
+      await typing.getByRole('button', { name: 'Update now', exact: true }).focus(); await typing.keyboard.press('Enter');
+      await typing.waitForFunction(() => !window.earlierDocument);
+      await typing.getByText('AccessLobby was updated. What you typed is back and is not saved yet: check it, then send it.', { exact: true }).filter({ visible: true }).waitFor();
+      assert.equal(new URL(typing.url()).pathname, '/apps/manage');
+      assert.equal(await typing.locator('#app-name').filter({ visible: true }).inputValue(), 'Half-finished app');
+      assert.equal(await typing.locator('#app-description').filter({ visible: true }).inputValue(), 'Typed before the update.');
+      assert.equal(await typing.evaluate(() => sessionStorage.getItem('accesslobby-kept-form')), null, 'What was kept is removed once it is used');
+      assert.equal(await typing.getByRole('button', { name: 'Update now', exact: true }).count(), 0);
+      await typing.screenshot({ path: resolve(artifacts, 'update-typing-back-1366.png') });
+      assert.equal(mutations.length, created, 'Nothing was sent by the update');
+    } finally { await own.close(); }
   });
   await check('no hydration errors; missing-page navigation works', async () => {
     await page.goto(`${origin}/not-a-real-page`); await page.getByRole('heading', { name: 'Let’s find your way back.', exact: true }).waitFor();

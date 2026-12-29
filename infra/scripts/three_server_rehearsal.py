@@ -654,21 +654,37 @@ def test_archive_in_trouble(results):
            and sql("db", "iam-db", "SELECT current_database()") == "keycloak", rows=len(last), seconds=round(time.monotonic() - started, 1))
 
 
+def restore_record(*arguments, record=None):
+    """The command of the recovery runbook, as an administrator runs it in the API's container."""
+    return node("app1", "docker", "exec", *(["-i"] if record else []), "app-api-1", "node", "/app/apps/api/dist/restore-record-cli.js", *arguments, stdin=record)
+
+
 def test_go_back(results):
-    """A person's account is deleted by mistake, and both databases go back to the second before it."""
+    """An account is damaged by mistake, and both databases go back to the second before it. What two people stopped since then is stopped again."""
     for service in SERVICES:
         wait(lambda: "full copies: 0" not in archive("db", service, "status")[1], 120, f"the first full copy of {service}")
+    operator, suspended, leaving = (sql("db", "identity-db", "INSERT INTO persons(id,status) VALUES (gen_random_uuid(),'active') RETURNING id") for _ in range(3))
+    sql("db", "identity-db", f"INSERT INTO platform_operator_roles(person_id,role,grant_reference) VALUES ('{operator}','identity_operator','rehearsal')")
     time.sleep(2)
     good = int(time.time())
     time.sleep(2)
     password = f"FROM credential WHERE user_id IN (SELECT id FROM user_entity WHERE username = '{USER}')"
     sql("db", "iam-db", "DELETE " + password)
-    sql("db", "identity-db", "CREATE TABLE made_later (n int)")
+    sql("db", "identity-db", f"""CREATE TABLE made_later (n int);
+        UPDATE persons SET status='suspended',status_version=1,status_change_reference='rehearsal',status_changed_by='{operator}' WHERE id='{suspended}';
+        INSERT INTO account_deletion_requests(id,person_id,status) VALUES (gen_random_uuid(),'{leaving}','requested')""")
     broken = sql("db", "iam-db", "SELECT count(*) " + password) == "0"
+    stopped = f"""SELECT (SELECT status FROM persons WHERE id='{suspended}'),
+        (SELECT count(*) FROM account_deletion_requests WHERE person_id='{leaving}' AND status='requested')"""
     started = time.monotonic()
     for service in SERVICES:
         archive("db", service, "back", minute(good))
     made = round(time.monotonic() - started, 1)
+    # The door closes first, then the record is taken while the database still has its name.
+    door = ("web", "iam-gateway")
+    for name in ("app1", "app2"):
+        compose(name, "app", "stop", *door)
+    record_taken = restore_record("take")
     for name in ("app1", "app2"):
         compose(name, "app", "stop", *APPLICATIONS)
     for service in SERVICES:
@@ -676,10 +692,25 @@ def test_go_back(results):
     for name in ("app1", "app2"):
         compose(name, "app", "up", "-d", "--force-recreate", timeout=900)
         wait(lambda: healthy(name), 240, f"{name} after going back")
+    for name in ("app1", "app2"):
+        compose(name, "app", "stop", *door)
+    forgotten = sql("db", "identity-db", stopped)
+    who = ("--operator", operator, "--reference", "rehearsal")
+    looked = json.loads(restore_record("check", *who, record=record_taken))["changes"]
+    unchanged = sql("db", "identity-db", stopped) == forgotten
+    applied = json.loads(restore_record("apply", *who, record=record_taken))
+    again = json.loads(restore_record("apply", *who, record=record_taken))["changes"]
+    for name in ("app1", "app2"):
+        compose(name, "app", "start", *door)
+        wait(lambda: healthy(name), 120, f"{name} open again")
     time.sleep(12)
     record(results, "an account is damaged and both databases go back to the second before: the person signs in again", broken
            and settled("db", "app2") and still_signed_in(sign_in()) and not sql("db", "identity-db", "SELECT to_regclass('made_later')"),
            seconds_to_make=made, all_seconds=round(time.monotonic() - started))
+    record(results, "what people stopped since that second is stopped again, on both servers", forgotten == "active|0" and unchanged
+           and looked == applied["changes"] and not applied["needsAttention"] and not any(again.values())
+           and all(sql(name, "identity-db", stopped) == "suspended|1" for name in ("db", "app2")),
+           repeated={name: count for name, count in applied["changes"].items() if count})
 
 
 def test_sign_in_during_takeover(results):

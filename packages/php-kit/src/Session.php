@@ -12,6 +12,7 @@ final readonly class Session
      * @param 'active'|'signed-out'|'unavailable' $state
      * @param mixed $data What `onSignIn` returned.
      * @param array<string, ?string>|null $organization Only with the `website` option, as it was at sign-in.
+     * @param ?\DateTimeImmutable $signedInAt When the person last entered a password or used a passkey, maybe for another app.
      */
     public function __construct(
         public string $state,
@@ -19,6 +20,7 @@ final readonly class Session
         public mixed $data = null,
         public ?array $organization = null,
         public ?\DateTimeImmutable $expiresAt = null,
+        public ?\DateTimeImmutable $signedInAt = null,
     ) {
     }
 }

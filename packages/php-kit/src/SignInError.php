@@ -15,6 +15,8 @@ final class SignInError extends \RuntimeException
         'ended' => [401, 'Your sign-in ended', 'It ended before we could finish. Please sign in again.'],
         'expired' => [400, 'This sign-in took too long', 'It was already finished, or it was open too long. Please sign in again.'],
         'cancelled' => [400, 'Sign-in was not finished', 'Nothing was changed. You can try again.'],
+        'not_fresh' => [400, 'Please sign in once more', 'This page needs you to enter your password or use your passkey again. Go back and try once more.'],
+        'already_connected' => [409, 'That account is already connected', 'One of these two accounts is connected to a different one. Nothing was changed. Sign in with the other account, or ask the people who run this app.'],
         'busy' => [429, 'Too many tries', 'Please wait a minute, then try again.'],
         'unavailable' => [503, 'Sign-in is not available right now', 'We could not reach the sign-in service. This does not affect your access. Please try again soon.'],
         'signed_in_elsewhere' => [503, 'You are signed out of this app only', 'We could not reach AccessLobby, so other apps in this browser may still be signed in. Open AccessLobby and sign out there.'],
@@ -31,7 +33,7 @@ final class SignInError extends \RuntimeException
     public readonly string $title;
     public readonly string $detail;
 
-    /** `getPrevious()` is your own error from `onSignIn`, if there was one. It may hold private data. */
+    /** `getPrevious()` is your own error from `onSignIn` or `save`, if there was one. It may hold private data. */
     public function __construct(public readonly string $kind, public readonly string $reason, public readonly ?string $requestId = null, ?\Throwable $previous = null)
     {
         [$this->status, $this->title, $this->detail] = self::OUTCOMES[$kind];
