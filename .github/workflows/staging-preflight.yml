@@ -2,33 +2,12 @@ name: Public staging preflight
 on:
   workflow_dispatch:
     inputs:
-      target:
-        description: Which public staging names to check
-        required: true
-        default: accesslobby-com
-        type: choice
-        options: [accesslobby-com, legacy]
       expected_sha:
         description: Full deployed API source SHA, if known
         required: false
         type: string
-      include_consumer:
-        description: Check the separate public reference consumer (legacy names only)
-        required: true
-        default: false
-        type: boolean
       check_auth_pages:
         description: Check branded login, registration and invalid-request pages after IAM cutover
-        required: true
-        default: false
-        type: boolean
-      consumer_home_samples:
-        description: Sequential public consumer-home samples (1–10)
-        required: true
-        default: 1
-        type: number
-      check_consumer_health:
-        description: Check consumer health routes after the diagnostic image is deployed
         required: true
         default: false
         type: boolean
@@ -52,35 +31,18 @@ jobs:
       - name: Check public staging endpoints
         env:
           EXPECTED_SHA: ${{ inputs.expected_sha }}
-          INCLUDE_CONSUMER: ${{ inputs.include_consumer }}
           CHECK_AUTH_PAGES: ${{ inputs.check_auth_pages }}
-          CONSUMER_HOME_SAMPLES: ${{ inputs.consumer_home_samples }}
-          CHECK_CONSUMER_HEALTH: ${{ inputs.check_consumer_health }}
-          TARGET: ${{ inputs.target }}
         run: |
-          if [ "$TARGET" = accesslobby-com ]; then
-            web=https://staging.accesslobby.com api=https://stagingapi.accesslobby.com iam=https://stagingiam.accesslobby.com
-          else
-            web=https://accesslobby.realjanelove.com api=https://api.accesslobby.realjanelove.com iam=https://iam.accesslobby.realjanelove.com
-          fi
+          web=https://staging.accesslobby.com api=https://stagingapi.accesslobby.com iam=https://stagingiam.accesslobby.com
           echo "WEB_ORIGIN=$web" >> "$GITHUB_ENV"
-          if [ "$TARGET" = accesslobby-com ] && [ "$INCLUDE_CONSUMER" = true ]; then
-            echo 'No reference consumer is defined for the accesslobby.com staging names. Set include_consumer to false.' >&2
-            exit 1
-          fi
           args=(
             --web-origin "$web"
             --api-origin "$api"
             --issuer "$iam/realms/accesslobby-first-party"
             --output "$RUNNER_TEMP/accesslobby-staging-preflight/report.json"
-            --consumer-home-samples "$CONSUMER_HOME_SAMPLES"
           )
           if [ -n "$EXPECTED_SHA" ]; then args+=(--expected-sha "$EXPECTED_SHA"); fi
-          if [ "$INCLUDE_CONSUMER" = true ]; then
-            args+=(--consumer-origin https://consumer.accesslobby.realjanelove.com)
-          fi
           if [ "$CHECK_AUTH_PAGES" = true ]; then args+=(--check-auth-pages); fi
-          if [ "$CHECK_CONSUMER_HEALTH" = true ]; then args+=(--check-consumer-health); fi
           python3 infra/scripts/staging_preflight.py "${args[@]}"
       - name: Check public PWA HTTP boundary
         if: ${{ always() && inputs.check_pwa }}

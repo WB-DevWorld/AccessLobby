@@ -19,9 +19,9 @@ Original runbook, 2026-11-25. Use this procedure with a qualified artifact that 
 | Containers, qualified images, domains, secrets and backups | The Dokploy instance hosting AccessLobby |
 | Local WordPress roles, orders and connector settings | Each installation's WordPress dashboard |
 
-The deployed staging web route is `https://accesslobby.realjanelove.com/admin`. The reported document200 is a page shell. Private role bootstrap and signed-in acceptance are still required for management access; a successful login alone grants no console role.
+The deployed staging web route is `https://staging.accesslobby.com/admin`. The reported document200 is a page shell. Private role bootstrap and signed-in acceptance are still required for management access; a successful login alone grants no console role.
 
-Do not confuse that address with `https://iam.accesslobby.realjanelove.com/admin/`. The public IAM administration path remains blocked. No working private Keycloak browser URL has been verified in this record.
+Do not confuse that address with `https://stagingiam.accesslobby.com/admin/`. The public IAM administration path remains blocked. No working private Keycloak browser URL has been verified in this record.
 
 ## Deploy and bootstrap
 

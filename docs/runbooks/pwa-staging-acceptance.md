@@ -1,6 +1,6 @@
 # Installed AccessLobby PWA staging acceptance
 
-The stable AccessLobby staging web origin is `https://accesslobby.realjanelove.com`. Use only approved staging accounts. The running API/IAM/consumer and #44 app-onboarding gates remain separate. Do not change production or the existing pilot consumer to qualify this PWA.
+The stable AccessLobby staging web origin is `https://staging.accesslobby.com`. Use only approved staging accounts. The running API/IAM/consumer and #44 app-onboarding gates remain separate. Do not change production or the existing pilot consumer to qualify this PWA.
 
 Start with [the exact published rollout handoff](../history/runbooks/pwa-staging-handoff-2026-09-30.md) and record results in [the installed evidence template](pwa-staging-evidence-template.md). The public PWA HTTP script verifies delivery and headers only; it does not replace the installed steps below.
 

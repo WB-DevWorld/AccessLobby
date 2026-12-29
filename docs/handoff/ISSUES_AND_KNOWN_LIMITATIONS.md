@@ -39,7 +39,7 @@ Read from main at `090425d`, the open issues, the [experience audit](../ui/EXPER
 | GitHub's scheduled checks run far less often than asked | Late alerts | Prompt alerts come from the owner's monitoring ([ALR-002](decisions/ALR-002.md)) |
 | Twenty automated jobs at once | Queues during busy hours | Push once, cancel old runs |
 | English only; other languages and right-to-left are untested (EA-010) | Excludes some people | Decide the languages, then test |
-| Old staging still serves a few sites | Two staging environments to maintain | Move them, then retire it |
+| Three WordPress training sites still point at the stopped old staging | Their AccessLobby button fails; passwords are the way in | Connect them to today's staging ([STG-002](decisions/STG-002.md)) |
 
 ### Risks
 

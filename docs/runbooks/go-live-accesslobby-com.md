@@ -11,7 +11,7 @@ Steps marked **[OWNER]** need the owner: a Dokploy or DNS login, a secret, or an
 | Web (`web`, container port 3000) | `https://staging.accesslobby.com` | `https://app.accesslobby.com` |
 | Keycloak issuer host (`iam-gateway`, container port 8080) | `https://stagingiam.accesslobby.com` | `https://accounts.accesslobby.com` |
 | API (`api`, container port 3001) | `https://stagingapi.accesslobby.com` | `https://api.accesslobby.com` |
-| Host | The existing staging host, as a **new** Dokploy Compose service. Old staging (realjanelove.com names) keeps running until it is retired separately. | For the pilot, its own OVHcloud Public Cloud d2-8 instance, added as a remote server of the existing Dokploy panel ([HOST-001](../handoff/DECISIONS_LOG.md#host-001)). Originally the shared business host ([GO-001](../handoff/DECISIONS_LOG.md#go-001)). |
+| Host | The existing staging host, as a **new** Dokploy Compose service. Old staging (realjanelove.com names) was stopped on 28 December 2026 ([STG-002](../handoff/decisions/STG-002.md)). | For the pilot, its own OVHcloud Public Cloud d2-8 instance, added as a remote server of the existing Dokploy panel ([HOST-001](../handoff/DECISIONS_LOG.md#host-001)). Originally the shared business host ([GO-001](../handoff/DECISIONS_LOG.md#go-001)). |
 | Compose file | `./compose.dokploy.yaml` | `./compose.dokploy.yaml` (same file, different environment values) |
 
 The issuer is the Keycloak host plus `/realms/accesslobby-first-party`. Production and staging never share secrets, databases, volumes, realms, test accounts or backups.
@@ -111,7 +111,7 @@ Write each value unquoted on its own line. The promotion adapter refuses duplica
      --expected-web-sha <GIT_SHA> --output /tmp/staging-accesslobby-com-pwa.json
    ```
 
-   These check discovery and the issuer, JWKS, `/health/live`, `/health/ready`, `401` from `/v1/me`, gateway denial of `/admin`, `/realms/master`, `/metrics`, `/health` and `/`, and the PWA assets. You can also run the **Public staging preflight** workflow with target `accesslobby-com` and `include_consumer` off. Then **[OWNER]**: create one test person in the realm through the private admin route, sign in at `https://staging.accesslobby.com`, open the account page, and sign out. Signing back in must ask for credentials again. Record the pass or failure, without the account details.
+   These check discovery and the issuer, JWKS, `/health/live`, `/health/ready`, `401` from `/v1/me`, gateway denial of `/admin`, `/realms/master`, `/metrics`, `/health` and `/`, and the PWA assets. You can also run the **Public staging preflight** workflow. Then **[OWNER]**: create one test person in the realm through the private admin route, sign in at `https://staging.accesslobby.com`, open the account page, and sign out. Signing back in must ask for credentials again. Record the pass or failure, without the account details.
 9. Continue with sections 8 and 9 for staging. Production starts only after staging passes sections 5, 8 and 9.
 
 Automated staging promotion (`promote-staging.yml`) is still enrolled for the **old** staging service and its origins. It is switched off. Move it to the new service only after old staging retires: change the staging target in `infra/operations/promote_staging.py`, run a new enrollment snapshot, and get it reviewed in a separate PR.

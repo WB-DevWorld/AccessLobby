@@ -12,7 +12,7 @@ Current state only, kept short. Read this after [AGENTS.md](../../AGENTS.md) and
 | --- | --- | --- | --- |
 | Production (`accesslobby.com`, OVH d2-8) | `79b9883` (installed 28 December 2026, 15:11 UTC), migrations to 094, Keycloak 26.8.4, PostgreSQL 17.12 | By hand in Dokploy, only after the owner says yes for that release ([steps](../runbooks/go-live-accesslobby-com.md#a-full-release-by-hand)) | [REL-007](decisions/REL-007.md): `/health/ready`, container digests, a new sign-up with its email, and the owner's sign-ins on the website and in the live CETECH shop, 28 December |
 | New staging (`staging.accesslobby.com`) | Main's newest published release: `6c0c979` on 24 December 21:55 UTC (Keycloak 26.8.4, PostgreSQL 17.12, operator two-step on: `OPERATOR_MFA_REQUIRED=true`); merges install by themselves | `Promote audited staging application` installs main's newest published commit ([STG-CD-001](DECISIONS_LOG.md#stg-cd-001)); switch `ACCESSLOBBY_STAGING_CD_ENABLED` | The website's own release, read 24 December 21:55 UTC; the versions in brackets were read on 22 and 23 December. After a failed install, see [REL-004](decisions/REL-004.md) |
-| Old staging (`realjanelove.com`) | `94baac18` | Manual; being retired | Still serves Enben, the reference consumer and WordPress test sites |
+| Old staging (`realjanelove.com`) | Stopped on 28 December, data kept ([STG-002](decisions/STG-002.md)) | Never deploy it again | Containers read as stopped 28 December 16:12 UTC |
 
 Main can be ahead of production: compare the two commits. Still off on production: search indexing, staff import, company sign-in, outside apps, billing and AI texts.
 
@@ -102,7 +102,7 @@ Workstreams that span several pull requests, one bullet each, with a blank line 
 
 - A Cloudflare cache rule for the public pages ([steps](../runbooks/public-page-cache.md), [PERF-001](decisions/PERF-001.md)).
 
-- Old staging retirement, after its remaining sites move.
+- Deleting the old staging's data, from 11 January 2027 on ([STG-002](decisions/STG-002.md)).
 
 - For the alerts ([ADR 036](../adr/036-error-and-sign-in-alerts.md); watching staging since 22 December, production from its first release that has the alert page): one ordinary test account on staging and one on production, stored as repository secrets ([steps](../runbooks/public-uptime.md#sign-in-journey)). Without them no automatic check completes a sign-in. The monitoring stack itself is finished: it checks 15 public addresses, among them AccessLobby's six and the status page, has collectors on the production server (24 December) and on shared staging (27 December), and since 25 December has rules that email when many containers stop, Docker restarts or a disk fills up or disappears. A test alert reached the owner's inbox that day ([ALR-002](decisions/ALR-002.md)).
 

@@ -1,5 +1,7 @@
 # Targeted qualification recovery email
 
+> **28 December 2026:** the old staging (`realjanelove.com` names) is stopped ([STG-002](../handoff/decisions/STG-002.md)). This tool accepts only the old issuer, so it cannot be used until it is changed.
+
 Use this private operator tool to request native `UPDATE_PASSWORD` mail for the existing `al-qual-jane` qualification account. It uses the existing realm and mail provider. The default is a read-only preflight; `--send` permits exactly one native action-email request for an explicit private operation ID.
 
 The tool does not set a password, change a contact, mark an email verified, alter SMTP or realm policy, grant a role, or open a recovery link. A successful HTTP204 means Keycloak accepted the request. It does not establish SMTP delivery, completed recovery, old-password refusal or AccessLobby/WordPress continuity.

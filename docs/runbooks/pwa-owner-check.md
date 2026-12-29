@@ -8,7 +8,7 @@ The **PWA staging browser qualification** GitHub workflow checks the background 
 
 ## Install this version on one device
 
-1. Open **https://accesslobby.realjanelove.com** in Chrome on your computer or Android phone, or Safari on your iPhone.
+1. Open **https://staging.accesslobby.com** in Chrome on your computer or Android phone, or Safari on your iPhone.
 2. Install it:
    - Computer Chrome: use the install icon beside the website address, or the browser menu's option to install the page as an app.
    - Android Chrome: open the three-dot menu and choose **Install app** or **Add to Home screen**.

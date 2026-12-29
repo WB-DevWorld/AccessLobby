@@ -18,18 +18,17 @@ IAM_BROWSER_ORIGIN=http://127.0.0.1:18080 node infra/scripts/verify-theme-browse
 
 ## Public staging preflight
 
-The manual `Public staging preflight` workflow calls `infra/scripts/staging_preflight.py` with the known HTTPS web, API, realm issuer and optional reference-consumer origins. Supply the full `expected_sha` from the deployed API when available. It checks homepage branding, both API health endpoints and exact revision, unauthenticated `/v1/me`, exact OIDC issuer, public signing keys, rejection of private IAM paths, and optional consumer public/negative paths.
+The manual `Public staging preflight` workflow calls `infra/scripts/staging_preflight.py` with the known HTTPS web, API, and realm issuer origins of `staging.accesslobby.com`. Supply the full `expected_sha` from the deployed API when available. It checks homepage branding, both API health endpoints and exact revision, unauthenticated `/v1/me`, exact OIDC issuer, public signing keys, rejection of private IAM paths, and optional consumer public/negative paths.
 
-The report records status codes, a public key count, the deployed API source revision, and safe request IDs for consumer-home checks. It never records response bodies, cookies, authorization headers or account data. A redirect is a failure rather than a route to follow. The workflow uploads a short-lived JSON report even when a check fails. It is safe to run without a pilot account and is read-only. Use `consumer_home_samples` (1–10) for repeated home requests. Enable `check_consumer_health` only after the reference-consumer image with live/ready diagnostics is deployed.
+The report records status codes, a public key count, the deployed API source revision, and safe request IDs for consumer-home checks. It never records response bodies, cookies, authorization headers or account data. A redirect is a failure rather than a route to follow. The workflow uploads a short-lived JSON report even when a check fails. It is safe to run without a pilot account and is read-only. The script can also check a reference consumer (`--consumer-origin`); the workflow no longer offers that, because none runs since [28 December 2026](../handoff/decisions/STG-002.md).
 
 Run the script directly when needed:
 
 ```bash
 python3 infra/scripts/staging_preflight.py \
-  --web-origin https://accesslobby.realjanelove.com \
-  --api-origin https://api.accesslobby.realjanelove.com \
-  --issuer https://iam.accesslobby.realjanelove.com/realms/accesslobby-first-party \
-  --consumer-origin https://consumer.accesslobby.realjanelove.com \
+  --web-origin https://staging.accesslobby.com \
+  --api-origin https://stagingapi.accesslobby.com \
+  --issuer https://stagingiam.accesslobby.com/realms/accesslobby-first-party \
   --expected-sha FULL_40_CHARACTER_DEPLOYED_API_SHA \
   --output /tmp/accesslobby-staging-preflight.json
 ```
