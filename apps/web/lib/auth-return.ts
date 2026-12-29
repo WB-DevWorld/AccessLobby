@@ -13,6 +13,7 @@ const accountPages = new Map<string, string>([
   ['/apps/manage/agents', 'your services and AI agents'],
   ['/apps/agents', 'the AI agents acting for you'], ['/apps/record', 'what you agreed to share'],
   ['/apps/manage/groups', 'your app groups'], ['/apps/manage/tests', 'your test apps'],
+  ['/apps/manage/requests', 'the requests for your apps'],
   ['/apps/sharing', 'what you share'],
   ['/verify-email', 'email verification'], ['/two-step', 'two-step sign-in'], ['/switch', 'your apps'],
   ['/security', 'your sign-in methods and app sessions'], ['/security/history', 'your session history'],

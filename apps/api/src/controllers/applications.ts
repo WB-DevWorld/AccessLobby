@@ -7,7 +7,7 @@ import {
   applications, testApplications, applicationLifecycle, organizationDirectory, pageView,
   applicationTransfers, organizationInstallations, applicationGrants, ownedApplicationPage, ownerApplicationProgress,
   applicationSignup, applicationInsights, applicationKeys, applicationChanges, noticeEndpoints,
-  applicationSupport, entryRequests, applicationGroups, applicationConnection, machineApps, sharingPermissions,
+  applicationSupport, entryRequests, applicationRequests, applicationGroups, applicationConnection, machineApps, sharingPermissions,
   applicationDirectory, applicationPictures, marketInsights
 } from '../services.js';
 import { RequestHandling } from './request-handling.js';
@@ -40,6 +40,18 @@ export class ApplicationsController extends RequestHandling {
   myApplications(@Req() req: any, @Res() res: any) {
     return this.withPerson(req, res, async (id, _requestId, actor) => ({ contract: 'accesslobby.applications.v0.1',
       applications: await applications.mine(id, actor) }), true);
+  }
+
+  /** NOTE-002: every request that waits for this person's answer, and whether they want an email about new ones. */
+  @Get('v1/application-requests')
+  waitingApplicationRequests(@Req() req: any, @Res() res: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => applicationRequests.list(id, actor), true);
+  }
+
+  @Post('v1/application-requests/email')
+  @HttpCode(200)
+  setApplicationRequestEmail(@Req() req: any, @Res() res: any, @Body() body: unknown) {
+    return this.withPerson(req, res, (id, _requestId, actor) => applicationRequests.setEmail(id, body, actor), true);
   }
 
   @Get('v1/applications/mine-page')

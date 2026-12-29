@@ -87,6 +87,11 @@ let entryState = 'can_ask';
 const entryQuestion = () => ({ contract: 'accesslobby.entry-request.v0.1', application: { clientId: 'stock-room', name: 'Stock room' }, personId: askerId, state: entryState,
   ...(entryState === 'waiting' ? { name: 'Ama Mensah with a longer family name', requestedAt: '2026-12-26T12:00:00.000Z' } : {}),
   ...(entryState === 'declined' ? { askAgainAt: '2099-01-01T00:00:00.000Z' } : {}), ...(entryState === 'open' ? { launchUrl: 'https://stock.example.test/' } : {}) });
+const requestEmail = { on: false, sending: true, failed: false };
+const applicationRequests = () => ({ contract: 'accesslobby.application-requests.v0.1', truncated: false,
+  applications: empty ? [] : [{ id: appId, name: ownedApp.name, people: 2, services: 1, oldestAt: recordedAt },
+    { id: otherId, name: 'Stock room with a much longer name', people: 1, services: 0, oldestAt: recordedAt }],
+  email: { available: true, sending: requestEmail.sending, address: requestEmail.on ? 'ama.mensah.with-a-long-address@example.test' : null, failedAt: requestEmail.failed ? recordedAt : null } });
 let identityDelay = 0, sectionDelay = 0, operatorRecords = 0, unavailable = false, sectionsUnavailable = false, empty = false, manyConnections = false, membership = true, organizationRole = 'owner';
 let grantStatus = 'active', directoryOpen = true, emailDelivery = 'on', staffImport = 'on', sameName = false, adminStaffStatus = 'off';
 let organizationChoice = { organizationId: null, version: 0 };
@@ -245,6 +250,7 @@ const api = createServer(async (req, res) => {
     await new Promise(resolve => setTimeout(resolve, 350));
     if (requestUrl.pathname === `/v1/organizations/${organizationId}/my-name`) { ownName = mutations.at(-1).body.name; return json({ contract: 'accesslobby.organization-member-names.v0.1', organizationId, personId, name: ownName }); }
     if (req.url === '/v1/session/end' && req.method === 'POST') return json({ contract: 'accesslobby.browser-session.v0.1', ended: true });
+    if (req.url === '/v1/application-requests/email') { Object.assign(requestEmail, { on: mutations.at(-1).body.on, failed: false }); return json(applicationRequests()); }
     if (req.url === '/v1/account/recovery/key') { savedKey = true; return json({ ...recoveryState(), recoveryKey }); }
     if (req.url === '/v1/account/terms') { terms = 'accepted'; return json({ ...accountTerms(), changed: true }); }
     if (req.url === '/v1/admin/terms-versions') { const { body } = mutations.at(-1); termsPublished = [{ ...termsVersion(body.version, body.changes), publishedBy: personId, reference: body.reference, people: 0 }]; return json({ ...adminTerms(), changed: true }); }
@@ -489,7 +495,7 @@ const api = createServer(async (req, res) => {
   if (requestUrl.pathname === '/v1/applications/mine-page') {
     const q = requestUrl.searchParams.get('q') ?? '', status = requestUrl.searchParams.get('status') || null,
       after = requestUrl.searchParams.get('after');
-    return json({ contract: 'accesslobby.owned-applications-page.v0.1', query: { q, status }, nextCursor: null, registrationOrganizations: [],
+    return json({ contract: 'accesslobby.owned-applications-page.v0.1', query: { q, status }, nextCursor: null, registrationOrganizations: [], waitingRequests: 3,
       applications: (!status || status === ownedApp.status) && (!after || ownedApp.id > after) &&
         (!q || `${ownedApp.name} ${ownedApp.clientId}`.toLowerCase().includes(q.toLowerCase())) ? [ownedApp] : [] });
   }
@@ -592,6 +598,7 @@ const api = createServer(async (req, res) => {
       revision: '2', offeredAt: recordedAt, expiresAt: '2099-01-01T00:00:00.000Z', workspaceBindingRef: 'workspace/sample', decidedAt: recordedAt, endedAt: null }] });
   if (req.url === `/v1/applications/${appId}/support`) return json({ contract: 'accesslobby.application-support.v0.1',
     application: { id: appId, clientId: ownedApp.clientId, name: ownedApp.name }, siteHost: 'app.shop.com', contact: 'mailto:help@shop.com', version: 1, updatedAt: recordedAt, hidden: false, canChange: true });
+  if (req.url === '/v1/application-requests') return json(applicationRequests());
   if (req.url === '/v1/application-tests') {
     const made = (id, clientId, name, state) => ({ id, clientId, name, redirectUri: 'http://localhost:3000/callback', logoutUri: 'http://localhost:3000/', createdAt: recordedAt, state });
     return json({ contract: 'accesslobby.test-applications.v0.1', limit: 5,
@@ -849,7 +856,7 @@ try {
   const token = await new EncryptJWT({ accessToken: 'ui-test-only' }).setProtectedHeader({ alg: 'dir', enc: 'A256GCM' }).setIssuedAt().setExpirationTime('1h').encrypt(key);
   // Its own line, so that two changes adding pages do not clash on the long lists below.
   const agentPaths = ['/apps/agents', `/apps/agents/${agentId}`, `/apps/manage/${appId}/agents`, `/apps/manage/${appId}/market`, '/apps/record'];
-  const appToolPaths = [...agentPaths, `/apps/manage/${appId}/support`, `/help/app/${ownedApp.clientId}`, '/apps/manage/agents', '/apps/manage/groups', '/apps/manage/tests', `/apps/manage/agents/${agentId}`, '/apps/sharing', sharingUrl, companyUrl, stoppedUrl, workUrl];
+  const appToolPaths = [...agentPaths, `/apps/manage/${appId}/support`, `/help/app/${ownedApp.clientId}`, '/apps/manage/agents', '/apps/manage/groups', '/apps/manage/tests', '/apps/manage/requests', `/apps/manage/agents/${agentId}`, '/apps/sharing', sharingUrl, companyUrl, stoppedUrl, workUrl];
   const session = () => context.addCookies([{ name: 'al-session', value: token, url: origin, httpOnly: true, sameSite: 'Lax' }]);
   await session();
   const rememberedAt = Math.floor(Date.now() / 1000), rememberedList = await new EncryptJWT({ contract: 'accesslobby.remembered-accounts.v0.1', accounts: [
@@ -1229,6 +1236,31 @@ try {
     assert((await list.locator('code').first().innerText()).includes('OIDC_CLIENT_ID=test-0123456789abcdef'));
     assert.equal(await list.getByRole('button', { name: 'End test app Shop (test)', exact: true }).count(), 1);
   });
+  await check('requests for your apps: each app leads to its answers, and the email choice says what happens', async () => {
+    try {
+      for (const width of [320, 390, 1366]) {
+        await page.setViewportSize({ width, height: 900 });
+        for (const [state, choice] of Object.entries({ off: { on: false, sending: true, failed: false }, on: { on: true, sending: false, failed: false }, stopped: { on: true, sending: true, failed: true } })) {
+          Object.assign(requestEmail, choice);
+          await page.goto(`${origin}/apps/manage/requests`);
+          await page.getByRole('heading', { name: 'Email about new requests', exact: true }).waitFor();
+          assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `${state} ${width}`);
+          await page.screenshot({ path: resolve(artifacts, `app-requests-${state}-${width}.png`), fullPage: true });
+        }
+      }
+      const list = page.getByRole('region', { name: 'Apps with requests' });
+      assert.equal(await list.getByRole('link', { name: `Answer 2 people for ${ownedApp.name}`, exact: true }).getAttribute('href'), `/apps/manage/${appId}/grants#asked`);
+      assert.equal(await list.getByRole('link', { name: `Answer 1 service or AI agent for ${ownedApp.name}`, exact: true }).getAttribute('href'), `/apps/manage/${appId}/agents`);
+      await page.getByRole('button', { name: 'Turn on again', exact: true }).waitFor();
+      Object.assign(requestEmail, { on: true, failed: false });
+      const before = mutations.length;
+      await page.goto(`${origin}/apps/manage/requests`); await page.getByRole('button', { name: 'Turn off', exact: true }).waitFor();
+      await page.getByRole('button', { name: 'Turn off', exact: true }).click();
+      await page.getByText('Emails about new requests are off.', { exact: false }).filter({ visible: true }).waitFor();
+      assert.deepEqual(mutations.slice(before).map(item => item.body), [{ on: false }]);
+      await page.goto(`${origin}/apps/manage`); await page.getByRole('link', { name: 'See them', exact: true }).waitFor();
+    } finally { Object.assign(requestEmail, { on: false, sending: true, failed: false }); mutations.length = 0; await page.setViewportSize({ width: 1366, height: 900 }); }
+  });
   await check('app groups: live and test versions are shown together, and another app can join', async () => {
     for (const width of [390, 1366]) {
       await page.setViewportSize({ width, height: 900 });
@@ -1439,12 +1471,12 @@ try {
     sectionsUnavailable = true;
     try {
       for (const path of [...agentPaths, '/account', '/contexts', '/apps', '/apps/access', '/apps/connected', '/apps/connected/connected-sample-app/organization', '/apps/enter/stock-room', '/apps/manage', `/apps/manage/${appId}`,
-        `/apps/manage/${appId}/grants`, `/apps/manage/${appId}/insights`, '/apps/manage/agents', '/apps/manage/groups', '/apps/manage/tests', `/apps/manage/agents/${agentId}`, '/apps/sharing', sharingUrl, companyUrl, stoppedUrl, workUrl, `/apps/manage/${appId}/connection`, `/apps/manage/${appId}/change`, `/apps/manage/${appId}/keys`, `/apps/manage/${appId}/support`, `/apps/manage/${appId}/listing`, '/switch', '/security', '/security/history', `/organizations/${organizationId}`, structure, `${structure}/${unitIds[1]}`]) {
+        `/apps/manage/${appId}/grants`, `/apps/manage/${appId}/insights`, '/apps/manage/agents', '/apps/manage/groups', '/apps/manage/tests', '/apps/manage/requests', `/apps/manage/agents/${agentId}`, '/apps/sharing', sharingUrl, companyUrl, stoppedUrl, workUrl, `/apps/manage/${appId}/connection`, `/apps/manage/${appId}/change`, `/apps/manage/${appId}/keys`, `/apps/manage/${appId}/support`, `/apps/manage/${appId}/listing`, '/switch', '/security', '/security/history', `/organizations/${organizationId}`, structure, `${structure}/${unitIds[1]}`]) {
         await page.goto(`${origin}${path}`);
         await page.getByText(/could not be (checked|loaded|confirmed)|cannot be checked/).filter({ visible: true }).first().waitFor();
         await page.getByRole('button', { name: /^(Try|Check) again$/ }).filter({ visible: true }).first().waitFor();
         const text = (await page.locator('#main-content').filter({ visible: true }).allInnerTexts()).join(' ');
-        assert.doesNotMatch(text, /No apps listed|No grants|No apps are|not registered|Nobody has signed in|No services or agents|You share nothing|No agent acts for you|Nobody has asked|Nothing shared yet|not enough other apps|Nothing to delete|No outside apps yet|in the past 30 days\./, path);
+        assert.doesNotMatch(text, /No apps listed|No grants|No apps are|not registered|Nobody has signed in|No services or agents|You share nothing|No agent acts for you|Nobody has asked|Nothing waits for you|Nothing shared yet|not enough other apps|Nothing to delete|No outside apps yet|in the past 30 days\./, path);
       }
     } finally { sectionsUnavailable = false; }
     await page.goto(`${origin}/organizations/${otherId}`);

@@ -39,7 +39,7 @@ If you create or join an organisation in AccessLobby we keep the organisation's 
 
 ### 2.3 Apps and access
 
-We keep the list of registered apps, who owns each registration, its web addresses and domain-ownership proof, whether it is active or suspended, and which people have been granted entry to apps that require a grant (who granted it, when, and when it expires). If you register an app, we keep your registration details and review history.
+We keep the list of registered apps, who owns each registration, its web addresses and domain-ownership proof, whether it is active or suspended, and which people have been granted entry to apps that require a grant (who granted it, when, and when it expires). If you register an app, we keep your registration details and review history. If you manage an app and ask us to email you about new requests for it, we also keep your confirmed email address for those emails. We delete it when you turn them off, no longer manage an app or your account is deleted.
 
 ### 2.4 Records of administrative actions
 

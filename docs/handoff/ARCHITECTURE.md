@@ -35,7 +35,7 @@ flowchart TB
 | `iam-config` | Runs once per install: applies and reads back the realm settings | Keycloak |
 | `migrate` | Runs once per install: applies database migrations and makes the API's limited database account | Identity database |
 | `activation-worker` | Registers approved apps in Keycloak, and moves them to an approved new address, with a narrow account ([ADR 034](../adr/034-activation-from-the-operator-console.md)) | Identity database, Keycloak, DNS |
-| `mail-worker` | Sends queued invitation emails ([ADR 037](../adr/037-private-mail-worker.md)). Without the `MAIL_*` settings it sends nothing. Also removes old addresses, and once an hour sharing records that ended 3 years ago ([CNS-007](decisions/CNS-007.md)) | Identity database, mail provider |
+| `mail-worker` | Sends queued invitation emails ([ADR 037](../adr/037-private-mail-worker.md)) and, to app managers who asked for them, emails about new requests ([NOTE-002](decisions/NOTE-002.md)). Without the `MAIL_*` settings it sends nothing. Also removes old addresses, and once an hour sharing records that ended 3 years ago ([CNS-007](decisions/CNS-007.md)) | Identity database, mail provider |
 | `description-writer` | Writes long app descriptions within a spending limit ([DIR-002](decisions/DIR-002.md)). Idle without a provider key | Identity database, AI provider |
 | `iam-db`, `identity-db` | Two separate PostgreSQL 17 databases with separate accounts | Nothing |
 
@@ -101,6 +101,7 @@ At startup it reads [`config.ts`](../../apps/api/src/config.ts), finds the issue
 | Sessions of connected apps | `v1/peer-sessions/*`, `v1/session/end`, `v1/backchannel-logout` | `peer-sessions.ts`, `logout.ts` |
 | May this person enter? | `v1/application-entry`, `v1/my-organizations`, `v1/my-organization-access/check` | `application-grants.ts`, `organization-access.ts` |
 | Asking to be let in ([ENT-001](decisions/ENT-001.md)) | `v1/entry-requests/:clientId` for the person, `v1/applications/:id/entry-requests` for the app's managers | `application-entry-requests.ts` |
+| What waits for an app's managers ([NOTE-002](decisions/NOTE-002.md)) | `v1/application-requests` for both kinds of request, `v1/application-requests/email` for the email about new ones | `application-requests.ts` |
 | Who left an organization | `v1/organizations/:id/departures` ([LEAVE-001](decisions/LEAVE-001.md)) | `organization-departures.ts` |
 | Own account | `v1/account/*`: sessions, devices, connections, responsibilities, export, deletion, terms, recovery, history, identity check result | `account-*.ts`, `verification-results.ts` |
 | Organizations | `v1/organizations/*`, `v1/contexts`, `v1/invitations/*` | `organizations.ts`, `organization-*.ts`, `email-invitations.ts` |
@@ -267,6 +268,7 @@ A simplified picture; the SQL decides. Migrations are applied in the order in [`
 | `093_platform_applications` | Which services may ask for the sign-in of new apps, and which app each asked for (PLT-001). Append-only. |
 | `094_application_entry_requests` | The newest question of each person to each restricted app they were not let into (ENT-001). It never grants entry. Deleted with the account. |
 | `095_company_access_separation` | The row-level security of `089` on 22 more tables ([SEC-010](decisions/SEC-010.md)): app access, jobs, guests, lent access, reviews, membership periods, installations and the staff import. |
+| `096_application_request_emails` | The address of a person who asked for emails about new requests for their apps, and how far those emails got ([NOTE-002](decisions/NOTE-002.md)). Deleted when they turn it off, manage no app any more or close their account. |
 | `100_person_names` | The name on a person's account, copied from their verified token at their own visit, for operators and the managers of apps they use ([NAM-002](decisions/NAM-002.md)). Deleted with the account. |
 
 Person status is `active` or `suspended`. Rows are not deleted to suspend someone. IAM and identity use different databases. Do not add a foreign key from one product database to another.

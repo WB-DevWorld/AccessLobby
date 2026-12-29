@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { TLSSocket } from 'node:tls';
+import { applicationRequestMail } from '../src/application-request-mail.js';
 import { invitationMail, mailableOrganizationName } from '../src/invitation-mail.js';
 import { mailConfig, smtpSender } from '../src/mail-sender.js';
 import { parseHourlyMailLimit, parseWebOrigin } from '../src/mail-worker.js';
@@ -96,6 +97,14 @@ test('email leaves only over trusted TLS, and each failure is told apart', async
     assert.match(header, /^From: AccessLobby <no-reply@example\.test>$/m); assert.match(header, /^To: ada@example\.test$/m);
     assert.match(header, /^Auto-Submitted: auto-generated$/m);
     assert.match(header, /^Message-ID: <invitation-6f1c1f2e-0000-4000-8000-000000000001-1@example\.test>$/m);
+    // NOTE-002: the email about new requests goes the same way.
+    const server = await mailServer({ cert, key });
+    try {
+      const notice = applicationRequestMail('owner@example.test', [{ name: 'Stock <b>room</b>', people: 2, services: 0 }], 'https://web.example.test');
+      assert.equal(await smtpSender(server.config, { ca: cert })(notice), 'sent');
+      assert.match(server.messages[0]!, /^To: owner@example\.test$/m); assert.match(server.messages[0]!, /New requests for your apps on AccessLobby/);
+      assert.match(notice.text, /Stock <b>room<\/b>: 2 people\n/); assert(!notice.html.includes('<b>room'));
+    } finally { await server.close(); }
     assert(sent.plain.every(line => /^(EHLO|STARTTLS)/.test(line)), 'nothing but the greeting is sent before TLS');
     for (const [options, trusted, outcome] of [[{}, false, 'unavailable'], [{ startTls: false }, true, 'unavailable'], [{ password: 'other' }, true, 'unavailable'],
       [{ rcpt: '550 no such user' }, true, 'refused'], [{ rcpt: '451 later' }, true, 'retry'], [{ data: '554 not accepted' }, true, 'retry']] as const) {

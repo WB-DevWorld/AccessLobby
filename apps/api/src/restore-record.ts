@@ -32,6 +32,8 @@ export interface RestoreRecord {
   contract: typeof restoreRecordContract | typeof earlierContract; takenAt: string;
   /** Missing only in a record of the release before. */
   access?: EndedAccess;
+  /** People who want emails about requests for their apps (NOTE-002), by ID. Missing in a record of an earlier release. */
+  requestEmails?: string[];
   sharing: StoppedSharing[]; organizations: StoppedOrganization[]; agents: StoppedAgent[]; suspended: SuspendedPerson[]; deletions: DeletionRequest[];
 }
 const lists = ['sharing', 'organizations', 'agents', 'suspended', 'deletions'] as const;
@@ -52,7 +54,8 @@ export async function takeRestoreRecord(pool: Pool): Promise<RestoreRecord> {
       suspended: await rows("SELECT id,status_version,status_change_reference,status_changed_by FROM persons WHERE status='suspended'"),
       // Oldest first, so an earlier request of the same person is closed before a later one is put back.
       deletions: await rows('SELECT id,person_id,status,requested_at,closed_at,closed_by,reference FROM account_deletion_requests ORDER BY requested_at,id'),
-      access: await takeEndedAccess(rows) };
+      access: await takeEndedAccess(rows),
+      requestEmails: (await rows<{ person_id: string }>('SELECT person_id FROM application_request_emails')).map(row => row.person_id) };
     await db.query('COMMIT');
     return record;
   } catch (error) { await db.query('ROLLBACK').catch(() => {}); throw error; }
@@ -66,6 +69,7 @@ export function parseRestoreRecord(text: string): RestoreRecord {
   const record = value as RestoreRecord | null;
   if (!record || typeof record !== 'object' || ![restoreRecordContract, earlierContract].includes(record.contract) || !Number.isFinite(Date.parse(record.takenAt)) ||
       lists.some(name => !Array.isArray(record[name])) ||
+      (record.requestEmails !== undefined && (!Array.isArray(record.requestEmails) || !record.requestEmails.every(validId))) ||
       (record.contract === earlierContract ? record.access !== undefined : !validEndedAccess(record.access))) return fail('invalid_restore_record');
   return record;
 }
@@ -73,7 +77,7 @@ export function parseRestoreRecord(text: string): RestoreRecord {
 export interface RestoreResult {
   contract: typeof restoreRecordContract; takenAt: string; applied: boolean;
   /** What was repeated, or would be. */
-  changes: { sharingStopped: number; organizationSharingStopped: number; agentPermissionsEnded: number; peopleSuspended: number; deletionRequestsAdded: number; deletionRequestsClosed: number } & AccessChanges;
+  changes: { sharingStopped: number; organizationSharingStopped: number; agentPermissionsEnded: number; peopleSuspended: number; deletionRequestsAdded: number; deletionRequestsClosed: number; requestEmailsStopped: number } & AccessChanges;
   /** False for a record of the release before: compare memberships, access, operator roles and keys by hand. */
   accessIncluded: boolean;
   /** Accounts made after the backup are gone with it, and so is everything about them. */
@@ -96,7 +100,7 @@ export async function applyRestoreRecord(pool: Pool, record: RestoreRecord, opti
     // The backup may give the role back to somebody who had lost it.
     if (access?.operatorRoles.some(row => row.person_id === operator && row.role === 'identity_operator')) return fail('identity_operator_required');
     const result: RestoreResult = { contract: restoreRecordContract, takenAt: record.takenAt, applied: options.apply, accessIncluded: access !== undefined,
-      changes: { sharingStopped: 0, organizationSharingStopped: 0, agentPermissionsEnded: 0, peopleSuspended: 0, deletionRequestsAdded: 0, deletionRequestsClosed: 0, ...noAccessChanges() },
+      changes: { sharingStopped: 0, organizationSharingStopped: 0, agentPermissionsEnded: 0, peopleSuspended: 0, deletionRequestsAdded: 0, deletionRequestsClosed: 0, requestEmailsStopped: 0, ...noAccessChanges() },
       peopleNotInBackup: 0, needsAttention: [] };
     const people = new Set((await db.query<{ id: string }>('SELECT id FROM persons WHERE id=ANY($1::uuid[])',
       [[...new Set([...record.sharing.map(row => row.person_id), ...record.suspended.map(row => row.id), ...record.deletions.flatMap(row => [row.person_id, ...(row.closed_by ? [row.closed_by] : [])]),
@@ -110,6 +114,8 @@ export async function applyRestoreRecord(pool: Pool, record: RestoreRecord, opti
     await stopOrganizations(db, record, result, actor);
     result.changes.agentPermissionsEnded = (await db.query(`UPDATE person_agent_permissions p SET ended_at=r.ended_at,end_reason=r.end_reason
       FROM jsonb_to_recordset($1::jsonb) AS r(id uuid,ended_at timestamptz,end_reason text) WHERE p.id=r.id AND p.ended_at IS NULL`, [JSON.stringify(record.agents)])).rowCount ?? 0;
+    // Whoever turned these emails off after the backup must not get them again, and their address goes.
+    if (record.requestEmails) result.changes.requestEmailsStopped = (await db.query('DELETE FROM application_request_emails WHERE person_id<>ALL($1::uuid[])', [record.requestEmails])).rowCount ?? 0;
     if (access) {
       const repeated = await repeatEndedAccess(db, access, record.takenAt, operator, reference, actor);
       Object.assign(result.changes, repeated.changes); result.needsAttention.push(...repeated.attention);

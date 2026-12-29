@@ -85,6 +85,7 @@ import { AuthorityNoticeEndpointStore, startAuthorityNoticeDelivery } from './au
 import { ApplicationGroupStore } from './application-groups.js';
 import { ApplicationSupportStore } from './application-support.js';
 import { ApplicationEntryRequestStore } from './application-entry-requests.js';
+import { ApplicationRequestStore } from './application-requests.js';
 import { AdminMachineIdentityStore } from './machine-identities.js';
 import { VerificationResultStore, verificationServiceId } from './verification-results.js';
 import { OutsideAppStore } from './outside-apps.js';
@@ -207,6 +208,7 @@ export const noticeEndpoints = new AuthorityNoticeEndpointStore(pool);
 startAuthorityNoticeDelivery(pool);
 export const applicationSupport = new ApplicationSupportStore(pool);
 export const entryRequests = new ApplicationEntryRequestStore(pool);
+export const applicationRequests = new ApplicationRequestStore(pool);
 export const applicationGroups = new ApplicationGroupStore(pool);
 export const applicationConnection = new ApplicationConnectionStore(pool);
 export const connectionSignals = new ConnectionSignals(pool);
