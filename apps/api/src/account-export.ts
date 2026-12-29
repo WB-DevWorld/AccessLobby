@@ -111,6 +111,9 @@ export class AccountExportStore extends AccountSessionsStore {
         `SELECT id,status,closing_person_id=$1 AS closing,created_at,confirmed_at,merged_at,ended_at FROM account_merges
           WHERE first_person_id=$1 OR second_person_id=$1 ORDER BY created_at,id LIMIT $2`, [personId, limit]);
       // Company access (038, 051-053): own records only; other people appear by role, never by id.
+      const ownerRequests = await db.query<{ id: string; organization_id: string; organization_name: string; status: string; requested_at: Date; closed_at: Date | null; asked: boolean }>(
+        `SELECT r.id,r.organization_id,o.name AS organization_name,r.status,r.requested_at,r.closed_at,r.asked_by=$1 AS asked FROM organization_owner_requests r
+          JOIN organizations o ON o.id=r.organization_id WHERE r.asked_by=$1 OR r.earlier_owners @> ARRAY[$1::uuid] ORDER BY r.requested_at,r.id LIMIT $2`, [personId, limit]);
       const terms = 'SELECT id FROM organization_membership_periods WHERE person_id=$1';
       const appName = `JOIN organization_installations i ON i.id=r.installation_id JOIN applications a ON a.id=i.application_id
           JOIN organizations o ON o.id=r.organization_id`;
@@ -162,7 +165,7 @@ export class AccountExportStore extends AccountSessionsStore {
       await db.query('COMMIT');
       if (actor.expiresAt! <= Math.floor(Date.now() / 1000)) return fail(401, 'account_session_unauthorized');
       const list = <T, R>(rows: T[], map: (row: T) => R) => rows.slice(0, accountExportListLimit).map(map);
-      const truncated = [links, memberships, units, invitations, names, memberNames, reports, contacts, connections, favourites, grants, entryRequests, members, owned, sessions, events, roles, recoveryKeys, recoveryRequests, merges, choices, accessRequests, jobs, participation, delegations, machines, agentPermissions, agentChanges, sharing, identityChecks, acceptedTerms]
+      const truncated = [links, memberships, units, invitations, names, memberNames, reports, contacts, connections, favourites, grants, entryRequests, members, owned, sessions, events, roles, recoveryKeys, recoveryRequests, merges, ownerRequests, choices, accessRequests, jobs, participation, delegations, machines, agentPermissions, agentChanges, sharing, identityChecks, acceptedTerms]
         .some(result => result.rows.length > accountExportListLimit);
       return {
         contract: accountExportContract,
@@ -203,6 +206,8 @@ export class AccountExportStore extends AccountSessionsStore {
         organizationChoicesForApps: list(choices.rows, row => ({ clientId: row.client_id, organizationId: row.organization_id,
           organizationName: row.name, chosenAt: iso(row.chosen_at) })),
         recoveryKeys: list(recoveryKeys.rows, row => ({ status: row.status, createdAt: iso(row.created_at), endedAt: iso(row.ended_at) })),
+        ownerRequests: list(ownerRequests.rows, row => ({ requestId: row.id, organizationId: row.organization_id, organizationName: row.organization_name,
+          part: row.asked ? 'asked to become an owner' : 'owner at the time', status: row.status, requestedAt: iso(row.requested_at), closedAt: iso(row.closed_at) })),
         recoveryRequests: list(recoveryRequests.rows, row => ({ requestId: row.id, status: row.status, requestedAt: iso(row.requested_at), closedAt: iso(row.closed_at) })),
         accountMerges: list(merges.rows, row => ({ mergeId: row.id, status: row.status, thisAccountCloses: row.closing, startedAt: iso(row.created_at),
           confirmedAt: iso(row.confirmed_at), mergedAt: iso(row.merged_at), endedAt: iso(row.ended_at) })),

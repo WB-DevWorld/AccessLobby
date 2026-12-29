@@ -43,6 +43,9 @@ const bodies: Record<string, ((ids: Ids) => unknown) | null> = {
   'PATCH v1/organizations/:organizationId/members/:personId': () => ({ role: 'administrator' }),
   'DELETE v1/organizations/:organizationId/members/:personId': null,
   'PATCH v1/organizations/:organizationId/profile': () => ({ organizationType: null, businessCategory: null }),
+  'POST v1/organizations/:organizationId/owner-request': () => ({ contact: 'billing' }),
+  'POST v1/organizations/:organizationId/owner-request/actions': ids => ({ action: 'object', requestId: ids.ownerRequestId }),
+  'POST v1/organizations/:organizationId/leaving': () => ({ announce: true }),
   'PATCH v1/organizations/:organizationId/units/:unitId': ids => ({ name: 'Renamed', parentId: null, expectedRevision: ids.unitRevision }),
   'POST v1/organizations/:organizationId/units': () => ({ kind: 'team', name: 'Added', parentId: null }),
   'POST v1/organizations/:organizationId/units/:unitId/close': ids => ({ expectedRevision: ids.unitRevision }),
@@ -193,7 +196,7 @@ test('SEC-010 over HTTP: nobody outside a company reads or changes anything of i
     const name = `${person} ${client}`;
     if (!tokens.has(name)) {
       const now = Math.floor(Date.now() / 1000);
-      tokens.set(name, await new SignJWT({ azp: client, sid: randomUUID(), auth_time: now, typ: 'Bearer' }).setProtectedHeader({ alg: 'RS256', kid: 'fixture' })
+      tokens.set(name, await new SignJWT({ azp: client, sid: randomUUID(), auth_time: now, typ: 'Bearer', acr: '2' }).setProtectedHeader({ alg: 'RS256', kid: 'fixture' })
         .setIssuer(issuer).setAudience('fixture-api').setSubject(person).setIssuedAt(now).setExpirationTime('1h').sign(privateKey));
     }
     return tokens.get(name)!;
@@ -301,6 +304,9 @@ test('SEC-010 over HTTP: nobody outside a company reads or changes anything of i
     const personPermissionId = randomUUID();
     await f.pool.query(`INSERT INTO person_agent_permissions(id,person_id,machine_identity_id,application_id,access,expires_at,asks_before_change)
       VALUES($1,$2,$3,$4,'read',now()+interval '7 days',true)`, [personPermissionId, member, agentId, owned.id]);
+    // Somebody of the company asked to become its owner. No earlier owner is named, because one who signs in here would end it.
+    await f.pool.query(`INSERT INTO organization_owner_requests(id,organization_id,asked_by,status,proof_kind,proof_target,code,earlier_owners,expires_at)
+      VALUES(gen_random_uuid(),$1,$2,'proof','contact','billing','ABCDEFGHJK','{}',now()+interval '30 days')`, [orgId, member]);
     const id = async (table: string, extra = '') => (await one(`SELECT id FROM ${table} WHERE organization_id=$1 ${extra} LIMIT 1`, orgId)).id!;
     return { owner, member, key, ids: { organizationId: orgId, mergeId, installationId, unitId, groupId, termId, personId: member, ownerId: owner, strangerId, kind: 'billing', applicationId: owned.id, identityId,
       clientId, studioClientId, agentId, serviceId, agentRequestId, appRequestId, personPermissionId, configurationHash: application.configurationHash!,
@@ -308,7 +314,7 @@ test('SEC-010 over HTTP: nobody outside a company reads or changes anything of i
       ...Object.fromEntries(await Promise.all([['appKeyId', 'application_keys'], ['pictureId', 'application_pictures'], ['changeId', 'application_change_requests']]
         .map(async ([name, records]) => [name, (await one(`SELECT id FROM ${records} WHERE application_id=$1`, owned.id)).id!]))),
       contactName: `${word} Billing`, contactEmail: `billing@${slug}.example.test`,
-      assignmentId: await id('organization_assignments', `AND source_kind='direct' AND term_id='${termId}'`), requestId: await id('organization_access_requests'), reviewId: await id('access_reviews'),
+      assignmentId: await id('organization_assignments', `AND source_kind='direct' AND term_id='${termId}'`), requestId: await id('organization_access_requests'), ownerRequestId: await id('organization_owner_requests'), reviewId: await id('access_reviews'),
       jobRuleId: await id('organization_job_rules'), unitRuleId: await id('organization_unit_app_rules'), delegationId: await id('organization_delegations'), keyId: await id('staff_import_keys'),
       staffId: await id('staff_import_people'), personInvitationId: await id('organization_invitations'),
       emailInvitationId: await id('organization_email_invitations', "AND email LIKE 'guest@%'"), transferId: (await one('SELECT id FROM application_transfers WHERE to_organization_id=$1', orgId)).id!,

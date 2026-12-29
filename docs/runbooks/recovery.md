@@ -73,9 +73,10 @@ A backup also brings back permissions that people withdrew, accounts they asked 
    | `merge_undone` | This person had undone joining their accounts, but the backup has this account closed | Ask the person to undo it again, from either account, within the days shown there |
 
 6. **Compare the end dates of operator roles by hand** at `/admin/operators`. The record repeats what ended, not a date that was brought forward and has not come yet, and nothing that was given: new members, higher roles and new keys since the backup must be given again. A record that says `suspendedOrganizationsIncluded: false` was made before [ORG-003](../handoff/decisions/ORG-003.md); then compare the suspended organizations at `/admin/organizations` too. A record made by a release before RST-003 says `accessIncluded: false`; then also compare every operator role, and tell organization owners to check their members and access.
-7. Start `iam-gateway` and `web`, check one sign-in, and put `OUTSIDE_APPS_ENABLED` back with the next deployment if the owner had opened it.
-8. **Remove the sign-in accounts again.** The restored sign-in service holds them once more. They wait at `/admin/deletion-requests`, under removals that are not confirmed ([steps](account-deletion.md)).
-9. Delete `restore-record.json`. It holds IDs and dates, no names.
+7. **Decline every open request at `/admin/owner-requests`** as soon as the console works again. The backup may bring back a request that an owner or administrator had already stopped ([OWN-003](../handoff/decisions/OWN-003.md)). The administrator can ask again.
+8. Start `iam-gateway` and `web`, check one sign-in, and put `OUTSIDE_APPS_ENABLED` back with the next deployment if the owner had opened it.
+9. **Remove the sign-in accounts again.** The restored sign-in service holds them once more. They wait at `/admin/deletion-requests`, under removals that are not confirmed ([steps](account-deletion.md)).
+10. Delete `restore-record.json`. It holds IDs and dates, no names.
 
 **Without a record**, keep outside apps switched off until the owner decides, and go through the deletion and suspension tickets since the time of the backup.
 

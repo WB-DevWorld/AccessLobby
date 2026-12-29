@@ -62,6 +62,12 @@ export async function openMerge(db: PoolClient | Pool, personId: string, lock = 
   return (await db.query<MergeRow>(`SELECT ${columns} FROM account_merges g WHERE g.ended_at IS NULL AND (g.first_person_id=$1 OR g.second_person_id=$1) ${lock}`, [personId])).rows[0];
 }
 
+/** For writers elsewhere that must wait: true until the merge ended or its undo days are over. A sitting whose time ran out does not count. */
+export async function mergeUnderWay(db: PoolClient, personId: string): Promise<boolean> {
+  const row = await openMerge(db, personId);
+  return !!row && !proofOver(row);
+}
+
 /** Why an account cannot take part now. The website explains each one. */
 export type MergeBlocker = 'account_suspended' | 'operator_account' | 'recovery_open' | 'deletion_open' | 'staff_import' | 'owner_request_open';
 export async function mergeBlockers(db: PoolClient, personId: string, email: string | null): Promise<MergeBlocker[]> {
@@ -71,14 +77,10 @@ export async function mergeBlockers(db: PoolClient, personId: string, email: str
       EXISTS(SELECT 1 FROM account_deletion_requests d WHERE d.person_id=p.id AND d.status='requested') AS deletion_open,
       EXISTS(SELECT 1 FROM staff_import_people s JOIN organization_memberships m ON m.organization_id=s.organization_id AND m.person_id=p.id AND m.status='active'
         LEFT JOIN organization_email_invitations i ON i.id=s.invitation_id WHERE s.active AND (i.answered_by=p.id OR s.email=lower($2::text))) AS staff_import,
-      false AS owner_request_open
+      EXISTS(SELECT 1 FROM organization_owner_requests q WHERE (q.asked_by=p.id OR q.earlier_owners @> ARRAY[p.id])
+        AND (q.closed_at IS NULL AND q.expires_at>clock_timestamp() OR q.status='completed' AND q.undo_until>clock_timestamp())) AS owner_request_open
     FROM persons p WHERE p.id=$1`, [personId, email])).rows[0];
   if (!row) return ['account_suspended'];
-  // OWN-003: until its own release is on this database there is nothing to ask.
-  if ((await db.query<{ known: boolean }>("SELECT to_regclass('organization_owner_requests') IS NOT NULL AS known")).rows[0]!.known) {
-    row.owner_request_open = (await db.query(`SELECT 1 FROM organization_owner_requests WHERE (closed_at IS NULL OR status='completed' AND undo_until>clock_timestamp())
-      AND (asked_by=$1 OR $1=ANY(earlier_owners)) LIMIT 1`, [personId])).rowCount !== 0;
-  }
   return (Object.keys(row) as MergeBlocker[]).filter(name => row[name]);
 }
 

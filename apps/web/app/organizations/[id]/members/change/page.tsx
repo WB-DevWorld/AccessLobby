@@ -7,6 +7,7 @@ import { LocalTime } from '@/components/local-time';
 import { RetryButton } from '@/components/retry-button';
 import { AccountAccessState, AvailabilityPanel, SurfaceCard } from '@/components/ui';
 import { getCurrentIdentity, identityApi } from '@/lib/current-identity';
+import { leavingNotices } from '@/lib/organization-leaving';
 import { capabilityLabels, loadMemberChangePreview, memberChangeBlocks, memberChangeHref, memberChangeLabels, memberChangeQuery,
   type MemberChange, type MemberChangePerson, type MemberChangePreview } from '@/lib/member-changes';
 import { loadOrganizationOverview, workspaceHref, workspacePath, workspaceUuid } from '@/lib/organization-workspace';
@@ -35,7 +36,8 @@ export default async function MemberChangePage({ params, searchParams }: {
 }) {
   const { id: source } = await params;
   if (!workspaceUuid(source)) notFound();
-  const id = source.toLowerCase(), path = workspacePath(id)!, members = workspaceHref(id, 'members')!, asked = memberChangeQuery(await searchParams);
+  const id = source.toLowerCase(), path = workspacePath(id)!, members = workspaceHref(id, 'members')!, { notice: noticeCode, ...query } = await searchParams, asked = memberChangeQuery(query);
+  const notice = typeof noticeCode === 'string' && Object.hasOwn(leavingNotices, noticeCode) ? leavingNotices[noticeCode] : null;
   const identity = await getCurrentIdentity();
   if (identity.state !== 'ready') return <AccountAccessState result={identity} returnTo={path} />;
   const frame = (children: React.ReactNode, title = 'Check member changes', description = 'Nothing has changed yet.') =>
@@ -54,11 +56,23 @@ export default async function MemberChangePage({ params, searchParams }: {
   const you = identity.person.id.toLowerCase(), leaving = change === 'remove' && data.people.length === 1 && data.people[0]!.personId === you;
   const action = leaving ? `Leave ${name}` : change === 'remove' ? `Remove ${people(allowed.length)}` : `${memberChangeLabels[change]}: ${people(allowed.length)}`;
   const title = leaving ? `Leave ${name}?` : change === 'remove' ? `Remove from ${name}?` : `Change roles in ${name}?`;
+  const own = leaving ? data.people[0]! : null;
   return frame(<>
+    {notice && <p className={`context-alert${notice.role === 'status' ? ' context-success' : ''}`} role={notice.role}>{notice.text}</p>}
     {refused.length > 0 && <SurfaceCard title={allowed.length ? 'Some people cannot be changed' : leaving ? 'You cannot leave yet' : 'This change is not possible'}>
       <ul className="context-list">{refused.map(item => <li key={item.personId}><MemberName organizationId={id} id={item.personId} />{item.personId === you && ' · You'}{item.role && ` · ${item.role}`}
         <p>{memberChangeBlocks[item.blocked!]}</p></li>)}</ul>
+      {own?.blocked === 'managers_required' && <p>{own.role === 'owner' ? <>Make another member administrator or owner first. <Link className="text-link inline-text-link" href={members}>Choose members</Link></>
+        : 'Ask an owner to name someone in your place. If they do not, you can leave 14 days after you say here that you want to go.'}</p>}
       {allowed.length > 0 && <p><Link className="button button-secondary" href={memberChangeHref(id, { change, people: allowed.map(item => item.personId) })}>Continue without them</Link></p>}
+    </SurfaceCard>}
+    {own && own.role === 'administrator' && (own.blocked === 'managers_required' || data.leavesFrom) && <SurfaceCard title={data.leavesFrom ? 'You said that you are leaving' : 'Say that you are leaving'}>
+      <p>{data.leavesFrom ? <>The owners and administrators see it. {own.blocked && <>Come back to this page from <LocalTime value={data.leavesFrom} /> to leave without a replacement.</>}</>
+        : 'The owners and administrators see it at once. Until you go, you stay an administrator.'}</p>
+      <ActionForm action={`${path}/members/leaving/action`} method="post" pendingLabel="Saving…">
+        <input type="hidden" name="announce" value={data.leavesFrom ? 'no' : 'yes'} />
+        <button className="button button-secondary" type="submit">{data.leavesFrom ? 'I am staying after all' : 'Say that I am leaving'}</button>
+      </ActionForm>
     </SurfaceCard>}
     {allowed.length > 0 && <SurfaceCard title="What will change">
       <ul className="context-list">{allowed.map(item => <li key={item.personId}>

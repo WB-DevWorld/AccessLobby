@@ -1,4 +1,5 @@
 import type { AuthenticatedSubject } from './auth.js';
+import { leavingAllowedAt, mustNameReplacement, protectedEarlierOwners } from './organization-managers.js';
 import { OrganizationError, validId, type OrganizationRole, type OrganizationStore } from './organizations.js';
 
 /**
@@ -10,7 +11,8 @@ export const memberChangesContract = 'accesslobby.organization-member-changes.v0
 export const memberChangeLimit = 25;
 const listedApps = 10;
 export type MemberChange = 'remove' | OrganizationRole;
-export type MemberChangeBlock = 'not_a_member' | 'permission' | 'last_owner' | 'no_change' | 'person_unavailable' | 'yourself';
+export type MemberChangeBlock = 'not_a_member' | 'permission' | 'last_owner' | 'no_change' | 'person_unavailable' | 'yourself' |
+  'managers_required' | 'earlier_owner';
 const fail = (status: number, code: string): never => { throw new OrganizationError(status, code); };
 const isRole = (value: unknown): value is OrganizationRole => value === 'owner' || value === 'administrator' || value === 'member';
 const isChange = (value: unknown): value is MemberChange => value === 'remove' || isRole(value);
@@ -76,6 +78,11 @@ export class MemberChangesStore {
       const entry = change !== 'remove' ? [] : (await db.query<{ person_id: string; name: string }>(`SELECT g.person_id,a.name FROM application_grants g
         JOIN applications a ON a.id=g.application_id WHERE a.owner_organization_id=$1 AND g.person_id=ANY($2::uuid[]) AND g.status='active'
         ORDER BY lower(a.name),a.id`, [orgId, ids])).rows;
+      // OWN-004: leaving waits for a replacement. OWN-003: a returned owner is safe for a while after a rescue.
+      const own = rows.find(item => item.person_id === self), leaving = change === 'remove' && ids.includes(self) && own;
+      const replace = leaving ? await mustNameReplacement(db, orgId, self, own.role, false) : false;
+      const leavesFrom = leaving ? await leavingAllowedAt(db, orgId, self) : null;
+      const safeOwners = await protectedEarlierOwners(db, orgId);
       const list = ids.map(personId => {
         const row = rows.find(item => item.person_id === personId);
         const refuse = (blocked: MemberChangeBlock) => ({ personId, role: row?.role ?? null, joinedAt: row?.joined_at.toISOString() ?? null, blocked,
@@ -87,8 +94,10 @@ export class MemberChangesStore {
         if (change !== 'remove' && !row.active) return refuse('person_unavailable');
         if (row.role === 'owner' && change !== 'owner') {
           if (![...owners].some(owner => owner !== personId)) return refuse('last_owner');
+          if (personId !== self && safeOwners.includes(personId)) return refuse('earlier_owner');
           owners.delete(personId);
         }
+        if (personId === self && replace) return refuse('managers_required');
         if (change === 'owner') owners.add(personId);
         const invitationsWithdrawn = change === 'owner' ? 0 : row.administrator_invitations + (change === 'administrator' ? 0 : row.member_invitations);
         return { personId, role: row.role, joinedAt: row.joined_at.toISOString(), blocked: null, invitationsWithdrawn,
@@ -98,6 +107,7 @@ export class MemberChangesStore {
           entryEnds: entry.filter(item => item.person_id === personId).map(item => item.name) };
       });
       return { contract: memberChangesContract, organizationId: orgId.toLowerCase(), viewerRole, change, people: list,
+        ...(leavesFrom ? { leavesFrom: leavesFrom.toISOString() } : {}),
         organizationApps: { total: apps[0]?.total ?? 0, names: apps.map(app => app.name) } };
     });
   }
@@ -110,7 +120,7 @@ export class MemberChangesStore {
     const preview = await this.preview(actor, orgId, change, ids, auth);
     if (preview.people.some((item, index) => item.role !== null && item.role !== roles[index] && item.blocked !== 'no_change')) return fail(409, 'stale_member_role');
     const blocked = preview.people.find(item => item.blocked !== null);
-    if (blocked) return fail(409, blocked.blocked === 'last_owner' ? 'last_owner' : 'member_change_blocked');
+    if (blocked) return fail(409, blocked.blocked === 'last_owner' || blocked.blocked === 'managers_required' ? blocked.blocked : 'member_change_blocked');
     const results: { personId: string; status: 'changed' | 'not_changed'; error?: string }[] = [];
     for (const [index, personId] of ids.entries()) {
       try {

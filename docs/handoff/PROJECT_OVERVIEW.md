@@ -53,8 +53,8 @@ AccessLobby signs people in itself. It takes no sign-in from social networks. Th
 | --- | --- | --- |
 | **Person** | Sign in, manage account, sessions, apps and data | See another person's account |
 | **Organization member** | See the organization, use apps it gives them, ask for access | Change others |
-| **Organization administrator** | Invite and remove members, manage apps and access | Appoint owners or administrators |
-| **Organization owner** | All of that, and appoint administrators and owners | Leave as the only owner |
+| **Organization administrator** | Invite and remove members, manage apps and access | Appoint owners or administrators. If no owner can be reached, ask to become one ([OWN-003](decisions/OWN-003.md)) |
+| **Organization owner** | All of that, and appoint administrators and owners | Leave as the only owner, or leave a company of three or more with fewer than two other people in charge ([OWN-004](decisions/OWN-004.md)) |
 | **App manager** (a person, or an organization's owners and administrators) | Request an app, prove its domain, decide who enters, manage keys and listing | Activate it alone |
 | **Operator** | One or more of the roles below | Act without a record |
 | **Connected app** | Learn who signed in and whether they may enter | List people or read other apps |

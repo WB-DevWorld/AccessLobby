@@ -57,6 +57,7 @@ GET v1/admin/organizations/:organizationId/invitations operator private-read
 GET v1/admin/organizations/:organizationId/members operator private-read
 GET v1/admin/organizations/:organizationId/staff-import operator private-read
 GET v1/admin/organizations/:organizationId/suspension operator private-read
+GET v1/admin/owner-requests operator private-read
 GET v1/admin/page-speed operator private-read
 GET v1/admin/people operator private-read
 GET v1/admin/people/:personId operator private-read
@@ -137,6 +138,7 @@ GET v1/organizations/:organizationId/members accesslobby-web private-read
 GET v1/organizations/:organizationId/notices accesslobby-web private-read
 GET v1/organizations/:organizationId/outside-apps accesslobby-web private-read
 GET v1/organizations/:organizationId/overview accesslobby-web private-read
+GET v1/organizations/:organizationId/owner-request accesslobby-web private-read
 GET v1/organizations/:organizationId/participants accesslobby-web private-read
 GET v1/organizations/:organizationId/sharing-stops accesslobby-web private-read
 GET v1/organizations/:organizationId/staff-import accesslobby-web private-read
@@ -205,6 +207,7 @@ POST v1/admin/organizations/:organizationId/directory operator invitation-write 
 POST v1/admin/organizations/:organizationId/staff-import operator invitation-write 200
 POST v1/admin/organizations/:organizationId/suspension operator invitation-write 200
 POST v1/admin/outside-apps/:applicationId/decision operator invitation-write 200
+POST v1/admin/owner-requests/:requestId/decision operator invitation-write 200
 POST v1/admin/people/:personId/roles operator invitation-write 200
 POST v1/admin/people/:personId/sessions/:handle/end operator invitation-write 200
 POST v1/admin/people/:personId/status operator invitation-write 200
@@ -282,10 +285,13 @@ POST v1/organizations/:organizationId/company-checks accesslobby-web invitation-
 POST v1/organizations/:organizationId/email-invitations accesslobby-web invitation-write
 POST v1/organizations/:organizationId/email-invitations/batch accesslobby-web invitation-write 200
 POST v1/organizations/:organizationId/invitations accesslobby-web invitation-write
+POST v1/organizations/:organizationId/leaving accesslobby-web invitation-write 200
 POST v1/organizations/:organizationId/listing accesslobby-web invitation-write 200
 POST v1/organizations/:organizationId/member-changes accesslobby-web invitation-write 200
 POST v1/organizations/:organizationId/members/:personId/job accesslobby-web invitation-write 200
 POST v1/organizations/:organizationId/members/:personId/participation accesslobby-web invitation-write 200
+POST v1/organizations/:organizationId/owner-request accesslobby-web invitation-write 200
+POST v1/organizations/:organizationId/owner-request/actions accesslobby-web invitation-write 200
 POST v1/organizations/:organizationId/sharing-decisions accesslobby-web invitation-write 200
 POST v1/organizations/:organizationId/sharing-stops/confirmation accesslobby-web invitation-write 200
 POST v1/organizations/:organizationId/staff-import/keys accesslobby-web invitation-write

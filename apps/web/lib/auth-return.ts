@@ -31,7 +31,7 @@ function accountPage(value: unknown): string | null {
   if (agent && agent[0] === value) return value.toLowerCase();
   const permission = /^\/apps\/sharing\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\/[a-z][a-z0-9_]{1,39}(?:\?continue=[A-Za-z0-9_-]{10,64})?$/.exec(value);
   if (permission) return permission[0] === value ? value : null;
-  const company = /^\/organizations\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\/(?:outside-apps(?:\/stopped)?|work-apps)$/.exec(value);
+  const company = /^\/organizations\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\/(?:outside-apps(?:\/stopped)?|work-apps|new-owner)$/.exec(value);
   if (company) return company[0] === value ? value : null;
   const listing = /^\/organizations\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\/listing$/i.exec(value);
   if (listing) return listing[0] === value ? value.toLowerCase() : null;
@@ -59,6 +59,11 @@ function accountListReturn(value: unknown): string | null {
   const link = `/accounts?${new URLSearchParams({ returnTo: known ?? '' })}`;
   return known && known !== '/accounts' && !known.startsWith('/accounts?') && link === value ? link : null;
 }
+/** OWN-003: confirming with a second step returns to a request for a new owner and nowhere else. */
+export function ownerRequestReturn(value: unknown): string | null {
+  const path = accountPage(value);
+  return path?.endsWith('/new-owner') ? path : null;
+}
 export function accountLoginReturn(value: unknown): string | null {
   return accountPage(value) ?? accountListReturn(value);
 }
@@ -67,6 +72,7 @@ export function accountLoginReturn(value: unknown): string | null {
 export function accountLoginDestination(value: unknown): string {
   const path = accountLoginReturn(value);
   if (path?.endsWith('/outside-apps/stopped')) return 'the people who stopped sharing';
+  if (path?.endsWith('/new-owner')) return 'the request for a new owner';
   if (path?.endsWith('/work-apps')) return 'the outside apps your organization uses';
   if (path?.endsWith('/outside-apps')) return 'your company’s outside apps';
   // First: a purpose may be named like the last part of another page.
@@ -113,7 +119,7 @@ export function accountLoginHref(value?: unknown, switchPerson = false): string 
 /** Queryless console pages only: never an action, export, or arbitrary URL. */
 export function operatorLoginReturn(value: unknown): string | null {
   if (typeof value !== 'string' || value.length > 160) return null;
-  if (/^\/admin(?:\/(?:people|operators|organizations|applications|activations|audit|registration|directory|ai|billing|speed|legal|approvals|changes|deletion-requests|recovery-requests|invitation-reports|agents|outside-companies))?$/.test(value)) return value;
+  if (/^\/admin(?:\/(?:people|operators|organizations|applications|activations|audit|registration|directory|ai|billing|speed|legal|approvals|changes|deletion-requests|recovery-requests|owner-requests|invitation-reports|agents|outside-companies))?$/.test(value)) return value;
   const match = /^\/admin\/(people|organizations|applications|activations)\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\/(sessions|relationships|roles|readiness|launch|logo|pictures|signup|suspension|staff-import))?$/i.exec(value);
   if (!match) return null;
   const [, section, id, child] = match.map(part => part?.toLowerCase());

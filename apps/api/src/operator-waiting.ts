@@ -3,13 +3,14 @@ import type { OperatorStore } from './operators.js';
 import { sameAddress } from './application-changes.js';
 
 export const operatorWaitingContract = 'accesslobby.operator-waiting.v0.1' as const;
-export type OperatorQueue = 'recovery' | 'approvals' | 'deletions' | 'reports' | 'agents' | 'changes';
+export type OperatorQueue = 'recovery' | 'approvals' | 'deletions' | 'reports' | 'agents' | 'changes' | 'owners';
 interface QueueRow { queue: OperatorQueue; count: number; since: Date | null; lapses: Date | null }
 
 /** REC-001: what waits for an operator now, on the console's first page.
  * Counts and dates only; each queue's own page shows whose requests they are.
  * A recovery request counts only while an operator can act on it: before the
- * notice, and again once the wait is over. `lapsesAt` is when the first one
+ * notice, and again once the wait is over; an owner request (OWN-003) likewise,
+ * and while a code still has to be sent. `lapsesAt` is when the first one
  * closes by itself. */
 export class OperatorWaitingStore {
   constructor(private readonly operators: OperatorStore) {}
@@ -21,6 +22,9 @@ export class OperatorWaitingStore {
         SELECT 'recovery' AS queue,count(*)::int AS count,min(COALESCE(wait_ends_at,requested_at)) AS since,min(expires_at) AS lapses
           FROM account_recovery_requests WHERE closed_at IS NULL AND expires_at>clock_timestamp()
             AND (wait_ends_at IS NULL OR wait_ends_at<=clock_timestamp())
+        UNION ALL SELECT 'owners',count(*)::int,min(COALESCE(wait_ends_at,proven_at,requested_at)),min(expires_at) FROM organization_owner_requests
+          WHERE closed_at IS NULL AND expires_at>clock_timestamp() AND (status='proven' OR (status='proof' AND proof_kind='contact' AND code_sent_at IS NULL)
+            OR (status='waiting' AND wait_ends_at<=clock_timestamp()))
         UNION ALL SELECT 'approvals',count(*)::int,min(requested_at),min(expires_at) FROM operator_action_requests a
           WHERE status='waiting' AND expires_at>clock_timestamp() AND (kind<>'account_deletion' OR EXISTS(
             SELECT 1 FROM account_deletion_requests d WHERE d.id::text=a.details->>'requestId' AND d.status='requested'))

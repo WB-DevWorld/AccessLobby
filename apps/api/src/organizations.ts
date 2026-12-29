@@ -8,6 +8,7 @@ import { organizationProfile, organizationProfileColumns, type OrganizationProfi
   type OrganizationProfileRow } from './organization-profile.js';
 import { limitToOrganization } from './company-scope.js';
 import { recordDeparture } from './organization-departures.js';
+import { mustNameReplacement, protectedEarlierOwners } from './organization-managers.js';
 import { shownReason } from './organization-suspension.js';
 import { saveMemberName, type MemberListVisibility } from './organization-member-names.js';
 
@@ -363,6 +364,9 @@ export class OrganizationStore {
       const { person, people } = await this.people(db, actor, auth, [target, ...owners]);
       if (people.find(person => person.id === target.toLowerCase())?.status !== 'active') return fail(404, 'member_not_found');
       if (member.rows[0].role === 'owner' && role !== 'owner') this.requireAnotherOwner(people, owners);
+      const self = actor.toLowerCase() === target.toLowerCase();
+      if (role !== 'owner' && !self && (await protectedEarlierOwners(db, orgId)).includes(target.toLowerCase())) return fail(409, 'earlier_owner_protected');
+      if (role === 'member' && self && await mustNameReplacement(db, orgId, target, member.rows[0].role, true)) return fail(409, 'managers_required');
       await db.query('UPDATE organization_memberships SET role = $3 WHERE organization_id = $1 AND person_id = $2', [orgId, target, role]);
       await this.event(db, orgId, actor, `membership.role.${role}`, target);
       await this.revokeIssuedInvitations(db, orgId, actor, target, role === 'owner' ? [] : role === 'administrator' ? ['administrator'] : ['administrator', 'member']);
@@ -375,7 +379,7 @@ export class OrganizationStore {
    * caller holds the organization row FOR UPDATE, which every invitation writer
    * takes first. Acceptance also rechecks, covering inviter suspension and rows
    * stored before this revocation existed. */
-  private async revokeIssuedInvitations(db: PoolClient, orgId: string, actor: string, inviter: string, roles: string[]) {
+  async revokeIssuedInvitations(db: PoolClient, orgId: string, actor: string, inviter: string, roles: string[]) {
     if (!roles.length) return;
     const revoked = await db.query<{ invited_person_id: string }>(`UPDATE organization_invitations SET status = 'revoked', decided_at = clock_timestamp()
       WHERE organization_id = $1 AND invited_by = $2 AND status = 'pending' AND role = ANY($3::text[])
@@ -429,6 +433,8 @@ export class OrganizationStore {
       const { person, people } = await this.people(db, actor, auth, [target, ...owners]);
       if (member.rows[0].role === 'owner') this.requireAnotherOwner(people, owners);
       const status = actor.toLowerCase() === target.toLowerCase() ? 'left' : 'removed';
+      if (status === 'removed' && (await protectedEarlierOwners(db, orgId)).includes(target.toLowerCase())) return fail(409, 'earlier_owner_protected');
+      if (status === 'left' && await mustNameReplacement(db, orgId, target, member.rows[0].role, false)) return fail(409, 'managers_required');
       await db.query('UPDATE organization_memberships SET status = $3, ended_at = now() WHERE organization_id = $1 AND person_id = $2', [orgId, target, status]);
       await this.event(db, orgId, actor, `membership.${status}`, target);
       await recordDeparture(db, orgId, actor, target, status);

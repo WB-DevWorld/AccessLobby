@@ -12,6 +12,7 @@ import type { MailMessage, MailOutcome } from '../src/mail-sender.js';
 import { OperatorStore } from '../src/operators.js';
 import { PersonControlStore } from '../src/person-controls.js';
 import { applyRestoreRecord, parseRestoreRecord, takeRestoreRecord } from '../src/restore-record.js';
+import { OwnerRequestStore } from '../src/owner-requests.js';
 import { companyAccessFixture } from './company-access-fixture.js';
 
 const now = () => Math.floor(Date.now() / 1000), day = 86_400_000;
@@ -353,4 +354,38 @@ test('the emails say what happens, when, and what to do', () => {
     if (kind === 'waiting') assert.match(mail.text, closing ? /This account will close.*8 January 2027 at 10:00 UTC/s : /This account stays/);
     if (kind === 'merged') assert.match(mail.text, /7 February 2027/);
   }
+});
+
+test('OWN-003: an account cannot be in a merge and in a request for a new owner at the same time', async () => {
+  const f = await fixture(); try {
+    const { merges, work, home, pool } = f, organizationId = f.companyA.id;
+    await f.member(organizationId, work.id, 'administrator');
+    await pool.query("UPDATE organization_memberships SET joined_at=now()-interval '60 days' WHERE organization_id=$1 AND person_id=$2", [organizationId, work.id]);
+    await pool.query(`INSERT INTO organization_contacts(organization_id,kind,email,updated_by,updated_at)
+      SELECT $1,'billing','accounts@example.test',person_id,now()-interval '40 days' FROM organization_memberships WHERE organization_id=$1 AND role='owner' LIMIT 1`, [organizationId]);
+    const requests = new OwnerRequestStore(pool, f.organizations), asker = { ...work.actor, acr: '2' };
+    const ask = () => requests.ask(work.id, organizationId, { contact: 'billing' }, asker);
+    // From the first proof on, the request waits.
+    await merges.start(work.id, work.actor, signIn);
+    await assert.rejects(ask(), refusal('account_merge_open'));
+    // A sitting nobody finished holds nothing up.
+    await pool.query("UPDATE account_merges SET proof_ends_at=now()-interval '1 second'");
+    assert.equal((await ask()).request!.askedByYou, true);
+    // The other way round: neither the person who asked nor the owner it is about can join accounts.
+    await assert.rejects(merges.start(work.id, work.actor, signIn), refusal('owner_request_open'));
+    await pool.query('UPDATE organization_owner_requests SET earlier_owners=ARRAY[$1::uuid]', [home.id]);
+    await assert.rejects(merges.start(home.id, home.actor, signIn), refusal('owner_request_open'));
+    // One whose time ran out no longer counts, also before anybody has looked at it.
+    await pool.query("UPDATE organization_owner_requests SET requested_at=now()-interval '40 days',expires_at=now()-interval '1 day'");
+    await merges.start(home.id, home.actor, signIn);
+
+    // A request that opened during the days to object stops the merge.
+    await pool.query('DELETE FROM organization_owner_requests');
+    await f.confirm(); await f.mail();
+    await assert.rejects(ask(), refusal('account_merge_open'));
+    await pool.query(`INSERT INTO organization_owner_requests(id,organization_id,asked_by,status,proof_kind,proof_target,code,earlier_owners,expires_at)
+      VALUES($1,$2,$3,'proof','contact','billing','AAAAABBBBB',ARRAY[$3::uuid],now()+interval '30 days')`, [randomUUID(), organizationId, work.id]);
+    await pool.query("UPDATE account_merges SET wait_ends_at=now()-interval '1 second' WHERE status='waiting'");
+    assert.deepEqual(await f.scheduler.runOnce(), { expired: 0, merged: 0, stopped: 1, finished: 0, failed: 0 });
+  } finally { await f.close(); }
 });
