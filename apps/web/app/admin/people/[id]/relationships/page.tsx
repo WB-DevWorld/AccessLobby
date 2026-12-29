@@ -1,10 +1,10 @@
+import { OperatorPerson } from '@/components/person-name';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { AvailabilityPanel, SurfaceCard } from '@/components/ui';
 import { RetryButton } from '@/components/retry-button';
-import { getAdminContext } from '@/lib/admin';
+import { adminApi, getAdminContext } from '@/lib/admin';
 import { adminUuid } from '@/lib/admin-model';
-import { identityApi } from '@/lib/current-identity';
 import { loadPersonRelationships, parsePersonRelationshipQuery, personRelationshipAuditHref, personRelationshipLabels,
   personRelationshipRecordHref, personRelationshipsHref, type PersonApplication, type PersonMembership,
   type PersonRelationshipSection, type PersonRelationshipsPage } from '@/lib/person-relationships';
@@ -45,13 +45,13 @@ export default async function AdminPersonRelationships({ params, searchParams }:
   if (!query) return <AdminFrame active="people" title="Person relationships" description="Inspect stored memberships and applications.">
     <InvalidAdminQuery /><Link className="text-link" href={`/admin/people/${personId}/relationships`}>First page</Link>
   </AdminFrame>;
-  const records = await loadPersonRelationships(personId, query.section, query.after, identityApi);
+  const records = await loadPersonRelationships(personId, query.section, query.after, adminApi);
   if (records.state === 'signed-out' || records.state === 'forbidden') return <AdminAccessState returnTo={`/admin/people/${(await params).id}/relationships`} context={{ state: records.state }} />;
   if (records.state === 'not-found') notFound();
   return <AdminFrame active="people" title="Person relationships" description="Inspect stored memberships and applications.">
     <div className="context-actions"><Link className="text-link" href={`/admin/people/${personId}`}>Back to person</Link>
       <Link className="text-link" href={personRelationshipAuditHref(personId)!}>Operator history targeting this person</Link></div>
-    <p className="data-mono">{personId}</p>
+    <p><OperatorPerson id={personId} link={false} /></p>
     <SurfaceCard title="Relationships">
       <nav className="admin-sections" aria-label="Person relationship sections">
         {(Object.keys(personRelationshipLabels) as PersonRelationshipSection[]).map(section => <Link key={section}

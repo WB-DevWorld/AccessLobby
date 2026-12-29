@@ -82,7 +82,7 @@ async function request(origin, path, { token, status, headers = {}, csv = false 
     assert.equal(response.headers.get('x-content-type-options'), 'nosniff');
     assert.equal(response.headers.get('x-accesslobby-export-count'), '1');
     assert.equal(response.headers.get('x-accesslobby-export-truncated'), 'false');
-    assert(text.startsWith('"id","occurredAt","action","actorPersonId","targetType","targetId","reference"\r\n'));
+    assert(text.startsWith('"id","occurredAt","action","actorPersonId","targetType","targetId","reference","actorName","targetName"\r\n'));
     assert(text.includes('operator.budget_fixture') && text.includes('request-budget-functional-fixture'));
     return { status: response.status, text };
   }
@@ -187,7 +187,7 @@ try {
   phase = 'migration_apply';
   assert(migrationFiles.length >= 20); // The manifest is the source; no fixed count to edit per migration.
   for (const file of migrationFiles) {
-    assert(/^(?:00[1-6]|0(?:09|[1-9][0-9]))_[a-z_]+\.sql$/.test(file), 'Expected current retained migration manifest');
+    assert(/^(?!00[078]_)[0-9]{3}_[a-z_]+\.sql$/.test(file), 'Expected current retained migration manifest');
     await pool.query(readFileSync(join(apiRoot, 'apps/api/migrations', file), 'utf8'));
   }
   report.migrationsApplied = migrationFiles.length;

@@ -23,7 +23,7 @@ export default async function Trust() {
       <li>Your name, email address and sign-in methods, in the sign-in service.</li>
       <li>A scrambled code made from your confirmed email address, so that support can find your account.</li>
       <li>Your email address, only if you manage an app and ask us to email you about new requests for it.</li>
-      <li>Your AccessLobby ID, organizations, connected apps and app access, in a separate database.</li>
+      <li>Your AccessLobby ID, organizations, connected apps and app access, in a separate database, with a copy of the name on your account.</li>
       <li>The apps you mark as favourites, and when you last signed in to each connected app. AccessLobby shows your favourites only to you.</li>
       <li>What an organization records about you as a member: your teams, your job, and whether you are a guest or supplier. We also keep the requests for access you make there, with your reasons, and any access you lend or are lent.</li>
       <li>The name you choose to show to an organization, until you remove it or leave.</li>
@@ -33,11 +33,11 @@ export default async function Trust() {
       <li>Only the cookies needed to run the service. There are no advertising or tracking cookies.</li>
     </ul></section>
     <section aria-labelledby="apps"><h2 id="apps">What connected apps receive</h2>
-      <p>An app you sign in to can receive your name, email address, AccessLobby ID and organization memberships. Each app keeps its own data under its own rules, and AccessLobby does not read it. An app your organization uses can also ask whether you may do a certain thing there.</p>
+      <p>An app you sign in to can receive your name, email address, AccessLobby ID and organization memberships. On AccessLobby, the people who run that app also see your name in their list of who may enter. Each app keeps its own data under its own rules, and AccessLobby does not read it. An app your organization uses can also ask whether you may do a certain thing there.</p>
       <p>See them under <Link href="/apps/connected">Connected apps</Link>. There you can pick the one organization, or none, that an app sees, or disconnect the app. Disconnecting ends AccessLobby sign-in to that app. It does not delete what the app already holds.</p></section>
     <section aria-labelledby="staff"><h2 id="staff">What our operators can do</h2><ul className="check-list">
       <li>Operators need a role for each kind of work. Every change they make is recorded, and those records cannot be edited or deleted through the service.</li>
-      <li>The operator console shows AccessLobby IDs, organizations, apps and sessions, not people’s names or sign-in email addresses. An operator who already knows your whole email address can find your account with it, for example when you ask for help. Each search is recorded. The few people who run the sign-in service can see those. Operators can also read the contacts an organization gives for itself.</li>
+      <li>The operator console shows the name on your account, your AccessLobby ID, organizations, apps and sessions, but not your sign-in email address. An operator who already knows your whole email address can find your account with it, for example when you ask for help. Each search is recorded. The few people who run the sign-in service can see email addresses. Operators can also read the contacts an organization gives for itself.</li>
       <li>An operator can suspend an account. You then cannot use it to enter connected apps.</li>
       <li>When more than one operator could approve it, giving someone a powerful role or completing an account deletion takes two of them, within {facts.approvalDays} days.</li>
     </ul></section>

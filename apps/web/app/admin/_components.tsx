@@ -76,11 +76,11 @@ export function AdminAccessState({ context, returnTo }: { context: Exclude<Admin
 
 export function AdminSearch({ kind, q }: { kind: Exclude<AdminListKind, 'audit'>; q: unknown }) {
   return <form className="context-form admin-search" method="get" action={`/admin/${kind}`} role="search">
-    <label htmlFor="admin-query">{kind === 'people' ? 'AccessLobby ID or beginning of ID' : kind === 'organizations' ? 'Organization name or ID' : 'Application name or client ID'}</label>
+    <label htmlFor="admin-query">{kind === 'people' ? 'Name, or start of the AccessLobby ID' : kind === 'organizations' ? 'Organization name or ID' : 'Application name or client ID'}</label>
     <div className="admin-search-controls"><input id="admin-query" name="q" type="search" maxLength={120} autoCapitalize="none" spellCheck={false}
       defaultValue={typeof q === 'string' && q.length <= 120 ? q : ''} />
       <button className="button button-primary" type="submit">Search</button><Link className="button button-secondary" href={`/admin/${kind}`}>Clear</Link></div>
-    {kind === 'people' && <small>Enter at least four ID characters.</small>}
+    {kind === 'people' && <small>Enter at least two letters of a name, or four characters of an ID.</small>}
   </form>;
 }
 

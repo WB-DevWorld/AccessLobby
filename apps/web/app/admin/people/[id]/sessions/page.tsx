@@ -1,3 +1,4 @@
+import { OperatorPerson } from '@/components/person-name';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ActionForm } from '@/components/action-form';
@@ -23,6 +24,7 @@ export default async function PersonSessions({ params, searchParams }: {
   const canEnd = result && context.access.capabilities.managePeople === true && context.personId !== id && !result.person.protectedOperator;
   return <AdminFrame active="people" title="Participating app sessions" description="View this person’s recorded app associations.">
     <Link className="text-link" href={`/admin/people/${id}`}>Back to person</Link>
+    <p><OperatorPerson id={id} link={false} /></p>
     <p>Ending an association takes effect at the app’s next session check.</p>
     <details className="information-details"><summary>What this list includes</summary>
       <p>Unexpired associations recorded by participating apps. This is not a device list or a complete list of Keycloak sessions.</p>

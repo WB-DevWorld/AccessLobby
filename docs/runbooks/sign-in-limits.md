@@ -14,6 +14,8 @@ How AccessLobby slows down password guessing, and how it keeps those limits from
 
 The gateway's limits are in [`infra/iam-gateway/default.conf`](../../infra/iam-gateway/default.conf). Keycloak's come from the realm: only the switch is in our template, the numbers are its defaults (read on 26.8.4).
 
+**On two servers** ([three-server production](three-server-production.md)) each gateway counts by itself and takes half of each number a minute, rounded down (2 a minute for password resets). The "more at once" part stays whole on each, so that several people behind one address can still sign in at the same moment. `API_COPIES` sets the number of servers, and `infra/iam-gateway/40-share-limits.sh` divides at every start. Keycloak's limit per account is shared by both servers and is not divided.
+
 ## Locking someone else out on purpose
 
 - No account is ever locked for good. The longest wait is 15 minutes, and wrong tries are forgotten 12 hours after the last one.

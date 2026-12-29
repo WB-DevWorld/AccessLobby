@@ -22,7 +22,7 @@ test('the access report is read against its contract and scope; anything unexpec
   const csv = accessReportCsv(report);
   const lines = csv.trimEnd().split('\r\n');
   assert.equal(lines.length, 3);
-  assert.equal(lines[0], 'App,AccessLobby ID,Role,Job,Guest or supplier,Supplier,Guest or supplier until,Access,Why,Until');
+  assert.equal(lines[0], 'App,Name,AccessLobby ID,Role,Job,Guest or supplier,Supplier,Guest or supplier until,Access,Why,Until');
   assert.ok(lines[1]!.includes('Through a group: Editors'));
   assert.ok(lines[2]!.includes(`"'=HYPERLINK(""x""), Ltd"`), 'A value a spreadsheet could run is shown as text');
   assert.equal(accountLoginReturn(`/organizations/${org}/apps/report`), `/organizations/${org}/apps/report`);
@@ -37,7 +37,8 @@ test('the CSV download needs a signed-in owner or administrator and never passes
   assert.equal(response.status, 200);
   assert.equal(response.headers.get('content-type'), 'text/csv; charset=utf-8');
   assert.equal(response.headers.get('x-accesslobby-export-count'), '2');
-  assert.deepEqual(calls, [`/v1/organizations/${org}/access-report`]);
+  assert.equal(calls.length, 2); assert.equal(calls[0], `/v1/organizations/${org}/access-report`);
+  assert.match(calls[1]!, new RegExp(`^/v1/organizations/${org}/member-names\\?ids=`), 'names are read in one call');
   response = await handleAccessReportExport(new Request(`${url}?x=1`), org, { getIdentity: ready, api });
   assert.equal(response.status, 400);
   response = await handleAccessReportExport(new Request(url), org, { getIdentity: ready, api: async () => new Response('{}', { status: 404 }) });

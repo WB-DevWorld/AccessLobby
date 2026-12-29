@@ -1,3 +1,4 @@
+import { afterPerson, nameOrder, nameSearch } from './person-names.js';
 import { lockOperatorClientAuthentication } from './operator-authentication.js';
 import { currentOperatorRole } from './operator-role-status.js';
 import type { Pool, PoolClient } from 'pg';
@@ -130,8 +131,9 @@ export class OperatorStore {
 
   async people(actorId: string, query?: unknown, after?: unknown, status?: unknown, auth?: AuthenticatedSubject) {
     await this.require(actorId, 'read');
-    const q = search(query).toLowerCase();
-    if (q && !/^[0-9a-f][0-9a-f-]{3,35}$/.test(q)) return fail(400, 'invalid_admin_search');
+    // NAM-002: a name, or the start of an ID. "Abed" can be either.
+    const q = search(query), prefix = /^[0-9a-f][0-9a-f-]{3,35}$/i.test(q) ? q.toLowerCase() : null;
+    if (q && [...q].length < 2) return fail(400, 'invalid_admin_search');
     const next = cursor(after);
     const selectedStatus = adminDirectoryStatus('people', status);
     return this.read(actorId, async db => {
@@ -140,9 +142,10 @@ export class OperatorStore {
         (SELECT count(*)::int FROM organization_memberships m JOIN organizations o ON o.id = m.organization_id
           WHERE m.person_id = p.id AND m.status = 'active' AND o.status = 'active') AS organization_count,
         (SELECT count(*)::int FROM applications a WHERE a.owner_person_id = p.id) AS application_count
-        FROM persons p WHERE ($1 = '' OR p.id::text LIKE $1 || '%')
-        AND ($2::uuid IS NULL OR p.id > $2::uuid) AND ($3::text IS NULL OR p.status=$3)
-        ORDER BY p.id LIMIT $4`, [q, next, selectedStatus, pageSize + 1]);
+        FROM persons p LEFT JOIN person_names n ON n.person_id=p.id
+        WHERE ($1::text IS NULL OR n.name ILIKE $1 ESCAPE '\\' OR p.id::text LIKE $5 || '%')
+        AND ${afterPerson('$2', 'n.name', 'p.id')} AND ($3::text IS NULL OR p.status=$3)
+        ORDER BY ${nameOrder('n.name', 'p.id')} LIMIT $4`, [q ? nameSearch(q) : null, next, selectedStatus, pageSize + 1, prefix]);
       const rows = result.rows.slice(0, pageSize);
       return { contract: operatorContract, people: rows.map(row => ({ id: row.id, status: row.status,
         createdAt: iso(row.created_at), organizationCount: row.organization_count, applicationCount: row.application_count })),

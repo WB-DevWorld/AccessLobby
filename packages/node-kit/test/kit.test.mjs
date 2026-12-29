@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { generateKeyPairSync, randomUUID } from 'node:crypto';
 import { beforeEach, test } from 'node:test';
 import { SignJWT, exportJWK, jwtVerify } from 'jose';
-import { createAccessLobby, localPath } from '../index.mjs';
+import { SignInError, createAccessLobby, localPath } from '../index.mjs';
 
 const issuer = 'https://id.test/realms/one', api = 'https://api.test', origin = 'https://app.test', clientId = 'example';
 const signing = generateKeyPairSync('rsa', { modulusLength: 2048 }), appKey = generateKeyPairSync('ec', { namedCurve: 'P-256' });
@@ -239,4 +239,59 @@ test('apps on one host name keep their cookies apart', async () => {
   assert.equal((await app.session(request('/shop', cookie))).state, 'active');
   assert.equal((await kit().session(request('/shop', cookie))).state, 'signed-out', 'the app on the whole host does not read it');
   for (const bad of [{ ...shop, cookiePath: '/shop/' }, { ...shop, cookiePath: '/other' }, { ...shop, cookiePath: '/shop; Domain=evil.test' }, { ...shop, cookiePath: '/a/../shop' }, { cookieName: 'A b' }, { cookieName: '' }]) assert.throws(() => kit(bad), TypeError, JSON.stringify(bad));
+});
+
+const connecting = async (app, account = 'session-1:user-1') => {
+  const response = await app.connect(request('/account/connect'), { account, confirmPath: '/account/connect' }), query = new URL(response.headers.get('location')).searchParams;
+  world.nonce = query.get('nonce'); world.id = { auth_time: Math.floor(clock / 1000), ...world.id };
+  return { query, back: await app.callback(request(`/auth/callback?code=c&state=${query.get('state')}`, cookieOf(response, '__Host-al-flow'))) };
+};
+const confirm = (app, cookie, options, init = {}) => app.finishConnection(request('/account/connect', cookie, { method: 'POST', headers: { origin }, ...init }), { account: 'session-1:user-1', ...options });
+
+test('an account the app already has is connected only after a fresh sign-in and a yes', async () => {
+  let signedIn = 0; const saved = [], app = kit({ onSignIn: () => { signedIn++; } }), { query, back } = await connecting(app);
+  assert.deepEqual([query.get('prompt'), query.get('max_age')], ['login', '0']);
+  assert.equal(back.headers.get('location'), `${origin}/account/connect`);
+  const cookie = cookieOf(back, '__Host-al-connect');
+  assert.deepEqual([signedIn, cookieOf(back, '__Host-al-session'), (await app.sessionFrom(cookie.slice(cookie.indexOf('=') + 1))).state], [0, '', 'signed-out'], 'nobody is signed in yet');
+  const waiting = await app.pendingConnection(request('/', cookie), { account: 'session-1:user-1' });
+  assert.deepEqual([waiting.person.id, waiting.person.email], [personId, 'a@b.test']);
+  const done = await confirm(app, cookie, { returnTo: '/account', save: person => { saved.push(person.id); return { user: 'user-1' }; } });
+  assert.deepEqual([done.status, done.headers.get('location'), saved], [303, `${origin}/account`, [personId]]);
+  assert(done.headers.getSetCookie().some(item => /^__Host-al-connect=;.*Max-Age=0/.test(item)));
+  const current = await session(app, done);
+  assert.deepEqual([current.state, current.data], ['active', { user: 'user-1' }]);
+});
+
+test('another user, another sign-in, another site or a late answer connects nothing', async () => {
+  const app = kit(), { back } = await connecting(app), cookie = cookieOf(back, '__Host-al-connect'), save = () => assert.fail('nothing may be saved');
+  for (const account of ['session-1:user-2', 'session-2:user-1']) {
+    assert.equal(await app.pendingConnection(request('/', cookie), { account }), null);
+    assert.equal((await confirm(app, cookie, { account, save })).status, 400);
+  }
+  assert.equal((await confirm(app, cookie, { save }, { headers: { origin: 'https://evil.test' } })).status, 403);
+  assert.equal((await app.finishConnection(request('/', cookie), { account: 'session-1:user-1', save })).status, 405);
+  assert.equal((await confirm(app, '', { save })).status, 400);
+  clock += 31_000; world.active = false;
+  assert.equal((await confirm(app, cookie, { save })).status, 401, 'the AccessLobby session ended while the page was open');
+  world.active = true; clock += 570_000;
+  assert.equal((await confirm(kit(), cookie, { save })).status, 400, 'after ten minutes the person starts again');
+  await assert.rejects(app.connect(request('/'), { account: '', confirmPath: '/x' }), TypeError);
+  await assert.rejects(app.connect(request('/'), { account: 'a', confirmPath: 'https://evil.test' }), TypeError);
+});
+
+test('an old sign-in or a refused entry never reaches the page that asks', async () => {
+  world.id = { auth_time: Math.floor(clock / 1000) - 60 };
+  let { back } = await connecting(kit());
+  assert.deepEqual([back.status, world.errors, cookieOf(back, '__Host-al-connect')], [400, ['sign_in_not_fresh'], '']);
+  world.id = {}; world.entry = [403, 'application_entry_denied'];
+  ({ back } = await connecting(kit()));
+  assert.deepEqual([back.status, cookieOf(back, '__Host-al-connect')], [403, '']);
+});
+
+test('a person or user with another link gets a clear answer and no session', async () => {
+  const app = kit(), { back } = await connecting(app);
+  const response = await confirm(app, cookieOf(back, '__Host-al-connect'), { save: () => { throw new SignInError('already_connected', 'link_exists'); } });
+  assert.deepEqual([response.status, world.errors, cookieOf(response, '__Host-al-session')], [409, ['link_exists'], '']);
+  assert.match(await response.text(), /already connected/);
 });

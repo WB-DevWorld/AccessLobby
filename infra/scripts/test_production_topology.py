@@ -6,6 +6,7 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -17,7 +18,7 @@ DIFFERENT = {
     "iam": {"environment", "volumes", "ports", "depends_on"},
     "migrate": {"environment", "volumes", "depends_on"},
     "api": {"environment", "volumes", "depends_on"}, "web": {"environment", "volumes"},
-    "activation-worker": {"volumes"}, "description-writer": {"volumes"}, "mail-worker": {"volumes"},
+    "iam-gateway": {"environment"}, "activation-worker": {"volumes"}, "description-writer": {"volumes"}, "mail-worker": {"volumes"},
 }
 
 
@@ -60,6 +61,30 @@ class ProductionTopologyTests(unittest.TestCase):
         self.assertEqual(changed("migrate"), {"DATABASE_URL", "RUNTIME_DATABASE_PASSWORD", "ACTIVATION_WORKER_SECRET"})
         self.assertEqual(changed("api"), {"NODE_EXTRA_CA_CERTS", "API_COPIES"})
         self.assertEqual(changed("web"), {"NODE_EXTRA_CA_CERTS"})
+        copies = {name: self.app["services"][name]["environment"]["API_COPIES"] for name in ("api", "iam-gateway")}
+        self.assertEqual(copies, {"api": "2", "iam-gateway": "2"})
+
+    def test_two_gateways_share_the_rate_of_one(self):
+        source = (ROOT / "infra/iam-gateway/default.conf").read_text(encoding="utf-8")
+
+        rate = re.compile(r"^(limit_req_zone .* rate=)(\d+)(r/m;)$", re.M)
+        self.assertEqual(len(rate.findall(source)), source.count("rate="))
+        half = rate.sub(lambda found: f"{found[1]}{int(found[2]) // 2}{found[3]}", source)
+        with tempfile.TemporaryDirectory() as folder:
+            file = Path(folder, "default.conf")
+            file.write_text(source, encoding="utf-8")
+
+            def start(copies):
+                return subprocess.run(["sh", str(ROOT / "infra/iam-gateway/40-share-limits.sh"), str(file)], capture_output=True, text=True,
+                                      env={"PATH": os.environ["PATH"], **({"API_COPIES": copies} if copies else {})}).returncode
+            self.assertEqual(start(None), 0)
+            self.assertEqual(file.read_text(encoding="utf-8"), source)
+            self.assertEqual(os.listdir(folder), ["default.conf"], "One gateway writes nothing: its file may be read-only")
+            for _ in range(2):  # A restart divides the original, not the half.
+                self.assertEqual(start("2"), 0)
+                self.assertEqual(file.read_text(encoding="utf-8"), half)
+            for wrong in ("0", "10", "two"):
+                self.assertNotEqual(start(wrong), 0)
 
     def test_website_and_api_reach_sign_in_on_their_own_server(self):
         """Otherwise neither server could start while the other is down."""

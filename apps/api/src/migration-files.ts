@@ -93,4 +93,5 @@ export const migrationFiles = [
   '094_application_entry_requests.sql',
   '095_company_access_separation.sql',
   '096_application_request_emails.sql',
+  '100_person_names.sql',
 ] as const;

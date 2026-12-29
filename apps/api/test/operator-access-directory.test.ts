@@ -75,10 +75,12 @@ test('operator directory rejects unknown, repeated and malformed queries after a
     await pool.query("INSERT INTO persons(id,status) VALUES($1,'active')", [actor]);
     await pool.query('INSERT INTO iam_subject_links(issuer,subject,person_id) VALUES($1,$2,$3)', [subject.issuer, subject.subject, actor]);
     await manageOperatorRole(pool, actor, 'grant', 'identity_operator', 'directory-reader-3');
-    for (const query of [{ unknown: 'x' }, { role: ['support_reader'] }, { q: "' OR 1=1" },
-      { state: 'effective' }, { role: 'owner' }, { q: 'abc' }, { q: 'a'.repeat(121) }, { q: '1111\n' }, []]) {
+    for (const query of [{ unknown: 'x' }, { role: ['support_reader'] }, { q: 'a' },
+      { state: 'effective' }, { role: 'owner' }, { q: ['Ama'] }, { q: 'a'.repeat(121) }, { q: '1111\n' }, []]) {
       await assert.rejects(store.list(actor, subject, query), rejected(400, 'invalid_operator_directory_query'));
     }
+    // NAM-002: any other text is a name to look for, and never becomes part of the query itself.
+    for (const q of ["' OR 1=1", '%%', '__', '\\\\']) assert.deepEqual((await store.list(actor, subject, { q })).operators, []);
     await assert.rejects(store.list(actor, subject, { after: 'no-cursor' }), rejected(400, 'invalid_operator_directory_cursor'));
   } finally { await close(); }
 });

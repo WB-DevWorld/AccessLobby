@@ -269,6 +269,7 @@ A simplified picture; the SQL decides. Migrations are applied in the order in [`
 | `094_application_entry_requests` | The newest question of each person to each restricted app they were not let into (ENT-001). It never grants entry. Deleted with the account. |
 | `095_company_access_separation` | The row-level security of `089` on 22 more tables ([SEC-010](decisions/SEC-010.md)): app access, jobs, guests, lent access, reviews, membership periods, installations and the staff import. |
 | `096_application_request_emails` | The address of a person who asked for emails about new requests for their apps, and how far those emails got ([NOTE-002](decisions/NOTE-002.md)). Deleted when they turn it off, manage no app any more or close their account. |
+| `100_person_names` | The name on a person's account, copied from their verified token at their own visit, for operators and the managers of apps they use ([NAM-002](decisions/NAM-002.md)). Deleted with the account. |
 
 Person status is `active` or `suspended`. Rows are not deleted to suspend someone. IAM and identity use different databases. Do not add a foreign key from one product database to another.
 
