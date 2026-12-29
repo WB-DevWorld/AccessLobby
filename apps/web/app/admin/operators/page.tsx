@@ -1,3 +1,4 @@
+import { OperatorPerson, operatorPersonText } from '@/components/person-name';
 import Link from 'next/link';
 import { getAdminContext, getAdminData } from '@/lib/admin';
 import { directoryRoles, operatorDirectoryPath, parseOperatorDirectory } from '@/lib/operator-access-directory';
@@ -20,7 +21,7 @@ export default async function Operators({ searchParams }: { searchParams: Promis
   return <AdminFrame active="operators" title="Operator access" description="Platform grants and their current status.">
     {notice && <p className="context-alert" role="alert">{roleChangeNotices[notice]}</p>}
     <form method="get" className="context-form" action="/admin/operators" role="search">
-      <label htmlFor="operator-id">AccessLobby ID prefix</label><input id="operator-id" name="q" type="search" maxLength={36} defaultValue={typeof query.q === 'string' ? query.q : ''} />
+      <label htmlFor="operator-id">Name, or start of the AccessLobby ID</label><input id="operator-id" name="q" type="search" minLength={2} maxLength={80} defaultValue={typeof query.q === 'string' ? query.q : ''} />
       <label htmlFor="operator-role">Role</label><select id="operator-role" name="role" defaultValue={typeof query.role === 'string' ? query.role : ''}>
         <option value="">All roles</option>{directoryRoles.map(role => <option key={role} value={role}>{roleName(role)}</option>)}</select>
       <label htmlFor="operator-state">Grant status</label><select id="operator-state" name="state" defaultValue={typeof query.state === 'string' ? query.state : 'active'}>
@@ -29,7 +30,7 @@ export default async function Operators({ searchParams }: { searchParams: Promis
     </form>
     {!path ? <InvalidAdminQuery /> : !data ? <AvailabilityPanel title="Operator grants could not be checked" description="Nothing has changed. Please try again." action={<RetryButton />} /> : <>
       <AdminTable label="Operator grants"><thead><tr><th>Person</th><th>Person status</th><th>Matching grants</th></tr></thead><tbody>
-        {data.operators.map(person => <tr key={person.personId}><td><Link href={`/admin/people/${person.personId}`}>{person.personId}</Link>{canManage && <><br /><Link href={personRolesPath(person.personId, null, true)} aria-label={`Roles of ${person.personId}`}>Roles</Link></>}</td><td>{person.personStatus}</td><td>
+        {data.operators.map(person => <tr key={person.personId}><td><OperatorPerson id={person.personId} />{canManage && <><br /><Link href={personRolesPath(person.personId, null, true)} aria-label={`Roles of ${operatorPersonText(person.personId)}`}>Roles</Link></>}</td><td>{person.personStatus}</td><td>
           {person.grants.map(grant => <details key={grant.role}><summary>{roleName(grant.role)} · {grant.effective ? 'Effective' : grant.revokedAt ? 'Revoked' : grant.ended ? 'Ended' : 'Person suspended'}</summary>
             <p>Granted <AdminDate value={grant.grantedAt} /> · {grant.grantReference}</p>{grant.expiresAt && !grant.revokedAt && <p>{grant.ended ? 'Ended' : 'Ends'} <AdminDate value={grant.expiresAt} /></p>}{grant.revokedAt && <p>Revoked <AdminDate value={grant.revokedAt} /> · {grant.revokeReference}</p>}</details>)}
         </td></tr>)}

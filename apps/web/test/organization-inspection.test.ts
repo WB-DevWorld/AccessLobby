@@ -160,14 +160,15 @@ test('roster native GET links preserve combined filters through pagination and d
   assert.deepEqual(parseOrganizationInspectionQuery({ section: 'members', membershipStatus: '', role: '', personIdPrefix: '' }), { section: 'members', filters: {} });
   assert.deepEqual(parseOrganizationInspectionQuery({ section: 'events', after: '9' }), { section: 'events', after: '9', filters: {} });
   for (const invalid of [null, [], { section: ['members', 'events'] }, { section: 'members', after: [personId] }, { section: 'members', after: '' },
-    { section: 'members', name: 'Invented person name' }, { section: 'invitations', ...filters }, { section: 'events', role: '' },
+    { section: 'members', name: 'x' }, { section: 'events', name: 'Ama Mensah' }, { section: 'invitations', ...filters }, { section: 'events', role: '' },
     { section: 'members', role: ['member'] }, { personIdPrefix: '//evil.example' }]) assert.equal(parseOrganizationInspectionQuery(invalid), null);
+  assert.deepEqual(parseOrganizationInspectionQuery({ section: 'members', name: ' Ama Mensah ' }), { section: 'members', filters: { name: 'Ama Mensah' } });
   assert.equal(organizationInspectionPath(id, 'members', undefined, { role: ['member'] }), null);
   assert.equal(organizationInspectionPath(id, 'events', undefined, filters), null);
   assert.equal(organizationInspectionHref(id, 'invitations', undefined, filters), null);
 });
 
-test('roster response validation enforces filtered metadata, native key order and requested cursor', () => {
+test('roster response validation enforces filtered metadata, no repeated person and requested cursor', () => {
   const filters = { membershipStatus: 'active', role: 'administrator', personIdPrefix: '2111' };
   assert.deepEqual(parseOrganizationMembers(envelope('members', [member]), id, filters)?.items, [member]);
   for (const invalid of [{ membershipStatus: 'removed' }, { role: 'owner' }, { personIdPrefix: '4111' }, { role: ['administrator'] }]) {
@@ -176,7 +177,7 @@ test('roster response validation enforces filtered metadata, native key order an
   const later = { ...member, personId: '21111111-0000-4000-8000-000000000002' };
   assert.deepEqual(parseOrganizationMembers(envelope('members', [later]), id, filters, personId)?.items, [later]);
   assert.equal(parseOrganizationMembers(envelope('members', [member]), id, filters, personId), null);
-  assert.equal(parseOrganizationMembers(envelope('members', [later, member]), id, filters), null);
+  assert.deepEqual(parseOrganizationMembers(envelope('members', [later, member]), id, filters)?.items, [later, member], 'rows come in the order of names');
   assert.equal(parseOrganizationMembers(envelope('members', [member, member]), id, filters), null);
   assert.equal(parseOrganizationMembers(envelope('members', [member]), id, filters, [personId]), null);
 });

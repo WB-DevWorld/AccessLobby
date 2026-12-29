@@ -568,7 +568,7 @@ const api = createServer(async (req, res) => {
   if (requestUrl.pathname === `/v1/applications/${appId}/grants`) return json({
     contract: 'accesslobby.application-grants.v0.1', application: { id: appId, clientId: ownedApp.clientId,
       name: ownedApp.name, status: 'active', trustClass: 'first_party', admission: 'grant_required' }, nextCursor: null,
-    grants: [{ personId: otherId, personStatus: 'active', status: grantStatus, grantedAt: recordedAt,
+    grants: [{ personId: otherId, name: 'Kofi Boateng', signedIn: true, personStatus: 'active', status: grantStatus, grantedAt: recordedAt,
       grantedByPersonId: personId, expiresAt: null, revokedAt: grantStatus === 'revoked' ? recordedAt : null, expired: false }] });
   if (req.url === `/v1/applications/${appId}/insights`) return json({ contract: 'accesslobby.application-insights.v0.1',
     application: { id: appId, name: ownedApp.name }, countedAt: recordedAt, periodDays: 28, minimum: 5,
@@ -1655,14 +1655,17 @@ try {
   await check('grant/revoke confirmation preserves the chosen action and prevents duplicate POSTs', async () => {
     await page.getByRole('link', { name: 'Choose who can enter', exact: true }).click();
     await page.waitForURL(`**/apps/manage/${appId}/grants`);
-    const revoke = page.getByRole('button', { name: `Revoke entry for ${otherId}`, exact: true });
+    const revoke = page.getByRole('button', { name: `Revoke entry for Kofi Boateng, ID ${otherId.slice(0, 8)}`, exact: true });
+    // NAM-002: the manager reads who it is, and the question before the change says it too.
+    await page.getByRole('rowheader', { name: /Kofi Boateng/ }).waitFor();
+    assert(!(await page.locator('main').innerText()).includes(otherId), 'a whole person ID stands on the page');
     await revoke.click();
     const dialog = page.getByRole('dialog'); await dialog.waitFor();
     assert.equal(await dialog.getByRole('button', { name: 'Cancel', exact: true }).evaluate(el => document.activeElement === el), true);
     await page.keyboard.press('Escape'); assert.equal(mutations.length, 1);
     await revoke.click();
     await dialog.getByRole('button', { name: 'Confirm change', exact: true }).evaluate(el => {
-      const submitter = document.querySelector('button[aria-label="Revoke entry for 44444444-4444-4444-8444-444444444444"]');
+      const submitter = document.querySelector('button[aria-label="Revoke entry for Kofi Boateng, ID 44444444"]');
       el.click(); submitter.click();
     });
     await page.waitForURL(`**/apps/manage/${appId}/grants?notice=revoked`);

@@ -16,6 +16,7 @@ import { PeerSessions } from './peer-sessions.js';
 import { OperatorStore } from './operators.js';
 import { OperatorWaitingStore } from './operator-waiting.js';
 import { ApplicationReviewStore } from './application-reviews.js';
+import { PersonNamesStore } from './person-names.js';
 import { PersonEmailLookupStore } from './person-email-lookup.js';
 import { PersonControlStore } from './person-controls.js';
 import { ApplicationLifecycleStore } from './application-lifecycle.js';
@@ -144,6 +145,7 @@ export const adminStaffImport = new AdminStaffImportStore(pool, operators, staff
 export const staffScim = staffImportHandler(staffImportOn && new StaffDirectory(pool, organizations, staffImportOn), staffImportOn, requestBudgets);
 export const applicationReviews = new ApplicationReviewStore(pool, operators);
 export const personControls = new PersonControlStore(pool, operators);
+export const personNames = new PersonNamesStore(pool);
 export const personEmailLookup = new PersonEmailLookupStore(pool, operators);
 export const adminDeletionRequests = new AdminDeletionRequestsStore(pool, operators);
 export const invitationReports = new InvitationReportsStore(pool, operators);

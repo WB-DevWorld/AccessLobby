@@ -63,7 +63,7 @@ export async function runApplicationGrantsSmoke({ browser, pool, issuer, apiOrig
     await dialog.waitFor({ state: 'visible' });
     await dialog.getByRole('button', { name: 'Confirm change', exact: true }).click(); await finished;
   }
-  function grantRow(person) { return page.getByRole('region', { name: 'Application entry grants', exact: true }).locator('tbody tr').filter({ hasText: person }); }
+  function grantRow(person) { return page.getByRole('region', { name: 'Application entry grants', exact: true }).locator('tbody tr').filter({ hasText: `ID ${person.slice(0, 8)}` }); }
 
   await check('own-app grants real API preserves owner privacy, strict UTC validation and bounded stored-grant pages', async () => {
     await json(apiRoute, foreignToken, 404);
@@ -130,7 +130,7 @@ export async function runApplicationGrantsSmoke({ browser, pool, issuer, apiOrig
 
   await check('native grant renewal and revocation affect only the selected person while foreign owner and CSRF actions fail', async () => {
     const renew = page.waitForURL(url => url.searchParams.get('personId') === actors.target.id);
-    await grantRow(actors.target.id).getByRole('link', { name: 'Renew', exact: true }).click(); await renew;
+    await grantRow(actors.target.id).getByRole('link', { name: `Renew entry for person with ID ${actors.target.id.slice(0, 8)}`, exact: true }).click(); await renew;
     // Next can update the URL before the streamed editor is committed. Wait
     // for the intended person's exact stored grant to reach the visible form.
     await page.waitForFunction(({ person, expiry }) => Array.from(document.querySelectorAll('#grant-editor')).some(form =>
@@ -153,7 +153,7 @@ export async function runApplicationGrantsSmoke({ browser, pool, issuer, apiOrig
     await foreignPage.getByRole('heading', { name: /find your way back/i }).waitFor({ state: 'visible' });
     assert.equal(await foreignPage.getByRole('region', { name: 'Application entry grants', exact: true }).count(), 0);
     assert(!(await foreignPage.content()).includes(actors.target.id)); privateAbsent(await foreignPage.content());
-    await confirm(grantRow(actors.target.id).getByRole('button', { name: `Revoke entry for ${actors.target.id}`, exact: true }), '**/grants?notice=revoked');
+    await confirm(grantRow(actors.target.id).getByRole('button', { name: `Revoke entry for person with ID ${actors.target.id.slice(0, 8)}`, exact: true }), '**/grants?notice=revoked');
     const revoked = (await json(apiRoute, ownerToken)).grants.find(row => row.personId === actors.target.id);
     assert.equal(revoked.status, 'revoked'); assert.equal(revoked.expired, false); assert(revoked.revokedAt);
     await grantRow(actors.target.id).getByText('revoked', { exact: true }).waitFor({ state: 'visible' });

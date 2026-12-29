@@ -1,3 +1,4 @@
+import { OperatorPerson } from '@/components/person-name';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ActionForm } from '@/components/action-form';
@@ -47,7 +48,7 @@ export default async function AdminStaffImportPage({ params, searchParams }: {
           <DataRow label="Working keys">{data.liveKeys}</DataRow>
           <DataRow label="People in the list">{data.people}</DataRow>
           {data.changedAt && <DataRow label="Last changed"><AdminDate value={data.changedAt} /></DataRow>}
-          {data.changedBy && <DataRow label="Changed by" mono>{data.changedBy}</DataRow>}
+          {data.changedBy && <DataRow label="Changed by"><OperatorPerson id={data.changedBy} /></DataRow>}
           {data.reference && <DataRow label="Reference" mono>{data.reference}</DataRow>}
         </dl>
       </SurfaceCard>

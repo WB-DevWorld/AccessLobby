@@ -1,3 +1,4 @@
+import { OperatorPerson } from '@/components/person-name';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ActionForm } from '@/components/action-form';
@@ -23,7 +24,7 @@ export default async function ActivationJob({params,searchParams}:{params:Promis
       <DataRow label="Job ID" mono>{job.id}</DataRow><DataRow label="Client ID" mono>{job.clientId}</DataRow>
       <DataRow label="Job state">{activationStatus(job.status)}</DataRow><DataRow label="Application state">{job.applicationStatus}</DataRow>
       <DataRow label="Attempt">{job.attempt} of {job.maxAttempts}</DataRow><DataRow label="Review reference">{job.reviewReference}</DataRow>
-      <DataRow label="Requested by" mono>{job.requestedBy}</DataRow><DataRow label="Requested"><AdminDate value={job.createdAt}/></DataRow><DataRow label="Updated"><AdminDate value={job.updatedAt}/></DataRow>
+      <DataRow label="Requested by"><OperatorPerson id={job.requestedBy} /></DataRow><DataRow label="Requested"><AdminDate value={job.createdAt}/></DataRow><DataRow label="Updated"><AdminDate value={job.updatedAt}/></DataRow>
     </dl><Link className="text-link" href={`/admin/applications/${job.applicationId}`}>Inspect application configuration</Link></SurfaceCard>
     {job.status==='queued'&&<p>Queued for private checks. The app remains inactive.</p>}
     {job.status==='running'&&<p>Activation is in progress. Refresh for updates.</p>}

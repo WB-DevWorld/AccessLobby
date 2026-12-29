@@ -1,3 +1,4 @@
+import { OperatorPerson } from '@/components/person-name';
 import { ActionForm } from '@/components/action-form';
 import { RetryButton } from '@/components/retry-button';
 import { AvailabilityPanel, DataRow, StatusBadge, SurfaceCard } from '@/components/ui';
@@ -63,7 +64,7 @@ export default async function ApplicationChanges({ searchParams }: { searchParam
         <DataRow label="People on record">{item.application.people}</DataRow>
         <DataRow label="Client ID" mono>{item.application.clientId}</DataRow>
         {item.application.organization && <DataRow label="Organization">{item.application.organization}</DataRow>}
-        <DataRow label="Asked by" mono>{item.yours ? 'You, or an app you manage' : item.requestedBy}</DataRow>
+        <DataRow label="Asked by">{item.yours ? 'You, or an app you manage' : <OperatorPerson id={item.requestedBy} />}</DataRow>
         <DataRow label="Asked"><AdminDate value={item.requestedAt} /></DataRow>
       </dl>
       {item.status !== 'requested' ? <p>{item.problem ? 'The switch did not finish. The owner sees why and can try again.' : 'Nothing more is needed from you.'}</p>

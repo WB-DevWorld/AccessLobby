@@ -417,8 +417,8 @@ export class ApplicationsController extends RequestHandling {
   @Get('v1/applications/:applicationId/grants')
   applicationGrantList(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string) {
     return this.withPerson(req, res, (id, _requestId, actor) => {
-      if (Object.keys(req.query).some(key => key !== 'after')) throw new ApplicationError(400, 'invalid_grant_query');
-      return applicationGrants.list(id, appId, req.query.after, actor);
+      if (Object.keys(req.query).some(key => key !== 'after' && key !== 'q')) throw new ApplicationError(400, 'invalid_grant_query');
+      return applicationGrants.list(id, appId, req.query.after, actor, req.query.q);
     }, true);
   }
 
