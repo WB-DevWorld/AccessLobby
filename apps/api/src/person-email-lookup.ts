@@ -37,6 +37,9 @@ export class PersonEmailLookupStore {
       await db.query('DELETE FROM person_email_lookups WHERE fingerprint=$1 AND person_id<>$2', [fingerprint, personId]);
       await db.query(`INSERT INTO person_email_lookups(person_id,fingerprint) VALUES($1,$2)
         ON CONFLICT (person_id) DO UPDATE SET fingerprint=EXCLUDED.fingerprint,updated_at=clock_timestamp()`, [personId, fingerprint]);
+      // NOTE-002: emails a person asked for follow them to a new address, and leave whoever had it before.
+      await db.query('DELETE FROM application_request_emails WHERE email=$1 AND person_id<>$2', [email, personId]);
+      await db.query('UPDATE application_request_emails SET email=$1,failed_at=NULL,attempts=0 WHERE person_id=$2 AND email<>$1', [email, personId]);
       await db.query('COMMIT');
     } catch (error) { await db.query('ROLLBACK').catch(() => {}); throw error; }
     finally { db.release(); }

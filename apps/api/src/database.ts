@@ -56,3 +56,13 @@ export function createDatabasePool(connectionString: string, reportFailure?: Dat
   });
   return pool;
 }
+
+/** Pool for the background workers. A connection cut while a pass uses it ends
+ * that pass, and the next one opens a new connection. Without a listener on the
+ * client itself, Node would end the whole program: pg removes its own on checkout. */
+export function createWorkerPool(connectionString: string, max: number): Pool {
+  const pool = new Pool({ connectionString, max });
+  pool.on('error', () => { /* A dropped idle connection is retried on the next pass. */ });
+  pool.on('connect', client => { client.on('error', () => { /* The query in progress rejects too. */ }); });
+  return pool;
+}

@@ -9,7 +9,9 @@ export type OwnedApplication = { id: string; clientId: string; name: string; pla
   organization: { id: string; name: string } | null };
 /** registrationOrganizations: organizations the person may register an app for (OWN-001). */
 export type OwnedApplicationPage = { applications: OwnedApplication[]; nextCursor: string | null;
-  registrationOrganizations: { id: string; name: string }[] };
+  registrationOrganizations: { id: string; name: string }[];
+  /** NOTE-002: requests that wait for an answer. Null when the API does not say, which is not the same as none. */
+  waitingRequests: number | null };
 const organization = (v: unknown): v is { id: string; name: string } => record(v) && lifecycleUuid(v.id) && text(v.name, 1, 120);
 const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 const text = (v: unknown, min: number, max: number): v is string => typeof v === 'string' && v.length >= min && v.length <= max && !/[\x00-\x1f\x7f]/.test(v);
@@ -63,6 +65,7 @@ export function parseOwnedApplicationPage(value: unknown, filters: OwnedApplicat
   }
   const registrationOrganizations = value.registrationOrganizations;
   if (!Array.isArray(registrationOrganizations) || registrationOrganizations.length > 50 || !registrationOrganizations.every(organization)) return null;
-  return { applications, nextCursor: value.nextCursor,
+  const waiting = value.waitingRequests;
+  return { applications, nextCursor: value.nextCursor, waitingRequests: Number.isSafeInteger(waiting) && (waiting as number) >= 0 ? waiting as number : null,
     registrationOrganizations: registrationOrganizations.map(org => ({ id: org.id.toLowerCase(), name: org.name })) };
 }

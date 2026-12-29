@@ -1,3 +1,4 @@
+import { OperatorPerson } from '@/components/person-name';
 import Link from 'next/link';
 import { ActionForm } from '@/components/action-form';
 import { RetryButton } from '@/components/retry-button';
@@ -53,8 +54,8 @@ export default async function AdminAgents({ searchParams }: { searchParams: Prom
           <p>{agent.purpose}</p><dl className="admin-detail">
             <DataRow label="Kind">{machineKind(agent.kind)}</DataRow>
             <DataRow label="Status">{machineStatus(agent).label}</DataRow>
-            <DataRow label="Owner"><Link className="text-link" href={`/admin/${agent.owner.type === 'organization' ? 'organizations' : 'people'}/${agent.owner.id}`}>{agent.owner.name ?? <code>{agent.owner.id}</code>}</Link></DataRow>
-            <DataRow label="Responsible person"><Link className="text-link" href={`/admin/people/${agent.responsiblePersonId}`}><code>{agent.responsiblePersonId}</code></Link></DataRow>
+            <DataRow label="Owner">{agent.owner.type === 'organization' ? <Link className="text-link" href={`/admin/organizations/${agent.owner.id}`}>{agent.owner.name ?? 'Organization'}</Link> : <OperatorPerson id={agent.owner.id} />}</DataRow>
+            <DataRow label="Responsible person"><OperatorPerson id={agent.responsiblePersonId} /></DataRow>
             {agent.applications.map(app => <DataRow label="App" key={app.id}><Link className="text-link" href={`/admin/applications/${app.id}`}>{app.name}</Link> · {machineAccess(app.access)}</DataRow>)}
             {agent.otherApplications.map(app => <DataRow label="App of another owner" key={app.id}>{app.name} · {machineAccess(app.access)} · {otherAppLabel[app.state]}</DataRow>)}
             {!agent.requestsApps && !agent.applications.length && !agent.otherApplications.length && <DataRow label="App">None yet. Its owner asks other apps’ owners after your approval.</DataRow>}

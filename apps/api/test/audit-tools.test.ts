@@ -36,8 +36,8 @@ test('CSV quotes every field and neutralizes formula prefixes after whitespace o
   assert.equal(auditCsvCell(null), '""');
   const csv = auditEventsCsv([{ id: '1', occurredAt: '2026-11-28T12:00:00.000Z', actorPersonId: null,
     action: 'application.suspended', targetType: 'application', targetId: randomUUID(), reference: '-formula-reference' }]);
-  assert.ok(csv.startsWith('"id","occurredAt","action","actorPersonId","targetType","targetId","reference"\r\n'));
-  assert.ok(csv.includes('"\'-formula-reference"\r\n'));
+  assert.ok(csv.startsWith('"id","occurredAt","action","actorPersonId","targetType","targetId","reference","actorName","targetName"\r\n'));
+  assert.ok(csv.includes('"\'-formula-reference","",""\r\n'));
   assert.equal(auditEventsCsv([]).split('\r\n').length, 2);
 });
 

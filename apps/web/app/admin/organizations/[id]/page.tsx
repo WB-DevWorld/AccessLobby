@@ -1,3 +1,4 @@
+import { OperatorPerson } from '@/components/person-name';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ActionForm } from '@/components/action-form';
@@ -6,9 +7,9 @@ import { OperatorVerificationAction } from '@/components/operator-verification-a
 import { AvailabilityPanel, DataRow, SurfaceCard } from '@/components/ui';
 import { RetryButton } from '@/components/retry-button';
 import { contactLabel, organizationContactKinds } from '@/lib/organization-contacts';
-import { getAdminContext } from '@/lib/admin';
+import { adminApi, getAdminContext } from '@/lib/admin';
 import { adminUuid } from '@/lib/admin-model';
-import { identityApi } from '@/lib/current-identity';
+
 import { listingDecisionNotices, type OrganizationDirectoryState } from '@/lib/organization-listing';
 import { loadOrganizationInspection } from '@/lib/organization-inspection-data';
 import { organizationEventLabels, organizationInspectionHref, parseOrganizationInspectionQuery, organizationSectionLabels,
@@ -20,9 +21,6 @@ export const dynamic = 'force-dynamic';
 export const metadata = { ...adminMetadata, title: 'Organization · Operator console' };
 type InspectionRow = OrganizationMember | OrganizationInvitation | OrganizationEvent;
 
-function PersonLink({ id }: { id: string }) {
-  return <Link className="text-link data-mono" href={`/admin/people/${id}`}>{id}</Link>;
-}
 function MemberFilters({ id, filters }: { id: string; filters: OrganizationMemberFilters }) {
   return <details className="information-details"><summary>Filters</summary>
     <form className="context-form admin-search" method="get" action={`/admin/organizations/${id}`} role="search" aria-label="Filter organization members">
@@ -33,6 +31,7 @@ function MemberFilters({ id, filters }: { id: string; filters: OrganizationMembe
       <label htmlFor="member-role">Role</label><select id="member-role" name="role" defaultValue={filters.role ?? ''}>
         <option value="">All roles</option><option value="owner">Owner</option><option value="administrator">Administrator</option><option value="member">Member</option>
       </select>
+      <label htmlFor="member-name">Name contains</label><input id="member-name" name="name" minLength={2} maxLength={80} defaultValue={filters.name ?? ''} />
       <label htmlFor="member-person-prefix">Person ID starts with</label><input id="member-person-prefix" name="personIdPrefix" minLength={4} maxLength={36}
         autoCapitalize="none" spellCheck={false} defaultValue={filters.personIdPrefix ?? ''} />
       <div className="context-actions"><button className="button button-primary" type="submit">Apply filters</button>
@@ -48,16 +47,16 @@ function InspectionTable({ section, page }: { section: OrganizationSection; page
     <thead><tr>{(section === 'members' ? ['Person', 'Role', 'Membership status', 'Person status', 'Joined', 'Ended'] : section === 'invitations' ?
       ['Invitation / person', 'Invited by', 'Role', 'Stored status', 'Expires', 'Created / decided'] : ['Event', 'Actor', 'Target', 'Recorded']).map(label => <th scope="col" key={label}>{label}</th>)}</tr></thead>
     <tbody>{page.items.map(row => 'membershipStatus' in row ? <tr key={row.personId}>
-      <th scope="row" className="admin-id"><PersonLink id={row.personId} /></th><td>{row.role}</td><td>{row.membershipStatus}</td><td>{row.personStatus}</td>
+      <th scope="row" className="admin-id"><OperatorPerson id={row.personId} /></th><td>{row.role}</td><td>{row.membershipStatus}</td><td>{row.personStatus}</td>
       <td><AdminDate value={row.joinedAt} /></td><td>{row.endedAt ? <AdminDate value={row.endedAt} /> : 'No end recorded'}</td>
     </tr> : 'pendingExpired' in row ? <tr key={row.id}>
-      <th scope="row" className="admin-id"><span className="data-mono">{row.id}</span><br /><PersonLink id={row.personId} /></th>
-      <td><PersonLink id={row.invitedByPersonId} /></td><td>{row.role}</td>
+      <th scope="row" className="admin-id"><span className="data-mono">{row.id}</span><br /><OperatorPerson id={row.personId} /></th>
+      <td><OperatorPerson id={row.invitedByPersonId} /></td><td>{row.role}</td>
       <td>{row.status}{row.pendingExpired && <><br /><small>Expired; no longer actionable</small></>}</td>
       <td><AdminDate value={row.expiresAt} /></td><td><AdminDate value={row.createdAt} /><br />{row.decidedAt ? <>Decision: <AdminDate value={row.decidedAt} /></> : 'No decision recorded'}</td>
     </tr> : <tr key={row.id}>
       <th scope="row">{organizationEventLabels[row.action]}<br /><small>Event {row.id}</small></th>
-      <td><PersonLink id={row.actorPersonId} /></td><td>{row.targetPersonId ? <PersonLink id={row.targetPersonId} /> : 'No person target'}</td>
+      <td><OperatorPerson id={row.actorPersonId} /></td><td>{row.targetPersonId ? <OperatorPerson id={row.targetPersonId} /> : 'No person target'}</td>
       <td><AdminDate value={row.occurredAt} /></td>
     </tr>)}</tbody>
   </AdminTable>;
@@ -100,8 +99,8 @@ export default async function AdminOrganization({ params, searchParams }: {
   const parser = (value: unknown): OrganizationInspectionPage<InspectionRow> | null => section === 'members' ? parseOrganizationMembers(value, id, memberFilters, after) :
     section === 'invitations' ? parseOrganizationInvitations(value, id) : parseOrganizationEvents(value, id);
   const [detail, records] = await Promise.all([
-    loadOrganizationInspection(id, 'detail', undefined, value => parseOrganizationInspection(value, id), identityApi),
-    loadOrganizationInspection(id, section, after, parser, identityApi, memberFilters),
+    loadOrganizationInspection(id, 'detail', undefined, value => parseOrganizationInspection(value, id), adminApi),
+    loadOrganizationInspection(id, section, after, parser, adminApi, memberFilters),
   ]);
   // A revoked grant or ended session between requests must replace the whole inspection view.
   for (const result of [detail, records]) {
@@ -122,7 +121,7 @@ export default async function AdminOrganization({ params, searchParams }: {
         <DataRow label="Organization ID" mono>{organization.id}</DataRow>
         <DataRow label="Status">{organization.status === 'active' ? 'Active' : 'Suspended'}</DataRow>
         <DataRow label="Created"><AdminDate value={organization.createdAt} /></DataRow>
-        <DataRow label="Created by"><PersonLink id={organization.createdByPersonId} /></DataRow>
+        <DataRow label="Created by"><OperatorPerson id={organization.createdByPersonId} /></DataRow>
       </dl><details className="information-details"><summary>About this organization</summary><p>The name is self-asserted; this record does not verify company status or legal ownership.</p></details>
         <Link className="text-link" href={`/admin/organizations/${organization.id}/staff-import`}>Staff import</Link>{' · '}
         <Link className="text-link" href={`/admin/organizations/${organization.id}/suspension`}>{organization.status === 'active' ? 'Suspend' : 'Suspension'}</Link></SurfaceCard>

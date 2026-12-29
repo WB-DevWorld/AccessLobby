@@ -1,5 +1,3 @@
-import { PWA_UPDATE_SAFE_PATH } from './pwa-update-policy';
-
 /** A deliberately small worker: no identity document or API response enters Cache Storage. */
 export function serviceWorkerSource(buildId: string) {
   return `const BUILD_ID = ${JSON.stringify(buildId)};
@@ -7,8 +5,6 @@ const CACHE_PREFIX = 'accesslobby-static-';
 const CACHE_NAME = CACHE_PREFIX + BUILD_ID;
 const OFFLINE_URL = '/offline.html';
 const STATIC_SHELL = [OFFLINE_URL, '/icons/icon-192.png', '/icons/icon-512.png'];
-const SAFE_UPDATE_PATH = ${JSON.stringify(PWA_UPDATE_SAFE_PATH)};
-let activationInProgress = false;
 let retainedCache;
 let retainedCacheKnown = false;
 const LINEAGE_HEADER = 'X-AccessLobby-Static-Lineage';
@@ -48,32 +44,11 @@ async function previousCache(shell) {
   return (current < 0 ? names : names.slice(0, current)).at(-1);
 }
 
-function neutralWindow(client) {
-  const url = new URL(client.url);
-  return url.origin === self.location.origin && url.pathname === SAFE_UPDATE_PATH;
-}
-
-function checkWindow(client) {
-  return new Promise((resolve) => {
-    const channel = new MessageChannel();
-    const finish = (safe) => {
-      clearTimeout(timer);
-      channel.port1.close();
-      resolve(safe);
-    };
-    const timer = setTimeout(() => finish(false), 1500);
-    channel.port1.onmessage = (event) => finish(event.data?.safe === true);
-    try {
-      client.postMessage({ type: 'ACCESSLOBBY_CHECK_UPDATE_SAFETY' }, [channel.port2]);
-    } catch { finish(false); }
-  });
-}
-
 self.addEventListener('install', (event) => {
   // Cache Storage is optional. A storage failure must not prevent a worker
   // that can still deliver network responses and the neutral offline fallback.
   event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(STATIC_SHELL)).catch(() => {}));
-  // A new worker waits until the application explicitly reaches a safe update boundary.
+  // A new worker waits until a page asks for it (UPD-001).
 });
 
 self.addEventListener('activate', (event) => {
@@ -116,37 +91,18 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('message', (event) => {
-  if (event.data?.type !== 'ACCESSLOBBY_ACTIVATE' || !event.source?.url ||
-      new URL(event.source.url).origin !== self.location.origin) return;
-  const reply = (status) => {
-    event.ports?.[0]?.postMessage({ type: 'ACCESSLOBBY_ACTIVATION_RESULT', status });
-    event.ports?.[0]?.close();
-  };
-  if (activationInProgress) { reply('blocked'); return; }
-  activationInProgress = true;
-  event.waitUntil((async () => {
-    try {
-      const clients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-      if (!clients.some((client) => client.id === event.source.id) ||
-          !neutralWindow(event.source) || !clients.every(neutralWindow)) {
-        reply('blocked'); return;
-      }
-      // Build B's caller has no safety-reply protocol. Its home has no forms;
-      // the URL gate above keeps that first upgrade compatible and bounded.
-      if (event.data.protocol === 2 && !(await Promise.all(clients.map(checkWindow))).every(Boolean)) {
-        reply('blocked'); return;
-      }
-      const checkedIds = new Set(clients.map((client) => client.id));
-      const current = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-      if (!current.some((client) => client.id === event.source.id) ||
-          !current.every((client) => checkedIds.has(client.id) && neutralWindow(client))) {
-        reply('blocked'); return;
-      }
-      await self.skipWaiting();
-      reply('accepted');
-    } catch { reply('failed'); }
-    finally { activationInProgress = false; }
-  })());
+  const type = event.data?.type;
+  if (!event.source?.url || new URL(event.source.url).origin !== self.location.origin) return;
+  const port = event.ports?.[0];
+  if (type === 'ACCESSLOBBY_BUILD') { port?.postMessage(BUILD_ID); port?.close(); }
+  if (type !== 'ACCESSLOBBY_ACTIVATE') return;
+  // Taking over reloads no window. Every page load already comes from the network, and an
+  // older window still finds its own files in the retained cache, so no window is asked first.
+  // Each window reloads itself, when its person chooses to (UPD-001).
+  event.waitUntil(self.skipWaiting().then(() => 'accepted', () => 'failed').then((status) => {
+    port?.postMessage({ type: 'ACCESSLOBBY_ACTIVATION_RESULT', status });
+    port?.close();
+  }));
 });
 
 self.addEventListener('fetch', (event) => {

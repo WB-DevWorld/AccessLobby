@@ -2,23 +2,17 @@ import { actionFailurePage } from './action-failure';
 import { actionNotSavedRedirect } from './auth-return';
 import type { CurrentIdentityResult } from './current-identity-model';
 import { readInvitationForm } from './organization-invitation-action';
+import { initials, shortPersonId } from './person-names';
 import { workspacePath, workspaceUuid, type MemberListVisibility } from './organization-workspace';
+
+export { initials, shortPersonId };
 
 /** NAM-001: names people chose to show to an organization. */
 export const memberNamesContract = 'accesslobby.organization-member-names.v0.1' as const;
 export type MemberNameOption = { personId: string; name: string };
 const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 
-/** Enough of the ID to tell apart two people who typed the same name. */
-export const shortPersonId = (personId: string) => personId.slice(0, 8);
 export const memberLabel = (personId: string, name?: string | null) => name ? `${name}, ID ${shortPersonId(personId)}` : `member with ID ${shortPersonId(personId)}`;
-/** "Ama Mensah" gives AM; one word gives its first letter. */
-export function initials(name: string): string {
-  const words = name.split(/\s+/).filter(word => /[\p{L}\p{N}]/u.test(word));
-  const first = (word?: string) => word?.match(/[\p{L}\p{N}]/u)?.[0]?.toUpperCase() ?? '';
-  return first(words[0]) + (words.length > 1 ? first(words.at(-1)) : '');
-}
-
 export function parseMemberNames(value: unknown, organizationId: string): MemberNameOption[] | null {
   if (!record(value) || value.contract !== memberNamesContract || value.organizationId !== organizationId.toLowerCase() || !Array.isArray(value.names) || value.names.length > 500) return null;
   const names: MemberNameOption[] = [];

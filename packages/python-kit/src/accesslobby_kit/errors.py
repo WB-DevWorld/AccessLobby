@@ -12,6 +12,8 @@ OUTCOMES = {
     "ended": (401, "Your sign-in ended", "It ended before we could finish. Please sign in again."),
     "expired": (400, "This sign-in took too long", "It was already finished, or it was open too long. Please sign in again."),
     "cancelled": (400, "Sign-in was not finished", "Nothing was changed. You can try again."),
+    "not_fresh": (400, "Please sign in once more", "This page needs you to enter your password or use your passkey again. Go back and try once more."),
+    "already_connected": (409, "That account is already connected", "One of these two accounts is connected to a different one. Nothing was changed. Sign in with the other account, or ask the people who run this app."),
     "busy": (429, "Too many tries", "Please wait a minute, then try again."),
     "unavailable": (503, "Sign-in is not available right now", "We could not reach the sign-in service. This does not affect your access. Please try again soon."),
     "signed_in_elsewhere": (503, "You are signed out of this app only", "We could not reach AccessLobby, so other apps in this browser may still be signed in. Open AccessLobby and sign out there."),
@@ -27,7 +29,7 @@ REFUSALS = {
 class SignInError(Exception):
     """``kind`` is one of the outcomes above; ``code`` is a fixed reason that is safe to log.
 
-    ``__cause__`` is your own error from ``on_sign_in``, if there was one. It may hold private data.
+    ``__cause__`` is your own error from ``on_sign_in`` or ``save``, if there was one. It may hold private data.
     """
 
     def __init__(self, kind: str, code: str, request_id: str | None = None) -> None:

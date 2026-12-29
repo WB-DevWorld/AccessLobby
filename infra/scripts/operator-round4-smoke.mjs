@@ -288,7 +288,7 @@ export async function runOperatorRound4Smoke({ browser, pool, issuer, apiOrigin,
     assert.equal(second.nextCursor, null); assert.equal(second.events.length, 3);
     await protectedPage(auditPage, '/admin/audit', 'Operator history');
     await auditPage.locator('details > summary').filter({ hasText: /^Filters$/ }).click();
-    for (const [label, value] of [['Action', 'application.launch_set'], ['Actor AccessLobby ID', actors.launcher.id],
+    for (const [label, value] of [['Action', 'application.launch_set'], ['Their AccessLobby ID', actors.launcher.id],
       ['Target ID', openApp.id], ['Reference contains', 'round4-history'], ['From (UTC)', day], ['Through (UTC)', day]]) {
       await auditPage.getByLabel(label, { exact: true }).fill(value);
     }
@@ -316,7 +316,7 @@ export async function runOperatorRound4Smoke({ browser, pool, issuer, apiOrigin,
     const chunks = []; let bytes = 0;
     for await (const chunk of stream) { bytes += chunk.length; assert(bytes <= 1024 * 1024); chunks.push(chunk); }
     const csv = Buffer.concat(chunks).toString('utf8');
-    assert(csv.startsWith('"id","occurredAt","action","actorPersonId","targetType","targetId","reference"\r\n'));
+    assert(csv.startsWith('"id","occurredAt","action","actorPersonId","targetType","targetId","reference","actorName","targetName"\r\n'));
     assert.equal(csv.trimEnd().split('\r\n').length, 29); assert(csv.includes("\"'-round4-history-fixture-0\""));
     privateAbsent(csv); privateAbsent(await auditPage.content()); scope.nativeCsvDownload = true;
   });

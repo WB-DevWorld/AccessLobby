@@ -3,14 +3,17 @@ import { lifecycleUuid } from './application-lifecycle';
 import { handleApplicationAction } from './application-lifecycle-action';
 import { actionNotSavedRedirect } from './auth-return';
 import { exportFailurePage } from './export-failure';
+import { shownName } from './person-names';
 import type { CurrentIdentityResult } from './current-identity-model';
 
 export const applicationGrantsContract = 'accesslobby.application-grants.v0.1' as const;
 export const applicationGrantsCsvFilename = 'app-entry-grants.csv';
 export const applicationGrantsExportLimit = 1000;
-export const applicationGrantsCsvHeader = '"personId","personStatus","grantStatus","effectiveStatus","grantedAt","grantedByPersonId","expiresAt","revokedAt","entryAllowed"';
+export const applicationGrantsCsvHeader = '"personId","personStatus","grantStatus","effectiveStatus","grantedAt","grantedByPersonId","expiresAt","revokedAt","entryAllowed","name"';
 const grantExportByteLimit = 1024 * 1024;
-export type ApplicationGrant = { personId: string; personStatus: 'active' | 'suspended'; status: 'active' | 'revoked';
+export type ApplicationGrant = { personId: string;
+  /** NAM-002: only for a person who signed in to this app or gave a name when they asked. */
+  name: string | null; signedIn: boolean; personStatus: 'active' | 'suspended'; status: 'active' | 'revoked';
   grantedAt: string; grantedByPersonId: string; expiresAt: string | null; revokedAt: string | null; expired: boolean };
 export type ApplicationGrantsPage = { application: { id: string; clientId: string; name: string; status: 'active'; trustClass: 'first_party'; admission: 'grant_required' };
   grants: ApplicationGrant[]; nextCursor: string | null };
@@ -34,18 +37,26 @@ export function parseApplicationGrants(value: unknown, expectedId: string): Appl
     if (!record(row) || !lifecycleUuid(row.personId) || !lifecycleUuid(row.grantedByPersonId) ||
         !(row.personStatus === 'active' || row.personStatus === 'suspended') || !(row.status === 'active' || row.status === 'revoked') ||
         !utcDate(row.grantedAt) || !nullableDate(row.expiresAt) || !nullableDate(row.revokedAt) || typeof row.expired !== 'boolean' ||
+        !(row.name === undefined || row.name === null || shownName(row.name)) || !(row.signedIn === undefined || typeof row.signedIn === 'boolean') ||
         (row.expired && (row.status !== 'active' || row.expiresAt === null))) return null;
-    grants.push({ personId: row.personId, grantedByPersonId: row.grantedByPersonId, personStatus: row.personStatus, status: row.status,
+    grants.push({ personId: row.personId, name: typeof row.name === 'string' ? row.name : null, signedIn: row.signedIn === true, grantedByPersonId: row.grantedByPersonId, personStatus: row.personStatus, status: row.status,
       grantedAt: row.grantedAt, expiresAt: row.expiresAt, revokedAt: row.revokedAt, expired: row.expired });
   }
   if (new Set(grants.map(row => row.personId)).size !== grants.length ||
       (value.nextCursor !== null && (grants.length !== 25 || grants.at(-1)?.personId !== value.nextCursor))) return null;
   return { application: { id: app.id, clientId: app.clientId, name: app.name, status: 'active', trustClass: 'first_party', admission: 'grant_required' }, grants, nextCursor: value.nextCursor };
 }
-export function applicationGrantsHref(appId: unknown, after?: unknown, personId?: unknown): string | null {
-  if (!lifecycleUuid(appId) || (after !== undefined && !lifecycleUuid(after)) || (personId !== undefined && !lifecycleUuid(personId))) return null;
+const grantSearch = (value: unknown) => value === undefined || typeof value === 'string' && [...value].length <= 80 && [...value.trim()].length !== 1 && !/[\x00-\x1f\x7f]/.test(value);
+/** The part after the path for one page of grants, once applicationGrantsHref accepted the same values. */
+export function applicationGrantsQuery(after: unknown, q: unknown): string {
   const params = new URLSearchParams();
   if (typeof after === 'string') params.set('after', after.toLowerCase());
+  if (typeof q === 'string' && q.trim()) params.set('q', q.trim());
+  return params.size ? `?${params}` : '';
+}
+export function applicationGrantsHref(appId: unknown, after?: unknown, personId?: unknown, q?: unknown): string | null {
+  if (!lifecycleUuid(appId) || (after !== undefined && !lifecycleUuid(after)) || (personId !== undefined && !lifecycleUuid(personId)) || !grantSearch(q)) return null;
+  const params = new URLSearchParams(applicationGrantsQuery(after, q));
   if (typeof personId === 'string') params.set('personId', personId.toLowerCase());
   return `/apps/manage/${appId.toLowerCase()}/grants${params.size ? `?${params}` : ''}`;
 }
@@ -133,12 +144,12 @@ export function validApplicationGrantsCsv(csv: string, count: number): boolean {
       }
       if (!closed || value.length > 120 || /^[\s\p{Cc}\p{Cf}]*[=+\-@]/u.test(value)) return false;
       fields.push(value);
-      if (fields.length > 9) return false;
+      if (fields.length > 10) return false;
       if (csv[index] === ',') { index++; continue; }
       if (csv.slice(index, index + 2) !== '\r\n') return false;
       index += 2; break;
     }
-    if (fields.length !== 9 || !lifecycleUuid(fields[0]) || !['active', 'suspended'].includes(fields[1]!) ||
+    if (fields.length !== 10 || !lifecycleUuid(fields[0]) || !['active', 'suspended'].includes(fields[1]!) ||
         !['active', 'revoked'].includes(fields[2]!) || !['active', 'expired', 'revoked'].includes(fields[3]!) ||
         !utcDate(fields[4]) || !lifecycleUuid(fields[5]) || (fields[6] !== '' && !utcDate(fields[6])) ||
         (fields[7] !== '' && !utcDate(fields[7])) || !['true', 'false'].includes(fields[8]!) ||

@@ -207,7 +207,7 @@ Delivery to an offline peer is not guaranteed. Receipts and short sessions cover
 - Unique constraints on both `(issuer, sub)` and your local user ID must reject a second link. Conflicts stop for manual recovery with an audit trail.
 - Keep your old sign-in working until your real users have a safe way to link.
 
-The public page `/developers/moving` on the AccessLobby website has the whole plan: the table, the steps, asking everyone, retiring the old sign-in and what to do when something goes wrong ([source](../../apps/web/app/developers/moving/page.tsx)).
+The public page `/developers/moving` on the AccessLobby website has the whole plan: the table, the steps, asking everyone, retiring the old sign-in and what to do when something goes wrong. The code kits in `packages/` have the connecting step from their next versions, Node.js 0.4 and PHP and Python 0.2 ([DEV-010](../handoff/decisions/DEV-010.md)) ([source](../../apps/web/app/developers/moving/page.tsx)).
 
 ## 9. Show refusals to people
 

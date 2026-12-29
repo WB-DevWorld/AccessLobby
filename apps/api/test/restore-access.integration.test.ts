@@ -106,7 +106,7 @@ test('rehearsal: staff who were removed and access that was ended stay that way 
     assert(Object.values(await access()).every(Boolean), 'checking changes nothing');
     const applied = run('apply');
     assert.deepEqual(applied.changes, checked.changes);
-    assert.deepEqual(applied.changes, { sharingStopped: 0, organizationSharingStopped: 0, agentPermissionsEnded: 0, peopleSuspended: 0, organizationsSuspended: 1, deletionRequestsAdded: 0, deletionRequestsClosed: 0,
+    assert.deepEqual(applied.changes, { sharingStopped: 0, organizationSharingStopped: 0, agentPermissionsEnded: 0, requestEmailsStopped: 0, peopleSuspended: 0, organizationsSuspended: 1, deletionRequestsAdded: 0, deletionRequestsClosed: 0,
       membershipsEnded: 1, rolesLowered: 1, grantsRevoked: 1, installationsEnded: 1, accessEnded: 3, invitationsClosed: 2, operatorRolesRevoked: 1, machinesStopped: 1, machinePermissionsEnded: 0, keysRemoved: 1 });
     // The old owner is the only owner the backup knows, so a person decides about that shop.
     assert.deepEqual(applied.needsAttention, [{ kind: 'last_owner', organizationId: handed.id, personId: who.oldOwner }, { kind: 'app_without_key', applicationId: app }]);

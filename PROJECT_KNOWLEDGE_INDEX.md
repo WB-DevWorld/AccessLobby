@@ -39,7 +39,7 @@
 | Why was it built this way? | [Architecture decision records](docs/adr/), [decisions, one file each](docs/handoff/decisions/README.md), [decisions up to 22 December](docs/handoff/DECISIONS_LOG.md) |
 | How do accounts, roles and organizations work? | [Account actors and workflows](docs/account-types-and-workflows.md) |
 | What does this word mean? | [Glossary](docs/handoff/GLOSSARY.md) |
-| How should it look and behave? | [Design reference](docs/ui/DESIGN-REFERENCE.md), [completion review](docs/ui/COMPLETION-REVIEW.md), [installable app standard](docs/standards/PWA.md), [UI pack](docs/ui/00-UI-IMPLEMENTATION-README.md) |
+| How should it look and behave? | [Design reference](docs/ui/DESIGN-REFERENCE.md), [completion review](docs/ui/COMPLETION-REVIEW.md), [showing people by name](docs/standards/SHOWING-PEOPLE.md), [installable app standard](docs/standards/PWA.md), [UI pack](docs/ui/00-UI-IMPLEMENTATION-README.md) |
 
 ## Development
 

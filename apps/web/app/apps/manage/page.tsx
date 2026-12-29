@@ -63,9 +63,10 @@ export default async function AppsPage({ searchParams }: { searchParams: Promise
   const notice = Object.hasOwn(notices, noticeKey) ? notices[noticeKey] : null;
   const shared = sharedNames(data?.registrationOrganizations ?? []);
   return <AppShell active="apps" title="Developer tools"
-    description="Connect and manage applications you own." actions={<><Link className="button button-secondary button-compact" href="/apps/manage/groups">App groups</Link><Link className="button button-secondary button-compact" href="/developers">Developer guide</Link><Link className="button button-secondary button-compact" href="/apps">Back to apps</Link></>}
+    description="Connect and manage applications you own." actions={<><Link className="button button-secondary button-compact" href="/apps/manage/requests">Requests</Link><Link className="button button-secondary button-compact" href="/apps/manage/groups">App groups</Link><Link className="button button-secondary button-compact" href="/developers">Developer guide</Link><Link className="button button-secondary button-compact" href="/apps">Back to apps</Link></>}
     personStatus={identity.person.status}>
     {notice && <p className="context-alert" role={["requested", "verified", "granted", "revoked"].includes(noticeKey) ? "status" : "alert"}>{notice}</p>}
+    {!!data?.waitingRequests && <p className="context-alert" role="status">{data.waitingRequests === 1 ? '1 request waits' : `${data.waitingRequests} requests wait`} for your answer. <Link href="/apps/manage/requests">See {data.waitingRequests === 1 ? 'it' : 'them'}</Link></p>}
     <section aria-label="Applications you manage">
       <h2>Applications you manage</h2>
       <form className="context-form" method="get" action="/apps/manage" aria-label="Filter your applications">

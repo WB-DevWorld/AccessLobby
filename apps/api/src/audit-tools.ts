@@ -2,18 +2,19 @@ import type { Pool, PoolClient } from 'pg';
 import { OperatorError, OperatorStore, operatorContract } from './operators.js';
 import type { AuthenticatedSubject } from './auth.js';
 import { validId } from './organizations.js';
+import { idsIn, nameSearch, readPersonNames } from './person-names.js';
 
 export const auditPageLimit = 25;
 export const auditExportLimit = 1000;
-export const auditCsvHeader = '"id","occurredAt","action","actorPersonId","targetType","targetId","reference"';
+export const auditCsvHeader = '"id","occurredAt","action","actorPersonId","targetType","targetId","reference","actorName","targetName"';
 export const auditCsvFilename = 'accesslobby-operator-history.csv';
 export const auditCsvByteLimit = 1024 * 1024;
 
-export type AuditQuery = { action?: string; actorPersonId?: string; targetType?: string; targetId?: string; reference?: string;
+export type AuditQuery = { action?: string; actorPersonId?: string; actorName?: string; targetType?: string; targetId?: string; reference?: string;
   from?: string; to?: string; after?: string };
 export type AuditEvent = { id: string; actorPersonId: string | null; action: string;
   targetType: string; targetId: string; reference: string; occurredAt: string };
-const keys = ['action', 'actorPersonId', 'targetType', 'targetId', 'reference', 'from', 'to', 'after'] as const;
+const keys = ['action', 'actorPersonId', 'actorName', 'targetType', 'targetId', 'reference', 'from', 'to', 'after'] as const;
 const actionPattern = /^(?:operator|application|person|machine_identity)\.[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*){0,3}$/;
 const fail = (code = 'invalid_audit_query'): never => { throw new OperatorError(400, code); };
 
@@ -36,6 +37,7 @@ export function parseAuditQuery(value: unknown): AuditQuery {
     if (!text) continue;
     if (key === 'action' && (text.length > 100 || !actionPattern.test(text))) return fail();
     if (key === 'targetType' && !/^[a-z][a-z0-9_]{0,79}$/.test(text)) return fail();
+    if (key === 'actorName' && ([...text].length < 2 || [...text].length > 80)) return fail();
     if ((key === 'actorPersonId' || key === 'targetId') && !validId(text)) return fail();
     if ((key === 'from' || key === 'to') && !day(text)) return fail();
     if (key === 'after' && (!/^[1-9][0-9]{0,18}$/.test(text) || BigInt(text) > 9223372036854775807n)) return fail('invalid_admin_cursor');
@@ -57,10 +59,11 @@ export function auditCsvCell(value: string | null): string {
   const safe = /^[\s\p{Cc}\p{Cf}]*[=+\-@]/u.test(text) ? `'${text}` : text;
   return `"${safe.replaceAll('"', '""')}"`;
 }
-export function auditEventsCsv(events: readonly AuditEvent[]): string {
+export function auditEventsCsv(events: readonly AuditEvent[], names: ReadonlyMap<string, string> = new Map()): string {
   if (events.length > auditExportLimit) throw new Error('Audit export row limit exceeded');
   const rows = events.map(event => [event.id, event.occurredAt, event.action, event.actorPersonId,
-    event.targetType, event.targetId, event.reference].map(auditCsvCell).join(','));
+    event.targetType, event.targetId, event.reference, names.get(event.actorPersonId ?? '') ?? null,
+    names.get(event.targetId.toLowerCase()) ?? null].map(auditCsvCell).join(','));
   const csv = [auditCsvHeader, ...rows].join('\r\n') + '\r\n';
   if (Buffer.byteLength(csv, 'utf8') > auditCsvByteLimit) throw new Error('Audit export byte limit exceeded');
   return csv;
@@ -88,7 +91,8 @@ export class AuditToolsStore {
       const events = found.slice(0, auditExportLimit).map(present);
       // Serialize while current authority is locked. An export is a bounded read;
       // it writes no history event and cannot include a self-generated row.
-      return { csv: auditEventsCsv(events), count: events.length, truncated: found.length > auditExportLimit };
+      const names = new Map((await readPersonNames(db, idsIn(events))).map(item => [item.personId, item.name]));
+      return { csv: auditEventsCsv(events, names), count: events.length, truncated: found.length > auditExportLimit };
     }, auth);
   }
 
@@ -104,8 +108,10 @@ export class AuditToolsStore {
         AND ($6::date IS NULL OR occurred_at < (($6::date + 1)::timestamp AT TIME ZONE 'UTC'))
         AND ($7::bigint IS NULL OR id < $7::bigint)
         AND ($8::text IS NULL OR target_type=$8)
+        AND ($10::text IS NULL OR actor_person_id IN (SELECT person_id FROM person_names WHERE name ILIKE $10 ESCAPE '\\'))
       ORDER BY id DESC LIMIT $9`, [query.action ?? null, query.actorPersonId ?? null, query.targetId ?? null,
-      literal, query.from ?? null, query.to ?? null, query.after ?? null, query.targetType ?? null, limit]);
+      literal, query.from ?? null, query.to ?? null, query.after ?? null, query.targetType ?? null, limit,
+      query.actorName ? nameSearch(query.actorName) : null]);
     return result.rows;
   }
 }

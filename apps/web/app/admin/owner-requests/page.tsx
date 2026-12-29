@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { ActionForm } from '@/components/action-form';
+import { OperatorPerson } from '@/components/person-name';
 import { RetryButton } from '@/components/retry-button';
 import { AvailabilityPanel, DataRow, SurfaceCard } from '@/components/ui';
 import { getAdminContext, getAdminData } from '@/lib/admin';
@@ -82,19 +83,19 @@ export default async function AdminOwnerRequestsPage({ searchParams }: { searchP
         {data.requests.map(request => <SurfaceCard key={request.id} title={`${request.organizationName}: ${request.status === 'waiting' && Date.parse(request.waitEndsAt!) <= now ? 'Ready to approve' : titles[request.status]}`}><dl className="admin-detail">
           <DataRow label="Request number" mono>{request.id}</DataRow>
           <DataRow label="Organization"><Link className="text-link" href={`/admin/organizations/${request.organizationId}`}>{request.organizationName}</Link> · {request.people} {request.people === 1 ? 'person' : 'people'}</DataRow>
-          <DataRow label="Asked by"><Link className="text-link" href={`/admin/people/${request.askedBy}`}><code>{request.askedBy}</code></Link></DataRow>
+          <DataRow label="Asked by"><OperatorPerson id={request.askedBy} /></DataRow>
           {request.administratorSince && <DataRow label="Administrator since"><AdminDate value={request.administratorSince} /></DataRow>}
-          {request.owners.map(owner => <DataRow key={owner.personId} label="Owner"><Link className="text-link" href={`/admin/people/${owner.personId}`}><code>{owner.personId}</code></Link>
+          {request.owners.map(owner => <DataRow key={owner.personId} label="Owner"><OperatorPerson id={owner.personId} />
             {owner.status === 'suspended' && ' · Suspended'}{owner.signInIds.map(id => <span key={id}><br />Sign-in account ID <code>{id}</code></span>)}</DataRow>)}
           <DataRow label="Proof">{request.proof.kind === 'website' ? `DNS record on ${request.proof.target}` : `Code to the ${ownerContactLabels[request.proof.target as OwnerContactKind]}`}{request.provenAt && <> · accepted <AdminDate value={request.provenAt} /></>}</DataRow>
           {request.website?.addedByAsker && <DataRow label="Take care">The person who asked added the app {request.website.name} themselves. Check that the address really belongs to the organization.</DataRow>}
           <DataRow label="Asked"><AdminDate value={request.requestedAt} /></DataRow>
           {request.notifiedAt && <DataRow label="Message to the owner"><AdminDate value={request.notifiedAt} /></DataRow>}
           <DataRow label="Approvals">{request.approvals.length} of {data.policy.approvals}</DataRow>
-          {request.approvals.map(item => <DataRow key={item.by} label="Approved by"><code>{item.by}</code> · <AdminDate value={item.at} /> · {item.reference}</DataRow>)}
+          {request.approvals.map(item => <DataRow key={item.by} label="Approved by"><OperatorPerson id={item.by} /> · <AdminDate value={item.at} /> · {item.reference}</DataRow>)}
           {ownerRequestIsOpen(request) ? <DataRow label="Closes if unfinished"><AdminDate value={request.expiresAt} /></DataRow>
             : request.closedAt && <DataRow label="Closed"><AdminDate value={request.closedAt} /></DataRow>}
-          {request.closedBy && <DataRow label="Closed by" mono>{request.closedBy}</DataRow>}
+          {request.closedBy && <DataRow label="Closed by"><OperatorPerson id={request.closedBy} /></DataRow>}
           {request.reference && <DataRow label="Change reference" mono>{request.reference}</DataRow>}
         </dl>
         {ownerRequestIsOpen(request) && data.canManage && <NextStep request={request} policy={data.policy} now={now} />}

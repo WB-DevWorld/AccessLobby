@@ -6,8 +6,9 @@ const response = () => ({ contract: 'accesslobby.operator-directory.v0.1', opera
   grants: [{ role: 'support_reader', grantedAt: '2026-11-28T00:00:00.000Z', revokedAt: null, expiresAt: null, ended: false, grantReference: 'qualified-reference', revokeReference: null, effective: true }] }], nextCursor: null });
 test('operator directory paths retain native filters in keyset links and refuse malformed input', () => {
   assert.equal(operatorDirectoryPath({ q: 'ABCD', role: 'identity_operator', state: 'revoked' }, true, id),
-    '/admin/operators?q=abcd&role=identity_operator&state=revoked&after=' + id);
-  for (const input of [{ role: 'owner' }, { state: 'unknown' }, { q: 'abc' }, { after: ['x'] }, { unknown: 'x' }, { q: '%%%' }]) assert.equal(operatorDirectoryPath(input), null);
+    '/admin/operators?q=ABCD&role=identity_operator&state=revoked&after=' + id);
+  for (const input of [{ role: 'owner' }, { state: 'unknown' }, { q: 'a' }, { after: ['x'] }, { unknown: 'x' }]) assert.equal(operatorDirectoryPath(input), null);
+  assert.equal(operatorDirectoryPath({ q: ' Ama Mensah ' }), '/v1/admin/operators?q=Ama+Mensah&state=active');
 });
 test('operator directory only accepts coherent bounded role grants and current effective status', () => {
   assert(parseOperatorDirectory(response()));

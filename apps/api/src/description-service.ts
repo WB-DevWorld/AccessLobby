@@ -9,8 +9,8 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import Anthropic from '@anthropic-ai/sdk';
-import { Pool } from 'pg';
 import { AiSpending, notBilled, type WriterState } from './ai-spending.js';
+import { createWorkerPool } from './database.js';
 import { databaseUrl } from './database-url.js';
 import { anthropicAsk, DescriptionError, writeDescription, type Ask } from './description-writer.js';
 import { DescriptionQueue } from './long-descriptions.js';
@@ -83,8 +83,7 @@ export async function tick(queue: DescriptionQueue, ask: Ask | null, dailyLimit:
 async function main() {
   const connection = databaseUrl();
   if (!connection) throw new Error('DATABASE_URL (or DATABASE_URL_FILE) is required');
-  const pool = new Pool({ connectionString: connection, max: 2 }), queue = new DescriptionQueue(pool), spending = new AiSpending(pool);
-  pool.on('error', () => { /* A dropped idle connection is retried on the next pass. */ });
+  const pool = createWorkerPool(connection, 2), queue = new DescriptionQueue(pool), spending = new AiSpending(pool);
   const dailyLimit = parseDailyLimit(process.env.DESCRIPTION_WRITER_MAX_PER_DAY);
   // A mistyped key must not make a whole deployment look broken: say so and wait.
   let key: string | null = null, keyState = 'not_set_up';

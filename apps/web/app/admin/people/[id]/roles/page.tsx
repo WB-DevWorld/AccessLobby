@@ -1,3 +1,4 @@
+import { OperatorPerson } from '@/components/person-name';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { ActionForm } from '@/components/action-form';
@@ -22,7 +23,7 @@ const headline = (preview: RolePreview) => ({ grant: `Grant ${roleName(preview.r
 function approval(preview: RolePreview) {
   const action = { grant: 'grant role', revoke: 'remove role', change_end: 'save end date', none: '' }[preview.effect], second = preview.secondPerson;
   const plain = action.charAt(0).toUpperCase() + action.slice(1), wait = second?.waiting;
-  if (wait && !wait.yours && wait.same) return { button: `Approve and ${action}`, note: <>Asked for by <code>{wait.requestedBy}</code> on <AdminDate value={wait.requestedAt} />, reference {wait.reference}. You are the second operator: saving makes the change now.</> };
+  if (wait && !wait.yours && wait.same) return { button: `Approve and ${action}`, note: <>Asked for by <OperatorPerson id={wait.requestedBy} /> on <AdminDate value={wait.requestedAt} />, reference {wait.reference}. You are the second operator: saving makes the change now.</> };
   if (!second?.required) return { button: plain, note: null };
   if (wait?.yours && wait.same) return { button: null, note: <>You asked for this on <AdminDate value={wait.requestedAt} />. Another operator must approve it before <AdminDate value={wait.expiresAt} />. You can withdraw it under <Link className="inline-text-link" href="/admin/approvals">Approvals</Link>.</> };
   return { button: 'Ask for approval', note: wait ? <>A different change to this role is waiting for approval. Asking for this one replaces it.</> : <>This needs a second operator. Nothing changes until they approve it.</> };
@@ -38,7 +39,7 @@ function Preview({ data, preview }: { data: PersonRoles; preview: RolePreview })
   return <SurfaceCard title={headline(preview)}>
     {preview.effect === 'none' ? <p>{held ? 'This person already has the role with that end date.' : 'This person does not have the role.'}</p> : <>
       <dl className="admin-detail">
-        <DataRow label="Person" mono>{data.personId}</DataRow>
+        <DataRow label="Person"><OperatorPerson id={data.personId} /></DataRow>
         <DataRow label="Now">{held ? hasRole(held.expiresAt) : 'Does not have the role'}</DataRow>
         <DataRow label="After">{preview.effect === 'revoke' ? 'Does not have the role' : hasRole(preview.expiresAt)}</DataRow>
         <DataRow label="Others with this role">{preview.otherHolders}</DataRow>
@@ -92,7 +93,7 @@ export default async function PersonRolesPage({ params, searchParams }: {
       <p>{roleChangeNotices[notice]}</p>{notice === 'operator_step_up_required' && <OperatorVerificationAction />}</div>}
     {change === false && <p className="context-alert" role="alert">{roleChangeNotices.invalid_role_change}</p>}
     {data.preview ? <Preview data={data} preview={data.preview} /> : <>
-      <p>AccessLobby ID <code>{data.personId}</code>{data.personStatus === 'suspended' && ' · This person is suspended, so none of their roles work.'}</p>
+      <p><OperatorPerson id={data.personId} />{data.personStatus === 'suspended' && ' · This person is suspended, so none of their roles work.'}</p>
       {data.roles.length === 0 ? <p>This person has no operator role.</p> :
         <AdminTable label="Current operator roles"><thead><tr><th scope="col">Role</th><th scope="col">Ends</th><th scope="col">Granted</th>{!data.self && <th scope="col">Change</th>}</tr></thead>
           <tbody>{data.roles.map(item => <tr key={item.role}><td>{roleName(item.role)}</td><td>{ends(item.expiresAt)}</td>
