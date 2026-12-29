@@ -44,7 +44,7 @@ This page will say when our own steps start and finish.
 | --- | --- | --- |
 | Production website, API and sign-in answer from outside | Passed | [Public check](https://github.com/WB-DevWorld/AccessLobby/actions/workflows/public-uptime.yml), 25 December 00:37 |
 | Production sign-in page opens | Passed. A full sign-in is not checked by machine, because no test account is stored | [Sign-in check](https://github.com/WB-DevWorld/AccessLobby/actions/workflows/sign-in-journey.yml), 23 December 07:10 |
-| Staging runs main's newest release | Yes: `c35e2fb`, since 05:43 on 27 December (documents and checks only). A switch between two real accounts worked at 05:25 on the version before (`4a20404`), and the full sign-in test passed at 03:13 on the one before that (`639ee9c`), both run by the CETECH shop's team | `/health/ready`, 29 December 09:48 |
+| The release that staging runs | `a7fb00f`, read from staging itself. On 27 December a switch between two real accounts worked at 05:25 (`4a20404`), and the full sign-in test passed at 03:13 (`639ee9c`), both run by the CETECH shop's team | `/health/ready`, 29 December 09:48 |
 | Matlao's new sign-in code works with the older AccessLobby on production | Yes, by reading both sources. Not tried signed in | 23 December, Matlao `7f0bdd2` against AccessLobby `94baac1` |
 
 ## What AccessLobby owns
@@ -123,7 +123,7 @@ Sign-in, sign-up, email verification, password reset, two-step sign-in, the pers
 - **Where:** `GET /v1/my-organizations`, called from your server with the person's token. Send `x-accesslobby-memberships-contract: accesslobby.memberships.v0.3` for the one organization the person chose for your shop. It gives `organizations` (one or none, each with `id`, `name` and `role`: `owner`, `administrator` or `member`) and `choice.state` (`not_chosen`, `chosen`, `none` or `ended`).
 - **The `id` stays the same** when the name changes. The name is the business's own words, so never match on it. A business that closes and starts again gets a new `id`, and needs a new approval.
 - **When it ends:** a person who leaves the business no longer has it in the answer. Check again before payment, and use the public price if you can't check.
-- **Not on production yet.** `v0.3` is on staging only. Production knows `v0.1` and `v0.2`, which list all of a person's organizations and have no chosen one. Production stays on its release for the launch, and `organizations` must stay off in your settings there. So starting with one person for each account is right.
+- **On production, not tried yet.** The release that production runs since 28 December (`79b9883`) has `v0.3` in its code, but nobody has tried it signed in there. Keep `organizations` off in your settings there until a test on staging has passed. Starting with one person for each account is right.
 - **A check of the business by ZeroTrust Verify:** no date. The owner decided that ZeroTrust Verify does such checks, but the link to it is a proposal and is not built. Until then every type and name is self-described, so please don't show a business as verified.
 
 ## What AccessLobby needs from others
@@ -172,6 +172,7 @@ Read from their branches and documents. AccessLobby has not checked their live s
 
 | Time | What |
 | --- | --- |
+| 29 Dec 09:48 | **Two corrections on this page:** the table of checks still named staging's release of 27 December beside today's time; it now shows the release read at each update. And the answer on trade prices still said that production doesn't know `v0.3` of the organizations answer; the release on production since 28 December has it in its code, not tried signed in there. |
 | 29 Dec 09:48 | **436 is merged** (09:42, `bc1afd4`): operators can suspend an organization and lift the suspension again. Its install on staging comes next; "done" is expected by about 10:05, then the CETECH data platform's turn. |
 | 29 Dec 09:33 | **AccessLobby uses a free gap on staging for one more small install** (issue 367, "started" 09:18): 436, which lets operators suspend an organization, is in the merge queue. "Done" is expected by about 10:05. The CETECH data platform is next, with one small release of about 10 minutes and no build on the server, unless Matlao or Medusa writes "started" first. We answered it at 09:34. New: pull request 450 (a new owner for a company whose owners are gone). |
 | 29 Dec 09:18 | **AccessLobby's fourth and last large install of the day is done** (issue 367, 09:03): staging runs `a7fb00f` since 08:58, with 442 and 449. The automatic test sign-in passed, and sign-in was away for about 30 seconds. 14 GB are free (09:03), room for one large build today: Matlao's or Medusa's, whoever is ready first. No second one before the clean-up of 23:50. |
