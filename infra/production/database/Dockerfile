@@ -11,6 +11,11 @@ FROM postgres:17.12@sha256:1b1eb5b6a5814539681da4115da7c68dba070af277f94e0a771b0
 # Both images are Debian 13, so Python runs here unchanged.
 COPY --from=python /usr/local/bin/ /usr/local/bin/
 COPY --from=python /usr/local/lib/ /usr/local/lib/
+# The certificates that prove a storage or signal address is genuine. The PostgreSQL
+# image has none, and without them nothing reaches storage over https.
+COPY --from=python /usr/share/ca-certificates/ /usr/share/ca-certificates/
+COPY --from=python /etc/ssl/certs/ /etc/ssl/certs/
+RUN python3 -c 'import ssl; assert len(ssl.create_default_context().get_ca_certs()) > 100'
 RUN ldconfig && patroni --version && psql --version && python3 -c 'import psycopg2, ssl, etcd'
 # Sends every change to storage and fetches it back (archive.sh). One file without other needs.
 ADD --checksum=sha256:65eecbed22e33dfa66f84b251f7dd3c7a7c78735acb26e5cc37903319973e856 \
