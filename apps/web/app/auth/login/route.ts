@@ -70,13 +70,12 @@ export async function GET(request: Request) {
   // Ordinary and switch sign-in may also return to a queryless console page.
   // That page still checks operator authority and offers its own step-up.
   const returnTo = renew ? accountLoginReturn(query.get('returnTo')) : query.has('returnTo') ? (intent === 'operator' ? operatorLoginReturn(query.get('returnTo')) :
-    intent === 'confirm' ? ownerRequestReturn(query.get('returnTo')) :
     intent === 'register' ? invitationLoginReturn(query.get('returnTo')) ?? accountLoginReturn(query.get('returnTo')) :
       sealedLoginReturn(query.get('returnTo'))) : intent === 'operator' ? '/admin' :
       intent === 'verify-email' ? emailVerificationPath : intent === 'two-step' ? twoStepPath : null;
   if ((intent !== null && intent !== 'register' && intent !== 'switch' && intent !== 'operator' && intent !== 'verify-email' && intent !== 'two-step' && intent !== 'company' && intent !== 'confirm' && !renew) ||
       (intent === 'company') !== query.has('company') || query.getAll('company').length > 1 || (query.has('company') && !companySlug(company)) ||
-      query.getAll('intent').length > 1 || ((renew || intent === 'confirm') && !returnTo) ||
+      query.getAll('intent').length > 1 || (renew && !returnTo) || (intent === 'confirm' && !ownerRequestReturn(returnTo)) ||
       query.getAll('returnTo').length > 1 || (query.has('returnTo') && !returnTo)) {
     return NextResponse.redirect(new URL('/?error=login_failed', origin()));
   }

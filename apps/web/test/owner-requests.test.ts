@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { GET as login } from '../app/auth/login/route';
 import { OwnerRequestAlert } from '../components/owner-request-alert';
 import { adminOwnerRequestsContract, handleOwnerDecision, parseAdminOwnerRequests } from '../lib/admin-owner-requests';
 import { accountLoginReturn, operatorLoginReturn, ownerRequestReturn } from '../lib/auth-return';
@@ -63,7 +64,7 @@ test('OWN-003: asking and proving send exactly what was chosen and never claim m
   assert.match(out.headers.get('location')!, /notice=action_not_saved/);
 });
 
-test('OWN-003: confirming asks for the second step and returns to this page only', () => {
+test('OWN-003: confirming asks for the second step and returns to this page only', async () => {
   const page = `/organizations/${org}/new-owner`;
   assert.equal(accountLoginReturn(page), page);
   assert.equal(ownerRequestReturn(page), page);
@@ -73,6 +74,12 @@ test('OWN-003: confirming asks for the second step and returns to this page only
   const url = (intent: 'confirm' | null) => authorizationUrl({ authorization_endpoint: 'https://sign-in.example.test/auth' }, { state: 's', nonce: 'n', codeChallenge: 'c' }, intent);
   assert.equal(url('confirm').searchParams.get('acr_values'), '2');
   assert.equal(url(null).searchParams.get('acr_values'), null);
+  // The route itself: a refused address never reaches the sign-in service, which does not answer in this test.
+  process.env.OIDC_ISSUER = 'http://127.0.0.1:9';
+  const start = async (returnTo: string | null) => new URL((await login(new Request(`${origin}/auth/login?${new URLSearchParams({ intent: 'confirm', ...(returnTo ? { returnTo } : {}) })}`)))
+    .headers.get('location')!).searchParams.get('error');
+  assert.equal(await start(page), 'issuer_unavailable');
+  for (const path of [null, '/account', '/admin', `https://evil.example${page}`]) assert.equal(await start(path), 'login_failed');
 });
 
 test('OWN-003: operators decide one step at a time, and a reply about something else confirms nothing', async () => {
