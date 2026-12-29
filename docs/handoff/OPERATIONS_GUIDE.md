@@ -20,7 +20,7 @@ How AccessLobby is run day to day, and what to do when something breaks. The ste
 | --- | --- | --- |
 | The owner's monitoring stack ([ALR-002](decisions/ALR-002.md)) | Public addresses every 30 seconds, alarm pages every minute | Email after 2 minutes of failure |
 | GitHub, [public uptime](../runbooks/public-uptime.md) | The same addresses from outside | Email. Scheduled for every 15 minutes, but GitHub starts it late and skips many |
-| GitHub, sign-in journey | The sign-in form; the full journey once a test account exists | Email |
+| GitHub, sign-in journey | A real sign-in, the account page and sign-out, on staging and production | Email |
 | Every install | Health, sign-in, website, installed version | The release report |
 
 A [public status page](../runbooks/status-page.md) built on the first of these runs at [status.accesslobby.com](https://status.accesslobby.com). Use its notice to tell people what is being done during a long outage.
