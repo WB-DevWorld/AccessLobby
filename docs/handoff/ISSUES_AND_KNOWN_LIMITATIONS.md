@@ -26,7 +26,7 @@ Read from main at `639ee9c`, the open issues, the [experience audit](../ui/EXPER
 | Debt | Effect | Suggested repair |
 | --- | --- | --- |
 | Shared lists: [`migration-files.ts`](../../apps/api/src/migration-files.ts), [`account-export.ts`](../../apps/api/src/account-export.ts), [`ui-browser-smoke.mjs`](../../infra/scripts/ui-browser-smoke.mjs), [ARCHITECTURE.md](ARCHITECTURE.md) | Parallel changes collide | One small file per feature, collected automatically |
-| Request limits are kept in memory, per server | With two servers a person may get up to twice the limit ([ADR 038](../adr/038-three-server-production.md)) | A shared counter, if measurements show a need |
+| Request limits are kept in memory, per server | With two servers each allows half the rate ([PERF-001](decisions/PERF-001.md)). Someone whose requests all reach one server gets half; a short burst at sign-in can be twice as large | A shared counter, if measurements show a need |
 | Several ways to receive company access: direct, group, job, unit, guest, lent | Hard to explain why someone has access | Watch real use, then merge what overlaps |
 | Finished features behind switches | They need upkeep and give no value yet | For each one: a date to try it, or remove it |
 
