@@ -12,7 +12,8 @@
 import { writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { Pool } from 'pg';
+import type { Pool } from 'pg';
+import { createWorkerPool } from './database.js';
 import { databaseUrl } from './database-url.js';
 import { applicationRequestMail, type NewRequests } from './application-request-mail.js';
 import { answerableRequests, hasApplications } from './application-requests.js';
@@ -165,9 +166,8 @@ async function main() {
   const connection = databaseUrl();
   if (!connection) throw new Error('DATABASE_URL (or DATABASE_URL_FILE) is required');
   const mail = mailConfig();
-  const config: MailWorkerConfig = { pool: new Pool({ connectionString: connection, max: 2 }), webOrigin: parseWebOrigin(process.env.WEB_BASE_URL),
+  const config: MailWorkerConfig = { pool: createWorkerPool(connection, 2), webOrigin: parseWebOrigin(process.env.WEB_BASE_URL),
     send: mail && smtpSender(mail), hourlyLimit: parseHourlyMailLimit(process.env.MAIL_MAX_PER_HOUR) };
-  config.pool.on('error', () => { /* A dropped idle connection is retried on the next pass. */ });
   let stopping = false, wake: (() => void) | undefined;
   const stop = () => { stopping = true; wake?.(); };
   process.on('SIGTERM', stop); process.on('SIGINT', stop);
