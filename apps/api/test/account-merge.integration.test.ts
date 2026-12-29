@@ -351,7 +351,7 @@ test('the emails say what happens, when, and what to do', () => {
   for (const closing of [true, false]) for (const kind of ['waiting', 'merged', 'stopped', 'undone'] as const) {
     const mail = mergeMail({ ...base, kind, closing }, 'https://accesslobby.example.test');
     assert.match(mail.text, /https:\/\/accesslobby\.example\.test\/accounts\/merge/);
-    if (kind === 'waiting') assert.match(mail.text, closing ? /This account will close.*8 January 2027 at 10:00 UTC/s : /This account stays/);
+    if (kind === 'waiting') assert.match(mail.text, closing ? /This account will close.*8 January 2027 at 10:00 UTC.*download the files you want to keep/s : /This account stays/);
     if (kind === 'merged') assert.match(mail.text, /7 February 2027/);
   }
 });

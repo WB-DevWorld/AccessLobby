@@ -17,7 +17,7 @@ export function mergeMail(row: MailRow, webOrigin: string): MailMessage {
   const text: Record<Kind, { title: string; lines: string[]; button: string; note: string }> = {
     waiting: { title: 'Two AccessLobby accounts will be joined',
       lines: [`Someone signed in to this account and to another AccessLobby account, and asked to join the two. ${closing ? 'This account will close.' : 'This account stays.'}`,
-        `This happens on ${day(row.wait_ends_at)}, unless it is stopped before then.`,
+        `This happens on ${day(row.wait_ends_at)}, unless it is stopped before then.${closing ? ' Before that, download the files you want to keep from your apps. They do not move.' : ''}`,
         'If this was not you, sign in and stop it now. Then change your password.'], button: 'Review or stop it',
       note: 'If you asked for this, you do not need to do anything.' },
     merged: { title: closing ? 'Your AccessLobby account was closed' : 'Your AccessLobby accounts were joined',

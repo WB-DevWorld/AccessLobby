@@ -2343,9 +2343,11 @@ try {
       await press('Yes, this is my other account'); await card('Step 3: choose the account that stays');
       assert.deepEqual(mutations.at(-1), { path: '/v1/account/merge/join', method: 'POST', body: { code: mergeCode, companySignIn: false } });
       await page.locator('input[name="close"][value="this"]').check(); await press('Continue'); await page.getByRole('link', { name: 'Stop it first', exact: true }).waitFor(); await shots('service');
-      await page.locator('input[name="close"][value="other"]').check(); await press('Show again'); await page.waitForURL('**close=other'); await card('Step 4: check and confirm'); await shots('choose');
+      await page.locator('input[name="close"][value="other"]').check(); await press('Show again'); await page.waitForURL('**close=other'); await card('Step 4: check and confirm');
+      for (const app of ['Notes', 'Stock room for every branch']) await page.getByText(`Download your ${app} files first.`).filter({ visible: true }).waitFor();
+      await shots('choose');
       for (const box of await page.locator('input[name="app"]').all()) await box.check();
-      await press('Join these accounts'); await card('Your accounts will be joined'); await shots('waiting');
+      await press('Join these accounts'); await card('Your accounts will be joined'); await page.getByRole('heading', { name: 'Download your files', exact: true }).waitFor(); await shots('waiting');
       assert.deepEqual(mutations.at(-1), { path: '/v1/account/merge/confirm', method: 'POST', body: { mergeId, close: 'other', acceptedApps: ['notes', 'stock-room'] } });
       await page.goto(`${origin}/account`); await page.getByRole('link', { name: 'See the details', exact: true }).filter({ visible: true }).click(); await card('Your accounts will be joined');
       await press('Stop', true); await page.waitForURL('**/accounts/merge?notice=stopped'); await card('Last time');
