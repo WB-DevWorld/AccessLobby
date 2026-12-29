@@ -17,6 +17,8 @@ final class AccessLobby
 {
     private const string UUID = '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iD';
     private const int FLOW_SECONDS = 1800;
+    /** How long someone may look at "connect these two accounts?" before saying yes. */
+    private const int CONNECT_SECONDS = 600;
     private const int LONGEST_CHECK_SECONDS = 30;
     private const int LONGEST_GRACE_SECONDS = 90;
     private const int RETRY_SECONDS = 15;
@@ -37,7 +39,7 @@ final class AccessLobby
      * @param ?string $privateKey PKCS #8 PEM of the key registered in developer tools
      * @param ?string $logoutUri The registered sign-out return address, if it is not `$origin/`
      * @param ?string $website The AccessLobby website. Set it to read the one organization the person chose to share
-     * @param null|\Closure(Person, ?array<string, ?string>): mixed $onSignIn Find or create your user. What it returns comes back as `$session->data`
+     * @param null|\Closure(Person, ?array<string, ?string>, array{signedInAt: ?\DateTimeImmutable, fresh: bool}): mixed $onSignIn Find or create your user. What it returns comes back as `$session->data`
      * @param null|\Closure(SignInError): mixed $onError For your log: `kind`, `reason` and `requestId` are safe, `getPrevious()` may not be
      * @param null|\Closure(SignInError): Reply $errorPage Your own page
      * @param null|callable(non-empty-string, non-empty-string, list<string>, ?string, int): array{int, string} $http
@@ -110,20 +112,18 @@ final class AccessLobby
     }
 
     /**
-     * Send the person to AccessLobby. `returnTo=/path` brings them back there; `create=1` opens "Create account".
+     * Send the person to AccessLobby. `returnTo=/path` brings them back there; `create=1` opens "Create account";
+     * `fresh=1` asks for the password or passkey again, before a sensitive step.
      *
      * @param array<mixed> $query
+     * @param ?string $email Fills in the address, for a shopper who already typed it. It proves nothing. Take it from your server, never from the page's address
      */
-    public function signIn(array $query = []): Reply
+    public function signIn(array $query = [], ?string $email = null): Reply
     {
         try {
-            $endpoint = $this->discover()['authorization_endpoint'];
-            $flow = ['state' => self::random(), 'nonce' => self::random(), 'verifier' => self::random(),
-                'returnTo' => self::localPath($query['returnTo'] ?? '/'), 'until' => ($this->now)() + self::FLOW_SECONDS];
-            $this->store->update('flow', static fn (): array => $flow);
-            return Reply::redirect(self::withQuery($endpoint, ['response_type' => 'code', 'client_id' => $this->clientId, 'redirect_uri' => $this->origin . $this->callbackPath,
-                'scope' => 'openid profile email', 'state' => $flow['state'], 'nonce' => $flow['nonce'], 'code_challenge' => self::base64url(hash('sha256', $flow['verifier'], true)),
-                'code_challenge_method' => 'S256'] + (($query['create'] ?? null) === '1' ? ['prompt' => 'create'] : [])));
+            $email = $email !== null && strlen($email) <= 254 && preg_match('/^[^\s@]+@[^\s@]+$/Du', $email) ? $email : null;
+            return $this->begin(['returnTo' => self::localPath($query['returnTo'] ?? '/')], ($query['fresh'] ?? null) === '1',
+                (($query['create'] ?? null) === '1' ? ['prompt' => 'create'] : []) + ($email === null ? [] : ['login_hint' => $email]));
         } catch (\Throwable $error) {
             return $this->failed($error);
         }
@@ -150,15 +150,12 @@ final class AccessLobby
      */
     public function signOut(string $method, array $form, ?string $origin): Reply
     {
-        if ($method !== 'POST') {
-            return new Reply(405, ['Allow' => 'POST', 'Content-Type' => 'text/plain'], 'Method not allowed');
-        }
-        if ($origin !== $this->origin) {
-            return new Reply(403, ['Content-Type' => 'text/plain'], 'Origin rejected');
+        if (($refused = $this->notOurForm($method, $origin)) !== null) {
+            return $refused;
         }
         try {
-            $held = $this->store->read('session');
-            $this->store->update('session', static fn (): null => null);
+            $held = $this->read('session');
+            $this->update('session', static fn (): null => null);
             $this->store->renew();
         } catch (\Throwable $error) {
             return $this->failed($error);
@@ -189,10 +186,99 @@ final class AccessLobby
     /** `active` (with person and data), `signed-out`, or `unavailable`: ask to try again, never say "no access". */
     public function session(): Session
     {
-        $held = $this->store->read('session');
+        $held = $this->check('session');
+        if (is_string($held)) {
+            return new Session($held);
+        }
+        $organization = $this->website === null ? null : $held['organization'] ?? ['state' => 'unavailable'];
+        return new Session('active', new Person(...$held['person']), $held['data'], $organization, self::time($held['expiresAt']), self::time($held['signedInAt'] ?? null));
+    }
+
+    // ---- Connecting an account your app already has ----
+
+    /**
+     * Start connecting. Call it only for a person who is signed in the old way. AccessLobby asks for the password or passkey again,
+     * and the person comes back to `$confirmPath`, your page that shows both accounts.
+     *
+     * @param string $account Names that sign-in in your app: its session ID and user ID together. It must be the same at every step, and never come from the page
+     */
+    public function connect(string $account, string $confirmPath): Reply
+    {
+        $mark = $this->mark($account);
+        if (self::localPath($confirmPath) !== $confirmPath) {
+            throw new \InvalidArgumentException('AccessLobby: confirmPath must be a path');
+        }
+        try {
+            return $this->begin(['returnTo' => $confirmPath, 'account' => $mark], true);
+        } catch (\Throwable $error) {
+            return $this->failed($error);
+        }
+    }
+
+    /** For your page at `$confirmPath`: show this person beside your own account, and ask. `null` when nothing waits for this account. */
+    public function pendingConnection(string $account): ?PendingConnection
+    {
+        $held = $this->waiting($account);
+        return $held === null ? null : new PendingConnection(new Person(...$held['person']), new \DateTimeImmutable('@' . $held['until']));
+    }
+
+    /**
+     * POST only, from your own page: the person said yes. They are then signed in with AccessLobby.
+     *
+     * @param \Closure(Person): mixed $save Store the link in one transaction. Throw `new SignInError('already_connected', 'your_reason')` when either side has another link. What it returns comes back as `$session->data`
+     */
+    public function finishConnection(string $method, ?string $origin, string $account, \Closure $save, string $returnTo = '/'): Reply
+    {
+        if (($refused = $this->notOurForm($method, $origin)) !== null) {
+            return $refused;
+        }
+        try {
+            if ($this->waiting($account) === null) {
+                throw new SignInError('expired', 'connection_not_waiting');
+            }
+            $held = $this->check('connect');
+            if (is_string($held)) {
+                throw $held === 'unavailable' ? new SignInError('unavailable', 'api_unavailable') : new SignInError('ended', 'session_ended');
+            }
+            $data = $save(new Person(...$held['person']));
+            $this->update('connect', static fn (): null => null);
+            unset($held['account'], $held['until']);
+            return $this->start(['data' => $data] + $held, $returnTo);
+        } catch (\Throwable $error) {
+            return $this->failed($error);
+        }
+    }
+
+    // ---- Inside ----
+
+    /** Without it, one person could finish what another one started in the same browser. */
+    private function mark(string $account): string
+    {
+        if ($account === '' || strlen($account) > 1000) {
+            throw new \InvalidArgumentException('AccessLobby: account must name the current sign-in in your app, for example its session ID and user ID');
+        }
+        return hash('sha256', $account);
+    }
+
+    /** @return array<string, mixed>|null */
+    private function waiting(string $account): ?array
+    {
+        $mark = $this->mark($account);
+        $held = $this->read('connect');
+        return $held !== null && ($this->now)() < $held['until'] && hash_equals($held['account'], $mark) ? $held : null;
+    }
+
+    /**
+     * What is kept under this name, when AccessLobby still stands behind it. Otherwise `signed-out` or `unavailable`.
+     *
+     * @return array<string, mixed>|'signed-out'|'unavailable'
+     */
+    private function check(string $name): array|string
+    {
+        $held = $this->read($name);
         $now = ($this->now)();
         if ($held === null || $now >= $held['expiresAt']) {
-            return new Session('signed-out');
+            return 'signed-out';
         }
         $age = $now - $held['checkedAt'];
         if (($age < 0 || $age >= $held['check']) && $now - $held['triedAt'] >= min(self::RETRY_SECONDS, $held['check'])) {
@@ -207,7 +293,7 @@ final class AccessLobby
             // The time spent waiting for the answer counts against the session, never for it.
             $news = $active === true ? ['checkedAt' => $now, 'triedAt' => 0] : ['triedAt' => $now];
             $held = null;
-            $this->store->update('session', static function (?array $current) use (&$held, $receipt, $active, $news): ?array {
+            $this->update($name, static function (?array $current) use (&$held, $receipt, $active, $news): ?array {
                 if (($current['receipt'] ?? null) !== $receipt) {
                     // Someone signed out, or in again, while this request waited for the answer.
                     return $current;
@@ -215,33 +301,83 @@ final class AccessLobby
                 return $held = $active === false ? null : $news + $current;
             });
             if ($held === null) {
-                return new Session('signed-out');
+                return 'signed-out';
             }
             $now = ($this->now)();
             $age = $now - $held['checkedAt'];
         }
         if ($now >= $held['expiresAt']) {
-            return new Session('signed-out');
+            return 'signed-out';
         }
         if ($age < 0 || $age >= $held['grace']) {
-            return new Session('unavailable');
+            return 'unavailable';
         }
-        $organization = $this->website === null ? null : $held['organization'] ?? ['state' => 'unavailable'];
-        return new Session('active', new Person(...$held['person']), $held['data'], $organization, new \DateTimeImmutable('@' . $held['expiresAt']));
+        return $held;
     }
 
-    // ---- Inside ----
+    // Each app has its own names, so that two apps in one PHP session never read each other's.
+    /** @return array<string, mixed>|null */
+    private function read(string $name): ?array
+    {
+        return $this->store->read("$name-$this->clientId");
+    }
+
+    /** @param callable(array<string, mixed>|null): (array<string, mixed>|null) $change */
+    private function update(string $name, callable $change): void
+    {
+        $this->store->update("$name-$this->clientId", $change);
+    }
+
+    private function notOurForm(string $method, ?string $origin): ?Reply
+    {
+        return match (true) {
+            $method !== 'POST' => new Reply(405, ['Allow' => 'POST', 'Content-Type' => 'text/plain'], 'Method not allowed'),
+            $origin !== $this->origin => new Reply(403, ['Content-Type' => 'text/plain'], 'Origin rejected'),
+            default => null,
+        };
+    }
+
+    /**
+     * @param array<string, string> $kept
+     * @param bool $fresh Ask for the password or passkey again. A new account is a fresh sign-in by itself
+     * @param array<string, string> $extra
+     */
+    private function begin(array $kept, bool $fresh, array $extra = []): Reply
+    {
+        $endpoint = $this->discover()['authorization_endpoint'];
+        $now = ($this->now)();
+        [$state, $nonce, $verifier] = [self::random(), self::random(), self::random()];
+        $flow = $kept + ['state' => $state, 'nonce' => $nonce, 'verifier' => $verifier, 'until' => $now + self::FLOW_SECONDS] + ($fresh ? ['freshFrom' => $now] : []);
+        $this->update('flow', static fn (): array => $flow);
+        return Reply::redirect(self::withQuery($endpoint, $extra + ($fresh ? ['prompt' => 'login', 'max_age' => '0'] : []) + ['response_type' => 'code', 'client_id' => $this->clientId,
+            'redirect_uri' => $this->origin . $this->callbackPath, 'scope' => 'openid profile email', 'state' => $state, 'nonce' => $nonce,
+            'code_challenge' => self::base64url(hash('sha256', $verifier, true)), 'code_challenge_method' => 'S256']));
+    }
+
+    /** @param array<string, mixed> $held */
+    private function start(array $held, string $returnTo): Reply
+    {
+        // A new session ID, so that one planted before the sign-in is worth nothing.
+        $this->store->renew();
+        $this->update('session', static fn (): array => $held);
+        return Reply::redirect($this->origin . self::localPath($returnTo));
+    }
+
+    private static function time(?int $seconds): ?\DateTimeImmutable
+    {
+        return $seconds === null ? null : new \DateTimeImmutable("@$seconds");
+    }
 
     /** @param array<mixed> $query */
     private function finish(array $query): Reply
     {
-        $flow = $this->store->read('flow');
+        $flow = $this->read('flow');
         $one = static fn (string $name): string => is_string($query[$name] ?? null) ? $query[$name] : '';
         if ($flow === null || ($this->now)() >= $flow['until'] || !hash_equals($flow['state'], $one('state'))) {
             throw new SignInError('expired', 'state_mismatch');
         }
         // One answer for each start, whatever comes of it.
-        $this->store->update('flow', static fn (): null => null);
+        $this->update('flow', static fn (): null => null);
         if (isset($query['error'])) {
             throw new SignInError(in_array($one('error'), ['temporarily_unavailable', 'server_error'], true) ? 'unavailable' : 'cancelled', 'authorization_refused');
         }
@@ -270,14 +406,17 @@ final class AccessLobby
         $person = ['id' => strtolower($personId), 'issuer' => $this->issuer, 'subject' => $id['sub'], 'email' => is_string($id['email'] ?? null) ? $id['email'] : null,
             'emailVerified' => ($id['email_verified'] ?? null) === true, 'name' => is_string($id['name'] ?? null) ? $id['name'] : null];
         $organization = $this->website === null ? null : $this->sharedOrganization($bearer, $personId);
-        $data = $this->onSignIn === null ? null : ($this->onSignIn)(new Person(...$person), $organization);
-
-        // A new session ID, so that one planted before the sign-in is worth nothing.
-        $this->store->renew();
-        $held = ['person' => $person, 'data' => $data, 'organization' => $organization, 'receipt' => $peer['receipt'], 'expiresAt' => $peer['expiresAt'],
+        $signedInAt = is_int($id['auth_time'] ?? null) && $id['auth_time'] > 0 ? $id['auth_time'] : null;
+        $held = ['person' => $person, 'organization' => $organization, 'signedInAt' => $signedInAt, 'receipt' => $peer['receipt'], 'expiresAt' => $peer['expiresAt'],
             'checkedAt' => $askedAt, 'triedAt' => 0, 'check' => min($peer['checkAfterSeconds'], self::LONGEST_CHECK_SECONDS), 'grace' => min($peer['offlineGraceSeconds'], self::LONGEST_GRACE_SECONDS)];
-        $this->store->update('session', static fn (): array => $held);
-        return Reply::redirect($this->origin . self::localPath($flow['returnTo']));
+        if (isset($flow['account'])) {
+            // Two accounts are to be connected. Nothing is saved, and nobody is signed in, until the person has seen both and said yes.
+            $held += ['account' => $flow['account'], 'until' => min($peer['expiresAt'], ($this->now)() + self::CONNECT_SECONDS)];
+            $this->update('connect', static fn (): array => $held);
+            return Reply::redirect($this->origin . self::localPath($flow['returnTo']));
+        }
+        $data = $this->onSignIn === null ? null : ($this->onSignIn)(new Person(...$person), $organization, ['signedInAt' => self::time($signedInAt), 'fresh' => isset($flow['freshFrom'])]);
+        return $this->start(['data' => $data] + $held, $flow['returnTo']);
     }
 
     /**
@@ -307,6 +446,10 @@ final class AccessLobby
         if (($id['nonce'] ?? null) !== $flow['nonce'] || ($azp !== null && $azp !== $this->clientId) || (is_array($id['aud']) && count($id['aud']) > 1 && $azp !== $this->clientId) ||
             ($access['azp'] ?? null) !== $this->clientId || $access['sub'] !== $id['sub'] || ($access['sid'] ?? null) !== ($id['sid'] ?? null)) {
             throw new SignInError('expired', 'token_mismatch');
+        }
+        // The person can take the request for a fresh sign-in out of the address. The signed time tells. Clocks may differ by a few seconds.
+        if (isset($flow['freshFrom']) && (!is_int($id['auth_time'] ?? null) || $id['auth_time'] < $flow['freshFrom'] - 5)) {
+            throw new SignInError('not_fresh', 'sign_in_not_fresh');
         }
         return [$id, $access, $tokens['access_token']];
     }

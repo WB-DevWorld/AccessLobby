@@ -39,6 +39,7 @@ export default function MoveYourUsersIn() {
         <li><strong>Confirm.</strong> Show both accounts and let the person say yes.</li>
         <li><strong>Save the link</strong> in one database transaction, and note it in your security log.</li>
       </ol>
+      <p>The code kits do steps 1 to 4 and check the yes in step 5: <Link href="/developers/kits#existing">Node.js</Link>, <Link href="/developers/kits/php#existing">PHP</Link> and <Link href="/developers/kits/python#existing">Python</Link>. You build the page that asks, and save the link.</p>
       <p><strong>Never link by email address.</strong> People change addresses, share them and mistype them. A match proves nothing.</p></section>
 
     <section id="new"><h2>3. Stop accidental second accounts</h2>

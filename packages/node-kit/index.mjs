@@ -9,6 +9,8 @@ const encoder = new TextEncoder();
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** As long as the link in AccessLobby's confirmation email works: a new person leaves to open it and comes back here. */
 const flowSeconds = 1800;
+/** How long someone may look at "connect these two accounts?" before saying yes. */
+const connectSeconds = 600;
 const maximumCheckSeconds = 30, maximumGraceSeconds = 90, retryMs = 15_000, cookieLimit = 4000;
 const base64url = bytes => btoa(String.fromCharCode(...bytes)).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
 const random = () => base64url(crypto.getRandomValues(new Uint8Array(32)));
@@ -25,6 +27,7 @@ const outcomes = {
   expired: { status: 400, title: 'This sign-in took too long', message: 'It was already finished, or it was open too long. Please sign in again.' },
   cancelled: { status: 400, title: 'Sign-in was not finished', message: 'Nothing was changed. You can try again.' },
   not_fresh: { status: 400, title: 'Please sign in once more', message: 'This page needs you to enter your password or use your passkey again. Go back and try once more.' },
+  already_connected: { status: 409, title: 'That account is already connected', message: 'One of these two accounts is connected to a different one. Nothing was changed. Sign in with the other account, or ask the people who run this app.' },
   busy: { status: 429, title: 'Too many tries', message: 'Please wait a minute, then try again.' },
   unavailable: { status: 503, title: 'Sign-in is not available right now', message: 'We could not reach the sign-in service. This does not affect your access. Please try again soon.' },
   signed_in_elsewhere: { status: 503, title: 'You are signed out of this app only', message: 'We could not reach AccessLobby, so other apps in this browser may still be signed in. Open AccessLobby and sign out there.' },
@@ -92,7 +95,7 @@ export function createAccessLobby(options) {
   if (cookiePath !== '/' && !callbackPath.startsWith(`${cookiePath}/`)) throw new TypeError('AccessLobby: callbackPath must be inside cookiePath');
   // Browsers accept the stricter __Host- name only for the whole host.
   const secure = origin.startsWith('https:'), prefix = !secure ? '' : cookiePath === '/' ? '__Host-' : '__Secure-';
-  const sessionCookie = `${prefix}${cookieName}-session`, flowCookie = `${prefix}${cookieName}-flow`, redirectUri = origin + callbackPath;
+  const sessionCookie = `${prefix}${cookieName}-session`, flowCookie = `${prefix}${cookieName}-flow`, connectCookie = `${prefix}${cookieName}-connect`, redirectUri = origin + callbackPath;
 
   // ---- Encrypted cookies. Each kind has its own audience, so one can never stand in for the other. ----
   let sealingKey;
@@ -105,6 +108,12 @@ export function createAccessLobby(options) {
       return (await jwtDecrypt(value, await key(), { issuer: clientId, audience: kind, currentDate: new Date(now()), keyManagementAlgorithms: ['dir'], contentEncryptionAlgorithms: ['A256GCM'] })).payload;
     } catch { return null; }
   };
+  const sealed = async (kind, claims, expiresAt) => {
+    const value = await seal(kind, claims, expiresAt);
+    if (value.length > cookieLimit) throw new SignInError('setup', 'session_data_too_large');
+    return value;
+  };
+  const started = async (claims, until) => cookie(sessionCookie, await sealed('session', claims, until), Math.max(1, until - Math.floor(now() / 1000)));
   const cookie = (name, value, maxAge) => `${name}=${value}; Path=${cookiePath}; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${secure ? '; Secure' : ''}`;
   const redirect = (location, cookies = []) => {
     const headers = new Headers({ location, 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' });
@@ -182,6 +191,15 @@ export function createAccessLobby(options) {
       status: found.organizationStatus, type: found.organizationType, typeStatus: found.typeStatus } : {}) };
   };
 
+  /** `fresh` asks for the password or passkey again. A new account is a fresh sign-in by itself. */
+  const begin = async (kept, fresh, extra = {}) => {
+    const { authorization_endpoint: endpoint } = await discover(), target = new URL(endpoint);
+    const flow = { state: random(), nonce: random(), verifier: random(), ...kept, ...(fresh ? { freshFrom: Math.floor(now() / 1000) } : {}) };
+    for (const [name, value] of Object.entries({ response_type: 'code', client_id: clientId, redirect_uri: redirectUri, scope: 'openid profile email', state: flow.state, nonce: flow.nonce,
+      code_challenge: await digest(flow.verifier), code_challenge_method: 'S256', ...(fresh ? { prompt: 'login', max_age: '0' } : {}), ...extra })) target.searchParams.set(name, value);
+    return redirect(target.href, [cookie(flowCookie, await seal('flow', flow, Math.floor(now() / 1000) + flowSeconds), flowSeconds)]);
+  };
+
   async function exchange(request) {
     const url = new URL(request.url), one = name => url.searchParams.getAll(name).length === 1 ? url.searchParams.get(name) : null;
     const flow = await open('flow', readCookie(request.headers.get('cookie'), flowCookie));
@@ -231,14 +249,17 @@ export function createAccessLobby(options) {
     const person = { id: me.person.id.toLowerCase(), issuer, subject: id.sub, email: typeof id.email === 'string' ? id.email : null, emailVerified: id.email_verified === true,
       name: typeof id.name === 'string' ? id.name : null };
     const organization = website ? await sharedOrganization(authorization, me.person.id) : undefined;
-    // Whatever the app returns here comes back with every session: its own user ID, for example.
     const signedInAt = Number.isSafeInteger(id.auth_time) && id.auth_time > 0 ? id.auth_time : null;
+    const held = { person, ...(signedInAt ? { signedInAt } : {}), ...(organization ? { organization } : {}), receipt: peer.receipt, checkedAt: askedAt, check: Math.min(peer.checkAfterSeconds, maximumCheckSeconds),
+      grace: Math.min(peer.offlineGraceSeconds, maximumGraceSeconds) }, ended = cookie(flowCookie, '', 0);
+    if (flow.account !== undefined) {
+      // Two accounts are to be connected. Nothing is saved, and nobody is signed in, until the person has seen both and said yes.
+      const until = Math.min(peer.expiresAt, Math.floor(now() / 1000) + connectSeconds);
+      return redirect(new URL(localPath(flow.returnTo), origin).href, [cookie(connectCookie, await sealed('connect', { ...held, account: flow.account, sessionUntil: peer.expiresAt }, until), connectSeconds), ended]);
+    }
+    // Whatever the app returns here comes back with every session: its own user ID, for example.
     const data = onSignIn ? await onSignIn(person, organization, { signedInAt: signedInAt && new Date(signedInAt * 1000), fresh: flow.freshFrom !== undefined }) ?? null : null;
-    const sealed = await seal('session', { person, data, ...(signedInAt ? { signedInAt } : {}), ...(organization ? { organization } : {}), receipt: peer.receipt, checkedAt: askedAt, check: Math.min(peer.checkAfterSeconds, maximumCheckSeconds),
-      grace: Math.min(peer.offlineGraceSeconds, maximumGraceSeconds) }, peer.expiresAt);
-    if (sealed.length > cookieLimit) throw new SignInError('setup', 'session_data_too_large');
-    return redirect(new URL(localPath(flow.returnTo), origin).href,
-      [cookie(sessionCookie, sealed, Math.max(1, peer.expiresAt - Math.floor(now() / 1000))), cookie(flowCookie, '', 0)]);
+    return redirect(new URL(localPath(flow.returnTo), origin).href, [await started({ ...held, data }, peer.expiresAt), ended]);
   }
 
   // ---- Is the session still good? One check per receipt at a time, remembered in this process only. ----
@@ -249,8 +270,8 @@ export function createAccessLobby(options) {
     checks.set(id, state); return state;
   };
 
-  async function sessionFrom(value) {
-    const claims = await open('session', value);
+  const sessionFrom = async value => sessionOf(await open('session', value));
+  async function sessionOf(claims) {
     if (!claims || !record(claims.person)) return { state: 'signed-out' };
     const id = await digest(claims.receipt), known = checks.get(id) ?? remember(id, { checkedAt: claims.checkedAt, triedAt: -Infinity, ended: false, running: null });
     const active = () => {
@@ -275,6 +296,17 @@ export function createAccessLobby(options) {
     return active();
   }
 
+  // ---- Connecting an account this app already has ----
+  const accountMark = async account => {
+    // Without it, one person could finish what another one started in the same browser.
+    if (typeof account !== 'string' || !account || account.length > 1000) throw new TypeError('AccessLobby: account must name the current sign-in in your app, for example its session ID and user ID');
+    return digest(`${clientId}:${account}`);
+  };
+  const waiting = async (request, account) => {
+    const mark = await accountMark(account), claims = await open('connect', readCookie(request.headers.get('cookie'), connectCookie));
+    return claims && record(claims.person) && claims.account === mark ? claims : null;
+  };
+
   const page = error => new Response(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${error.title}</title>
 <style>:root{color-scheme:light dark}body{font:1rem/1.6 system-ui,sans-serif;max-width:34rem;margin:15vh auto;padding:0 1.25rem}a{display:inline-block;padding:.6rem 0}</style>
 <main><h1>${error.title}</h1><p>${error.detail}</p>${error.requestId ? `<p>Request ID: <code>${error.requestId}</code></p>` : ''}<p><a href="/">Go to the start page</a></p></main></html>`,
@@ -287,21 +319,50 @@ export function createAccessLobby(options) {
   };
 
   return {
-    sessionCookie,
+    sessionCookie, origin,
 
     /** Send the person to AccessLobby. `?returnTo=/path` brings them back there; `?create=1` opens "Create account".
      * `?fresh=1` asks for the password or passkey again, also from somebody who is signed in, and `callback` refuses anything older.
      * `email` fills in the address, for a shopper who already typed it. It proves nothing. Take it from your server, never from the page's address. */
     async signIn(request, { email } = {}) {
       try {
-        const query = new URL(request.url).searchParams, { authorization_endpoint: endpoint } = await discover();
-        const create = query.get('create') === '1', fresh = query.get('fresh') === '1';
-        const flow = { state: random(), nonce: random(), verifier: random(), returnTo: localPath(query.get('returnTo') ?? '/'),
-          ...(fresh ? { freshFrom: Math.floor(now() / 1000) } : {}) };
-        const target = new URL(endpoint);
-        for (const [name, value] of Object.entries({ response_type: 'code', client_id: clientId, redirect_uri: redirectUri, scope: 'openid profile email', state: flow.state, nonce: flow.nonce,
-          code_challenge: await digest(flow.verifier), code_challenge_method: 'S256', ...(create ? { prompt: 'create' } : fresh ? { prompt: 'login' } : {}), ...(fresh ? { max_age: '0' } : {}), ...(typeof email === 'string' && email.length <= 254 && /^[^\s@]+@[^\s@]+$/.test(email) ? { login_hint: email } : {}) })) target.searchParams.set(name, value);
-        return redirect(target.href, [cookie(flowCookie, await seal('flow', flow, Math.floor(now() / 1000) + flowSeconds), flowSeconds)]);
+        const query = new URL(request.url).searchParams, create = query.get('create') === '1', fresh = query.get('fresh') === '1';
+        return await begin({ returnTo: localPath(query.get('returnTo') ?? '/') }, fresh, { ...(create ? { prompt: 'create' } : {}),
+          ...(typeof email === 'string' && email.length <= 254 && /^[^\s@]+@[^\s@]+$/.test(email) ? { login_hint: email } : {}) });
+      } catch (error) { return failed(error, request); }
+    },
+
+    /** Start connecting the account somebody already has in this app. Call it only for a person who is signed in the old way.
+     * `account` names that sign-in, for example its session ID and user ID together. It must be the same at every step.
+     * AccessLobby asks for the password or passkey again. The person then comes back to `confirmPath`, your page that shows both accounts. */
+    async connect(request, { account, confirmPath }) {
+      const mark = await accountMark(account);
+      if (localPath(confirmPath) !== confirmPath) throw new TypeError('AccessLobby: confirmPath must be a path');
+      if (cookiePath !== '/' && !confirmPath.startsWith(`${cookiePath}/`)) throw new TypeError('AccessLobby: confirmPath must be inside cookiePath');
+      try { return await begin({ returnTo: confirmPath, account: mark }, true); } catch (error) { return failed(error, request); }
+    },
+
+    /** For your page at `confirmPath`: the AccessLobby person who waits to be connected, or null. Nothing is saved yet. */
+    async pendingConnection(request, { account }) {
+      const claims = await waiting(request, account);
+      return claims && { person: claims.person, expiresAt: new Date(claims.exp * 1000) };
+    },
+
+    /** POST only, from your own page: the person said yes. `save(person)` stores the link; it must refuse a second link by throwing
+     * `new SignInError('already_connected', 'your_reason')`. What it returns comes back as `session.data`. The person is then signed in with AccessLobby. */
+    async finishConnection(request, { account, save, returnTo = '/' }) {
+      if (typeof save !== 'function') throw new TypeError('AccessLobby: save must be a function');
+      if (request.method !== 'POST') return new Response('Method not allowed', { status: 405, headers: { allow: 'POST' } });
+      if (request.headers.get('origin') !== origin) return new Response('Origin rejected', { status: 403 });
+      const claims = await waiting(request, account);
+      try {
+        if (!claims) throw new SignInError('expired', 'connection_not_waiting');
+        const { state } = await sessionOf(claims);
+        if (state !== 'active') throw state === 'unavailable' ? new SignInError('unavailable', 'api_unavailable') : new SignInError('ended', 'session_ended');
+        const { person, signedInAt, organization, receipt, checkedAt, check, grace, sessionUntil } = claims;
+        const data = await save(person) ?? null;
+        return redirect(new URL(localPath(returnTo), origin).href, [await started({ person, data, ...(signedInAt ? { signedInAt } : {}), ...(organization ? { organization } : {}),
+          receipt, checkedAt, check, grace }, sessionUntil), cookie(connectCookie, '', 0)]);
       } catch (error) { return failed(error, request); }
     },
 
