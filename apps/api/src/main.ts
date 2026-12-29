@@ -58,4 +58,6 @@ app.useBodyParser('json', { limit: '400kb', type: ['application/json', 'applicat
 app.enableShutdownHooks();
 directoryVisibility.start();
 pageSpeed.start();
+// Longer than Traefik keeps an idle connection (90 seconds), so a request is never sent into one we just closed.
+app.getHttpServer().keepAliveTimeout = 95_000;
 await app.listen(settings.port, '0.0.0.0');
