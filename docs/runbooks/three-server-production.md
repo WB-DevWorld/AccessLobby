@@ -240,7 +240,7 @@ A database with a missing value refuses to start and says which. Every command b
 
 **Rehearsed on 28 December 2026** together with the record of what people stopped ([RST-002](../handoff/decisions/RST-002.md)): one suspension and one deletion request made after the chosen second were applied again, on both servers. That took 137 seconds in all.
 
-**Not proven yet:** real storage, real amounts of data, the memory it needs under load, and the steps on the real servers.
+**Release `f720d201` and earlier cannot reach Backblaze:** their database image holds no trusted certificates, so every https address is refused (found 29 December on the real servers, before the archive was switched on). Use a database image that has `/etc/ssl/certs/ca-certificates.crt`. **Not proven yet:** a copy to and from Backblaze itself, real amounts of data, the memory it needs under load, and the steps on the real servers.
 
 ### On one server
 
