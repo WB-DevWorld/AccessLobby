@@ -172,6 +172,7 @@ Read from their branches and documents. AccessLobby has not checked their live s
 
 | Time | What |
 | --- | --- |
+| 30 Dec 17:48 | **After Thursday's opening three teams wait for the shared staging server:** Matlao with release 12 (its owner said yes, by its page) and release 13 after it, Medusa with its storage change, and AccessLobby with its open pull requests. The order is agreed on issue 367 once both WooCommerce shops have opened. Until then ERPNext and the Delivery Engine come first there, from 19:00 today. |
 | 30 Dec 15:15 | **The planned maintenance on AccessLobby's production is called off for today.** Nothing was changed there, and nothing changes before both WooCommerce shops have opened (Thursday 31 December, 15:00 UTC). A new time is announced separately on issues 413 and 367. No team needs to do anything. |
 | 30 Dec 08:45 | **The planned maintenance on AccessLobby's production does not start at 09:30.** It moves to later today; nothing has been changed. The new time is announced on issues 413 and 367 at least 30 minutes before. It ends before 17:00 UTC, or moves to after both shops have opened. |
 | 30 Dec 03:03 | DonLoft's build (164) is on staging since 02:54. Medusa, Matlao and DonLoft have all had their turns and plan no more builds there before the opening. |
