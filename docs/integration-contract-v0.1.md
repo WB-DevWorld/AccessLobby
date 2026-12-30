@@ -38,7 +38,8 @@ Every refresh token works once, for every client in the realm. `infra/keycloak/r
 
 - renew only on its server, keep the refresh token encrypted there and never send it to a browser;
 - replace the stored token with the one in each renewal response;
-- allow one renewal at a time per session, and never retry with a token that may already have been used.
+- allow one renewal at a time per session, and never retry with a token that may already have been used;
+- compare `sub` and `sid` with the first sign-in, and accept an `auth_time` that is the same or later. All apps in one browser share it, and it moves forward when the person confirms who they are for any of them. Refuse an earlier one. Keep your own stored time for your own checks, so a password entered for another app never counts as a fresh confirmation in yours.
 
 Sending a used token returns `400 invalid_grant`. It also ends that app's part of the AccessLobby sign-in, so the newest token stops working too and the person signs in again. Renewal does not extend the AccessLobby sign-in maximum or the receipt rules below.
 
