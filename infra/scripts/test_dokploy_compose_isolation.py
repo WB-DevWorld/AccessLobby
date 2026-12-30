@@ -36,6 +36,10 @@ class DokployComposeIsolationTests(unittest.TestCase):
             self.assertEqual(len(values), 1, found)
             self.assertGreater(int(values[0]), 90)
 
+    def test_the_api_ends_itself_when_a_container_is_stopped(self):
+        """A container's first program ignores the signal that NestJS otherwise sends to itself."""
+        self.assertIn("app.enableShutdownHooks(undefined, { useProcessExit: true });\n", (ROOT / "apps/api/src/main.ts").read_text(encoding="utf-8"))
+
     def test_consumers_have_a_fixed_memory_limit(self):
         for name, expected in (("compose.consumer.dokploy.yaml", 1), ("compose.enben-staging.dokploy.yaml", 1)):
             stack = services(name)

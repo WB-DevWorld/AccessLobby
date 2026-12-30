@@ -8,7 +8,7 @@ import type { Server } from 'node:http';
 export function keepIdleConnections(server: Server): void {
   server.keepAliveTimeout = 95_000;
   for (const signal of ['SIGTERM', 'SIGINT'] as const) {
-    process.on(signal, () => {
+    process.once(signal, () => {
       server.keepAliveTimeout = 1;
       server.keepAliveTimeoutBuffer = 0;
     });
