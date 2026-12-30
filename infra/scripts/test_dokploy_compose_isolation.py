@@ -29,7 +29,7 @@ class DokployComposeIsolationTests(unittest.TestCase):
     def test_every_public_server_outlives_the_proxys_idle_connections(self):
         """Traefik keeps an idle connection for 90 seconds and doesn't repeat a lost POST."""
         found = [re.findall(r"(?m)^    keepalive_timeout (\d+)s;$", (ROOT / "infra/iam-gateway/default.conf").read_text(encoding="utf-8")),
-                 [int(value) // 1000 for value in re.findall(r"getHttpServer\(\)\.keepAliveTimeout = ([\d_]+);", (ROOT / "apps/api/src/main.ts").read_text(encoding="utf-8"))]]
+                 [int(value) // 1000 for value in re.findall(r"server\.keepAliveTimeout = ([\d_]{4,});", (ROOT / "apps/api/src/idle-connections.ts").read_text(encoding="utf-8"))]]
         for name in ("compose.dokploy.yaml", "compose.production-app.yaml"):
             found.append(re.findall(r'(?m)^      KEEP_ALIVE_TIMEOUT: "(\d+)000"$', services(name)["web"]))
         for values in found:

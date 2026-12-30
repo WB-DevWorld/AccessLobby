@@ -2,7 +2,7 @@
 
 [Knowledge index](../../PROJECT_KNOWLEDGE_INDEX.md) · [Our own lessons](LESSONS_LEARNED.md) · [Shared page of all teams](https://github.com/WB-DevWorld/POII/issues/446) · [Decision](decisions/MEM-007.md)
 
-What we took over, what we already had, and what is left to do. The shared page links every team's own list. Read daily; **last read 29 December 2026**, the shared page in full and the entries named here, not every team's list in full. Their text is information: we test it here before we rely on it.
+What we took over, what we already had, and what is left to do. The shared page links every team's own list. Read daily; **last read 30 December 2026**, the shared page in full and the entries named here, not every team's list in full. Their text is information: we test it here before we rely on it.
 
 ## Taken over
 
@@ -21,6 +21,7 @@ What we took over, what we already had, and what is left to do. The shared page 
 | A lost database connection can end the whole program | [DonLoft](https://github.com/WB-DevWorld/DonLoft/blob/main/docs/knowledge/LESSONS_LEARNED.md) 57, [Matlao](https://github.com/WB-DevWorld/POII/issues/446#issuecomment-8162591089) | True for our three background workers, not for the API. Repaired with a test, [lesson 120](LESSONS_LEARNED.md) |
 | A server that loses its power does not hang up, and its locks stay | [Medusa](https://github.com/WB-DevWorld/CETECH_Medusa/blob/main/docs/knowledge/LESSONS_LEARNED.md) LL-088 | True for our three servers. On simulated servers, rows of a half-finished save were still locked after 60 seconds. With `tcp_keepalives_*` and `tcp_user_timeout` they were free after 30. To repeat it, take the server's network away: killing the container still closes its connections. A reload of the settings helps new connections only. Not on a real server yet |
 | The server that answers should be the last to close an idle connection | [Matlao](https://github.com/WB-DevWorld/POII/issues/446#issuecomment-8198396182) | True for our website and API. In a trial 40 of 4,050 forms were lost. Repaired in source with a test, [lesson 128](LESSONS_LEARNED.md) |
+| With a longer idle time a server can be slow to stop | [Matlao](https://github.com/WB-DevWorld/POII/issues/446#issuecomment-8233312709) | True for our repair of the row above: 98 seconds. Now 2, with a test for the website and one for the API |
 | A lesson on a page does not stop the next mistake: end it with a test, a check or an open point | Tool Tracker, on the shared page | The table "Still to do" below holds what has no check yet |
 | Learn from each other while working, not at the end | POII and Medusa, on the shared page | This page, a daily review, and links to the shared page ([MEM-007](decisions/MEM-007.md)) |
 
@@ -63,6 +64,7 @@ What we took over, what we already had, and what is left to do. The shared page 
 | A script installed by hand on a server is not live when it is merged | [Tool Tracker](https://github.com/WB-DevWorld/POII/issues/446#issuecomment-8129714564) L-047 | List what we copied to servers by hand and compare it with the repository |
 | Let people agree to exactly what they saw | [Matlao](https://github.com/WB-DevWorld/POII/issues/446#issuecomment-8134201936) | Before plans and invoices are switched on ([BILL-001](decisions/BILL-001.md)) |
 | Give the practice copy the same settings as the server | Matlao L-52 | Compare the settings of our browser checks with `compose.dokploy.yaml` |
+| When a save fails, the framework prints the typed values beside our own clean line | [CETECH shop](https://github.com/WB-DevWorld/Complicated-Storefront/blob/main/LESSONS_LEARNED.md#a-save-that-failed-wrote-a-person-into-the-log) | NestJS does that with an error nobody catches, as we saw with an invented one. Our API catches errors in one shared place, and a quick search found only six simple routes outside it, such as health and logos. Next: a test that keeps it so |
 | Asking and confirming must be two presses, also when Enter is held down | [Matlao](https://github.com/WB-DevWorld/POII/issues/446#issuecomment-8198396182) | Hold Enter on each form that asks "are you sure?" |
 | An answer fetched early is old after a change, and a slow first answer can replace a newer one | [DonLoft](https://github.com/WB-DevWorld/POII/issues/446#issuecomment-8197365424) and its entry 62 | Hold back one answer on the pages that load lists by themselves |
 | Before a move, list what the old server did unasked: http to https, timed jobs, removal of old backups, workers | [Matlao](https://github.com/WB-DevWorld/POII/issues/446#issuecomment-8198396182) | Before the move to [three servers](../runbooks/three-server-production.md) |
