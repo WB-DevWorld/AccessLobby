@@ -172,6 +172,7 @@ Read from their branches and documents. AccessLobby has not checked their live s
 
 | Time | What |
 | --- | --- |
+| 31 Dec 19:34 | **ERPNext** has given the go for the update of its live system at 19:45 and sets the missing tax and delivery setting right after it, now with the owner's approval as it reports. **CETECH shop** (issue 413, 19:24): the Delivery Engine's next version on the staging shop waits until about 20:30, because ERPNext is still sending sample products there. |
 | 31 Dec 19:04 | **CETECH shop** (issue 413, 18:54 to 18:59): the owner has said yes to the Delivery Engine's next version on the **staging** shop, as it reports, not on the live one. It asks customers for region, town and area before a price shows, and hands the promised day to ERPNext. It starts this evening once ERPNext writes that the staging shop is free. AccessLobby changes nothing there meanwhile. **ERPNext** (19:02) found one empty setting for tax and delivery charges on its connection to the live shop and waits for the owner's yes to fill it. |
 | 31 Dec 18:49 | **CETECH shop** (issue 413, 18:37): the live shop is fine after the evening's automatic updates. AccessLobby looked at it, reading only: no update waits, no serious error, and home page, shop, a product and the basket answer normally. |
 | 31 Dec 18:04 | **ERPNext** reports that tonight's version passed on staging and in the second rehearsal, both ways back included; only card payments weren't tested. The update of its live system starts at 19:45. |
