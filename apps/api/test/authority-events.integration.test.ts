@@ -99,7 +99,8 @@ test('each authority change and its event commit or roll back together (EVT-001)
 
 test('delivery reaches only affected enrolled apps, retries with the same event ID and never grants (EVT-001)', live, async () => {
   const f = await fixture();
-  let clock = new Date('2027-01-01T00:00:00Z');
+  // A minute ahead of the database, whose own clock dates the first attempt.
+  let clock = new Date(Date.now() + 60_000);
   try {
     await f.pool.query('DELETE FROM authority_event_deliveries');
     const transport = new InProcessAuthorityTransport();
@@ -157,7 +158,8 @@ test('delivery reaches only affected enrolled apps, retries with the same event 
 
 test('a refused or repeatedly failing delivery stops and stays visible; the event remains (EVT-001)', live, async () => {
   const f = await fixture();
-  let clock = new Date('2027-01-01T00:00:00Z');
+  // A minute ahead of the database, whose own clock dates the first attempt.
+  let clock = new Date(Date.now() + 60_000);
   try {
     await f.pool.query('DELETE FROM authority_event_deliveries');
     await f.apps.grant(f.owner, f.companyApp.id, f.staff, undefined);
