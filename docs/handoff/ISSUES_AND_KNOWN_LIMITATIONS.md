@@ -17,6 +17,7 @@ Read from main at `bb92267`, the open issues, the [experience audit](../ui/EXPER
 | Handoffs between AccessLobby and apps are not shown on one release (EA-011) | Each side can pass alone and fail together | One recorded journey with both sides |
 | Recovery and a completed deletion are not shown on production (EA-012) | People must be able to rely on both | [Issue 10](https://github.com/WB-DevWorld/AccessLobby/issues/10) |
 | No test searches every table after an account deletion | Deletion is tested for each known place. A new table that holds a name or address could be missed | A test person with an unmistakable name in every text field, a completed deletion, the clean-up times passed, then a search of every text column |
+| The step from "Sign in" to the form takes 2.7 seconds on a slow phone; the goal is 2 at most ([SPD-002](decisions/SPD-002.md)). Measured on staging on 31 December, five visits | It is the first thing a visitor of any connected app does | A smaller stylesheet for the sign-in pages, and design files with a version that browsers may keep; then every sign-in screen looked at again |
 | Signed-in load is measured on a local copy only (EA-009) | The limits of the real servers are unknown | The same test on staging, agreed with those who share the server |
 | Large-company sign-in, staff import and outside-company sharing were never used | Written against documents, not a real partner | One test directory, one trial company and a lawyer's check, each with the owner's yes |
 

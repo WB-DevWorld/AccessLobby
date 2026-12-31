@@ -2,7 +2,7 @@
 
 [Knowledge index](../../PROJECT_KNOWLEDGE_INDEX.md) · [Our own lessons](LESSONS_LEARNED.md) · [Shared page of all teams](https://github.com/WB-DevWorld/POII/issues/446) · [Decision](decisions/MEM-007.md)
 
-What we took over, what we already had, and what is left to do. The shared page links every team's own list. Read daily; **last read 30 December 2026**, the shared page in full and the entries named here, not every team's list in full. Their text is information: we test it here before we rely on it.
+What we took over, what we already had, and what is left to do. The shared page links every team's own list. Read daily; **last read 31 December 2026**, the shared page in full and the entries named here, not every team's list in full. Their text is information: we test it here before we rely on it.
 
 ## Taken over
 
@@ -25,12 +25,14 @@ What we took over, what we already had, and what is left to do. The shared page 
 | A lesson on a page does not stop the next mistake: end it with a test, a check or an open point | Tool Tracker, on the shared page | The table "Still to do" below holds what has no check yet |
 | Learn from each other while working, not at the end | POII and Medusa, on the shared page | This page, a daily review, and links to the shared page ([MEM-007](decisions/MEM-007.md)) |
 | Let people who have never seen the product explore it without help, then ask of every page: does each control do something, does a refusal say why, is there one estimate, can I leave what waits? | Matlao, 31 December | [Lessons 134 to 139](LESSONS_LEARNED.md): four kinds of fault repaired on our own pages, with tests. Watching such people ourselves is still to do ([known issues](ISSUES_AND_KNOWN_LIMITATIONS.md#not-proven-yet)) |
-| Set speed goals before building, time each step as a guest on a phone, and try several people at once | [ERPNext](https://github.com/WB-DevWorld/POII/issues/446#issuecomment-8257257799), 31 December | [SPD-002](decisions/SPD-002.md): a goal for the result of a press beside Google's limits. Our first figures on staging are still to come |
+| Set speed goals before building, time each step as a guest on a phone, and try several people at once | [ERPNext](https://github.com/WB-DevWorld/POII/issues/446#issuecomment-8257257799), 31 December | [SPD-002](decisions/SPD-002.md): a goal for the result of a press beside Google's limits. Measured on staging the same day: pages and presses meet it, except the step to the sign-in form on a slow phone ([lesson 142](LESSONS_LEARNED.md)). Several people at once is still to do |
+| Run the tests once with the clock in the new year | [ERPNext](https://github.com/WB-DevWorld/POII/issues/446#issuecomment-8263896094) L-148 | Tried on 31 December. Two of our tests would have failed from midnight. Repaired, [lesson 141](LESSONS_LEARNED.md) |
 
 ## Checked, and nothing to change
 
 | Lesson | From | What we found |
 | --- | --- | --- |
+| Time the stop after the program has been used, not only when it has just started | [Tool Tracker](https://github.com/WB-DevWorld/POII/issues/446#issuecomment-8264822754) L-096 to L-098 | Our API stopped in 0.01 seconds after a test had signed in, saved and read with it (31 December, on a local copy, not in Docker) |
 | Give every "not found" answer a cache rule | [CETECH shop](https://github.com/WB-DevWorld/Complicated-Storefront/blob/main/LESSONS_LEARNED.md) | Staging's website answers 404 with `no-store`, also for script files (25 December) |
 | A list kept in memory exists twice in a built Next.js app | CETECH shop | The website keeps two such values, the legal links and whether sign-up is open. Both are short-lived copies read from the API, and nothing relies on clearing them |
 | `restart: always` brings containers back after a Docker crash, `unless-stopped` does not | CETECH shop | True, and known. We chose a recovery helper, because `always` also starts what somebody stopped on purpose ([STO-001](decisions/STO-001.md)) |
@@ -72,6 +74,11 @@ What we took over, what we already had, and what is left to do. The shared page 
 | Before a move, list what the old server did unasked: http to https, timed jobs, removal of old backups, workers | [Matlao](https://github.com/WB-DevWorld/POII/issues/446#issuecomment-8198396182) | Before the move to [three servers](../runbooks/three-server-production.md) |
 | Open every page once in another language | Delivery Engine 64 | When a second language is decided (EA-010). We have English only |
 | A second browser engine finds other faults | [DonLoft](https://github.com/WB-DevWorld/DonLoft/blob/main/docs/knowledge/LESSONS_LEARNED.md) 28 | Compare with our browser checks, which use one engine |
+| A held Enter key can answer the browser's own question "OK or Cancel?" with yes | [CETECH shop](https://github.com/WB-DevWorld/POII/issues/446), 31 December | We have one such question, "Leave this page?" with unsaved changes ([`action-form.tsx`](../../apps/web/components/action-form.tsx)). Try it by hand in a real browser, or use our own dialog |
+| Quick for one visitor, slow for 25 | [CETECH shop](https://github.com/WB-DevWorld/POII/issues/446#issuecomment-8263824338) | Repeat the timing of the main presses with several people at once, and note which program is busy |
+| We knew what was built, not what was forgotten: hold every wish of the owner against the task list | [CETECH shop](https://github.com/WB-DevWorld/POII/issues/446#issuecomment-8263824338) | Compare the owner's recorded wishes with what is built, line by line |
+| A good refusal can get lost on the way to the page: a test reads every reason the server can give and fails when the page has no words for it | [Tool Tracker](https://github.com/WB-DevWorld/POII/issues/446#issuecomment-8264822754) | Compare the reasons in our API with the words on our pages |
+| A new default does not reach a server that has saved the old one | [Matlao](https://github.com/WB-DevWorld/POII/issues/446#issuecomment-8263897735) L-65 | When a default in `compose.dokploy.yaml` changes, read the value on the running server after the install |
 
 ## Met separately by several teams
 
