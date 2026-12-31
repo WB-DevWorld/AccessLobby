@@ -33,7 +33,7 @@ x-archive: &archive
 
 services:
   iam-db:
-    image: ${DATABASE_IMAGE:-postgres:17.12@sha256:1b1eb5b6a5814539681da4115da7c68dba070af277f94e0a771b05d3b2ff4b3a}
+    image: ${DATABASE_IMAGE:-postgres:17.12@sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57}
     entrypoint: ["bash", "/opt/accesslobby/single.sh"]
     # PostgreSQL's own signal for a quick, clean stop; our image has another for Patroni.
     stop_signal: SIGINT
@@ -62,7 +62,7 @@ services:
       start_interval: 1s
 
   identity-db:
-    image: ${DATABASE_IMAGE:-postgres:17.12@sha256:1b1eb5b6a5814539681da4115da7c68dba070af277f94e0a771b05d3b2ff4b3a}
+    image: ${DATABASE_IMAGE:-postgres:17.12@sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57}
     entrypoint: ["bash", "/opt/accesslobby/single.sh"]
     # PostgreSQL's own signal for a quick, clean stop; our image has another for Patroni.
     stop_signal: SIGINT
