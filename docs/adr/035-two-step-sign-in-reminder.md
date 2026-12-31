@@ -124,7 +124,7 @@ its `state` and `kc_action_status`. On `success` the app hides its reminder at o
 up at the next full sign-in. `/two-step` stays as a fallback. No AccessLobby code or realm change
 was needed: every app that signs people in can already use these application-initiated actions,
 which the reconciler enables for self-service. Checked against Keycloak 26.8.2 with the repository
-realm and theme ([peer guide section 16](../peers/README.md#16-remind-people-to-turn-on-two-step-sign-in)).
+realm and theme ([peer guide section 16](../peers/README.md#16-remind-people-to-turn-on-two-step-sign-in), [TSS-002](../handoff/decisions/TSS-002.md)).
 
 ## Risks and reversal
 
