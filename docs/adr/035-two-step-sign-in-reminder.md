@@ -111,6 +111,21 @@ explanation of how it protects them (about +28%), a blocking prompt rather than 
   completed from the reminder and the Security page; next sign-in asked for the code and showed no
   reminder; remind-me-later; axe (WCAG 2.2 AA rules) clean in light and dark.
 
+## Connected apps start set-up in their own tab (31 December 2026)
+
+A connected app's staff test found that following this ADR's app guidance (link to `/two-step`)
+breaks set-up into parts: the app opened a new tab, the person signed in to AccessLobby's website
+again, ended on AccessLobby's Security page, and the app's reminder stayed until the next sign-in,
+so people thought it had failed. Part 2's guidance for apps is replaced: the app sends its own
+authorization request again with `kc_action=CONFIGURE_TOTP` (or `webauthn-register`) in the same
+tab. The engine opens straight on the set-up page (asking for the password first only when the
+sign-in is older than the action's five-minute limit) and returns to the app's own callback with
+its `state` and `kc_action_status`. On `success` the app hides its reminder at once; `amr` catches
+up at the next full sign-in. `/two-step` stays as a fallback. No AccessLobby code or realm change
+was needed: every app that signs people in can already use these application-initiated actions,
+which the reconciler enables for self-service. Checked against Keycloak 26.8.2 with the repository
+realm and theme ([peer guide section 16](../peers/README.md#16-remind-people-to-turn-on-two-step-sign-in)).
+
 ## Risks and reversal
 
 Part 1 adds one call to the sign-in service per sign-in, with a 3-second limit; if it fails,

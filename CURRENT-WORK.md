@@ -1,3 +1,12 @@
+# Connected apps: two-step set-up in the app's own tab (31 December)
+
+**31 December 2026 UTC · No issue (owner asked every project to learn from a connected app's 30 December staff-test review; its item on two-step set-up names AccessLobby's part) · Branch `claude/project-thread-j44gi7` from main `bb92267` · [ADR 035](docs/adr/035-two-step-sign-in-reminder.md), [TSS-001](docs/handoff/DECISIONS_LOG.md#tss-001)**
+
+- **Cause.** Peer guide section 16 told apps to link to `/two-step` on the AccessLobby website. That page ends on AccessLobby's Security page, needs a website sign-in, and the app learns the result only from `amr` at its next sign-in.
+- **Change (docs only).** Section 16 now tells apps to send their own authorization request again with `kc_action=CONFIGURE_TOTP` (or `webauthn-register`) in the same tab and to hide their reminder on `kc_action_status=success`; `/two-step` is a fallback. ADR 035 and TSS-001 record it.
+- **Checks (local Keycloak 26.8.2, repository realm and theme, a test public PKCE app, Playwright).** Signed in: `amr ["pwd"]`. `kc_action=CONFIGURE_TOTP` opened the set-up page without a password; finishing returned to the app's callback with its `state`, `kc_action=CONFIGURE_TOTP`, `kc_action_status=success`, and a token still `["pwd"]`; a forced fresh sign-in asked for the code and gave `["pwd","otp"]`. Cancel returned `cancelled`. `webauthn-register` showed "Add a security key" and returned `success` (virtual authenticator). With the action's maximum age set to 1 second, an older sign-in was asked for the password first (setting removed afterwards).
+- **Next action.** Agree the shared flow with the connected app's team; it applies to every connected app.
+
 > **Archived on 22 December 2026 ([MEM-002](docs/handoff/DECISIONS_LOG.md#mem-002)).** Current state is in [docs/handoff/STATUS.md](docs/handoff/STATUS.md); execution evidence now goes in each pull request description. Kept unchanged for history; do not add to it.
 
 # Keycloak security patch: 26.8.4 and PAR switched off (21 December)
