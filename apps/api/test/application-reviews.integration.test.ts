@@ -6,6 +6,7 @@ import { ApplicationStore } from '../src/applications.js';
 import { ApplicationReviewStore } from '../src/application-reviews.js';
 import { OperatorError, OperatorStore } from '../src/operators.js';
 import { provisionApp, representation } from '../src/provision-app.js';
+import { applicationProgress } from '../src/owner-application-progress.js';
 
 const enabled = { skip: !process.env.TEST_DATABASE_URL };
 const knownError = (status: number, code: string) => (error: unknown) => error instanceof OperatorError && error.status === status && error.code === code;
@@ -33,6 +34,27 @@ async function fixture() {
   });
   return { ...database, owner, reviewer, reader, outsider, apps, reviews, requested, verifyOrigin, input, lookupTxt };
 }
+
+test('a rejection keeps its reason and the owner reads it; proving the address again opens a new review (REV-001)', enabled, async () => {
+  const f = await fixture();
+  try {
+    const progress = async () => { const now = await applicationProgress(f.pool, f.requested.id); return [now!.phase, now!.review?.reason ?? null]; };
+    const no = await f.input('rejected');
+    for (const reason of ['because', '', 1, null]) await assert.rejects(f.reviews.record(f.reviewer, f.requested.id, { ...no, reason }), knownError(400, 'invalid_application_review'));
+    await assert.rejects(f.reviews.record(f.reviewer, f.requested.id, { ...await f.input(), reason: 'other' }), knownError(400, 'invalid_application_review'));
+    await f.reviews.record(f.reviewer, f.requested.id, { ...no, reason: 'could_not_try' });
+    await f.reviews.record(f.reviewer, f.requested.id, { ...no, reason: 'could_not_try' });
+    await assert.rejects(f.reviews.record(f.reviewer, f.requested.id, { ...no, reason: 'other' }), knownError(409, 'review_already_recorded'));
+    assert.equal((await f.reviews.detail(f.reader, f.requested.id)).application.review?.reason, 'could_not_try');
+    assert.deepEqual(await progress(), ['review_rejected', 'could_not_try']);
+    // The way on that the owner's page describes really starts a new review.
+    await f.verifyOrigin();
+    assert.equal((await progress())[0], 'review_required');
+    // The previous release sends no reason; its decision still counts.
+    await f.reviews.record(f.reviewer, f.requested.id, await f.input('rejected'));
+    assert.deepEqual(await progress(), ['review_rejected', null]);
+  } finally { await f.close(); }
+});
 
 test('operator app review is independent, bounded and cannot activate an application', enabled, async () => {
   const f = await fixture();

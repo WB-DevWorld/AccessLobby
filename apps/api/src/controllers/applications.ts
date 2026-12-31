@@ -399,6 +399,17 @@ export class ApplicationsController extends RequestHandling {
   }
 
   // ENT-001: a person who was not let in asks, and the app's managers see it. Saying yes is the grant below.
+  @Get('v1/entry-requests')
+  myWaitingEntryRequests(@Req() req: any, @Res() res: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => entryRequests.waiting(id, actor), true);
+  }
+
+  @Post('v1/entry-requests/:clientId/withdraw')
+  @HttpCode(200)
+  withdrawEntryRequest(@Req() req: any, @Res() res: any, @Param('clientId') clientId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => entryRequests.withdraw(id, clientId, actor), true);
+  }
+
   @Get('v1/entry-requests/:clientId')
   myEntryRequest(@Req() req: any, @Res() res: any, @Param('clientId') clientId: string) {
     return this.withPerson(req, res, (id, _requestId, actor) => entryRequests.mine(id, clientId, actor), true);

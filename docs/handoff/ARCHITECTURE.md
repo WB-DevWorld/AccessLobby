@@ -100,7 +100,7 @@ At startup it reads [`config.ts`](../../apps/api/src/config.ts), finds the issue
 | Who is this? | `v1/me`, `v1/consumer-capabilities` | `auth.ts`, `identity.ts` |
 | Sessions of connected apps | `v1/peer-sessions/*`, `v1/session/end`, `v1/backchannel-logout` | `peer-sessions.ts`, `logout.ts` |
 | May this person enter? | `v1/application-entry`, `v1/my-organizations`, `v1/my-organization-access/check` | `application-grants.ts`, `organization-access.ts` |
-| Asking to be let in ([ENT-001](decisions/ENT-001.md)) | `v1/entry-requests/:clientId` for the person, `v1/applications/:id/entry-requests` for the app's managers | `application-entry-requests.ts` |
+| Asking to be let in ([ENT-001](decisions/ENT-001.md)) | `v1/entry-requests` and `v1/entry-requests/:clientId` for the person, who can also take a question back, `v1/applications/:id/entry-requests` for the app's managers | `application-entry-requests.ts` |
 | Suspending an organization ([ORG-003](decisions/ORG-003.md)) | `v1/admin/organizations/:id/suspension` for operators, `v1/organizations/:id/standing` for its members, also while it is suspended | `organization-suspension.ts` |
 | What waits for an app's managers ([NOTE-002](decisions/NOTE-002.md)) | `v1/application-requests` for both kinds of request, `v1/application-requests/email` for the email about new ones | `application-requests.ts` |
 | Who left an organization | `v1/organizations/:id/departures` ([LEAVE-001](decisions/LEAVE-001.md)) | `organization-departures.ts` |
@@ -275,6 +275,7 @@ A simplified picture; the SQL decides. Migrations are applied in the order in [`
 | `098_company_rescue` | Requests for a new owner and the operators' approvals ([OWN-003](decisions/OWN-003.md)): `organization_owner_requests` and `organization_owner_request_approvals`, one open request per company. `organizations.managers_due_at`, kept by triggers, and `organization_memberships.leaving_announced_at` ([OWN-004](decisions/OWN-004.md)). |
 | `099_account_merges` | A person joins two accounts of their own ([MRG-001](decisions/MRG-001.md)): the merge and its proof, accepted apps, roles an owner agreed to, what moved (for undoing) and the warning emails. Email addresses are removed when the merge ends. |
 | `100_person_names` | The name on a person's account, copied from their verified token at their own visit, for operators and the managers of apps they use ([NAM-002](decisions/NAM-002.md)). Deleted with the account. |
+| `101_application_review_reasons` | Why a review said no, one of six fixed codes, shown to the app's owner ([REV-001](decisions/REV-001.md)). Decisions before it have none. |
 
 Person status is `active` or `suspended`. Rows are not deleted to suspend someone. IAM and identity use different databases. Do not add a foreign key from one product database to another.
 

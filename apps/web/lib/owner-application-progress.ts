@@ -1,4 +1,5 @@
 import { lifecycleHash, type OwnerApplication } from './application-lifecycle';
+import { isReviewReason, type ReviewReason } from './review-reasons';
 
 export const ownerApplicationProgressContract = 'accesslobby.owner-application-progress.v0.1';
 export const ownerProgressPhases = ['active', 'suspended', 'cancelled', 'operator_required', 'domain_required', 'review_required',
@@ -6,7 +7,7 @@ export const ownerProgressPhases = ['active', 'suspended', 'cancelled', 'operato
 export type OwnerProgressPhase = typeof ownerProgressPhases[number];
 export type OwnerApplicationProgress = { phase: OwnerProgressPhase; registryStatus: string; approvalCurrent: boolean; configurationValid: boolean;
   recordedProof: { recordedAt: string | null; matchesCurrentCallback: boolean };
-  review: { recordedDecision: 'approved' | 'rejected'; configurationMatches: boolean; independent: boolean; authorizationCurrent: boolean } | null;
+  review: { recordedDecision: 'approved' | 'rejected'; configurationMatches: boolean; independent: boolean; authorizationCurrent: boolean; reason: ReviewReason | null } | null;
   activation: { state: 'queued' | 'running' | 'failed' | 'succeeded'; configurationMatches: boolean; current: boolean } | null;
   canManageEntry: boolean; keysToReplace: number };
 const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -23,7 +24,9 @@ export function parseOwnerApplicationProgress(value: unknown, app: Pick<OwnerApp
       !(value.keysToReplace === undefined || (Number.isSafeInteger(value.keysToReplace) && Number(value.keysToReplace) >= 0)) || value.freshDnsChecked !== false || value.consumerUsabilityChecked !== false) return null;
   const r = value.review, a = value.activation;
   if (!(r === null || (record(r) && (r.recordedDecision === 'approved' || r.recordedDecision === 'rejected') &&
-      ['configurationMatches', 'independent', 'authorizationCurrent'].every(key => typeof r[key] === 'boolean'))) ||
+      ['configurationMatches', 'independent', 'authorizationCurrent'].every(key => typeof r[key] === 'boolean') &&
+      // An API release from before REV-001 does not send it.
+      (r.reason === undefined || r.reason === null || isReviewReason(r.reason)))) ||
       !(a === null || (record(a) && typeof a.state === 'string' && ['queued', 'running', 'failed', 'succeeded'].includes(a.state) &&
       typeof a.configurationMatches === 'boolean' && typeof a.current === 'boolean'))) return null;
   const review = r as OwnerApplicationProgress['review'], activation = a as OwnerApplicationProgress['activation'];
@@ -47,23 +50,24 @@ export function parseOwnerApplicationProgress(value: unknown, app: Pick<OwnerApp
   return { phase, registryStatus: app.status, approvalCurrent, configurationValid: value.configurationValid,
     recordedProof: { recordedAt: value.recordedProof.recordedAt as string | null, matchesCurrentCallback: value.recordedProof.matchesCurrentCallback },
     review: review ? { recordedDecision: review.recordedDecision, configurationMatches: review.configurationMatches,
-      independent: review.independent, authorizationCurrent: review.authorizationCurrent } : null,
+      independent: review.independent, authorizationCurrent: review.authorizationCurrent, reason: review.reason ?? null } : null,
     activation: activation ? { state: activation.state, configurationMatches: activation.configurationMatches, current: activation.current } : null,
     canManageEntry: value.canManageEntry,
     // An API release from before DEV-003 does not send it.
     keysToReplace: Number(value.keysToReplace ?? 0) };
 }
 
-export const ownerProgressCopy: Record<OwnerProgressPhase, { title: string; description: string }> = {
+/** `support`: only a person at AccessLobby can take the next step, so the page shows how to reach one. */
+export const ownerProgressCopy: Record<OwnerProgressPhase, { title: string; description: string; support?: true }> = {
   active: { title: 'Your app is on', description: 'People can sign in to it with AccessLobby. Try it once yourself.' },
-  suspended: { title: 'Your app is paused', description: 'Nobody can sign in to it now. Contact support to ask why.' },
+  suspended: { title: 'Your app is paused', description: 'Nobody can sign in to it now. Contact support to ask why.', support: true },
   cancelled: { title: 'Request cancelled', description: 'Send it again below when you are ready. You prove the web address again and it gets a new review.' },
-  operator_required: { title: 'This needs our help', description: 'Contact support so that we can check this app.' },
+  operator_required: { title: 'This needs our help', description: 'Contact support so that we can check this app.', support: true },
   domain_required: { title: 'Prove your web address', description: 'Add the TXT record below, then choose Verify DNS record.' },
-  review_required: { title: 'Waiting for our review', description: 'A person at AccessLobby looks at your app next. You need to do nothing.' },
-  review_rejected: { title: 'The review asks for changes', description: 'Change or cancel the request below. After a change you prove the web address again.' },
-  ready_for_operator: { title: 'Approved, and waiting to be switched on', description: 'AccessLobby switches the app on next. You need to do nothing.' },
+  review_required: { title: 'Waiting for our review', description: 'A person at AccessLobby looks at your app next. You need to do nothing. This page shows the answer; we do not send a message, so come back and look.' },
+  review_rejected: { title: 'The review said no', description: 'Read why and what you can do next.', support: true },
+  ready_for_operator: { title: 'Approved, and waiting to be switched on', description: 'AccessLobby switches the app on next. You need to do nothing. This page shows when it is on.' },
   activation_queued: { title: 'Being switched on', description: 'This is in the queue. Nobody can enter yet.' },
-  activation_running: { title: 'Being switched on now', description: 'Refresh in a minute. Contact support if this does not change.' },
-  activation_attention: { title: 'Switching on did not finish', description: 'Contact support. Do not send a second request.' },
+  activation_running: { title: 'Being switched on now', description: 'Refresh in a minute. Contact support if this does not change.', support: true },
+  activation_attention: { title: 'Switching on did not finish', description: 'Contact support. Do not send a second request.', support: true },
 };

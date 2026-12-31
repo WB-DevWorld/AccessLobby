@@ -38,6 +38,8 @@ Navigation items whose products are not implemented must be hidden, disabled wit
 | `/switch` | Open another app quickly; other apps link here | Signed-in; own openable apps ([DEV-007](../handoff/decisions/DEV-007.md)) | `/v1/applications/visible` |
 | `/accounts` | Switch to another account used in this browser, or remove one from the list; other apps link here with `client_id` | Anyone; reads this browser's own cookies ([ACC-002](../handoff/decisions/ACC-002.md)) | None to show it; `/v1/session/end` on a switch |
 | `/apps/open/[clientId]` | Back to the app a switch started from, or why this person cannot enter it | Signed-in | `/v1/entry-requests/{clientId}` |
+| `/apps/enter/[clientId]` | Ask an app's managers to be let in, see the question, take it back | Signed-in ([ENT-001](../handoff/decisions/ENT-001.md)) | `/v1/entry-requests/{clientId}`, `/withdraw` |
+| `/apps/access` | My app access: questions that still wait, and entry given to this person | Signed-in | `GET /v1/entry-requests`, `GET /v1/account/application-access` |
 | `/apps/manage/[id]/connection` | How the app is using AccessLobby, and what AccessLobby can control in it | Current app managers ([DEV-002](../handoff/decisions/DEV-002.md)) | `GET /v1/applications/:id/connection` |
 | `/apps/manage/[id]/keys` | Add, require, replace and remove the app's public keys | Current app managers ([DEV-003](../handoff/decisions/DEV-003.md)) | `/v1/applications/:id/keys`, `/key-requirement` |
 | `/apps/manage/[id]/change` | Ask for a new address or entry rule for an active app, prove the address, and switch | Current app managers ([CHG-001](../handoff/decisions/CHG-001.md)) | `/v1/applications/:id/change` |

@@ -24,6 +24,7 @@ What we took over, what we already had, and what is left to do. The shared page 
 | With a longer idle time a server can be slow to stop | [Matlao](https://github.com/WB-DevWorld/POII/issues/446#issuecomment-8233312709) | True for our repair of the row above: 98 seconds. Now 2, with a test for the website and one for the API. Looking closer, our API had always needed 10 seconds to stop in a container; now 0.1 ([lesson 133](LESSONS_LEARNED.md)) |
 | A lesson on a page does not stop the next mistake: end it with a test, a check or an open point | Tool Tracker, on the shared page | The table "Still to do" below holds what has no check yet |
 | Learn from each other while working, not at the end | POII and Medusa, on the shared page | This page, a daily review, and links to the shared page ([MEM-007](decisions/MEM-007.md)) |
+| Let people who have never seen the product explore it without help, then ask of every page: does each control do something, does a refusal say why, is there one estimate, can I leave what waits? | Matlao, 31 December | [Lessons 134 to 138](LESSONS_LEARNED.md): four kinds of fault repaired on our own pages, with tests. Watching such people ourselves is still to do ([known issues](ISSUES_AND_KNOWN_LIMITATIONS.md#not-proven-yet)) |
 
 ## Checked, and nothing to change
 
@@ -51,6 +52,7 @@ What we took over, what we already had, and what is left to do. The shared page 
 | A removed column closes the way back to the old release | [CETECH shop](https://github.com/WB-DevWorld/Complicated-Storefront/blob/main/LESSONS_LEARNED.md) | No migration of ours removes a column |
 | Only the database's administrator may set `log_min_messages` for a restore | [Medusa](https://github.com/WB-DevWorld/POII/issues/446#issuecomment-8163330283) | Our [restore guide](../runbooks/recovery.md#a-failed-restore-prints-peoples-data) says it |
 | Never decide by the words of a message | Delivery Engine 64 | A search found one place, a fixed text of our database driver for a time limit ([`database.ts`](../../apps/api/src/database.ts)); a quick search, not a full review |
+| Asking and confirming must be two presses, also when Enter is held down | [Matlao](https://github.com/WB-DevWorld/POII/issues/446#issuecomment-8198396182) | Tried on 30 December with our shared form in Chromium, Enter held for 60 key presses: the question opened and closed 30 times and nothing was confirmed, because "Cancel" has the focus. Not tried: the browser's own "Leave this page?" box, and each operator page |
 
 ## Still to do
 
@@ -65,7 +67,6 @@ What we took over, what we already had, and what is left to do. The shared page 
 | Let people agree to exactly what they saw | [Matlao](https://github.com/WB-DevWorld/POII/issues/446#issuecomment-8134201936) | Before plans and invoices are switched on ([BILL-001](decisions/BILL-001.md)) |
 | Give the practice copy the same settings as the server | Matlao L-52 | Compare the settings of our browser checks with `compose.dokploy.yaml` |
 | When a save fails, the framework prints the typed values beside our own clean line | [CETECH shop](https://github.com/WB-DevWorld/Complicated-Storefront/blob/main/LESSONS_LEARNED.md#a-save-that-failed-wrote-a-person-into-the-log) | NestJS does that with an error nobody catches, as we saw with an invented one. Our API catches errors in one shared place, and a quick search found only six simple routes outside it, such as health and logos. Next: a test that keeps it so |
-| Asking and confirming must be two presses, also when Enter is held down | [Matlao](https://github.com/WB-DevWorld/POII/issues/446#issuecomment-8198396182) | Hold Enter on each form that asks "are you sure?" |
 | An answer fetched early is old after a change, and a slow first answer can replace a newer one | [DonLoft](https://github.com/WB-DevWorld/POII/issues/446#issuecomment-8197365424) and its entry 62 | Hold back one answer on the pages that load lists by themselves |
 | Before a move, list what the old server did unasked: http to https, timed jobs, removal of old backups, workers | [Matlao](https://github.com/WB-DevWorld/POII/issues/446#issuecomment-8198396182) | Before the move to [three servers](../runbooks/three-server-production.md) |
 | Open every page once in another language | Delivery Engine 64 | When a second language is decided (EA-010). We have English only |

@@ -4,6 +4,7 @@ import { adminUuid, type AdminAccess } from './admin-model';
 import { actionNotSavedRedirect } from './auth-return';
 import { needsOperatorVerification, operatorStepUpDenied, operatorStepUpRedirect, type OperatorDeniedState } from './operator-step-up-remedy';
 import { validPersonReference } from './person-controls-model';
+import { dnsWait } from './dns-wait';
 
 /** CHG-001: a new address or entry rule for an app that is already in use. */
 export const applicationChangeContract = 'accesslobby.application-change.v0.1';
@@ -115,7 +116,7 @@ export const applicationChangeNotices: Record<string, string> = {
   application_change_moved_on: 'This request moved on after the page loaded. Its present state is below.',
   application_change_not_found: 'That request was not found. The present state is below.',
   application_change_switching: 'The switch is already running, so it cannot be withdrawn.',
-  origin_proof_missing: 'The DNS record was not found. New records can take up to an hour to appear. Check the name and value, then try again.',
+  origin_proof_missing: `The DNS record was not found. ${dnsWait} Check the name and value, then try again.`,
   origin_verification_unavailable: 'Your domain did not answer. Try again in a few minutes.',
   unavailable: 'The result could not be confirmed. Check the state below before trying again.',
 };

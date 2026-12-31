@@ -61,9 +61,10 @@ const api = createServer(async (req, res) => {
     const approved = ['approved', 'stale', 'queued'].includes(mode) && app.id === id(1), current = approved && mode !== 'stale';
     return json({ contract: 'accesslobby.owner-application-progress.v0.1', applicationId: app.id, configurationHash: hash,
       registryStatus: app.status, configurationValid: true,
-      phase: app.status === 'active' ? 'active' : mode === 'domain' ? 'domain_required' : mode === 'queued' ? 'activation_queued' : current ? 'ready_for_operator' : 'review_required',
+      phase: app.status === 'active' ? 'active' : mode === 'domain' ? 'domain_required' : mode === 'rejected' && app.id === id(1) ? 'review_rejected' : mode === 'queued' ? 'activation_queued' : current ? 'ready_for_operator' : 'review_required',
       recordedProof: { recordedAt: appDetail(app).originVerifiedAt, matchesCurrentCallback: appDetail(app).originVerifiedAt !== null },
-      review: approved ? { recordedDecision: 'approved', configurationMatches: true, independent: true, authorizationCurrent: current } : null,
+      review: approved ? { recordedDecision: 'approved', configurationMatches: true, independent: true, authorizationCurrent: current, reason: null } :
+        mode === 'rejected' && app.id === id(1) ? { recordedDecision: 'rejected', configurationMatches: true, independent: true, authorizationCurrent: true, reason: 'could_not_try' } : null,
       approvalCurrent: current, activation: mode === 'queued' && app.id === id(1) ? { state: 'queued', configurationMatches: true, current: true } : null,
       canManageEntry: app.status === 'active', freshDnsChecked: false, consumerUsabilityChecked: false });
   }
@@ -147,6 +148,12 @@ try {
     mode = 'stale'; await page.reload(); await page.getByRole('status').getByText('Waiting for our review', { exact: true }).waitFor();
     await page.getByRole('listitem').filter({ hasText: 'It was approved before, but the request changed since. It needs a new review.' }).waitFor();
     mode = 'queued'; await page.reload(); await page.getByRole('status').getByText('Being switched on', { exact: true }).waitFor();
+    mode = 'rejected'; await page.reload(); await page.getByRole('status').getByText('The review said no', { exact: true }).waitFor();
+    await page.getByText('We could not open your app at its address.', { exact: true }).filter({ visible: true }).waitFor();
+    await page.getByRole('link', { name: 'How to reach support', exact: true }).waitFor();
+    for (const width of [320, 1366]) { await page.setViewportSize({ width, height: 900 });
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+      if (process.env.REGISTRY_SHOTS) await page.screenshot({ path: `${process.env.REGISTRY_SHOTS}/rejected-${width}.png` }); }
     mode = 'unavailable'; await page.reload(); await page.getByRole('alert').filter({ hasText: 'Current progress could not be confirmed' }).waitFor();
     assert.equal(await page.getByRole('status').getByText('Approved, and waiting to be switched on', { exact: true }).count(), 0);
     assert.equal(await page.getByText('How to check sign-in at the app', { exact: true }).count(), 0);

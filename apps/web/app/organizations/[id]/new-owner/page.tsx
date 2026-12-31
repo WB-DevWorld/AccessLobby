@@ -76,8 +76,8 @@ function Ask({ id, data }: { id: string; data: OwnerRequestState }) {
     <p>You can ask from <LocalTime value={data.canAskFrom} />, when you have been an administrator here for {policy.administratorDays} days.</p></SurfaceCard>;
   if (!proofs) return null;
   if (!proofs.websites.length && !proofs.contacts.length) return <SurfaceCard title="There is no proof you can use">
-    <p>This organization has no app address that was proven at least {policy.proofDays} days ago, and no contact that somebody else entered at least {policy.proofDays} days ago. Contact AccessLobby support.</p>
-    <Link className="text-link" href="/help">Help</Link></SurfaceCard>;
+    <p>This organization has no app address that was proven at least {policy.proofDays} days ago, and no contact that somebody else entered at least {policy.proofDays} days ago. AccessLobby support can look at it with you.</p>
+    <Link className="text-link" href="/help#support">Contact support</Link></SurfaceCard>;
   if (!data.twoStepConfirmed) return <SurfaceCard title="Confirm that it is you">
     <p>Confirm with your second sign-in step first. If you have none yet, we help you to set it up.</p>
     {/* Document navigation: an OIDC start is never prefetched by the client router. */}
