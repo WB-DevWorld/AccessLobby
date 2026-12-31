@@ -24,7 +24,7 @@ What we took over, what we already had, and what is left to do. The shared page 
 | With a longer idle time a server can be slow to stop | [Matlao](https://github.com/WB-DevWorld/POII/issues/446#issuecomment-8233312709) | True for our repair of the row above: 98 seconds. Now 2, with a test for the website and one for the API. Looking closer, our API had always needed 10 seconds to stop in a container; now 0.1 ([lesson 133](LESSONS_LEARNED.md)) |
 | A lesson on a page does not stop the next mistake: end it with a test, a check or an open point | Tool Tracker, on the shared page | The table "Still to do" below holds what has no check yet |
 | Learn from each other while working, not at the end | POII and Medusa, on the shared page | This page, a daily review, and links to the shared page ([MEM-007](decisions/MEM-007.md)) |
-| Let people who have never seen the product explore it without help, then ask of every page: does each control do something, does a refusal say why, is there one estimate, can I leave what waits? | Matlao, 31 December | [Lessons 134 to 138](LESSONS_LEARNED.md): four kinds of fault repaired on our own pages, with tests. Watching such people ourselves is still to do ([known issues](ISSUES_AND_KNOWN_LIMITATIONS.md#not-proven-yet)) |
+| Let people who have never seen the product explore it without help, then ask of every page: does each control do something, does a refusal say why, is there one estimate, can I leave what waits? | Matlao, 31 December | [Lessons 134 to 139](LESSONS_LEARNED.md): four kinds of fault repaired on our own pages, with tests. Watching such people ourselves is still to do ([known issues](ISSUES_AND_KNOWN_LIMITATIONS.md#not-proven-yet)) |
 
 ## Checked, and nothing to change
 

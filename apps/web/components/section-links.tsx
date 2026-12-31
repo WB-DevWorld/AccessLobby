@@ -3,11 +3,6 @@
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef } from 'react';
 
-/** How long a page may take to bring the section a link names. */
-const PATIENCE_MS = 15_000;
-/** Parts above the section can still arrive and push it down. */
-const SETTLE_MS = 1_500;
-
 /**
  * A link to a part of a page ("/identity#your-data") jumps once, as soon as the page starts to show.
  * Where a placeholder comes first, that part does not exist yet and people land at the top. This waits for the part,
@@ -28,26 +23,13 @@ export function SectionLinks() {
     if (opened && (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type !== 'navigate') return;
     let id: string;
     try { id = decodeURIComponent(window.location.hash.slice(1)); } catch { return; }
-    let settle = 0;
-    const place = () => {
-      const section = document.getElementById(id);
-      if (!section?.getClientRects().length) return;
-      section.scrollIntoView({ behavior: 'instant', block: 'start' });
-      settle ||= window.setTimeout(stop, SETTLE_MS);
-    };
-    const observer = new MutationObserver(place), resized = new ResizeObserver(place);
-    const moved = ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const;
-    function stop() {
-      observer.disconnect(); resized.disconnect();
-      window.clearTimeout(settle); window.clearTimeout(patience);
-      for (const name of moved) window.removeEventListener(name, stop);
-    }
-    const patience = window.setTimeout(stop, PATIENCE_MS);
-    for (const name of moved) window.addEventListener(name, stop, { passive: true });
-    observer.observe(document.body, { childList: true, subtree: true });
-    resized.observe(document.body);
-    place();
-    return stop;
+    // Fetched only for such a link, so that every other visit stays light.
+    let left = false, stop: (() => void) | undefined;
+    // Whoever scrolls before it has arrived is not moved.
+    const moved = ['wheel', 'touchstart', 'keydown'], leave = () => { left = true; };
+    for (const name of moved) window.addEventListener(name, leave, { once: true, passive: true });
+    void import('@/lib/section-place').then(({ placeSection }) => { if (!left) stop = placeSection(id); }, () => { /* The browser's own jump stays. */ });
+    return () => { leave(); stop?.(); for (const name of moved) window.removeEventListener(name, leave); };
   }, [pathname]);
   return null;
 }
