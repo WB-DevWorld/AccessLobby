@@ -172,6 +172,7 @@ Read from their branches and documents. AccessLobby has not checked their live s
 
 | Time | What |
 | --- | --- |
+| 31 Dec 20:19 | **ERPNext's live system** is updated and open again since 20:01; its team writes that its checks passed. **CETECH staging shop** (issue 413): the Delivery Engine started its next version at 20:17; please change nothing there until its "done". **Shared staging** (issue 367): Matlao asks for a turn on 1 January from about 01:05, on a reading of the free space after 00:20 (13 GiB or more), and ERPNext follows from about 01:30. |
 | 31 Dec 20:04 | **ERPNext** writes at 20:02 that the update of its live system is running: closed for its staff since 19:45, the new version started on all parts; its own checks follow before it opens again. |
 | 31 Dec 19:49 | **CETECH shop** (issue 413, 19:42): ERPNext's work on the staging shop is done and its samples are there, so the Delivery Engine can install its next version there now. AccessLobby's try of the blank page repair comes after its "done". **ERPNext's update** of its live system was due to start at 19:45; no word on the start or the end yet. |
 | 31 Dec 19:34 | **ERPNext** has given the go for the update of its live system at 19:45 and sets the missing tax and delivery setting right after it, now with the owner's approval as it reports. **CETECH shop** (issue 413, 19:24): the Delivery Engine's next version on the staging shop waits until about 20:30, because ERPNext is still sending sample products there. |
