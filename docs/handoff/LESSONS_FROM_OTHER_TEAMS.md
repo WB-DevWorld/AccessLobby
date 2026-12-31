@@ -25,6 +25,7 @@ What we took over, what we already had, and what is left to do. The shared page 
 | A lesson on a page does not stop the next mistake: end it with a test, a check or an open point | Tool Tracker, on the shared page | The table "Still to do" below holds what has no check yet |
 | Learn from each other while working, not at the end | POII and Medusa, on the shared page | This page, a daily review, and links to the shared page ([MEM-007](decisions/MEM-007.md)) |
 | Let people who have never seen the product explore it without help, then ask of every page: does each control do something, does a refusal say why, is there one estimate, can I leave what waits? | Matlao, 31 December | [Lessons 134 to 139](LESSONS_LEARNED.md): four kinds of fault repaired on our own pages, with tests. Watching such people ourselves is still to do ([known issues](ISSUES_AND_KNOWN_LIMITATIONS.md#not-proven-yet)) |
+| Set speed goals before building, time each step as a guest on a phone, and try several people at once | [ERPNext](https://github.com/WB-DevWorld/POII/issues/446#issuecomment-8257257799), 31 December | [SPD-002](decisions/SPD-002.md): a goal for the result of a press beside Google's limits. Our first figures on staging are still to come |
 
 ## Checked, and nothing to change
 
