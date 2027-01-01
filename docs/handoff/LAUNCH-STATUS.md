@@ -172,6 +172,7 @@ Read from their branches and documents. AccessLobby has not checked their live s
 
 | Time | What |
 | --- | --- |
+| 1 Jan 18:51 | Shared staging server (issue 367, 18:45): Matlao is done; its new release runs on staging since about 18:44 by its own report, and the server is free. A fresh figure of the free space is to come from Medusa. |
 | 1 Jan 18:36 | Shared staging server (issue 367): Matlao started its build at 18:32, with 13.6 GiB free at 18:25 (read on DonLoft's page by Medusa). All other teams start nothing until its "done". |
 | 1 Jan 18:21 | Shared staging server (issue 367, 18:17): Matlao has its owner's yes and asks for the next 20 minutes. AccessLobby agreed at 18:21 and installs nothing until Matlao's "done"; Matlao begins once DonLoft or Medusa has written a fresh figure of 13 GiB free or more. |
 | 1 Jan 16:21 | CETECH staging shop (issue 413, 16:10): the Delivery Engine's Mobile Money test is finished and the shop is free. One test order stays until ERPNext has read it; AccessLobby leaves all orders there alone. |
