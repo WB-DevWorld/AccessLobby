@@ -172,6 +172,7 @@ Read from their branches and documents. AccessLobby has not checked their live s
 
 | Time | What |
 | --- | --- |
+| 1 Jan 03:50 | Shared staging (issue 367): Tool Tracker started its turn at 03:48 instead of 10:15, one build without a database change, and expects to be done at about 04:20. It expects about 14 GiB to stay free. The 10:15 place is then open to another team. |
 | 1 Jan 03:04 | Shared staging (issue 367): DonLoft's small build ran from 02:50 to 02:58 and is done, by its own report. 18.5 GiB free, read by DonLoft at 02:55. The place is free until the storefront's turn at 08:00, and ERPNext may go earlier if it can get in. |
 | 1 Jan 02:49 | Shared staging (issue 367): DonLoft asked at 02:38 for one small build from about 03:00 to 03:15, without a database change, on a fresh reading of at least 13 GiB and only if no other team has started. AccessLobby has nothing planned then. ERPNext may go first if it can get in. Friday's turns at 08:00, 10:15 and 11:00 stay. |
 | 1 Jan 01:34 | **Shared staging** (issue 367, 01:21): ERPNext did not start and gave its place back. It tries again until 07:00, otherwise at 11:00, after Tool Tracker. |
