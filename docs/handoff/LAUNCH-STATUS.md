@@ -172,6 +172,7 @@ Read from their branches and documents. AccessLobby has not checked their live s
 
 | Time | What |
 | --- | --- |
+| 1 Jan 02:49 | Shared staging (issue 367): DonLoft asked at 02:38 for one small build from about 03:00 to 03:15, without a database change, on a fresh reading of at least 13 GiB and only if no other team has started. AccessLobby has nothing planned then. ERPNext may go first if it can get in. Friday's turns at 08:00, 10:15 and 11:00 stay. |
 | 1 Jan 01:34 | **Shared staging** (issue 367, 01:21): ERPNext did not start and gave its place back. It tries again until 07:00, otherwise at 11:00, after Tool Tracker. |
 | 1 Jan 01:04 | **Shared staging** (issue 367, 01:01): ERPNext can't get onto the server to start its update and asks each team whether it can. AccessLobby tests its own way in once and answers there. The pages on the server answer normally, AccessLobby's staging included. **ERPNext's live system:** its team writes that the opening stock is booked since 01:02. |
 | 1 Jan 00:49 | **CETECH staging shop** (issue 413): AccessLobby's try of the blank page repair of last night ran on at about 00:35, outside its agreed time. It is cleaned up since 00:40, and the shop's pages answer. The Delivery Engine's labels and store pickup are back since 00:44. Our next try is today, 08:00 to 08:20. **Shared staging** (issue 367): 20.3 GiB free at 00:31, read by DonLoft. ERPNext holds its turn until 01:20 and could not start yet. |
