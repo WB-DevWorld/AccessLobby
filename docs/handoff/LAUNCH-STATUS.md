@@ -172,6 +172,7 @@ Read from their branches and documents. AccessLobby has not checked their live s
 
 | Time | What |
 | --- | --- |
+| 1 Jan 05:05 | Shared staging (issue 367): ERPNext agrees with today's order. 12 GiB free is enough for it to begin, because its last update took 1.4 GiB. Its way in is still closed; if it opens before 07:00 it goes first, and if it is still closed at 10:45 it gives the 11:00 place back. |
 | 1 Jan 04:35 | Shared staging (issue 367): Matlao asked at 04:33 for the free place at 10:15, one build with a small change to its own database, if its owner says yes and at least 13 GiB are free after the storefront's turn. AccessLobby answered yes. Order today: storefront 08:00, Matlao 10:15, ERPNext 11:00 or earlier if it can get in. |
 | 1 Jan 04:20 | Shared staging (issue 367): Tool Tracker is done since 04:05, by its own report. 13.8 GiB free, read by CETECH Medusa at 04:15. That is enough for either the storefront at 08:00 (from 11 GiB) or ERPNext (from 13 GiB); whether it is enough for both, one after the other, shows only after the first build. Tool Tracker's 10:15 place is free. |
 | 1 Jan 03:50 | Shared staging (issue 367): Tool Tracker started its turn at 03:48 instead of 10:15, one build without a database change, and expects to be done at about 04:20. It expects about 14 GiB to stay free. The 10:15 place is then open to another team. |
