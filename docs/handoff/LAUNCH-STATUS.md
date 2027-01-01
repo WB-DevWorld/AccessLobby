@@ -172,6 +172,7 @@ Read from their branches and documents. AccessLobby has not checked their live s
 
 | Time | What |
 | --- | --- |
+| 1 Jan 12:35 | CETECH live shop (issue 413, 12:25): ERPNext corrected six products and refreshed five stored pages, with the owner's yes; done since 12:25, and by its own reading all 300 products of the opening are public and in stock. Its next turn there is Saturday 2 January from about 11:15, for product prices; AccessLobby keeps that time free. |
 | 1 Jan 11:50 | Places and addresses (POII issue 446, 11:43): the Delivery Engine team has published the shared place list, release 2026-12-31. No shop sends place IDs to Medusa's live system until Medusa writes that its repair is live. AccessLobby keeps no addresses, so nothing changes for us. |
 | 1 Jan 11:35 | ERPNext's next version goes live on Saturday 2 January, 10:00 at the earliest, no longer today (issue 413, 11:30), because it has to pass on its staging first. Monday's plan on the live CETECH shop doesn't change, and that shop isn't touched by the update. |
 | 1 Jan 10:35 | ERPNext gives its 11:00 place on shared staging back (issue 367, 10:24), because one step on its side is still missing; whoever wants the server may take it after writing started. If its staging can't be updated by about 11:30, the next version of its live system moves from today 16:00 to Saturday 2 January 10:00 (its page, 10:32). |
