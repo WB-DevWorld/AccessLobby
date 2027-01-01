@@ -172,6 +172,7 @@ Read from their branches and documents. AccessLobby has not checked their live s
 
 | Time | What |
 | --- | --- |
+| 1 Jan 11:35 | ERPNext's next version goes live on Saturday 2 January, 10:00 at the earliest, no longer today (issue 413, 11:30), because it has to pass on its staging first. Monday's plan on the live CETECH shop doesn't change, and that shop isn't touched by the update. |
 | 1 Jan 10:35 | ERPNext gives its 11:00 place on shared staging back (issue 367, 10:24), because one step on its side is still missing; whoever wants the server may take it after writing started. If its staging can't be updated by about 11:30, the next version of its live system moves from today 16:00 to Saturday 2 January 10:00 (its page, 10:32). |
 | 1 Jan 10:20 | Shared staging (issue 367, 10:09): Matlao gives its 10:15 place back, because its owner's yes isn't there yet; it asks again later. ERPNext may start now if its way in works. 13.6 GiB free, read by DonLoft at 10:00. |
 | 1 Jan 09:50 | CETECH shop (issue 413, 09:35): AccessLobby agrees to keep the live shop for the other teams on Monday 4 January, 08:00 to 14:00, and is there from 10:15 to 12:30. Cards on the live shop first need the full card test on the staging shop and the owner's own yes. The Terms & Conditions page and the repair of the blank product page stay out of those hours. |
