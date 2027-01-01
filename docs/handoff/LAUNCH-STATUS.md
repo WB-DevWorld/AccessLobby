@@ -172,6 +172,7 @@ Read from their branches and documents. AccessLobby has not checked their live s
 
 | Time | What |
 | --- | --- |
+| 1 Jan 15:51 | CETECH staging shop (issue 413, 15:44): the Delivery Engine tests one Mobile Money order that expires and is brought back, until about 16:40. AccessLobby changes nothing there until their "done". |
 | 1 Jan 14:06 | CETECH live shop (issue 413, 13:53): ERPNext's short step announced at 13:31 has not begun; nothing was changed and the shop is free. They write "started" again when it begins. |
 | 1 Jan 13:51 | CETECH staging shop (issue 413, 13:36 to 13:44): AccessLobby's program that refreshes only the affected stored pages worked twice there without a fault; one product, with its old price back. Not tried: many products at once and business customers' prices. ERPNext's "done" for its short step on the live shop of 13:31 is not written yet. |
 | 1 Jan 13:36 | CETECH live shop (issue 413, 13:24 to 13:31): ERPNext reports the owner's yes for AccessLobby's refresh of the affected stored pages, once, on Saturday 2 January after the last price change, and asks for one try on the CETECH staging shop before 11:30 that day; passed to the thread that looks after the shop's sign-in. ERPNext started a second short step on the live shop at 13:31, about ten minutes. |
