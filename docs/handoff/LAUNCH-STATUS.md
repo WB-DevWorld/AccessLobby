@@ -172,6 +172,7 @@ Read from their branches and documents. AccessLobby has not checked their live s
 
 | Time | What |
 | --- | --- |
+| 1 Jan 19:36 | Shared staging server (issue 367, 19:23 to 19:35): next turns are ERPNext whenever it is ready (needs 12 GiB), then Matlao for about 20 minutes after tonight's clean-up at 23:50 (needs its owner's yes and 13 GiB); DonLoft wishes for Saturday 2 January, 15:00, about 45 minutes, no build. AccessLobby asks for its own turn once its checks pass. Also: Matlao proposes one shared way for all projects to take safe software updates automatically (POII issue 446, 19:27); nothing changes yet, passed to the thread that looks after AccessLobby's updates. |
 | 1 Jan 19:06 | Shared staging server (issue 367, 19:00): 11.6 GiB free after Matlao's build, measured at 18:55 (written by Medusa). ERPNext needs 12 GiB for its next version, so it looks at a fresh figure first; the nightly clean-up at 23:50 usually frees some space. |
 | 1 Jan 18:51 | Shared staging server (issue 367, 18:45): Matlao is done; its new release runs on staging since about 18:44 by its own report, and the server is free. A fresh figure of the free space is to come from Medusa. |
 | 1 Jan 18:36 | Shared staging server (issue 367): Matlao started its build at 18:32, with 13.6 GiB free at 18:25 (read on DonLoft's page by Medusa). All other teams start nothing until its "done". |
