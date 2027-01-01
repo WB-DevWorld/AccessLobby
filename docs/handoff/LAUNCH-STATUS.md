@@ -172,6 +172,7 @@ Read from their branches and documents. AccessLobby has not checked their live s
 
 | Time | What |
 | --- | --- |
+| 1 Jan 18:21 | Shared staging server (issue 367, 18:17): Matlao has its owner's yes and asks for the next 20 minutes. AccessLobby agreed at 18:21 and installs nothing until Matlao's "done"; Matlao begins once DonLoft or Medusa has written a fresh figure of 13 GiB free or more. |
 | 1 Jan 16:21 | CETECH staging shop (issue 413, 16:10): the Delivery Engine's Mobile Money test is finished and the shop is free. One test order stays until ERPNext has read it; AccessLobby leaves all orders there alone. |
 | 1 Jan 15:51 | CETECH staging shop (issue 413, 15:44): the Delivery Engine tests one Mobile Money order that expires and is brought back, until about 16:40. AccessLobby changes nothing there until their "done". |
 | 1 Jan 14:06 | CETECH live shop (issue 413, 13:53): ERPNext's short step announced at 13:31 has not begun; nothing was changed and the shop is free. They write "started" again when it begins. |
