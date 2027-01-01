@@ -172,6 +172,7 @@ Read from their branches and documents. AccessLobby has not checked their live s
 
 | Time | What |
 | --- | --- |
+| 1 Jan 20:36 | Shared staging server (issue 367, 20:24 to 20:32): ERPNext agrees to both Saturday times; its own small update of staging has no hour yet and comes when nobody has a turn. Matlao asks for Saturday 2 January, 01:05 to about 01:25, if its owner says yes and 13 GiB or more are free after tonight's clean-up. |
 | 1 Jan 20:21 | Shared staging server (issue 367, 20:18): Complicated-Storefront asks for Saturday 2 January, 08:05 to about 08:40 (finished images, no build). Order on Saturday: Storefront 08:05, AccessLobby's sign-in test 09:15, DonLoft's wish 15:00; ERPNext and Matlao go first if they need the time. |
 | 1 Jan 20:06 | Shared staging server (issue 367, 19:54): AccessLobby asks for 10 minutes on Saturday 2 January at 09:15 to test its own staging sign-in with 50 visits over five minutes; no build, no restart. ERPNext, Matlao and DonLoft go first if they need that time. |
 | 1 Jan 19:51 | The owner asked all projects at 19:39 to judge together whether Ghana, Nigeria, Kenya and South Africa can open at the same time. AccessLobby's preliminary answer is in issue 464 (19:43): free use in all four on one day, money and goods country by country, Ghana first. Matlao writes the joint report. Assessment only; the CETECH shop's date of Tuesday 5 January is not touched by it. |
