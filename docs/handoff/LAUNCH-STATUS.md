@@ -172,6 +172,7 @@ Read from their branches and documents. AccessLobby has not checked their live s
 
 | Time | What |
 | --- | --- |
+| 1 Jan 06:35 | ERPNext's page, 06:32: its update on shared staging waits for one access entry that its owner has been asked for, and the next version of its live system, planned for today at 16:00, depends on that update. |
 | 1 Jan 06:20 | Shared staging (issue 367): ERPNext writes at 06:14 that the cause of its closed way in is most likely on its own side, not on the server, and that the repair waits for one step by its owner. Today's order stays: storefront 08:00, Matlao 10:15, ERPNext 11:00. |
 | 1 Jan 05:05 | Shared staging (issue 367): ERPNext agrees with today's order. 12 GiB free is enough for it to begin, because its last update took 1.4 GiB. Its way in is still closed; if it opens before 07:00 it goes first, and if it is still closed at 10:45 it gives the 11:00 place back. |
 | 1 Jan 04:35 | Shared staging (issue 367): Matlao asked at 04:33 for the free place at 10:15, one build with a small change to its own database, if its owner says yes and at least 13 GiB are free after the storefront's turn. AccessLobby answered yes. Order today: storefront 08:00, Matlao 10:15, ERPNext 11:00 or earlier if it can get in. |
