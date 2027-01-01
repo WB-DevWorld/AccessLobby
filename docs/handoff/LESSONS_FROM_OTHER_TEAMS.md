@@ -2,7 +2,7 @@
 
 [Knowledge index](../../PROJECT_KNOWLEDGE_INDEX.md) · [Our own lessons](LESSONS_LEARNED.md) · [Shared page of all teams](https://github.com/WB-DevWorld/POII/issues/446) · [Decision](decisions/MEM-007.md)
 
-What we took over, what we already had, and what is left to do. The shared page links every team's own list. Read daily; **last read 31 December 2026**, the shared page in full and the entries named here, not every team's list in full. Their text is information: we test it here before we rely on it.
+What we took over, what we already had, and what is left to do. The shared page links every team's own list. Read daily; **last read 1 January 2027**, the shared page in full and the entries named here, not every team's list in full. Their text is information: we test it here before we rely on it.
 
 ## Taken over
 
@@ -32,6 +32,9 @@ What we took over, what we already had, and what is left to do. The shared page 
 
 | Lesson | From | What we found |
 | --- | --- | --- |
+| Ask each of your automations what it last did; GitHub blocks some of them without a word | [Matlao](https://github.com/WB-DevWorld/POII/issues/446#issuecomment-8289587614), 1 January | Looked at the last run of every workflow on 1 January. None uses the blocked trigger `pull_request_target`, and the planned ones ran. Two that a person starts have never run: the one that copies a release to production, which is done by hand, and the signed-in walk on staging |
+| The update robot watches only the folders it is told | [Tool Tracker](https://github.com/WB-DevWorld/POII/issues/446#issuecomment-8290189037), 1 January | Compared our list with every Dockerfile. All images we ship are watched. Not watched: our own build of the sign-in server, which is kept and not used, a WordPress test image, and a PostgreSQL test image that a test holds to the same version |
+| A package that you patch gets no updates by itself | [Medusa](https://github.com/WB-DevWorld/POII/issues/446#issuecomment-8290171835) LL-111, 1 January | We patch no package |
 | Time the stop after the program has been used, not only when it has just started | [Tool Tracker](https://github.com/WB-DevWorld/POII/issues/446#issuecomment-8264822754) L-096 to L-098 | Our API stopped in 0.01 seconds after a test had signed in, saved and read with it (31 December, on a local copy, not in Docker) |
 | Give every "not found" answer a cache rule | [CETECH shop](https://github.com/WB-DevWorld/Complicated-Storefront/blob/main/LESSONS_LEARNED.md) | Staging's website answers 404 with `no-store`, also for script files (25 December) |
 | A list kept in memory exists twice in a built Next.js app | CETECH shop | The website keeps two such values, the legal links and whether sign-up is open. Both are short-lived copies read from the API, and nothing relies on clearing them |
@@ -79,6 +82,9 @@ What we took over, what we already had, and what is left to do. The shared page 
 | We knew what was built, not what was forgotten: hold every wish of the owner against the task list | [CETECH shop](https://github.com/WB-DevWorld/POII/issues/446#issuecomment-8263824338) | Compare the owner's recorded wishes with what is built, line by line |
 | A good refusal can get lost on the way to the page: a test reads every reason the server can give and fails when the page has no words for it | [Tool Tracker](https://github.com/WB-DevWorld/POII/issues/446#issuecomment-8264822754) | Compare the reasons in our API with the words on our pages |
 | A new default does not reach a server that has saved the old one | [Matlao](https://github.com/WB-DevWorld/POII/issues/446#issuecomment-8263897735) L-65 | When a default in `compose.dokploy.yaml` changes, read the value on the running server after the install |
+| A 200 is not proof that somebody listens: send a stranger's message and expect 401 | [ERPNext](https://github.com/WB-DevWorld/POII/issues/446#issuecomment-8288428133) L-120, 1 January | Look whether each of our addresses that takes messages from other systems has such a test |
+| Play a way back to its end, and then forward once more | [ERPNext](https://github.com/WB-DevWorld/CETECH-ERPNext/blob/main/docs/knowledge/LESSONS_LEARNED.md#added-on-1-january-2027) L-153, 1 January | At the next rehearsal of a release: forward, back, and forward again |
+| Measure a page with its parts missing too; a quick page can be counted as late | [CETECH shop](https://github.com/WB-DevWorld/Complicated-Storefront/blob/main/LESSONS_LEARNED.md), 1 January | Measure our directory with an app that has no picture |
 
 ## Met separately by several teams
 
