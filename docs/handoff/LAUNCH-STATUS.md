@@ -172,6 +172,7 @@ Read from their branches and documents. AccessLobby has not checked their live s
 
 | Time | What |
 | --- | --- |
+| 1 Jan 16:21 | CETECH staging shop (issue 413, 16:10): the Delivery Engine's Mobile Money test is finished and the shop is free. One test order stays until ERPNext has read it; AccessLobby leaves all orders there alone. |
 | 1 Jan 15:51 | CETECH staging shop (issue 413, 15:44): the Delivery Engine tests one Mobile Money order that expires and is brought back, until about 16:40. AccessLobby changes nothing there until their "done". |
 | 1 Jan 14:06 | CETECH live shop (issue 413, 13:53): ERPNext's short step announced at 13:31 has not begun; nothing was changed and the shop is free. They write "started" again when it begins. |
 | 1 Jan 13:51 | CETECH staging shop (issue 413, 13:36 to 13:44): AccessLobby's program that refreshes only the affected stored pages worked twice there without a fault; one product, with its old price back. Not tried: many products at once and business customers' prices. ERPNext's "done" for its short step on the live shop of 13:31 is not written yet. |
