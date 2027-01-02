@@ -172,6 +172,9 @@ p { text-wrap: pretty; }
 .context-emblem { width: 2.5rem; height: 2.5rem; display: grid; place-items: center; background: var(--primary-soft); color: var(--primary); border-radius: .7rem; flex-shrink: 0; }
 .invitation-notice { border: 1px solid var(--nav-active-border); background: var(--surface-tint); border-radius: .65rem; padding: .8rem; font-size: .82rem; }
 .invitation-notice a { display: flex; align-items: center; min-height: 44px; color: var(--primary); }
+.invitation-notice + form { margin-top: .9rem; }
+/* One card under another on the organization page, whichever of them are there. */
+#notices + *, #move + *, #app-transfers + * { margin-top: 1.25rem; }
 .account-sign-out { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .5rem; border-top: 1px solid var(--border); margin-top: 2rem; padding-top: 1rem; color: var(--text-soft); font-size: .8rem; }
 .account-sign-out .text-link { display: inline-flex; align-items: center; min-height: 44px; }
 .context-grid { gap: 1.25rem; margin-top: 1.25rem; }

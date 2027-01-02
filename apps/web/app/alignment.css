@@ -70,8 +70,6 @@
 .public-header-actions,
 .public-hero,
 .hero-copy,
-.hero-visual,
-.foundation-grid,
 .app-frame,
 .app-workspace,
 .app-header,
@@ -115,33 +113,6 @@
 
   .public-main {
     padding-top: 2.25rem;
-  }
-
-  .hero-visual {
-    width: 100%;
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: .65rem;
-    overflow: clip;
-    padding: 1.25rem 0 .75rem;
-  }
-
-  .hero-visual::before,
-  .identity-orbit {
-    display: none;
-  }
-
-  .identity-core {
-    width: min(11rem, 52vw);
-    flex: 0 0 auto;
-  }
-
-  .orbit-label {
-    position: static;
-    max-width: min(100%, 18rem);
-    box-shadow: none;
   }
 
   .hero-copy h1 {
