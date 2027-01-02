@@ -204,3 +204,19 @@ test('switched off, nothing starts and nobody agrees or accepts, but a move can 
     assert.equal((await off.forApplication(f.owner.id, f.app.id, f.owner.actor)).whyNot, 'switched_off');
   } finally { await f.close(); }
 });
+
+test('people are named only as they chose to appear in that company, never by their sign-in name (OWN-005, NAM-001)', live, async () => {
+  const f = await fixture();
+  try {
+    await f.pool.query("INSERT INTO person_names(person_id,name) VALUES($1,'Sign-in Member'),($2,'Sign-in Admin'),($3,'Sign-in Owner')", [f.member.id, f.administrator.id, f.owner.id]);
+    await f.pool.query("INSERT INTO organization_member_names(organization_id,person_id,name) VALUES($1,$2,'Ama at Old company'),($3,$4,'Ama at New company')",
+      [f.from.id, f.administrator.id, f.to.id, f.owner.id]);
+    const state = await f.moves.forApplication(f.owner.id, f.app.id, f.owner.actor);
+    const names = Object.fromEntries(state.choices.people.map(p => [p.personId, p.name]));
+    assert.equal(names[f.member.id], null, 'a member who chose no name stays unnamed');
+    assert.equal(names[f.administrator.id], 'Ama at Old company');
+    const started = await f.moves.start(f.owner.id, f.app.id, { organizationId: f.to.id }, f.owner.actor);
+    assert.equal(started.move.requestedByName, 'Ama at New company', 'the receiving company sees the name chosen there');
+    assert.doesNotMatch(JSON.stringify(await f.moves.forOrganization(f.buyer.id, f.to.id, f.buyer.actor)), /Sign-in/);
+  } finally { await f.close(); }
+});

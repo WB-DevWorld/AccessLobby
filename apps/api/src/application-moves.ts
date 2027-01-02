@@ -40,8 +40,11 @@ const moveSelect = `SELECT m.id,m.application_id,a.name AS application_name,a.cl
   m.to_organization_id,t.name AS to_name,m.to_person_id,m.requested_by,m.second_owner_needed,m.second_owner_by,m.accepted_by,m.status,
   m.created_at,m.expires_at,m.completes_at,m.closed_at,pn.name AS to_person_name,rn.name AS requested_by_name
   FROM application_moves m JOIN applications a ON a.id=m.application_id JOIN organizations f ON f.id=m.from_organization_id
-  LEFT JOIN organizations t ON t.id=m.to_organization_id LEFT JOIN person_names pn ON pn.person_id=m.to_person_id
-  LEFT JOIN person_names rn ON rn.person_id=m.requested_by`;
+  LEFT JOIN organizations t ON t.id=m.to_organization_id
+  -- NAM-001: only the name a person chose to show in that organization, never the sign-in name. The receiving
+  -- person is a member of the organization the app leaves; the starter is named as they are in the receiving one.
+  LEFT JOIN organization_member_names pn ON pn.organization_id=m.from_organization_id AND pn.person_id=m.to_person_id
+  LEFT JOIN organization_member_names rn ON rn.organization_id=COALESCE(m.to_organization_id,m.from_organization_id) AND rn.person_id=m.requested_by`;
 
 type Decision = 'agree' | 'accept' | 'decline' | 'cancel';
 type Viewer = { owner: boolean; receiver: boolean };
@@ -169,7 +172,8 @@ export class ApplicationMoveStore {
         JOIN organizations o ON o.id=m.organization_id WHERE m.person_id=$1 AND m.status='active' AND o.status='active' AND o.id<>$2
         ORDER BY lower(o.name),o.id LIMIT $3`, [person, app.owner_organization_id, applicationMovePolicy.choices])).rows : [];
       const people = canStart ? (await db.query<{ id: string; name: string | null }>(`SELECT m.person_id AS id,n.name FROM organization_memberships m
-        JOIN persons p ON p.id=m.person_id AND p.status='active' LEFT JOIN person_names n ON n.person_id=m.person_id
+        JOIN persons p ON p.id=m.person_id AND p.status='active'
+        LEFT JOIN organization_member_names n ON n.organization_id=m.organization_id AND n.person_id=m.person_id
         WHERE m.organization_id=$1 AND m.status='active' ORDER BY n.name IS NULL,lower(n.name),m.person_id LIMIT $2`,
       [app.owner_organization_id, applicationMovePolicy.choices])).rows : [];
       return {
