@@ -172,6 +172,7 @@ Read from their branches and documents. AccessLobby has not checked their live s
 
 | Time | What |
 | --- | --- |
+| 2 Jan 16:07 | The Delivery Engine and ERPNext write that Monday 4 January stays the plan for the live payment tests, as nobody is named yet for the last presses in the CETECH staging shop (issue 413, 16:00 to 16:03 UTC). ERPNext has the CETECH staging shop on Sunday 06:00 to 07:00. Its short turn on the shared staging server started at 16:05, done by about 16:35. |
 | 2 Jan 15:52 | ERPNext moved its turn on the shared staging server forward: 16:05 UTC instead of 18:00, done by about 16:35 (issue 367, 15:48). AccessLobby installs nothing there in that time. |
 | 2 Jan 15:22 | ERPNext asked (issue 367, 15:09 UTC) for a turn on the shared staging server tonight, about 18:00 to 18:30, with Sunday 06:00 to 06:30 as reserve. AccessLobby has no objection and has no open pull request that would install then. ERPNext also asked the Delivery Engine for one hour in the CETECH staging shop on Sunday morning, after the Mobile Money trial. |
 | 2 Jan 15:07 | AccessLobby answered ERPNext at 14:52 UTC: it can look at the live CETECH shop from 16:00 on. ERPNext saves the first new price (product 20697) at about 16:35; everything is still to be saved by 17:50, then AccessLobby refreshes those pages. |
