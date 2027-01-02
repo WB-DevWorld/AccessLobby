@@ -278,6 +278,7 @@ A simplified picture; the SQL decides. Migrations are applied in the order in [`
 | `101_application_review_reasons` | Why a review said no, one of six fixed codes, shown to the app's owner ([REV-001](decisions/REV-001.md)). Decisions before it have none. |
 | `102_application_moves` | An organization's app moving to another organization or to a person ([OWN-005](decisions/OWN-005.md)): both sides agree, a second owner if there is one, then 7 days to cancel. One open move per app; rows are never deleted or rewritten. |
 | `103_second_owner` | A second owner for every organization ([OWN-006](decisions/OWN-006.md)): `organizations.owners_due_at`, by when it needs one, kept by triggers on memberships and guests beside those of `098`; `owners_frozen_at` while it is frozen for want of one, and `owners_unfrozen_at`. The API freezes in a pass every five minutes; the trigger lifts. |
+| `104_owner_reminder_emails` | Emails to owners about the two owner rules ([OWN-007](decisions/OWN-007.md)): `organization_owner_addresses`, the confirmed address of people who own an organization and of nobody else, and `organization_owner_reminders`, what each was told last. The mail worker sends and cleans up. |
 
 Person status is `active` or `suspended`. Rows are not deleted to suspend someone. IAM and identity use different databases. Do not add a foreign key from one product database to another.
 

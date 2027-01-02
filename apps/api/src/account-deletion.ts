@@ -139,6 +139,9 @@ export async function suspendForDeletion(db: PoolClient, personId: string, statu
   await db.query('DELETE FROM person_email_lookups WHERE person_id=$1', [personId]);
   // NOTE-002: nor the address they wanted emails about their apps at.
   await db.query('DELETE FROM application_request_emails WHERE person_id=$1', [personId]);
+  // OWN-007: nor the address for reminders about an organization they own.
+  await db.query('DELETE FROM organization_owner_addresses WHERE person_id=$1', [personId]);
+  await db.query('DELETE FROM organization_owner_reminders WHERE person_id=$1', [personId]);
   // NAM-002: the copy of the account's name.
   await db.query('DELETE FROM person_names WHERE person_id=$1', [personId]);
   // VER-001: nor the results of identity checks.
