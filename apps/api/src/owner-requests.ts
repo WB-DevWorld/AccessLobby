@@ -145,7 +145,7 @@ export class OwnerRequestStore {
     return this.organizations.readWorkspace(actor, orgId, true, auth, async (db, role) => {
       await settle(db, orgId);
       return this.state(db, orgId, actor, role as 'owner' | 'administrator', auth);
-    });
+    }, { whenFrozen: true });
   }
 
   /** Body `{ "website": applicationId }` or `{ "contact": "billing" | "technical" | "security" }`. */
@@ -177,7 +177,7 @@ export class OwnerRequestStore {
       [randomUUID(), orgId, me, website ? 'website' : 'contact', target, website, website ? randomBytes(32).toString('base64url') : contactCode(), owners, ownerRequestPolicy.openDays]);
       await event('organization.owner_requested');
       return this.state(db, orgId, actor, role, auth);
-    });
+    }, { whenFrozen: true });
   }
 
   /** Body `{ action, requestId }`, and `code` for the code from the contact. */
@@ -225,14 +225,14 @@ export class OwnerRequestStore {
         await event('organization.owner_request_proven');
       }
       return { ...await this.state(db, orgId, actor, action === 'undo' ? 'owner' : role, auth), action, accepted };
-    });
+    }, { whenFrozen: true });
   }
 
   private async lookUp(actor: string, orgId: string, requestId: string, auth?: AuthenticatedSubject): Promise<boolean> {
     const asked = await this.organizations.readWorkspace(actor, orgId, true, auth, async db => {
       const row = await latest(db, orgId);
       return row?.id === requestId && row.status === 'proof' && row.proof_kind === 'website' && row.asked_by === actor.toLowerCase() ? row : null;
-    });
+    }, { whenFrozen: true });
     if (!asked) return false;
     try { return await originProofPresent(ownerProofHost(asked.proof_target), asked.code!, this.lookup); }
     catch { return refuse(503, 'dns_unavailable'); }
@@ -259,7 +259,7 @@ export class OwnerRequestStore {
       `SELECT r.organization_id,o.name,r.status,r.closed_at,r.earlier_owners @> ARRAY[$1::uuid] AS owner FROM organization_owner_requests r JOIN organizations o ON o.id=r.organization_id
         WHERE r.earlier_owners @> ARRAY[$1::uuid] AND (r.closed_at IS NULL OR r.status='completed' AND r.undo_until>clock_timestamp()
             OR r.status='owner_active' AND r.closed_at>clock_timestamp()-make_interval(days=>$2))
-          OR r.closed_at IS NULL AND r.expires_at>clock_timestamp() AND r.asked_by<>$1 AND o.status='active' AND EXISTS (SELECT 1 FROM organization_memberships m
+          OR r.closed_at IS NULL AND r.expires_at>clock_timestamp() AND r.asked_by<>$1 AND organization_takes_people(o.id) AND EXISTS (SELECT 1 FROM organization_memberships m
             WHERE m.organization_id=r.organization_id AND m.person_id=$1 AND m.status='active' AND m.role='administrator')
         ORDER BY r.status='completed' DESC,r.closed_at DESC NULLS LAST,r.requested_at DESC LIMIT 20`, [personId, endedNoticeDays])).rows;
   }
@@ -294,7 +294,7 @@ export class AdminOwnerRequestsStore {
     return this.operators.read(actor, async db => {
       await settle(db, null);
       const canManage = (await db.query(`SELECT 1 FROM platform_operator_roles WHERE person_id=$1 AND role='identity_operator' AND ${currentOperatorRole()}`, [actor])).rowCount === 1;
-      const rows = (await db.query<QueueRow>(`SELECT ${columns.map(name => `r.${name}`).join(',')},o.name AS organization_name,o.status AS organization_status,
+      const rows = (await db.query<QueueRow>(`SELECT ${columns.map(name => `r.${name}`).join(',')},o.name AS organization_name,CASE WHEN organization_takes_people(o.id) THEN 'active' ELSE o.status END AS organization_status,
           p.status AS asker_status,a.name AS application_name,
           CASE WHEN r.application_id IS NOT NULL THEN a.owner_person_id=r.asked_by OR EXISTS(SELECT 1 FROM application_change_requests c
             WHERE c.application_id=a.id AND c.requested_by=r.asked_by) END AS website_from_asker,
@@ -341,7 +341,7 @@ export class AdminOwnerRequestsStore {
       await db.query("SET LOCAL statement_timeout='5000ms'");
       await lockOperatorClientAuthentication(db, auth);
       // Organization, then people in a fixed order, then the request: the order every organization writer uses.
-      const organization = (await db.query<{ status: string }>('SELECT status FROM organizations WHERE id=$1 FOR UPDATE', [organizationId])).rows[0]!;
+      const organization = (await db.query<{ open: boolean }>('SELECT organization_takes_people(id) AS open FROM organizations WHERE id=$1 FOR UPDATE', [organizationId])).rows[0]!;
       const asker = (await db.query<{ asked_by: string }>('SELECT asked_by FROM organization_owner_requests WHERE id=$1', [id])).rows[0]!.asked_by;
       const people = (await db.query<{ id: string; status: string }>('SELECT id,status FROM persons WHERE id=ANY($1::uuid[]) ORDER BY id FOR SHARE', [[me, asker]])).rows;
       if (people.find(person => person.id === me)?.status !== 'active') return fail(403, 'operator_access_denied');
@@ -356,7 +356,7 @@ export class AdminOwnerRequestsStore {
       if (row.closed_at || row.expires_at.getTime() <= Date.now()) return fail(409, 'owner_request_closed');
       const audit = (name: string) => db.query(`INSERT INTO operator_audit_events(actor_person_id,action,target_type,target_id,reference)
         VALUES($1,$2,'owner_request',$3,$4)`, [me, `organization.owner_request_${name}`, row.id, reference]);
-      const changed = await this.step(db, action, row, { me, reference, organizationActive: organization.status === 'active',
+      const changed = await this.step(db, action, row, { me, reference, organizationActive: organization.open,
         askerActive: people.find(person => person.id === asker)?.status === 'active' }, audit);
       const now = (await db.query<Row>(`SELECT ${columns.join(',')} FROM organization_owner_requests WHERE id=$1`, [row.id])).rows[0]!;
       const approvals = (await db.query<{ count: number }>('SELECT count(*)::int AS count FROM organization_owner_request_approvals WHERE request_id=$1', [row.id])).rows[0]!.count;

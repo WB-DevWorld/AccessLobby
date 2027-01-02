@@ -1,3 +1,4 @@
+import { notLegalOwner, whySecondOwner } from '@/lib/second-owner';
 import { ActionForm } from '@/components/action-form';
 import { OwnNameField } from '@/components/member-name';
 import { AvailabilityPanel, DataRow, StatusBadge, SurfaceCard } from '@/components/ui';
@@ -32,6 +33,8 @@ export function OrganizationCreateForm({ suggestedName, clientId, suggestedType 
     <input id="organization-name" name="name" type="text" minLength={2} maxLength={120} required />
     <OwnNameField id="organization-own-name" name="memberName" suggested={suggestedName} />
     <OrganizationTypeFields prefix="organization-create" profile={{ organizationType: suggestedType, businessCategory: null }} />
+    <p className="hero-note">Every organization needs two owners. Add a second owner, such as a cofounder, within 90 days. Otherwise the organization is frozen until you do. Once it has three people, it also needs two administrators within 30 days, or it cannot add apps. Owners after the first count as administrators here.</p>
+    <p className="hero-note">{whySecondOwner} {notLegalOwner}</p>
     <button className="button button-primary" type="submit">Create organization</button>
   </ActionForm>;
 }

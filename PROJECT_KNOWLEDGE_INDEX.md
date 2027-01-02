@@ -40,6 +40,7 @@
 | Why was it built this way? | [Architecture decision records](docs/adr/), [decisions, one file each](docs/handoff/decisions/README.md), [decisions up to 22 December](docs/handoff/DECISIONS_LOG.md) |
 | How do accounts, roles and organizations work? | [Account actors and workflows](docs/account-types-and-workflows.md) |
 | How does a person join two accounts, and what must be ready before it opens? | [Account merge](docs/runbooks/account-merge.md) |
+| Why is an organization frozen, and how does it get going again? | [No second owner](docs/runbooks/second-owner-freeze.md) |
 | What does this word mean? | [Glossary](docs/handoff/GLOSSARY.md) |
 | How should it look and behave? | [Design reference](docs/ui/DESIGN-REFERENCE.md), [completion review](docs/ui/COMPLETION-REVIEW.md), [showing people by name](docs/standards/SHOWING-PEOPLE.md), [installable app standard](docs/standards/PWA.md), [UI pack](docs/ui/00-UI-IMPLEMENTATION-README.md) |
 

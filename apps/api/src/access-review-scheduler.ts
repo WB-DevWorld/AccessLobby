@@ -7,7 +7,7 @@ import { reviewGraceDays } from './organization-suspension.js';
  * nobody reviewed, and a schedule whose time has come starts the next review.
  * Each item is its own short transaction; rows another API instance is
  * working on are skipped (SKIP LOCKED), so running on every instance is safe.
- * ORG-003: while an organization is suspended nobody there can answer, so its
+ * ORG-003, OWN-006: while an organization is suspended or frozen nobody there can answer, so its
  * reviews wait, and after that they get some days before what was missed counts. */
 const maxItems = 2000;
 const batch = 50;
@@ -32,7 +32,8 @@ export class AccessReviewScheduler {
     return this.step(async db => {
       const review = (await db.query<{ id: string; on_missed: string }>(`SELECT r.id,r.on_missed FROM access_reviews r
         JOIN organizations o ON o.id=r.organization_id AND o.status='active'
-        WHERE r.state='open' AND r.due_at<=clock_timestamp() AND NOT EXISTS (SELECT 1 FROM organization_standing_changes c
+        WHERE r.state='open' AND r.due_at<=clock_timestamp()
+          AND NOT COALESCE(o.owners_unfrozen_at>r.created_at AND o.owners_unfrozen_at>clock_timestamp()-make_interval(days => $1),false) AND NOT EXISTS (SELECT 1 FROM organization_standing_changes c
           WHERE c.organization_id=r.organization_id AND c.status='active' AND c.changed_at>r.created_at
             AND c.changed_at>clock_timestamp()-make_interval(days => $1))
         ORDER BY r.due_at,r.id LIMIT 1 FOR UPDATE OF r SKIP LOCKED`, [reviewGraceDays])).rows[0];

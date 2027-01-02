@@ -1,3 +1,4 @@
+import { notLegalOwner, whySecondOwner } from '@/lib/second-owner';
 import { ActionForm } from '@/components/action-form';
 import { LocalTime } from '@/components/local-time';
 import { RetryButton } from '@/components/retry-button';
@@ -22,6 +23,7 @@ import { InviterNameField } from '@/components/inviter-name-field';
 import { InvitationShareLink } from '@/components/invitation-share-link';
 import { EmailInvitationsCard } from '@/components/email-invitations';
 import { OrganizationContactsCard } from '@/components/organization-contacts';
+import { OrganizationFrozen } from '@/components/organization-frozen';
 import { OrganizationSuspended } from '@/components/organization-suspended';
 import { OrganizationProfileCard } from '@/components/organization-profile';
 import { loadEmailInvitations } from '@/lib/email-invitations';
@@ -171,19 +173,24 @@ function Notices({ org, path, notices, owner }: { org: string; path: string; not
   const data = notices.data;
   if (!noticeCount(data)) return null;
   const who = (item: { kind: 'guest' | 'supplier'; supplierName?: string }) => item.kind === 'supplier' ? `supplier from ${item.supplierName}` : 'guest';
-  const { managers } = data, needed = managers && (managers.missing === 1 ? 'one more administrator' : `${managers.missing} more administrators`);
+  const { managers } = data, needed = managers && managers.missing > 0 && (managers.missing === 1 ? 'One more administrator' : `${managers.missing} more administrators`);
   const invite = <a className="button button-secondary button-compact" href={`${path}#invite`}>Invite people</a>;
   return <section id="notices"><SurfaceCard title="Needs your attention">
     <ul className="context-list">
       {data.myParticipation && <li><div>You are a {who(data.myParticipation)} here until <LocalTime value={data.myParticipation.endsAt} />. Your sponsor can extend it.</div></li>}
-      {managers && managers.missing > 0 && <li>
-        <div>{managers.appsPaused ? <>This organization cannot add apps until it has <strong>{needed}</strong>. Everything else keeps working.</>
-          : <>This organization needs <strong>{needed}</strong>{managers.dueAt && <> by <LocalTime value={managers.dueAt} dateOnly /></>}. After that date it cannot add apps until it has enough.</>}
-          {' '}{owner ? 'Change a member’s role below, or invite someone.' : 'Only an owner can choose administrators, so tell an owner.'}</div>
+      {(data.secondOwner || needed) && <li>
+        <div>This organization needs more people who can run it. Still missing:
+          <ul>{[
+            data.secondOwner && { by: data.secondOwner.dueAt, text: <li key="owner"><strong>{data.secondOwner.owners ? 'A second owner' : 'Two owners who can sign in'}</strong> by <LocalTime value={data.secondOwner.dueAt} dateOnly />.
+              {' '}<strong>If not, it is frozen that day</strong>: nobody can work for it or change anything here until there {data.secondOwner.owners ? 'is a second owner' : 'are two'}.</li> },
+            managers && needed && { by: managers.dueAt ?? '', text: <li key="managers"><strong>{needed}</strong>{managers.appsPaused ? '. Until then it cannot add apps. Everything else keeps working.'
+              : <>{managers.dueAt && <> by <LocalTime value={managers.dueAt} dateOnly /></>}. If not, it cannot add apps until it has enough.</>}
+              {data.secondOwner && ' A new owner counts as one of them, unless they are an administrator already.'}</li> },
+          ].filter(item => !!item).sort((a, b) => Date.parse(a.by || '9999-12-31') - Date.parse(b.by || '9999-12-31')).map(item => item.text)}</ul>
+          <p>{owner ? <>Change a member’s role below, or invite someone. They join first; then you can give them another role.
+            {data.secondOwner && ' As owner, choose a cofounder or someone else you trust, not another account of your own.'}</> : 'Only an owner can choose them, so tell an owner.'}</p>
+          {owner && data.secondOwner && <p>{whySecondOwner} {notLegalOwner}</p>}</div>
         {owner && invite}
-      </li>}
-      {managers && !managers.missing && managers.oneOwner && <li>
-        <div>This organization has only <strong>one owner</strong>. {owner ? 'Make a second person owner, so the organization is not stuck if you cannot sign in one day.' : 'Ask them to make a second person owner, so the organization is not stuck if they cannot sign in one day.'}</div>
       </li>}
       {data.leavingSoon.map(item => <li key={`leaving-${item.personId}`}>
         <div><MemberName organizationId={org} id={item.personId} />, an administrator, is leaving and can go from <LocalTime value={item.leavesFrom} dateOnly />.</div>
@@ -226,9 +233,18 @@ export default async function OrganizationPage({ params, searchParams }: {
   const standing = overview.state === 'not-found' ? await loadSuspendedStanding(id, identityApi) : null;
   if (standing) {
     const problem = parseWorkspaceQuery(await searchParams)?.error;
+    const { role: standingRole, frozen } = standing, saved = contextNotice(query?.notice);
+    // OWN-006: a frozen organization can still invite people, so that one of them can become the second owner.
+    const email = frozen && standingRole !== 'member' ? await loadEmailInvitations(id, { status: 'pending' }, identityApi) : null;
     return <AppShell active="contexts" returnTo={path} title={standing.name} description={`Your role here: ${standing.role}.`} personStatus={identity.person.status}>
       {contextError(problem) && <p className="context-alert" role="alert">{contextError(problem)}</p>}
-      <OrganizationSuspended standing={standing} personId={identity.person.id} legal={await getLegalLinks()} />
+      {frozen && saved && <p className="context-alert context-success" role="status">{saved}</p>}
+      {frozen ? <><OwnerRequestAlert person={identity.person} organizationId={id} />
+        <OrganizationFrozen standing={standing} frozen={frozen} personId={identity.person.id} invite={standingRole !== 'member' && <>
+          <EmailInvitationsCard organizationId={id} organizationName={standing.name} owner={standingRole === 'owner'} oneAtATime
+            data={email?.state === 'ready' ? email.data : null} query={null} origin={origin()} />
+          <SurfaceCard title="Invite by AccessLobby ID"><CreateInvitation id={id} name={standing.name} role={standingRole} legacy /></SurfaceCard></>} /></>
+        : <OrganizationSuspended standing={standing} personId={identity.person.id} legal={await getLegalLinks()} />}
       <Link className="text-link" href="/contexts">Personal & organizations</Link>
     </AppShell>;
   }
@@ -324,7 +340,7 @@ export default async function OrganizationPage({ params, searchParams }: {
                 <label>Change organization role <select name="role" defaultValue={member.role} aria-label={`Role for ${memberLabel(member.personId, member.name)}`}>
                   <option value="owner">Owner</option><option value="administrator">Administrator</option><option value="member">Member</option>
                 </select></label>
-                <button className="button button-secondary" type="submit" data-confirm={`Change the role of ${member.name ?? 'this person'} in ${overview.data.organization.name}? Owners can manage membership and assign roles.`}>Save role</button>
+                <button className="button button-secondary" type="submit" data-confirm={`Change the role of ${member.name ?? 'this person'} in ${overview.data.organization.name}? Owners can manage membership and assign roles, and are accountable for the organization’s account. Being an owner here does not make anyone a legal owner.`}>Save role</button>
               </ActionForm>}
               </details>}
               {member.personId === identity.person.id ? <Link className="button button-secondary" href={memberChangeHref(id, { change: 'remove', people: [member.personId] })}>Leave organization</Link> :

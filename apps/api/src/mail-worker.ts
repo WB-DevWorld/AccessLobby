@@ -134,7 +134,7 @@ export async function mailTick(config: MailWorkerConfig): Promise<MailTick> {
       SET delivery_attempts=q.delivery_attempts+1,delivery_after=clock_timestamp()+interval '5 minutes'
     FROM (SELECT i.id,o.name AS organization_name FROM organization_email_invitations i JOIN organizations o ON o.id=i.organization_id
         WHERE i.delivery='queued' AND i.status='pending' AND i.email IS NOT NULL AND i.expires_at>clock_timestamp()
-          AND i.delivery_after<=clock_timestamp() AND i.delivery_attempts<$1 AND o.status='active'
+          AND i.delivery_after<=clock_timestamp() AND i.delivery_attempts<$1 AND organization_takes_people(o.id)
           AND EXISTS(SELECT 1 FROM persons p JOIN organization_memberships m ON m.person_id=p.id
             WHERE p.id=i.invited_by AND p.status='active' AND m.organization_id=i.organization_id AND m.status='active'
               AND (m.role='owner' OR (m.role='administrator' AND i.role='member')))

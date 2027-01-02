@@ -1,3 +1,4 @@
+import { notLegalOwner } from '@/lib/second-owner';
 import Link from 'next/link';
 import { LocalTime } from '@/components/local-time';
 import { notFound } from 'next/navigation';
@@ -91,6 +92,7 @@ export default async function InvitationPage({ params, searchParams }: {
     <details className="information-details"><summary>About this invitation</summary>
       <p>Only the person it was sent to can respond. The link does not grant membership by itself. App entry and app roles are separate.</p>
       <p>If you accept, the organization’s owners and administrators see that you joined, with the name you give here and your AccessLobby ID. If you decline, they see only that the invitation was declined.</p>
+      <p>An owner can later make you an owner too. You would then share the responsibility for the organization’s account. {notLegalOwner}</p>
     </details>
   </AppShell>;
 }

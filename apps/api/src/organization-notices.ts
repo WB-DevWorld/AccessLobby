@@ -4,6 +4,7 @@ import { ApplicationError } from './applications.js';
 import { lockApplicationManager } from './application-managers.js';
 import { OrganizationAssignmentStore } from './organization-assignments.js';
 import { countManagers, managersMissing, managersPolicy } from './organization-managers.js';
+import { secondOwnerDue } from './organization-owners.js';
 import { validId } from './organizations.js';
 
 /** NOTE-001. What needs a person's attention in one organization, worked out
@@ -13,7 +14,8 @@ import { validId } from './organizations.js';
  * access requests waiting for a decision, guests and suppliers they sponsor
  * whose time ends within two weeks, and guests and suppliers whose sponsor is
  * no longer an owner or administrator here. OWN-004 adds what the company still
- * needs: more people who can manage it, a second owner, and who leaves soon. */
+ * needs: more people who can manage it, and who leaves soon. OWN-006 adds the
+ * second owner and by when. */
 export const organizationNoticesContract = 'accesslobby.organization-notices.v0.1' as const;
 const soonDays = 14;
 const recentDays = 7;
@@ -63,6 +65,7 @@ export class OrganizationNoticeStore extends OrganizationAssignmentStore {
       }
       const count = manager ? await countManagers(db, org) : null, missing = count ? managersMissing(count) : 0;
       const dueAt = missing ? (await db.query<{ due: Date | null }>('SELECT managers_due_at AS due FROM organizations WHERE id=$1', [org])).rows[0]?.due ?? null : null;
+      const secondOwner = manager ? await secondOwnerDue(db, org) : null;
       const leaving = manager ? (await db.query<{ person_id: string; leaves_from: Date }>(`SELECT person_id,leaving_announced_at+make_interval(days=>$2) AS leaves_from
         FROM organization_memberships WHERE organization_id=$1 AND status='active' AND role='administrator' AND leaving_announced_at>=joined_at
         ORDER BY leaving_announced_at,person_id LIMIT ${limit}`, [org, managersPolicy.leavingDays])).rows : [];
@@ -77,6 +80,7 @@ export class OrganizationNoticeStore extends OrganizationAssignmentStore {
         sponsoredEndingSoon: ending.map(stay),
         withoutSponsor: unsponsored.map(stay),
         managers: count ? { missing, dueAt: dueAt ? iso(dueAt) : null, appsPaused: !!dueAt && dueAt.getTime() <= Date.now(), oneOwner: count.owners === 1 } : null,
+        secondOwner: secondOwner && { owners: secondOwner.owners, dueAt: iso(secondOwner.dueAt) },
         leavingSoon: leaving.map(row => ({ personId: row.person_id, leavesFrom: iso(row.leaves_from) })) };
     });
   }

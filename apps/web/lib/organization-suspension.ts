@@ -30,7 +30,7 @@ const reason = (value: unknown): value is SuspensionReason => typeof value === '
 
 export interface SuspensionChange { version: string; status: Status; reason: SuspensionReason | null; reference: string; changedBy: string; changedAt: string }
 export interface AdminOrganizationSuspension {
-  organization: { id: string; name: string; status: Status; version: string };
+  organization: { id: string; name: string; status: Status; version: string; frozen?: boolean };
   reach: { members: number; installations: number; services: number; applications: number };
   activeApplications: { id: string; name: string }[]; changes: SuspensionChange[]; permission: 'allowed' | 'role_required' | 'own_organization';
 }
@@ -96,12 +96,16 @@ export async function handleOrganizationSuspension(request: Request, expectedOri
 }
 
 /** What a member may read while their organization is suspended. */
-export interface OrganizationStanding { id: string; name: string; role: 'owner' | 'administrator' | 'member'; status: Status; since: string | null; reason: SuspensionReason | null }
+export interface OrganizationStanding { id: string; name: string; role: 'owner' | 'administrator' | 'member'; status: Status; since: string | null; reason: SuspensionReason | null;
+  /** OWN-006: not suspended by AccessLobby, but frozen until there is a second owner. Only an owner gets the people to choose from. */
+  frozen?: { candidates: { personId: string; role: 'administrator' | 'member'; name: string | null }[] } }
+const frozen = (value: unknown) => value === undefined || record(value) && Array.isArray(value.candidates) && value.candidates.length <= 100 &&
+  value.candidates.every(item => record(item) && adminUuid(item.personId) && (item.role === 'administrator' || item.role === 'member') && (item.name === null || text(item.name, 160)));
 export function parseOrganizationStanding(value: unknown, id: string): OrganizationStanding | null {
   if (!record(value) || value.contract !== organizationStandingContract || !record(value.organization)) return null;
   const { organization } = value;
   return organization.id === id && text(organization.name, 120) && ['owner', 'administrator', 'member'].includes(organization.role as string) &&
-    status(organization.status) && (organization.since === null || instant(organization.since)) && (organization.reason === null || reason(organization.reason))
+    status(organization.status) && (organization.since === null || instant(organization.since)) && (organization.reason === null || reason(organization.reason)) && frozen(organization.frozen)
     ? organization as unknown as OrganizationStanding : null;
 }
 /** Null when the organization is not suspended, is not theirs, or could not be read: the page then says what it always said. */

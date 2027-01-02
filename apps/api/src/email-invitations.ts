@@ -86,7 +86,7 @@ export class EmailInvitationStore {
       const row = await this.insert(db, actor, orgId, email, role, inviterName);
       await event('invitation.created');
       return { id: row.id, organizationId: orgId.toLowerCase(), email, role, expiresAt: row.expires_at.toISOString(), delivery: row.delivery };
-    });
+    }, { whenFrozen: true });
   }
 
   /** INV-003. Body `{ "emails": [..], "role", "inviterName"? }`. All or nothing for
@@ -148,7 +148,7 @@ export class EmailInvitationStore {
       await db.query("UPDATE organization_email_invitations SET status='revoked',decided_at=clock_timestamp() WHERE id=$1", [invitationId]);
       await event('invitation.revoked');
       return { revoked: true };
-    });
+    }, { whenFrozen: true });
   }
 
   /** Newest first. The page says whether email is switched on, never why or where. */
@@ -173,6 +173,6 @@ export class EmailInvitationStore {
           memberPersonId: row.status === 'accepted' ? row.answered_by : null,
           canRevoke: row.status === 'pending' && !row.expired && (viewerRole === 'owner' || row.role === 'member') })),
         nextCursor: result.rows.length > pageSize ? rows.at(-1)!.id : null };
-    });
+    }, { whenFrozen: true });
   }
 }

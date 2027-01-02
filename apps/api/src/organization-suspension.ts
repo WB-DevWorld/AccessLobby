@@ -3,6 +3,7 @@ import type { AuthenticatedSubject } from './auth.js';
 import { currentOperatorAuthentication, lockOperatorClientAuthentication } from './operator-authentication.js';
 import { currentOperatorRole } from './operator-role-status.js';
 import { OperatorError, validOperatorReference, type OperatorStore } from './operators.js';
+import { ownersTimeAfterSuspension } from './organization-owners.js';
 import { validId } from './organizations.js';
 import { requirePrivilegedStepUp } from './platform-roles.js';
 
@@ -27,6 +28,9 @@ const validVersion = (value: unknown): value is string => typeof value === 'stri
 /** SQL: the app's owner can answer for it. An app of an organization needs that organization to be active too. */
 export const ownerActiveSql = (application: string, person: string) => `(${person}.status='active' AND NOT EXISTS (SELECT 1 FROM organizations oo
   WHERE oo.id=${application}.owner_organization_id AND oo.status<>'active'))`;
+
+/** SQL: what operators decided about organization `o`. A freeze for want of a second owner (OWN-006) is not their decision. */
+const operatorStatusSql = `CASE WHEN o.owners_frozen_at IS NULL THEN o.status WHEN organization_suspended_by_operator(o.id) THEN 'suspended' ELSE 'active' END`;
 
 interface ChangeRow { version: string; status: 'active' | 'suspended'; reason: SuspensionReason | null; reference: string; changed_by: string; changed_at: Date }
 const changeColumns = 'version::text AS version,status,reason,reference,changed_by,changed_at';
@@ -60,8 +64,8 @@ export class OrganizationSuspensionStore {
     await this.operators.require(actor, 'read');
     return this.operators.read(actor, async db => {
       if (!validId(organizationId)) return fail(404, 'organization_not_found');
-      const row = (await db.query<{ id: string; name: string; status: 'active' | 'suspended'; members: number; installations: number; machines: number;
-        applications: number; actor_member: boolean; actor_manages: boolean }>(`SELECT o.id,o.name,o.status,
+      const row = (await db.query<{ id: string; name: string; status: 'active' | 'suspended'; frozen: boolean; members: number; installations: number; machines: number;
+        applications: number; actor_member: boolean; actor_manages: boolean }>(`SELECT o.id,o.name,${operatorStatusSql} AS status,o.owners_frozen_at IS NOT NULL AS frozen,
           (SELECT count(*)::int FROM organization_memberships m JOIN persons p ON p.id=m.person_id AND p.status='active'
             WHERE m.organization_id=o.id AND m.status='active') AS members,
           (SELECT count(*)::int FROM organization_installations i WHERE i.organization_id=o.id AND i.state='confirmed') AS installations,
@@ -77,7 +81,7 @@ export class OrganizationSuspensionStore {
         WHERE owner_organization_id=$1 AND status='active' ORDER BY name,id LIMIT $2`, [organizationId, shownApplications])).rows;
       const conflict = row.status === 'suspended' && row.actor_member && changes[0]?.changed_by !== actor.toLowerCase();
       return { contract: organizationSuspensionContract,
-        organization: { id: row.id, name: row.name, status: row.status, version: changes[0]?.version ?? '0' },
+        organization: { id: row.id, name: row.name, status: row.status, version: changes[0]?.version ?? '0', frozen: row.frozen },
         reach: { members: row.members, installations: row.installations, services: row.machines, applications: row.applications },
         activeApplications: applications, changes: changes.map(view),
         permission: !row.actor_manages ? 'role_required' as const : conflict ? 'own_organization' as const : 'allowed' as const };
@@ -95,7 +99,7 @@ export class OrganizationSuspensionStore {
       await db.query("SET LOCAL statement_timeout='5000ms'");
       // Calling client, organization, then person: the order other organization writers use.
       await lockOperatorClientAuthentication(db, auth);
-      const organization = (await db.query<{ id: string; name: string; status: 'active' | 'suspended' }>('SELECT id,name,status FROM organizations WHERE id=$1 FOR UPDATE', [organizationId])).rows[0];
+      const organization = (await db.query<{ id: string; name: string; status: 'active' | 'suspended' }>(`SELECT o.id,o.name,${operatorStatusSql} AS status FROM organizations o WHERE o.id=$1 FOR UPDATE`, [organizationId])).rows[0];
       const person = (await db.query<{ status: string }>('SELECT status FROM persons WHERE id=$1 FOR SHARE', [actor])).rows[0];
       const grant = await db.query(`SELECT 1 FROM platform_operator_roles WHERE person_id=$1 AND role='identity_operator' AND ${currentOperatorRole()} FOR SHARE`, [actor]);
       if (person?.status !== 'active' || !grant.rowCount) return fail(403, 'operator_access_denied');
@@ -130,7 +134,9 @@ export async function recordStanding(db: PoolClient, decision: { organizationId:
   reason: string | null; reference: string; changedBy: string }) {
   await db.query(`INSERT INTO organization_standing_changes(organization_id,version,status,reason,reference,changed_by) VALUES($1,$2,$3,$4,$5,$6)`,
     [decision.organizationId, decision.version, decision.status, decision.reason, decision.reference, decision.changedBy]);
-  await db.query('UPDATE organizations SET status=$2 WHERE id=$1', [decision.organizationId, decision.status]);
+  // A freeze (OWN-006) outlives the operator's suspension.
+  await db.query("UPDATE organizations SET status=CASE WHEN owners_frozen_at IS NULL THEN $2 ELSE 'suspended' END WHERE id=$1", [decision.organizationId, decision.status]);
+  if (decision.status === 'active') await ownersTimeAfterSuspension(db, decision.organizationId);
   await db.query(`INSERT INTO operator_audit_events(actor_person_id,action,target_type,target_id,reference) VALUES($1,$2,'organization',$3,$4)`,
     [decision.changedBy, decision.status === 'suspended' ? 'operator.organization.suspended' : 'operator.organization.reinstated',
       decision.organizationId, decision.reference]);

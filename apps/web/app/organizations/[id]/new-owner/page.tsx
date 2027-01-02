@@ -109,7 +109,7 @@ export default async function NewOwnerPage({ params, searchParams }: { params: P
   const frame = (children: ReactNode) => <AppShell active="contexts" returnTo={path} title={asks ? 'Ask to become an owner' : 'New owner request'}
     description={asks ? `For an administrator${name ? ` of ${name}` : ''}, when no owner can be reached any more.` : `About the owners${name ? ` of ${name}` : ''}.`} personStatus={identity.person.status}
     actions={<Link className="button button-secondary button-compact" href={organization}>Back to the organization</Link>}>{children}</AppShell>;
-  if (loaded.state === 'not-allowed') return frame(<AvailabilityPanel title="Only owners and administrators can use this page" description="If the owners are gone, ask an administrator of the organization. While an organization is suspended, nobody can use this page." />);
+  if (loaded.state === 'not-allowed') return frame(<AvailabilityPanel title="Only owners and administrators can use this page" description="If the owners are gone, ask an administrator of the organization. While AccessLobby has suspended an organization, nobody can use this page." />);
   if (loaded.state !== 'ready') return frame(<AvailabilityPanel title="The request could not be checked" description="We do not know right now whether a request is open. Try again." action={<RetryButton />} />);
   const data = loaded.data, { request, policy } = data, open = request && ownerRequestIsOpen(request) ? request : null;
   const notice = typeof query.notice === 'string' && Object.hasOwn(ownerRequestNotices, query.notice) ? ownerRequestNotices[query.notice] : null;
