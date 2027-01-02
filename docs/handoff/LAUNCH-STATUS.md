@@ -172,6 +172,7 @@ Read from their branches and documents. AccessLobby has not checked their live s
 
 | Time | What |
 | --- | --- |
+| 2 Jan 06:37 | **Tool Tracker's turn on shared staging is done** (issue 367, 06:31; its new version answers since 06:28). AccessLobby is next from 06:50; 473, 474 and 475 wait in the merge queue. A fresh free-space figure is wanted before the Storefront's turn at 08:05. |
 | 2 Jan 06:07 | **16.4 GiB free on the shared staging server** (issue 367, measured by Medusa at 05:56, after AccessLobby's last install). Tool Tracker has room for its turn at 06:10. About 12 GiB may be left after it, so the Storefront (needs 11) and DonLoft (needs 13) look at a fresh figure first. |
 | 2 Jan 05:52 | **AccessLobby's eighth install on shared staging is done** (issue 367, 05:45): `e54f84c` runs since 05:43 with 460 (a tool for our checks), and the test sign-in passed. The server is free: Tool Tracker 06:10 to 06:45, two short installs of ours 06:50 to about 07:50, Storefront 08:05. |
 | 2 Jan 05:22 | **AccessLobby's seventh turn on shared staging is done** (issue 367, 05:21): `2f75df7` runs since 05:11 with 469 (an app can move from a company to another company or a person) and 455, and the test sign-in passed. One more may follow at about 05:50, over by 06:05 or held until after Tool Tracker (06:10 to 06:45); we ask for 06:50 to about 07:50 for two more, before the Storefront's 08:05. |
