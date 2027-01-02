@@ -100,4 +100,5 @@ export const migrationFiles = [
   '101_application_review_reasons.sql',
   '102_application_moves.sql',
   '103_second_owner.sql',
+  '104_owner_reminder_emails.sql',
 ] as const;

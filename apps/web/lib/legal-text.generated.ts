@@ -44,6 +44,8 @@ privacy: [
   "",
   "We keep the list of registered apps, who owns each registration, its web addresses and domain-ownership proof, whether it is active or suspended, and which people have been granted entry to apps that require a grant (who granted it, when, and when it expires). If you register an app, we keep your registration details and review history. If you manage an app and ask us to email you about new requests for it, we also keep your confirmed email address for those emails. We delete it when you turn them off, no longer manage an app or your account is deleted.",
   "",
+  "If you own an organisation in AccessLobby, we keep your confirmed email address so that we can remind you when the organisation needs another owner or administrator, and tell you when it is frozen. We also keep when we sent the last reminder for each organisation. We delete the address when you no longer own an organisation or your account is deleted.",
+  "",
   "### 2.4 Records of administrative actions",
   "",
   "When an AccessLobby operator or an organisation or app owner changes something (for example suspends an account, approves an app, changes a membership or updates a setting), we record who did it, what changed, when and a short reference. These history records are append-only: they are not edited or deleted by the service, so that changes can be checked later.",

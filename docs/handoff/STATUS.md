@@ -36,7 +36,7 @@ Workstreams that span several pull requests, one bullet each, with a blank line 
 
 - **A new owner for a company whose owners are gone** ([OWN-003](decisions/OWN-003.md), migration 098), and the rule that a company of three or more has an owner and two administrators ([OWN-004](decisions/OWN-004.md)). In source. Next: a walk through on staging with test accounts, which needs a second identity operator there and the support address below. Production needs the owner's separate yes.
 
-- **Two owners in every organization** ([OWN-006](decisions/OWN-006.md), migration 103). In source: a second owner within 90 days, reminders in the app, then a freeze until there is one. A business run by one person gets no exception. Next: a look on staging, and reminders by email before the first date on production. Production needs the owner's separate yes.
+- **Two owners in every organization** ([OWN-006](decisions/OWN-006.md), migration 103). In source: a second owner within 90 days, reminders in the app and by email ([OWN-007](decisions/OWN-007.md), migration 104, sent only once the deployment has a mail account), then a freeze until there is one. A business run by one person gets no exception. Next: a look on staging, and a real reminder email on staging before the first date on production. Production needs the owner's separate yes.
 
 - **Results of identity and business checks** ([VER-001](decisions/VER-001.md), 076). AccessLobby can receive and show them; switched off, because no ZeroTrust Verify service was found to send any. Recovery without an email address or a saved key waits for the same service. On 24 December the owner chose to decide later who provides it, so both stay closed.
 

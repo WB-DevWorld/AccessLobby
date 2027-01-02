@@ -15,7 +15,7 @@ Never make somebody owner in the database to help, and never lift a freeze by ha
 
 ## Before a release is installed that freezes organizations
 
-List how many organizations have one owner, and tell the project owner the number. The first install starts 90 days for each of them. Reminders are shown only in AccessLobby. Email reminders must work before the first date comes, or people who never open AccessLobby are surprised.
+List how many organizations have one owner, and tell the project owner the number. The first install starts 90 days for each of them. Reminders are shown in AccessLobby. Owners also get them by email, 60, 30, 14, 7 and 1 days before, if the deployment has a mail account and the owner has signed in since the release with migration 104. Set up the mail account before the first date comes, and tell owners who have not signed in yourself.
 
 ## Before going back to a release without the rule
 
@@ -26,5 +26,7 @@ UPDATE organizations SET owners_frozen_at = NULL, owners_unfrozen_at = clock_tim
   status = CASE WHEN organization_suspended_by_operator(id) THEN 'suspended' ELSE 'active' END
 WHERE owners_frozen_at IS NOT NULL;
 ```
+
+Going back to a release without migration 104's emails? Also run `DELETE FROM organization_owner_addresses;`, because nothing would remove old addresses any more.
 
 The dates stay. When the newer release comes back, organizations whose date has passed are frozen again.
