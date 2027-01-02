@@ -13,7 +13,7 @@ permissions:
   packages: read
 concurrency:
   group: image-report-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   report:
     if: github.repository == 'WB-DevWorld/AccessLobby' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
@@ -36,4 +36,4 @@ jobs:
               echo "| $image | could not be read | | | |"
             fi | tee -a "$GITHUB_STEP_SUMMARY"
           done
-          ! grep -q 'could not be read' "$GITHUB_STEP_SUMMARY"
+          if grep -q 'could not be read' "$GITHUB_STEP_SUMMARY"; then exit 1; fi
