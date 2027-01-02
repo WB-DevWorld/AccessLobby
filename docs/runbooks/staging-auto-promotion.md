@@ -6,7 +6,7 @@ Every merge to main that CI and the publisher accept installs itself on staging 
 
 1. Checks the service is the staging one: origins, repository, Compose path, auto-deploy off, explicit policy switches, no Dokploy patches, nothing else deploying, no containers left by a failed install ([REL-004](../handoff/decisions/REL-004.md)), and an installed release that is an ancestor of the new one.
 2. Runs Dokploy's own off-host backup of `iam-db` and `identity-db` and confirms both finished. A failed backup stops the install before any change.
-3. Sets `GIT_SHA` and all four image digests from the audited release identity, sets the switches in `SWITCHES` (`OPERATOR_MFA_REQUIRED=true`, [MFA-001](../handoff/DECISIONS_LOG.md#mfa-001)), points the service at the tag `accesslobby-staging-<sha>`, and deploys once.
+3. Sets `GIT_SHA` and all four image digests from the audited release identity, sets the switches in `SWITCHES` (`OPERATOR_MFA_REQUIRED=true`, [MFA-001](../handoff/DECISIONS_LOG.md#mfa-001), and `APPLICATION_MOVES_ENABLED=true`, moving an app out of a company), points the service at the tag `accesslobby-staging-<sha>`, and deploys once.
 4. Waits for Dokploy to report that exact commit, then runs the public API, issuer, web and PWA checks.
 
 A newer merge that lands meanwhile ends the run as `superseded`; its own run installs it. If the newer merge lands before the replaced commit's sign-in image was built, that commit's `Publish immutable images` run fails with `same_source_iam_publication_never_started`. Nothing needs fixing: check that the newer commit's run passed. A failed run emails whoever merged. Nothing rolls back by itself: fix forward, or restore from the backup taken in step 2.
@@ -18,6 +18,7 @@ A newer merge that lands meanwhile ends the run as `superseded`; its own run ins
 3. Fix the cause, then re-run the failed job, or merge the fix.
 
 - **Switch.** Repository variable `ACCESSLOBBY_STAGING_CD_ENABLED`. Set it to `false` to pause; publishing continues.
+- **A new feature switch on staging.** Add its name and value to `SWITCHES` in `staging_autoinstall.py`. The next install adds the line to the service's settings if it is missing, or replaces its value. Nobody has to open the settings page, which also shows secrets. To switch it off, set its value to `false` there; removing the name leaves the last value in place. Production's switches are set separately, with its release.
 - **Settings.** GitHub environment `accesslobby-staging` (main only): secrets `DOKPLOY_ORIGIN`, `DOKPLOY_STAGING_COMPOSE_ID` and `DOKPLOY_API_KEY`. The first two are not passwords, but GitHub prints variables in the public job log and hides secrets. The key expires; renew it in Dokploy under the owner's profile before then.
 - **Deploying by hand.** Pause the switch first. Set the service's branch as well as the digests and `GIT_SHA`, because the installer leaves the branch on the last release's tag.
 - **Install a missed release.** Run the workflow on main with the successful `Publish immutable images` run ID, its attempt, and **promote** selected.
