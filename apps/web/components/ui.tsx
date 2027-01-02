@@ -120,6 +120,6 @@ export function AccountAccessState({ result, returnTo }: {
   );
 }
 
-export function ArrowLink({ href, children }: { href: string; children: ReactNode }) {
-  return <Link className="arrow-link" href={href}>{children}<span aria-hidden="true">→</span></Link>;
+export function ArrowLink({ href, children, prefetch }: { href: string; children: ReactNode; prefetch?: false }) {
+  return <Link className="arrow-link" href={href} prefetch={prefetch}>{children}<span aria-hidden="true">→</span></Link>;
 }
