@@ -82,6 +82,12 @@ const billingInvoices = [['52222222-2222-4222-8222-222222222222', 'AL-000002', '
 let agentStopped = false, operatorAgents = false, operatorOpens = false, operatorBilling = false;
 const currentAgent = () => agentStopped ? agent({ state: 'stopped', stoppedAt: '2026-12-02T00:00:00.000Z' }) : agent();
 const mutations = [], pageWeights = [], failures = [], consoleErrors = [];
+// OWN-005: one app leaving the organization, one offered to this person; both closed unless a check opens them.
+const moveId = '77777777-7777-4777-8777-777777777771', offerMoveId = '77777777-7777-4777-8777-777777777772', moveTo = '33333333-3333-4333-8333-333333333333';
+let leavingMove = null, offeredMove = null, moveRecent = false;
+const appMove = (id, to, youCan) => ({ id, application: { id: appId, name: 'Owned sample app', clientId: 'owned-sample-app' },
+  from: { organizationId, name: 'Sample organization' }, to, requestedBy: otherId, requestedByName: 'Kofi Boateng', secondOwner: { agreedBy: null },
+  acceptedBy: null, status: 'agreeing', createdAt: '2027-01-02T10:00:00.000Z', expiresAt: '2099-01-09T10:00:00.000Z', completesAt: null, closedAt: null, youCan });
 const askerId = '55555555-6666-4555-8555-555555555555';
 let entryState = 'can_ask';
 const entryQuestion = () => ({ contract: 'accesslobby.entry-request.v0.1', application: { clientId: 'stock-room', name: 'Stock room' }, personId: askerId, state: entryState,
@@ -206,7 +212,7 @@ const directoryAnswer = url => {
     applications: group(publicApps.filter(app => !category || app.category === category).map(app => ({ ...app, organization: appOwner(app) })), 'apps'), organizations: group(publicOrganizations, 'organizations') };
 };
 const listingPaths = [`/directory/organizations/${kitchenId}`, `/organizations/${organizationId}/listing`];
-const developerPaths = ['/developers', '/developers/connect', '/developers/kits', '/developers/kits/php', '/developers/kits/python', '/developers/services', '/developers/moving', '/developers/outages', '/developers/api'];
+const developerPaths = ['/developers', '/developers/connect', '/developers/kits', '/developers/kits/php', '/developers/kits/python', '/developers/services', '/developers/organizations', '/developers/moving', '/developers/outages', '/developers/api'];
 let companyLinked = true;
 const endedIssuerSessions = [];
 const api = createServer(async (req, res) => {
@@ -294,6 +300,14 @@ const api = createServer(async (req, res) => {
     if (requestUrl.pathname === `/v1/organizations/${organizationId}/account-merges/${mergeId}`) {
       ownerMerges = mutations.at(-1).body.action === 'stop' ? [] : ownerMerges.map(item => ({ ...item, higherRole: 'agreed' }));
       return json({ contract: 'accesslobby.organization-account-merges.v0.1', organizationId, merges: ownerMerges });
+    }
+    if (requestUrl.pathname.startsWith('/v1/application-moves/')) {
+      const { decision } = mutations.at(-1).body, closed = { status: decision === 'cancel' ? 'cancelled' : 'declined', closedAt: '2027-01-02T11:00:00.000Z', youCan: [] };
+      let move;
+      if (requestUrl.pathname.includes(moveId)) { move = { ...leavingMove, ...closed }; leavingMove = null; }
+      else if (decision === 'accept') { move = offeredMove = { ...offeredMove, acceptedBy: personId, status: 'waiting', completesAt: '2099-01-16T10:00:00.000Z', youCan: [] }; }
+      else { move = { ...offeredMove, ...closed }; offeredMove = null; }
+      return json({ contract: 'accesslobby.application-moves.v0.1', move });
     }
     if (req.url === '/v1/application-requests/email') { Object.assign(requestEmail, { on: mutations.at(-1).body.on, failed: false }); return json(applicationRequests()); }
     if (req.url === '/v1/account/recovery/key') { savedKey = true; return json({ ...recoveryState(), recoveryKey }); }
@@ -580,6 +594,13 @@ const api = createServer(async (req, res) => {
   // OWN-002: a personal app with no pending request, and no requests waiting for the organization.
   if (requestUrl.pathname === `/v1/applications/${appId}/transfer`) return json({ contract: 'accesslobby.application-transfers.v0.1',
     applicationId: appId, owner: { kind: 'person' }, transfer: null, eligibleOrganizations: [] });
+  if (requestUrl.pathname === `/v1/applications/${appId}/move`) return json({ contract: 'accesslobby.application-moves.v0.1', applicationId: appId,
+    owner: { kind: 'person' }, move: null, lastMove: null, canStart: false, whyNot: 'personal_app', recentSignIn: moveRecent,
+    policy: { waitingDays: 7, agreementDays: 7 }, choices: { organizations: [], people: [] } });
+  if (requestUrl.pathname === `/v1/organizations/${organizationId}/application-moves`) return json({ contract: 'accesslobby.application-moves.v0.1',
+    organizationId, recentSignIn: moveRecent, leaving: leavingMove ? [leavingMove] : [], arriving: [] });
+  if (requestUrl.pathname === '/v1/account/application-moves') return json({ contract: 'accesslobby.application-moves.v0.1',
+    recentSignIn: moveRecent, moves: offeredMove ? [offeredMove] : [] });
   if (requestUrl.pathname === `/v1/organizations/${organizationId}/application-transfers`) return json({
     contract: 'accesslobby.application-transfers.v0.1', organizationId, transfers: [] });
   if (requestUrl.pathname === `/v1/organizations/${organizationId}/company-apps`) return json({ contract: 'accesslobby.company-apps.v0.1',
@@ -2400,6 +2421,33 @@ try {
     writeFileSync(resolve(artifacts, 'accessibility.json'), JSON.stringify(results, null, 2));
     assert.deepEqual(results.filter(item => item.violations.length || item.touching.length), []);
   });
+  await check('an app leaves the organization: an owner cancels, and a person signs in again before accepting an offered app (OWN-005)', async () => {
+    const shots = async name => { for (const [width, scheme] of [[320, 'light'], [1366, 'dark']]) {
+      await page.emulateMedia({ colorScheme: scheme }); await page.setViewportSize({ width, height: 900 }); await page.reload();
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${name} overflows at ${width}`);
+      if (axeSource) assert.deepEqual(await scanAccessibility(), [], `${name} at ${width}`);
+      await page.screenshot({ path: resolve(artifacts, `app-move-${name}-${width}.png`), fullPage: true });
+    } };
+    const heading = name => page.getByRole('heading', { name, exact: true }).filter({ visible: true }).waitFor();
+    try {
+      leavingMove = appMove(moveId, { kind: 'organization', organizationId: moveTo, name: 'Receiving company' }, ['cancel']);
+      offeredMove = appMove(offerMoveId, { kind: 'person', personId, name: 'Ama Mensah' }, ['accept', 'decline']);
+      await page.goto(`${origin}/organizations/${organizationId}`); await heading('Apps moving'); await heading('Leaving this organization'); await shots('organization');
+      await page.getByRole('button', { name: 'Cancel the move', exact: true }).click(); await page.getByRole('button', { name: 'Confirm change', exact: true }).click();
+      await page.getByText('Move cancelled. The app stays with the company.').filter({ visible: true }).waitFor();
+      assert.deepEqual(mutations.at(-1), { path: `/v1/application-moves/${moveId}/decision`, method: 'POST', body: { decision: 'cancel' } });
+      moveRecent = false; await page.goto(`${origin}/apps/manage`); await heading('Apps offered to you');
+      assert.equal(await page.getByRole('button', { name: 'Accept the app', exact: true }).count(), 0, 'accepting waits for a fresh sign-in');
+      assert.match(await page.getByRole('link', { name: 'Sign in again', exact: true }).first().getAttribute('href'), /^\/auth\/login\?intent=switch&returnTo=%2Fapps%2Fmanage$/);
+      await shots('offered');
+      moveRecent = true; await page.goto(`${origin}/apps/manage`);
+      await page.getByRole('button', { name: 'Accept the app', exact: true }).click(); await page.getByRole('button', { name: 'Confirm change', exact: true }).click();
+      await page.getByText('You accepted.', { exact: false }).filter({ visible: true }).first().waitFor();
+      assert.deepEqual(mutations.at(-1), { path: `/v1/application-moves/${offerMoveId}/decision`, method: 'POST', body: { decision: 'accept' } });
+      await page.getByText('Waiting time, then the app moves', { exact: false }).filter({ visible: true }).first().waitFor(); await shots('accepted');
+    } finally { leavingMove = null; offeredMove = null; moveRecent = false; }
+  });
+
   await check('a person joins two accounts step by step, and an owner can stop it', async () => {
     const shots = async name => { for (const [width, scheme] of [[320, 'light'], [1366, 'dark']]) {
       await page.emulateMedia({ colorScheme: scheme }); await page.setViewportSize({ width, height: 900 }); await page.reload();

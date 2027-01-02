@@ -267,6 +267,8 @@ services:
       BILLING_ENABLED: ${BILLING_ENABLED:-false}
       ACCOUNT_MERGE_ENABLED: ${ACCOUNT_MERGE_ENABLED:-false}
       AUTHORITY_NOTICES_ENABLED: ${AUTHORITY_NOTICES_ENABLED:-false}
+      # OWN-005: moving an organization's app; off unless set.
+      APPLICATION_MOVES_ENABLED: ${APPLICATION_MOVES_ENABLED:-false}
       API_PUBLIC_ORIGIN: ${API_PUBLIC_ORIGIN:-}
       # The registered service that may send identity and business check results (VER-001). Empty: nobody may.
       VERIFICATION_SERVICE_ID: ${VERIFICATION_SERVICE_ID:-}
