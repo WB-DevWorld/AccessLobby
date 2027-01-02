@@ -1,0 +1,2 @@
+com.accesslobby.keycloak.signin.NewDeviceCodeFactory
+com.accesslobby.keycloak.signin.SecondStepRequiredFactory

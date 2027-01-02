@@ -56,6 +56,11 @@ public_origin="${IAM_PUBLIC_ORIGIN:-}"
 # Optional two-step sign-in and passkeys. "false" is the operator's rollback:
 # it rebinds the engine's built-in browser flow and turns passkey sign-in off.
 sign_in_methods="${IAM_OPTIONAL_SIGN_IN_METHODS:-true}"
+# Sign-in checks (SIC-001), both off unless the environment switches them on:
+# an email code on a browser AccessLobby has not seen for an account without a
+# second step, and a compulsory second step after 90 days or 200 password sign-ins.
+new_browser_code="${IAM_NEW_BROWSER_EMAIL_CODE:-false}"
+second_step_required="${IAM_SECOND_STEP_REQUIRED:-false}"
 # Operators confirm an authenticator code before the operator console (MFA-001).
 # The API enforces it with the same variable; this script gives the website the
 # sign-in steps that can satisfy it, so the two are always switched together.
@@ -105,6 +110,8 @@ if [[ "$registration" == true && "$verify_email" != true && "$allow_unverified" 
   exit 2
 fi
 validate_boolean IAM_OPTIONAL_SIGN_IN_METHODS "$sign_in_methods"
+validate_boolean IAM_NEW_BROWSER_EMAIL_CODE "$new_browser_code"
+validate_boolean IAM_SECOND_STEP_REQUIRED "$second_step_required"
 validate_boolean OPERATOR_MFA_REQUIRED "$operator_mfa"
 validate_boolean OUTSIDE_APPS_ENABLED "$outside_apps"
 if [[ "$outside_apps" == true && ! "$outside_origin" =~ ^(https://[a-z0-9]([a-z0-9.-]*[a-z0-9])?|http://127\.0\.0\.1:[0-9]{1,5})$ ]]; then
@@ -821,6 +828,37 @@ verify_sign_in_methods() {
   done
 }
 
+# Sign-in checks (SIC-001): two required actions from the image's own extension.
+# They run after a password sign-in, in this order, and only for people without a
+# second step. The realm role exempts the automatic sign-in check accounts.
+sign_in_check_role=accesslobby-sign-in-check
+ensure_sign_in_checks() {
+  local rows alias wanted priority line
+  if ! kcadm_run get "roles/$sign_in_check_role" -r "$realm" >/dev/null 2>&1; then
+    kcadm_run create roles -r "$realm" -s "name=$sign_in_check_role" \
+      -s 'description=Automatic sign-in checks: no email code on a new browser, no compulsory second step (SIC-001)' >/dev/null ||
+      sign_in_failure 'the sign-in check role could not be created'
+  fi
+  rows=$(kcadm_run get authentication/required-actions -r "$realm" --format csv --noquotes \
+    --fields alias,enabled,defaultAction,priority) || sign_in_failure 'required actions are unavailable'
+  for line in "accesslobby-new-device-code $new_browser_code 1" "accesslobby-second-step-required $second_step_required 2"; do
+    read -r alias wanted priority <<<"$line"
+    if ! grep -q "^$alias," <<<"$rows"; then
+      kcadm_run create authentication/register-required-action -r "$realm" \
+        -s "providerId=$alias" -s "name=$alias" >/dev/null ||
+        sign_in_failure "the image has no $alias check; build the IAM image from this revision"
+    fi
+    grep -Fxq "$alias,$wanted,false,$priority" <<<"$rows" ||
+      kcadm_run update "authentication/required-actions/$alias" -r "$realm" \
+        -s "enabled=$wanted" -s defaultAction=false -s "priority=$priority" >/dev/null
+  done
+  rows=$(kcadm_run get authentication/required-actions -r "$realm" --format csv --noquotes \
+    --fields alias,enabled,defaultAction,priority) || sign_in_failure 'required actions are unavailable'
+  grep -Fxq "accesslobby-new-device-code,$new_browser_code,false,1" <<<"$rows" &&
+    grep -Fxq "accesslobby-second-step-required,$second_step_required,false,2" <<<"$rows" ||
+    sign_in_failure 'the sign-in checks do not match their switches'
+}
+
 # A password reset changes the password only (RST-001). The person then signs in
 # again as usual, with the second step they already have, if any. The engine's
 # own flow is adjusted in place because the realm keeps using it: its extra
@@ -1086,6 +1124,7 @@ kcadm_run update "realms/$realm" \
 
 ensure_one_name
 ensure_sign_in_methods
+ensure_sign_in_checks
 
 settings=$(kcadm_run get "realms/$realm" \
   --fields realm,displayName,displayNameHtml,loginTheme,emailTheme,registrationAllowed,verifyEmail,resetPasswordAllowed,loginWithEmailAllowed,registrationEmailAsUsername,duplicateEmailsAllowed,bruteForceProtected,passwordPolicy,eventsEnabled,eventsExpiration,adminEventsEnabled,adminEventsDetailsEnabled,accessTokenLifespan,accessCodeLifespanUserAction,revokeRefreshToken,refreshTokenMaxReuse,rememberMe,ssoSessionIdleTimeoutRememberMe,ssoSessionMaxLifespanRememberMe,browserFlow,otpPolicyType,otpPolicyAlgorithm,otpPolicyDigits,otpPolicyPeriod,otpPolicyLookAheadWindow,otpPolicyCodeReusable,webAuthnPolicyRpEntityName,webAuthnPolicyRpId,webAuthnPolicyPasswordlessRpEntityName,webAuthnPolicyPasswordlessRpId,webAuthnPolicyPasswordlessUserVerificationRequirement,webAuthnPolicyPasswordlessResidentKey,webAuthnPolicyPasswordlessPasskeysEnabled,webAuthnPolicyPasswordlessMediation)
@@ -1792,4 +1831,4 @@ reconcile_outside_sign_in() {
 
 reconcile_outside_sign_in
 
-echo "Realm reconciled: theme=$login_theme registration=$registration verify_email=$verify_email reset_password=$reset_password access_token_lifespan=$access_token_lifespan refresh_token_rotation=true remembered_session=$remembered_session sign_in_flow=$wanted_binding optional_sign_in_methods=$sign_in_methods company_sign_in=${#company_ready[@]} terms_required=$terms_required confirmed_email_changes=true app_tokens=limited apps_changed=$limited_apps sign_in_methods=amr sign_in_changes=$sign_in_changes operator_mfa=$operator_mfa password_reset=sign_in_again password_policy=set events_days=$((events_expiration / 86400)) admin_events=true admin_events_days=$((admin_events_expiration / 86400)) outside_apps=$outside_apps"
+echo "Realm reconciled: theme=$login_theme registration=$registration verify_email=$verify_email reset_password=$reset_password access_token_lifespan=$access_token_lifespan refresh_token_rotation=true remembered_session=$remembered_session sign_in_flow=$wanted_binding optional_sign_in_methods=$sign_in_methods company_sign_in=${#company_ready[@]} terms_required=$terms_required confirmed_email_changes=true app_tokens=limited apps_changed=$limited_apps sign_in_methods=amr sign_in_changes=$sign_in_changes operator_mfa=$operator_mfa password_reset=sign_in_again password_policy=set events_days=$((events_expiration / 86400)) admin_events=true admin_events_days=$((admin_events_expiration / 86400)) outside_apps=$outside_apps new_browser_code=$new_browser_code second_step_required=$second_step_required"

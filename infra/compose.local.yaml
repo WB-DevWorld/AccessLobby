@@ -62,6 +62,8 @@ services:
       IAM_TERMS_ACCEPTANCE_REQUIRED: ${IAM_TERMS_ACCEPTANCE_REQUIRED:-false}
       IAM_ACCESS_TOKEN_LIFESPAN: ${IAM_ACCESS_TOKEN_LIFESPAN:-900}
       IAM_OPTIONAL_SIGN_IN_METHODS: ${IAM_OPTIONAL_SIGN_IN_METHODS:-true}
+      IAM_NEW_BROWSER_EMAIL_CODE: ${IAM_NEW_BROWSER_EMAIL_CODE:-false}
+      IAM_SECOND_STEP_REQUIRED: ${IAM_SECOND_STEP_REQUIRED:-false}
     volumes:
       - ./keycloak/reconcile-realm.sh:/opt/accesslobby/reconcile-realm.sh:ro
     depends_on:

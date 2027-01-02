@@ -19,6 +19,11 @@ COPY --chown=1000:0 infra/keycloak/themes/accesslobby /opt/keycloak/themes/acces
 COPY --chown=1000:0 infra/keycloak/cookie-names /tmp/cookie-names
 RUN bash /tmp/cookie-names/build.sh /opt/keycloak /tmp/cookie-names/src \
     /opt/keycloak/providers/accesslobby-cookie-names.jar /opt/keycloak/themes/accesslobby/login/resources/js
+# Email code on a new browser and the compulsory second step (SIC-001), as required
+# actions. reconcile-realm.sh registers them and switches each on or off.
+COPY --chown=1000:0 infra/keycloak/sign-in-checks /tmp/sign-in-checks
+RUN bash /tmp/sign-in-checks/build.sh /opt/keycloak /tmp/sign-in-checks/src \
+    /opt/keycloak/providers/accesslobby-sign-in-checks.jar
 # Lets the settings job (reconcile-realm.sh) run its admin commands in one Java process.
 COPY --chown=1000:0 infra/keycloak/admin-session /tmp/admin-session
 RUN bash /tmp/admin-session/build.sh /opt/keycloak /tmp/admin-session
