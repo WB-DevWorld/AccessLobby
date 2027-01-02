@@ -19,7 +19,7 @@ const utc = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d\d-\
   Number.isFinite(Date.parse(v)) && new Date(v).toISOString() === v;
 
 export function ownedApplicationFilters(value: Record<string, unknown>): OwnedApplicationFilters | null {
-  if (Object.keys(value).some(key => !['q', 'status', 'after', 'notice'].includes(key))) return null;
+  if (Object.keys(value).some(key => !['q', 'status', 'after', 'notice', 'move'].includes(key))) return null;
   const { q, status, after } = value;
   if ((q !== undefined && !text(q, 0, 120)) ||
       (status !== undefined && (typeof status !== 'string' || (status !== '' && !ownerApplicationStatuses.includes(status as Status)))) ||

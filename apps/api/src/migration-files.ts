@@ -98,4 +98,5 @@ export const migrationFiles = [
   '099_account_merges.sql',
   '100_person_names.sql',
   '101_application_review_reasons.sql',
+  '102_application_moves.sql',
 ] as const;
