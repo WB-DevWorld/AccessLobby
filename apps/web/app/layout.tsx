@@ -7,6 +7,7 @@ import { PageSpeed } from '@/components/page-speed';
 import { PwaLifecycle } from '@/components/pwa-lifecycle';
 import { BrowsingPreferences } from '@/components/browsing-preferences';
 import { PwaStatus } from '@/components/pwa-status';
+import { SectionLinks } from '@/components/section-links';
 import './tokens.css';
 import './style.css';
 import './alignment.css';
@@ -64,5 +65,5 @@ export default async function Layout({ children }: Readonly<{ children: React.Re
   await connection();
   // The no-script rule is an inline style, so it carries the request's CSP nonce.
   const nonce = (await headers()).get('x-nonce') ?? undefined;
-  return <html lang="en"><body><noscript><div className="noscript-notice">Some account pages need JavaScript to finish loading. Turn it on and reload to use all account controls.</div><style nonce={nonce}>{'.skeleton-section, .skeleton-identity { display: none !important; }'}</style></noscript><BrowsingPreferences>{children}</BrowsingPreferences><PageSpeed /><div className="floating-notices"><PwaLifecycle build={currentBuildId()} /><PwaStatus /></div></body></html>;
+  return <html lang="en"><body><noscript><div className="noscript-notice">Some account pages need JavaScript to finish loading. Turn it on and reload to use all account controls.</div><style nonce={nonce}>{'.skeleton-section, .skeleton-identity { display: none !important; }'}</style></noscript><BrowsingPreferences>{children}</BrowsingPreferences><SectionLinks /><PageSpeed /><div className="floating-notices"><PwaLifecycle build={currentBuildId()} /><PwaStatus /></div></body></html>;
 }

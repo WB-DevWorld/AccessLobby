@@ -81,7 +81,7 @@ export default async function ContextPage({ searchParams }: { searchParams: Prom
               </div>
             </li>)}</ul>}
         </SurfaceCard>
-        <SurfaceCard title="Create an organization">
+        <SurfaceCard id="create-organization" title="Create an organization">
           <p>You become its first owner.</p>
           <OrganizationCreateForm suggestedName={await currentPersonName()} />
         </SurfaceCard>

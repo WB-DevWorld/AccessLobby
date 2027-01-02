@@ -256,6 +256,22 @@ class MetadataTests(unittest.TestCase):
             with self.subTest(key=key, field=field), self.assertRaisesRegex(audit.Refusal, "database_not_fresh"):
                 audit.database_metadata(raw, NOW, NOW)
 
+    def test_upstream_pause_exception_is_bounded(self):
+        def metadata(now, updated):
+            raw = db_metadata()
+            for key in ("VulnerabilityDB", "JavaDB"):
+                raw[key].update(UpdatedAt=updated.isoformat(), DownloadedAt=now.isoformat(),
+                                NextUpdate=(updated + timedelta(hours=24)).isoformat())
+            return audit.database_metadata(raw, now, now)
+        last = datetime(2026, 12, 31, 1, 6, tzinfo=timezone.utc)
+        end = datetime(2027, 1, 6, tzinfo=timezone.utc)
+        safe = metadata(end - timedelta(seconds=1), last)
+        self.assertEqual(safe["VulnerabilityDB"]["updatedAt"], last.isoformat())
+        for now, updated in ((end, last), (end - timedelta(days=2), last - timedelta(hours=2)),
+                             (last, last + timedelta(minutes=6))):
+            with self.subTest(now=now, updated=updated), self.assertRaisesRegex(audit.Refusal, "database_not_fresh"):
+                metadata(now, updated)
+
     def test_non_utc_or_naive_timestamps_refuse(self):
         for value in ("2026-11-28T20:00:00", "2026-11-28T20:00:00+01:00", PRIVATE):
             with self.subTest(value=value), self.assertRaises(audit.Refusal):

@@ -68,7 +68,8 @@ export default async function Account() {
     <section className="dashboard-grid account-overview">
       <Suspense fallback={<SectionSkeleton label="Loading available apps" />}><AvailableApps compact /></Suspense>
       <Suspense fallback={<SectionSkeleton label="Loading organizations and invitations" rows={2} />}><WorkingContext personId={identity.person.id} /></Suspense>
-      <SurfaceCard title="Useful next steps"><div className="action-list"><ArrowLink href="/identity">View identity</ArrowLink><ArrowLink href="/security">Review app sessions</ArrowLink><ArrowLink href="/recovery">Recovery & help</ArrowLink><ArrowLink href="/help">Get help</ArrowLink></div></SurfaceCard>
+      {/* While the cards above still load, these links stand in view. Loading four more pages ahead then added up to 15 KB, by chance. */}
+      <SurfaceCard title="Useful next steps"><div className="action-list"><ArrowLink prefetch={false} href="/identity">View identity</ArrowLink><ArrowLink prefetch={false} href="/security">Review app sessions</ArrowLink><ArrowLink prefetch={false} href="/recovery">Recovery & help</ArrowLink><ArrowLink prefetch={false} href="/help">Get help</ArrowLink></div></SurfaceCard>
       <SurfaceCard title="Your AccessLobby ID">
         <CopyIdentifier label="AccessLobby ID" value={identity.person.id} description="Give this to an app’s team if they ask for it." /></SurfaceCard>
     </section>

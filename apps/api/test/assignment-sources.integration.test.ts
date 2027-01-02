@@ -76,10 +76,11 @@ test('unknown sources, other companies, ended periods, unconfirmed installations
 
     // Exact expiry: a reason past its expiry no longer counts, with no write needed.
     await f.pool.query(`INSERT INTO organization_assignments(id,installation_id,organization_id,term_id,capability,source_kind,starts_at,expires_at,created_by)
-      VALUES($1,$2,$3,$4,'project.read','direct',clock_timestamp()-interval '1 hour',clock_timestamp()+interval '300 milliseconds',$5)`,
+      VALUES($1,$2,$3,$4,'project.read','direct',clock_timestamp()-interval '1 hour',clock_timestamp()+interval '3 seconds',$5)`,
     [randomUUID(), f.a.id, f.companyA.id, term, f.aOwner]);
     assert.equal((await f.reasons(f.a.id, term, 'project.read')).length, 1);
-    await new Promise(resolve => setTimeout(resolve, 400));
+    // Three seconds, because a busy machine once needed more than the 0.3 this had before the first read.
+    await new Promise(resolve => setTimeout(resolve, 3100));
     assert.equal((await f.reasons(f.a.id, term, 'project.read')).length, 0);
 
     // Leaving the company ends every reason of that period; rejoining starts with none.

@@ -8,7 +8,7 @@ import { parseInviterName } from '../inviter-name.js';
 import {
   organizations, organizationWorkspace, organizationUnits, emailInvitations, staffImport,
   organizationContacts, organizationMemberNames, memberChanges, departures, unitAppRules, ownerRequests, organizationLeaving,
-  staffScim, organizationDirectory, applicationTransfers, organizationInstallations, organizationAccess,
+  staffScim, organizationDirectory, applicationTransfers, applicationMoves, organizationInstallations, organizationAccess,
   accessReport, ruleRenewals, organizationNotices, organizationMerges, jobRules, externalParticipants,
   companyApps, invitationLinks, companyChecks, billing
 } from '../services.js';
@@ -95,6 +95,11 @@ export class OrganizationsController extends RequestHandling {
   @Get('v1/organizations/:organizationId/application-transfers')
   organizationApplicationTransfers(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string) {
     return this.withPerson(req, res, (id, _requestId, actor) => applicationTransfers.incoming(id, orgId, actor), true);
+  }
+
+  @Get('v1/organizations/:organizationId/application-moves')
+  organizationApplicationMoves(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => applicationMoves.forOrganization(id, orgId, actor), true);
   }
 
   @Get('v1/organizations/:organizationId/installations')

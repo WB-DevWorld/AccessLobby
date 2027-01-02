@@ -4,9 +4,9 @@
 
 [Current status](STATUS.md#next-action) owns priority. This guide explains what the observations prove and how to check the outstanding risks. The first section is current; the later ones are dated records from 11 December.
 
-## Known issues and technical debt, 28 December 2026
+## Known issues and technical debt, 29 December 2026
 
-Read from main at `090425d`, the open issues, the [experience audit](../ui/EXPERIENCE-AUDIT.md) and [STATUS.md](STATUS.md). Refreshed every day ([MEM-007](decisions/MEM-007.md)). Remove a row when it is fixed; its pull request keeps the evidence.
+Read from main at `bb92267`, the open issues, the [experience audit](../ui/EXPERIENCE-AUDIT.md) and [STATUS.md](STATUS.md). Refreshed every day ([MEM-007](decisions/MEM-007.md)). Remove a row when it is fixed; its pull request keeps the evidence.
 
 ### Not proven yet
 
@@ -17,6 +17,7 @@ Read from main at `090425d`, the open issues, the [experience audit](../ui/EXPER
 | Handoffs between AccessLobby and apps are not shown on one release (EA-011) | Each side can pass alone and fail together | One recorded journey with both sides |
 | Recovery and a completed deletion are not shown on production (EA-012) | People must be able to rely on both | [Issue 10](https://github.com/WB-DevWorld/AccessLobby/issues/10) |
 | No test searches every table after an account deletion | Deletion is tested for each known place. A new table that holds a name or address could be missed | A test person with an unmistakable name in every text field, a completed deletion, the clean-up times passed, then a search of every text column |
+| The step from "Sign in" to the form takes 2.7 seconds on a slow phone; the goal is 2 at most ([SPD-002](decisions/SPD-002.md)). Measured on staging on 31 December, five visits | It is the first thing a visitor of any connected app does | A smaller stylesheet for the sign-in pages, and design files with a version that browsers may keep; then every sign-in screen looked at again |
 | Signed-in load is measured on a local copy only (EA-009) | The limits of the real servers are unknown | The same test on staging, agreed with those who share the server |
 | Large-company sign-in, staff import and outside-company sharing were never used | Written against documents, not a real partner | One test directory, one trial company and a lawyer's check, each with the owner's yes |
 
@@ -35,6 +36,7 @@ Read from main at `090425d`, the open issues, the [experience audit](../ui/EXPER
 | --- | --- | --- |
 | Installing a release interrupts sign-in, about 30 seconds since 25 December ([DEL-005](decisions/DEL-005.md)); up to 96 before | Short outage at each release that changes something | A quiet hour and the [holding page](../runbooks/holding-page.md); three servers later |
 | A failed database migration leaves the API and the website stopped | An install that fails at that step is an outage until somebody acts. Tried on 26 December with a small copy of our step order, not with AccessLobby itself | [Put the previous release back](../runbooks/staging-auto-promotion.md#when-the-migration-fails). Better: run the migration before the old version stops |
+| The website and the API hang up before the proxy does | A form sent at that moment is lost with a 502. Rare; the person has to send it again | Repaired in source ([lesson 128](LESSONS_LEARNED.md)); staging and production get it with their next release |
 | Staging shares its server with other products | Another product can fill it | Check free space before installing; fixed ranges for new networks ([REL-004](decisions/REL-004.md)) |
 | GitHub's scheduled checks run far less often than asked | Late alerts | Prompt alerts come from the owner's monitoring ([ALR-002](decisions/ALR-002.md)) |
 | Twenty automated jobs at once | Queues during busy hours | Push once, cancel old runs |

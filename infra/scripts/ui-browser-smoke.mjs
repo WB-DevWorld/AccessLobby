@@ -82,6 +82,12 @@ const billingInvoices = [['52222222-2222-4222-8222-222222222222', 'AL-000002', '
 let agentStopped = false, operatorAgents = false, operatorOpens = false, operatorBilling = false;
 const currentAgent = () => agentStopped ? agent({ state: 'stopped', stoppedAt: '2026-12-02T00:00:00.000Z' }) : agent();
 const mutations = [], pageWeights = [], failures = [], consoleErrors = [];
+// OWN-005: one app leaving the organization, one offered to this person; both closed unless a check opens them.
+const moveId = '77777777-7777-4777-8777-777777777771', offerMoveId = '77777777-7777-4777-8777-777777777772', moveTo = '33333333-3333-4333-8333-333333333333';
+let leavingMove = null, offeredMove = null, moveRecent = false;
+const appMove = (id, to, youCan) => ({ id, application: { id: appId, name: 'Owned sample app', clientId: 'owned-sample-app' },
+  from: { organizationId, name: 'Sample organization' }, to, requestedBy: otherId, requestedByName: 'Kofi Boateng', secondOwner: { agreedBy: null },
+  acceptedBy: null, status: 'agreeing', createdAt: '2027-01-02T10:00:00.000Z', expiresAt: '2099-01-09T10:00:00.000Z', completesAt: null, closedAt: null, youCan });
 const askerId = '55555555-6666-4555-8555-555555555555';
 let entryState = 'can_ask';
 const entryQuestion = () => ({ contract: 'accesslobby.entry-request.v0.1', application: { clientId: 'stock-room', name: 'Stock room' }, personId: askerId, state: entryState,
@@ -96,6 +102,8 @@ let identityDelay = 0, sectionDelay = 0, operatorRecords = 0, unavailable = fals
 let grantStatus = 'active', directoryOpen = true, emailDelivery = 'on', staffImport = 'on', sameName = false, adminStaffStatus = 'off';
 let organizationDecisions = []; // ORG-003: the newest first.
 let organizationChoice = { organizationId: null, version: 0 };
+// ORG-005: null is the usual list; otherwise the person's organizations as they make them.
+let choiceOrganizations = null;
 const invitationId = '77777777-7777-4777-8777-777777777777';
 const organizationFacts = { organizationType: 'business', typeStatus: 'self_described', businessCategory: 'Hardware retail', createdAt: '2026-11-01T09:00:00.000Z' };
 // REC-001 fixtures: synthetic values only.
@@ -204,7 +212,7 @@ const directoryAnswer = url => {
     applications: group(publicApps.filter(app => !category || app.category === category).map(app => ({ ...app, organization: appOwner(app) })), 'apps'), organizations: group(publicOrganizations, 'organizations') };
 };
 const listingPaths = [`/directory/organizations/${kitchenId}`, `/organizations/${organizationId}/listing`];
-const developerPaths = ['/developers', '/developers/connect', '/developers/kits', '/developers/kits/php', '/developers/kits/python', '/developers/services', '/developers/moving', '/developers/outages', '/developers/api'];
+const developerPaths = ['/developers', '/developers/connect', '/developers/kits', '/developers/kits/php', '/developers/kits/python', '/developers/services', '/developers/organizations', '/developers/moving', '/developers/outages', '/developers/api'];
 let companyLinked = true;
 const endedIssuerSessions = [];
 const api = createServer(async (req, res) => {
@@ -293,6 +301,14 @@ const api = createServer(async (req, res) => {
       ownerMerges = mutations.at(-1).body.action === 'stop' ? [] : ownerMerges.map(item => ({ ...item, higherRole: 'agreed' }));
       return json({ contract: 'accesslobby.organization-account-merges.v0.1', organizationId, merges: ownerMerges });
     }
+    if (requestUrl.pathname.startsWith('/v1/application-moves/')) {
+      const { decision } = mutations.at(-1).body, closed = { status: decision === 'cancel' ? 'cancelled' : 'declined', closedAt: '2027-01-02T11:00:00.000Z', youCan: [] };
+      let move;
+      if (requestUrl.pathname.includes(moveId)) { move = { ...leavingMove, ...closed }; leavingMove = null; }
+      else if (decision === 'accept') { move = offeredMove = { ...offeredMove, acceptedBy: personId, status: 'waiting', completesAt: '2099-01-16T10:00:00.000Z', youCan: [] }; }
+      else { move = { ...offeredMove, ...closed }; offeredMove = null; }
+      return json({ contract: 'accesslobby.application-moves.v0.1', move });
+    }
     if (req.url === '/v1/application-requests/email') { Object.assign(requestEmail, { on: mutations.at(-1).body.on, failed: false }); return json(applicationRequests()); }
     if (req.url === '/v1/account/recovery/key') { savedKey = true; return json({ ...recoveryState(), recoveryKey }); }
     if (req.url === '/v1/account/terms') { terms = 'accepted'; return json({ ...accountTerms(), changed: true }); }
@@ -336,10 +352,16 @@ const api = createServer(async (req, res) => {
       if (wanted) chosen.favourite = true; else delete chosen.favourite;
       return json({ contract: 'accesslobby.application-favourite.v0.1', applicationId: chosen.id, favourite: wanted });
     }
+    if (req.url === '/v1/organizations' && choiceOrganizations) {
+      const { name, organizationType = null, businessCategory = null } = mutations.at(-1).body;
+      choiceOrganizations.push({ id: otherId, name, role: 'owner' });
+      return json({ id: otherId, name, role: 'owner', organizationType, typeStatus: 'self_described', businessCategory });
+    }
     if (req.url === '/v1/account/connections/connected-sample-app/organization') {
       organizationChoice = { organizationId: mutations.at(-1).body.organizationId, version: organizationChoice.version + 1 };
       return json({ contract: 'accesslobby.organization-choice.v0.1', clientId: 'connected-sample-app', organizationId: organizationChoice.organizationId, version: organizationChoice.version, changed: true });
     }
+    if (req.url === '/v1/entry-requests/stock-room/withdraw') { entryState = 'can_ask'; return json(entryQuestion()); }
     if (req.url === '/v1/entry-requests/stock-room' && req.method === 'POST') { entryState = 'waiting'; return json(entryQuestion()); }
     if (req.url === `/v1/applications/${appId}/entry-requests/${askerId}/decline`) {
       entryState = 'declined'; return json({ contract: 'accesslobby.entry-requests.v0.1', applicationId: appId, personId: askerId, declined: true });
@@ -566,7 +588,7 @@ const api = createServer(async (req, res) => {
     const { organizationId: chosen, version } = organizationChoice;
     return json({ contract: 'accesslobby.organization-choice.v0.1', clientId: 'connected-sample-app', applicationName: 'Connected sample app with a longer name',
       choice: { state: !version ? 'not_chosen' : chosen ? 'chosen' : 'none', organizationId: chosen, version, chosenAt: version ? '2026-12-22T10:00:00.000Z' : null },
-      organizations: [{ id: organizationId, name: 'Sample organization with a longer name', role: 'administrator' }, { id: appId, name: 'Second sample organization', role: 'member' }],
+      organizations: choiceOrganizations ?? [{ id: organizationId, name: 'Sample organization with a longer name', role: 'administrator' }, { id: appId, name: 'Second sample organization', role: 'member' }],
       truncated: false, launchUrl: 'https://sample.example.test/' });
   }
   if (req.url === '/v1/applications/visible') return json({ contract: 'accesslobby.applications.v0.1', applications: empty ? [] : apps });
@@ -581,6 +603,13 @@ const api = createServer(async (req, res) => {
   // OWN-002: a personal app with no pending request, and no requests waiting for the organization.
   if (requestUrl.pathname === `/v1/applications/${appId}/transfer`) return json({ contract: 'accesslobby.application-transfers.v0.1',
     applicationId: appId, owner: { kind: 'person' }, transfer: null, eligibleOrganizations: [] });
+  if (requestUrl.pathname === `/v1/applications/${appId}/move`) return json({ contract: 'accesslobby.application-moves.v0.1', applicationId: appId,
+    owner: { kind: 'person' }, move: null, lastMove: null, canStart: false, whyNot: 'personal_app', recentSignIn: moveRecent,
+    policy: { waitingDays: 7, agreementDays: 7 }, choices: { organizations: [], people: [] } });
+  if (requestUrl.pathname === `/v1/organizations/${organizationId}/application-moves`) return json({ contract: 'accesslobby.application-moves.v0.1',
+    organizationId, recentSignIn: moveRecent, leaving: leavingMove ? [leavingMove] : [], arriving: [] });
+  if (requestUrl.pathname === '/v1/account/application-moves') return json({ contract: 'accesslobby.application-moves.v0.1',
+    recentSignIn: moveRecent, moves: offeredMove ? [offeredMove] : [] });
   if (requestUrl.pathname === `/v1/organizations/${organizationId}/application-transfers`) return json({
     contract: 'accesslobby.application-transfers.v0.1', organizationId, transfers: [] });
   if (requestUrl.pathname === `/v1/organizations/${organizationId}/company-apps`) return json({ contract: 'accesslobby.company-apps.v0.1',
@@ -649,6 +678,7 @@ const api = createServer(async (req, res) => {
     installationId, canDecide: true, requests: [{ id: offerId, termId: appId, personId: otherId, capability: 'studio.write', reason: 'Spring catalogue',
       days: 30, state: 'requested', requestedAt: recordedAt, expiresAt: '2099-01-01T00:00:00.000Z' }] });
   // ENT-001: a question to a restricted app, from both sides.
+  if (requestUrl.pathname === '/v1/entry-requests') return json({ contract: 'accesslobby.my-entry-requests.v0.1', waiting: entryState !== 'waiting' ? [] : [{ clientId: 'stock-room', name: 'Stock room', requestedAt: recordedAt }] });
   if (requestUrl.pathname === '/v1/entry-requests/stock-room') return json(entryQuestion());
   if (requestUrl.pathname === `/v1/applications/${appId}/entry-requests`) return json({ contract: 'accesslobby.entry-requests.v0.1', applicationId: appId, truncated: false,
     waiting: empty || entryState !== 'waiting' ? [] : [{ personId: askerId, name: 'Ama Mensah with a longer family name', requestedAt: recordedAt }], letIn: [{ personId: otherId, name: 'Kofi Boateng' }] });
@@ -1195,7 +1225,7 @@ try {
     await page.getByRole('button', { name: 'Save choice' }).click();
     await page.waitForURL(`${choicePage}?notice=saved`);
     await page.getByRole('main').getByText('sees only Sample organization with a longer name.', { exact: false }).waitFor();
-    assert.equal(await page.getByRole('link', { name: /^Go to Connected sample app/ }).getAttribute('href'), 'https://sample.example.test/');
+    assert.equal(await page.getByRole('link', { name: /^Return to Connected sample app/ }).getAttribute('href'), 'https://sample.example.test/');
     await page.setViewportSize({ width: 390, height: 844 });
     await page.screenshot({ path: resolve(artifacts, 'organization-choice-phone.png'), fullPage: true });
     await page.getByRole('radio', { name: 'None of them' }).check();
@@ -1645,6 +1675,46 @@ try {
     }
     await page.setViewportSize({ width: 1366, height: 900 });
   };
+  await check('someone without an organization makes one for an app, decides to share it, and goes back', async () => {
+    const before = organizationChoice, choicePage = `${origin}/apps/connected/connected-sample-app/organization`;
+    organizationChoice = { organizationId: null, version: 0 }; choiceOrganizations = []; mutations.splice(0);
+    try {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto(`${choicePage}?type=cooperative`);
+      await page.getByRole('button', { name: 'Create organization' }).waitFor();
+      assert.equal(await page.getByRole('link', { name: /^Not now, go back to/ }).getAttribute('href'), 'https://sample.example.test/');
+      assert.equal(await page.getByLabel('Organization type (optional)').inputValue(), 'cooperative', 'the app suggests the type');
+      if (axeSource) assert.deepEqual(await scanAccessibility(), []);
+      await page.screenshot({ path: resolve(artifacts, 'organization-for-app-create-phone.png'), fullPage: true });
+      await page.locator('summary').filter({ hasText: 'Share no organization with this app', visible: true }).click();
+      await page.getByRole('button', { name: 'Share none' }).click();
+      await page.getByRole('main').getByText('sees none of your organizations.', { exact: false }).waitFor();
+      assert.deepEqual(mutations.splice(0).at(-1).body, { expectedVersion: 0, organizationId: null });
+      organizationChoice = { organizationId: null, version: 0 };
+      await page.goto(`${choicePage}?type=cooperative`);
+      await page.getByRole('button', { name: 'Create organization' }).waitFor();
+      await page.getByLabel('Organization type (optional)').selectOption('business');
+      await page.getByLabel('Organization name').fill('Ama Stores');
+      await page.getByRole('button', { name: 'Create organization' }).click();
+      await page.waitForURL(`${choicePage}?type=business&created=${otherId}`);
+      assert.equal(mutations.at(-1).body.organizationType, 'business', 'the person decides the type');
+      assert.equal(mutations.length, 1, 'creating shares nothing');
+      assert.equal(await page.getByRole('radio', { name: /^Ama Stores/ }).isChecked(), true);
+      if (axeSource) assert.deepEqual(await scanAccessibility(), []);
+      await page.screenshot({ path: resolve(artifacts, 'organization-for-app-share-phone.png'), fullPage: true });
+      await page.getByRole('button', { name: 'Save choice' }).click();
+      await page.waitForURL(`${choicePage}?notice=saved`);
+      assert.deepEqual(mutations.splice(0).at(-1).body, { expectedVersion: 0, organizationId: otherId });
+      assert.equal(await page.getByRole('link', { name: /^Return to Connected sample app/ }).getAttribute('href'), 'https://sample.example.test/');
+      await page.screenshot({ path: resolve(artifacts, 'organization-for-app-return-phone.png'), fullPage: true });
+      await page.setViewportSize({ width: 1366, height: 900 });
+      organizationChoice = { organizationId: null, version: 0 }; choiceOrganizations = [];
+      await page.goto(`${choicePage}?type=supplier`);
+      await page.getByRole('button', { name: 'Create organization' }).waitFor();
+      assert.equal(await page.getByLabel('Organization type (optional)').inputValue(), '', 'an unknown type is ignored');
+      await page.screenshot({ path: resolve(artifacts, 'organization-for-app-create-desktop.png'), fullPage: true });
+    } finally { organizationChoice = before; choiceOrganizations = null; mutations.splice(0); await page.setViewportSize({ width: 1366, height: 900 }); }
+  });
   await check('new owner: an administrator confirms with a second step, asks, proves and waits', async () => {
     const path = `/organizations/${organizationId}/new-owner`, requestPath = `/v1/organizations/${organizationId}/owner-request`; mutations.length = 0;
     organizationRole = 'administrator'; ownerTwoStep = false;
@@ -1880,7 +1950,8 @@ try {
     const revoke = page.getByRole('button', { name: `Revoke entry for Kofi Boateng, ID ${otherId.slice(0, 8)}`, exact: true });
     // NAM-002: the manager reads who it is, and the question before the change says it too.
     await page.getByRole('rowheader', { name: /Kofi Boateng/ }).waitFor();
-    assert(!(await page.locator('main').innerText()).includes(otherId), 'a whole person ID stands on the page');
+    // While the next page arrives, the one before it can still stand hidden beside it.
+    assert(!(await page.locator('main').filter({ visible: true }).innerText()).includes(otherId), 'a whole person ID stands on the page');
     await revoke.click();
     const dialog = page.getByRole('dialog'); await dialog.waitFor();
     assert.equal(await dialog.getByRole('button', { name: 'Cancel', exact: true }).evaluate(el => document.activeElement === el), true);
@@ -1920,7 +1991,35 @@ try {
     await page.waitForURL('**/grants?notice=granted');
     assert.equal(mutations.at(-1).body.personId, askerId); assert.equal(mutations.length, before + 3);
     await page.goto(ask); await page.getByRole('link', { name: 'Open Stock room' }).waitFor();
+    // A question can be found again without its link, and taken back.
+    entryState = 'waiting'; await page.goto(`${origin}/apps/access`);
+    if (axeSource) assert.deepEqual(await scanAccessibility(), []);
+    await page.screenshot({ path: resolve(artifacts, 'entry-my-questions.png'), fullPage: true });
+    await page.getByRole('link', { name: /^See or take back/ }).click(); await page.waitForURL(ask);
+    await page.getByRole('button', { name: 'Take back my question', exact: true }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Confirm change', exact: true }).click();
+    await page.waitForURL(`${ask}?notice=withdrawn`); await page.getByRole('heading', { name: 'Stock room has not let you in yet' }).waitFor();
+    assert.equal(mutations.at(-1).path, '/v1/entry-requests/stock-room/withdraw');
     entryState = 'can_ask'; mutations.length = before;
+  });
+  await check('a link to a part of a page opens at that part, also behind a placeholder, and lets go when the person scrolls', async () => {
+    const size = page.viewportSize();
+    const top = id => page.evaluate(name => { const section = document.getElementById(name); return section ? Math.abs(section.getBoundingClientRect().top - (parseFloat(getComputedStyle(section).scrollMarginTop) || 0)) : Infinity; }, id);
+    const arrives = async (id, from) => { try { await page.waitForFunction(name => { const section = document.getElementById(name); return section && Math.abs(section.getBoundingClientRect().top - (parseFloat(getComputedStyle(section).scrollMarginTop) || 0)) < 4; }, id, { timeout: 6000 }); }
+      catch { assert.fail(`${from} to #${id} stopped ${await top(id)} pixels away`); } };
+    try {
+      for (const width of [390, 1366]) for (const slow of [0, 700]) for (const [from, to] of [['/two-step', '/identity#account-settings'], ['/privacy', '/identity#your-data'], ['/apps/manage/tests', '/apps/manage#connect']]) {
+        await page.setViewportSize({ width, height: 768 }); await page.goto(origin + from);
+        identityDelay = slow; await page.locator(`a[href="${to}"]`).filter({ visible: true }).first().click();
+        await page.waitForURL(origin + to); await arrives(to.split('#')[1], from);
+        identityDelay = 0;
+      }
+      await page.goto('about:blank'); await page.goto(`${origin}/identity#account-settings`); await arrives('account-settings', 'a typed address');
+      // Whoever scrolls away stays where they went.
+      await page.mouse.move(600, 400); await page.mouse.wheel(0, -5000); await page.waitForFunction(() => scrollY === 0);
+      await page.evaluate(() => document.querySelector('main').append(document.createElement('p'))); await page.waitForTimeout(300);
+      assert.equal(await page.evaluate(() => scrollY), 0);
+    } finally { identityDelay = 0; await page.setViewportSize(size); }
   });
   await check('install, update and connection boxes never cover the end of a page', async () => {
     const before = page.viewportSize();
@@ -2364,6 +2463,33 @@ try {
     writeFileSync(resolve(artifacts, 'accessibility.json'), JSON.stringify(results, null, 2));
     assert.deepEqual(results.filter(item => item.violations.length || item.touching.length), []);
   });
+  await check('an app leaves the organization: an owner cancels, and a person signs in again before accepting an offered app (OWN-005)', async () => {
+    const shots = async name => { for (const [width, scheme] of [[320, 'light'], [1366, 'dark']]) {
+      await page.emulateMedia({ colorScheme: scheme }); await page.setViewportSize({ width, height: 900 }); await page.reload();
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${name} overflows at ${width}`);
+      if (axeSource) assert.deepEqual(await scanAccessibility(), [], `${name} at ${width}`);
+      await page.screenshot({ path: resolve(artifacts, `app-move-${name}-${width}.png`), fullPage: true });
+    } };
+    const heading = name => page.getByRole('heading', { name, exact: true }).filter({ visible: true }).waitFor();
+    try {
+      leavingMove = appMove(moveId, { kind: 'organization', organizationId: moveTo, name: 'Receiving company' }, ['cancel']);
+      offeredMove = appMove(offerMoveId, { kind: 'person', personId, name: 'Ama Mensah' }, ['accept', 'decline']);
+      await page.goto(`${origin}/organizations/${organizationId}`); await heading('Apps moving'); await heading('Leaving this organization'); await shots('organization');
+      await page.getByRole('button', { name: 'Cancel the move', exact: true }).click(); await page.getByRole('button', { name: 'Confirm change', exact: true }).click();
+      await page.getByText('Move cancelled. The app stays with the company.').filter({ visible: true }).waitFor();
+      assert.deepEqual(mutations.at(-1), { path: `/v1/application-moves/${moveId}/decision`, method: 'POST', body: { decision: 'cancel' } });
+      moveRecent = false; await page.goto(`${origin}/apps/manage`); await heading('Apps offered to you');
+      assert.equal(await page.getByRole('button', { name: 'Accept the app', exact: true }).count(), 0, 'accepting waits for a fresh sign-in');
+      assert.match(await page.getByRole('link', { name: 'Sign in again', exact: true }).first().getAttribute('href'), /^\/auth\/login\?intent=switch&returnTo=%2Fapps%2Fmanage$/);
+      await shots('offered');
+      moveRecent = true; await page.goto(`${origin}/apps/manage`);
+      await page.getByRole('button', { name: 'Accept the app', exact: true }).click(); await page.getByRole('button', { name: 'Confirm change', exact: true }).click();
+      await page.getByText('You accepted.', { exact: false }).filter({ visible: true }).first().waitFor();
+      assert.deepEqual(mutations.at(-1), { path: `/v1/application-moves/${offerMoveId}/decision`, method: 'POST', body: { decision: 'accept' } });
+      await page.getByText('Waiting time, then the app moves', { exact: false }).filter({ visible: true }).first().waitFor(); await shots('accepted');
+    } finally { leavingMove = null; offeredMove = null; moveRecent = false; }
+  });
+
   await check('a person joins two accounts step by step, and an owner can stop it', async () => {
     const shots = async name => { for (const [width, scheme] of [[320, 'light'], [1366, 'dark']]) {
       await page.emulateMedia({ colorScheme: scheme }); await page.setViewportSize({ width, height: 900 }); await page.reload();
@@ -2386,9 +2512,11 @@ try {
       await press('Yes, this is my other account'); await card('Step 3: choose the account that stays');
       assert.deepEqual(mutations.at(-1), { path: '/v1/account/merge/join', method: 'POST', body: { code: mergeCode, companySignIn: false } });
       await page.locator('input[name="close"][value="this"]').check(); await press('Continue'); await page.getByRole('link', { name: 'Stop it first', exact: true }).waitFor(); await shots('service');
-      await page.locator('input[name="close"][value="other"]').check(); await press('Show again'); await page.waitForURL('**close=other'); await card('Step 4: check and confirm'); await shots('choose');
+      await page.locator('input[name="close"][value="other"]').check(); await press('Show again'); await page.waitForURL('**close=other'); await card('Step 4: check and confirm');
+      for (const app of ['Notes', 'Stock room for every branch']) await page.getByText(`Download your ${app} files first.`).filter({ visible: true }).waitFor();
+      await shots('choose');
       for (const box of await page.locator('input[name="app"]').all()) await box.check();
-      await press('Join these accounts'); await card('Your accounts will be joined'); await shots('waiting');
+      await press('Join these accounts'); await card('Your accounts will be joined'); await page.getByRole('heading', { name: 'Download your files', exact: true }).waitFor(); await shots('waiting');
       assert.deepEqual(mutations.at(-1), { path: '/v1/account/merge/confirm', method: 'POST', body: { mergeId, close: 'other', acceptedApps: ['notes', 'stock-room'] } });
       await page.goto(`${origin}/account`); await page.getByRole('link', { name: 'See the details', exact: true }).filter({ visible: true }).click(); await card('Your accounts will be joined');
       await press('Stop', true); await page.waitForURL('**/accounts/merge?notice=stopped'); await card('Last time');

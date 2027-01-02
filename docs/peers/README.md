@@ -293,9 +293,17 @@ Without the header, or with `accesslobby.memberships.v0.1`, the response is exac
 | `none` | empty | Respect it. Do not ask again on every visit |
 | `ended` | empty | They left the organization or it closed. Offer `choice.path` again |
 
-`choice.path` is a path on the AccessLobby website that signs people in to your app, such as `https://accesslobby.com` + `/apps/connected/your-client-id/organization`. The person must have signed in to your app first. After saving they return through your reviewed launch link, so your app needs no new callback; read the choice again when they arrive. People can change their choice at any time under Connected apps.
+`choice.path` is a path on the AccessLobby website that signs people in to your app, such as `https://accesslobby.com` + `/apps/connected/your-client-id/organization`. The person must have signed in to your app first, and your app must have called `/v1/me` for them; otherwise the page says that the app is not connected. After saving they return through your reviewed launch link, so your app needs no new callback; read the choice again when they arrive. People can change their choice at any time under Connected apps.
+
+**Someone without an organization creates one on the same page ([ORG-005](../handoff/decisions/ORG-005.md)).** They then decide whether your app may see it, and return to your app.
+
+- To suggest the type, add `?type=` and one of the codes above to `choice.path`, such as `?type=business`. It is only preselected, and an unknown code is ignored.
+- You can't send a return address. People return to your launch link, or to your front page if you have none. To show the page they came from, remember it in your own session before you send them.
+- "Not now" brings them back with `not_chosen` unchanged. Don't ask again on every visit.
 
 Once a person has chosen, v0.1 and v0.2 also return only that organization, or none. Until then, v0.1 and v0.2 return every membership, as before.
+
+**Accounts that are neither a person nor an AI agent use an organization ([ORG-004](../handoff/decisions/ORG-004.md)).** This is for new accounts and account types; existing ones move over with care. The public page `/developers/organizations` says which type fits, when to ask, in which words, how someone moves over from a personal account, and what an app may call verified ([source](../../apps/web/app/developers/organizations/page.tsx)).
 
 ## 12. Conformance checklist
 
@@ -374,14 +382,37 @@ Rules for your app:
 
 The claim describes the AccessLobby sign-in your app joined, including when the person entered your app through an existing AccessLobby sign-in without typing a password again.
 
-Show the reminder after sign-in, in your own look, with the same three choices AccessLobby uses:
+Show the reminder after sign-in, in your own look.
 
-- **Turn on two-step sign-in**: open `/two-step` on the AccessLobby web origin for the same environment (for example `https://staging.accesslobby.com/two-step`). The page works signed out. Add no parameters.
+**Turn on two-step sign-in, in the same tab (recommended).** Send the person through your own sign-in request again, with one extra parameter, in the same tab:
+
+```
+<issuer>/protocol/openid-connect/auth?client_id=<yours>&response_type=code&scope=openid
+  &redirect_uri=<your registered callback>&state=<new>&code_challenge=<new>&code_challenge_method=S256
+  &kc_action=CONFIGURE_TOTP
+```
+
+- AccessLobby opens straight on the authenticator-app set-up page. If the person's sign-in is older than five minutes it first asks for their password; that is a safety rule for every change of sign-in method and cannot be skipped. Say so before leaving: "AccessLobby will open to set this up, and may ask for your password first."
+- When they finish, AccessLobby returns to **your** callback in the same tab with the usual `code` and `state`, plus `kc_action=CONFIGURE_TOTP` and `kc_action_status`: `success`, `cancelled` or `error`. All three come with a `code`, so handle the callback as usual (check `state`, exchange the code). An OAuth `error` parameter instead of a `code` means the request itself was refused.
+- Before you start, keep with the `state` everything you need to come back: the page, and the account or organization the person was acting in. Restore it from there, not from the new tokens.
+- **Check the person.** The password page has "Not you?", so someone else can finish there. Accept the result only when the new ID token's `sub` equals the `sub` of your current session; otherwise keep your existing session, ignore the status, and say that a different AccessLobby account was used.
+- A password check during set-up is a fresh sign-in: the new tokens carry a new `auth_time` (same `sid`). If you ask for a recent sign-in, the new `auth_time` satisfies it, so do not send the person to another check before you read `kc_action_status`.
+- On `success`, hide your reminder at once and keep your own mark for this person that it is done. The tokens from that same callback still say `amr: ["pwd"]`, because the sign-in began before set-up; the next full sign-in says `["pwd", "otp"]`. Until then, your mark wins over `amr`. Do not ask the person to sign in again to prove it.
+- On `cancelled`, keep the reminder as it was. On `error`, say it did not work and offer to try again.
+- `kc_action_status` is not signed. Trust it only on a callback whose `state` you issued, whose code exchange succeeded and whose `sub` matches, and use it only to hide a reminder, never to grant anything.
+- For a security key instead of an app, use `kc_action=webauthn-register` ("Use a security key instead"). Recovery codes and passkeys are managed on AccessLobby's own Security page.
+
+Checked on 31 December 2026 against Keycloak 26.8.2 with the AccessLobby realm and theme: app set-up opened without a password inside five minutes and asked for it after the limit; `success`, `cancelled` and `error` (an unknown action) each returned to the app's callback with its `state` and a `code`; after a password check `auth_time` moved to that moment with the same `sid`; "Not you?" let another person finish and return a different `sub`; the same callback's token said `["pwd"]` and the next forced sign-in `["pwd", "otp"]`.
+
+**Fallback.** If you cannot start a sign-in request from the page, link to `/two-step` on the AccessLobby web origin for the same environment (for example `https://staging.accesslobby.com/two-step`), in the same tab. That page works signed out but ends on AccessLobby's Security page, not in your app, and your app learns the result only at the next sign-in, so prefer the request above.
+
+The other parts of the reminder:
+
 - **Remind me later**: hide it in your app for 7 days. Keep that in your app; AccessLobby does not store it for you.
 - A short line saying why: two-step sign-in makes it much harder for someone else to get into the account, and every app the person uses with it.
-- What works best (ADR 035): greet the person by first name, say that a stolen password is then no longer enough, use a short "Turn on" button, and make "Remind me later" visibly quieter. Every button should leave the reminder.
+- What works best (ADR 035): greet the person by first name, say that a stolen password is then no longer enough, use a short "Turn on" button, and make "Remind me later" visibly quieter. Every button should leave the reminder. Do not open a new tab: people lose their place and think it failed.
 
-Never block entry or change permissions because of `amr`. Someone who has just set up an authenticator app still shows `["pwd"]` until their next full AccessLobby sign-in, so keep the reminder easy to dismiss. A person who signed in with a passkey may also show `["pwd"]`; their password alone still opens the account, so the reminder still applies. Treat any value you do not recognise as "show nothing".
+Never block entry or change permissions because of `amr`. A person who signed in with a passkey may show `["pwd"]`; their password alone still opens the account, so the reminder still applies. Treat any value you do not recognise as "show nothing".
 
 ## 17. Services and AI agents
 

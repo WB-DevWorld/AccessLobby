@@ -93,5 +93,11 @@ test('"Remind me later" hides the reminder for 7 days and returns only to an acc
   const invitation = '/invitations/11111111-1111-4111-8111-111111111111';
   assert.equal((await later(laterRequest(new URLSearchParams({ returnTo: invitation }).toString()))).headers.get('location'), `http://localhost:3000${invitation}`);
   assert.equal((await later(laterRequest('returnTo=https%3A%2F%2Fevil.example'))).headers.get('location'), 'http://localhost:3000/account');
+  // The page the person is on wins over the start of its section, which stays the answer for a page the route does not know.
+  const structure = '/organizations/0b8f9a54-3b1c-4a53-9d0e-6d8c1f6f2b11/structure';
+  assert.equal((await later(laterRequest(new URLSearchParams({ page: structure, returnTo: '/contexts' }).toString()))).headers.get('location'), `http://localhost:3000${structure}`);
+  for (const page of ['https://evil.example', '//evil.example', '/two-step/later', '']) {
+    assert.equal((await later(laterRequest(new URLSearchParams({ page, returnTo: '/contexts' }).toString()))).headers.get('location'), 'http://localhost:3000/contexts');
+  }
   assert.equal((await later(laterRequest('returnTo=%2Fapps', 'https://evil.example'))).status, 403);
 }));

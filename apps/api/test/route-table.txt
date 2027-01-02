@@ -11,6 +11,7 @@ GET health/ready public unmetered
 GET v1/account/agents accesslobby-web private-read
 GET v1/account/agents/:agentId accesslobby-web private-read
 GET v1/account/application-access accesslobby-web private-read
+GET v1/account/application-moves accesslobby-web private-read
 GET v1/account/connections accesslobby-web private-read
 GET v1/account/connections/:clientId/organization accesslobby-web private-read
 GET v1/account/deletion-request accesslobby-web private-read
@@ -88,6 +89,7 @@ GET v1/applications/:applicationId/keys accesslobby-web private-read
 GET v1/applications/:applicationId/listing accesslobby-web private-read
 GET v1/applications/:applicationId/machine-access accesslobby-web private-read
 GET v1/applications/:applicationId/market accesslobby-web private-read
+GET v1/applications/:applicationId/move accesslobby-web private-read
 GET v1/applications/:applicationId/pictures/:pictureId accesslobby-web private-read
 GET v1/applications/:applicationId/progress accesslobby-web private-read
 GET v1/applications/:applicationId/signup accesslobby-web private-read
@@ -103,6 +105,7 @@ GET v1/contexts accesslobby-web private-read
 GET v1/directory accesslobby-web private-read
 GET v1/directory/organizations/:publicId accesslobby-web private-read
 GET v1/directory/pictures/:pictureId accesslobby-web private-read
+GET v1/entry-requests accesslobby-web private-read
 GET v1/entry-requests/:clientId accesslobby-web private-read
 GET v1/invitations/:invitationId accesslobby-web private-read
 GET v1/legal-links public capability
@@ -122,6 +125,7 @@ GET v1/organization-installations/:installationId/members/:personId/term accessl
 GET v1/organizations/:organizationId accesslobby-web private-read
 GET v1/organizations/:organizationId/access-report accesslobby-web private-read
 GET v1/organizations/:organizationId/account-merges accesslobby-web private-read
+GET v1/organizations/:organizationId/application-moves accesslobby-web private-read
 GET v1/organizations/:organizationId/application-transfers accesslobby-web private-read
 GET v1/organizations/:organizationId/billing accesslobby-web private-read
 GET v1/organizations/:organizationId/company-apps accesslobby-web private-read
@@ -218,6 +222,7 @@ POST v1/admin/sharing-requests/:requestId/decision operator invitation-write 200
 POST v1/admin/terms-versions operator invitation-write 200
 POST v1/application-groups accesslobby-web invitation-write 200
 POST v1/application-groups/:groupId accesslobby-web invitation-write 200
+POST v1/application-moves/:moveId/decision accesslobby-web invitation-write 200
 POST v1/application-requests/email accesslobby-web invitation-write 200
 POST v1/application-tests accesslobby-web app-registration-write
 POST v1/application-tests/:applicationId/end accesslobby-web app-registration-write
@@ -240,6 +245,7 @@ POST v1/applications/:applicationId/keys/:keyId/remove accesslobby-web invitatio
 POST v1/applications/:applicationId/listing accesslobby-web invitation-write 200
 POST v1/applications/:applicationId/long-description accesslobby-web invitation-write 200
 POST v1/applications/:applicationId/machine-access/:permissionId/answer accesslobby-web invitation-write 200
+POST v1/applications/:applicationId/move accesslobby-web invitation-write 200
 POST v1/applications/:applicationId/pictures accesslobby-web invitation-write 200
 POST v1/applications/:applicationId/resubmit accesslobby-web invitation-write 200
 POST v1/applications/:applicationId/sharing-requests accesslobby-web invitation-write
@@ -250,6 +256,7 @@ POST v1/applications/:applicationId/transfer/cancel accesslobby-web invitation-w
 POST v1/applications/:applicationId/verify-origin accesslobby-web invitation-write
 POST v1/backchannel-logout public unmetered
 POST v1/entry-requests/:clientId accesslobby-web invitation-write 200
+POST v1/entry-requests/:clientId/withdraw accesslobby-web invitation-write 200
 POST v1/invitations/:invitationId/report accesslobby-web invitation-write 200
 POST v1/invitations/:invitationId/respond accesslobby-web invitation-write
 POST v1/machine-changes machine private-read 200

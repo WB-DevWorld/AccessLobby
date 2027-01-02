@@ -39,6 +39,8 @@ import { loadSuspendedStanding } from '@/lib/organization-suspension';
 import { workAppsPath } from '@/lib/organization-sharing';
 import { outsideAppsEnabled } from '@/lib/sharing-permissions';
 import { applicationTransferNotices, parseIncomingTransfers, type ApplicationTransfer } from '@/lib/application-transfers';
+import { parseOrganizationMoves, type OrganizationMoves } from '@/lib/application-moves';
+import { MoveDetails, MoveNotice } from '@/components/application-moves';
 import { invitationState, loadOrganizationOverview, loadOrganizationMembers, loadOrganizationInvitations,
   parseWorkspaceQuery, workspaceHref, workspacePath, workspaceUuid, type InvitationFilters, type MemberFilters,
   type OrganizationInvitation, type OrganizationRole } from '@/lib/organization-workspace';
@@ -122,6 +124,24 @@ function InvitationRow({ id, item, legacy }: { id: string; item: OrganizationInv
       <button className="button button-secondary" type="submit">Create replacement invitation</button>
     </ActionForm>}
   </li>;
+}
+
+/** OWN-005: apps leaving this organization or offered to it. Shown to owners
+ * and administrators only when a move is open, or when the list can't be checked. */
+function OrganizationMovesCard({ id, moves, noticeKey }: { id: string; moves: OrganizationMoves | null; noticeKey?: string }) {
+  const page = workspacePath(id);
+  if (!page || (moves && moves.leaving.length + moves.arriving.length === 0 && !noticeKey)) return null;
+  return <section id="move"><SurfaceCard title="Apps moving">
+    <MoveNotice noticeKey={noticeKey} />
+    {!moves ? <AvailabilityPanel title="App moves could not be checked" description="Refresh to see whether an app is leaving or offered to this organization." action={<RetryButton />} /> : <>
+      {moves.leaving.length > 0 && <><h3>Leaving this organization</h3>
+        <p>Any owner can cancel until the waiting time ends. Nothing has changed yet.</p>
+        <ul className="context-list">{moves.leaving.map(move => <li key={move.id}><MoveDetails move={move} returnTo={page} recentSignIn={moves.recentSignIn} /></li>)}</ul></>}
+      {moves.arriving.length > 0 && <><h3>Offered to this organization</h3>
+        <p>Accepting makes this organization the owner after the waiting time. Its owners and administrators then manage the app.</p>
+        <ul className="context-list">{moves.arriving.map(move => <li key={move.id}><MoveDetails move={move} returnTo={page} recentSignIn={moves.recentSignIn} /></li>)}</ul></>}
+    </>}
+  </SurfaceCard></section>;
 }
 
 /** OWN-002: apps people asked this organization to take. Shown to owners
@@ -240,7 +260,7 @@ export default async function OrganizationPage({ params, searchParams }: {
   const listsMembers = query?.section === 'overview' || query?.section === 'members',
     listsInvitations = manager && (query?.section === 'overview' || query?.section === 'invitations'),
     listsEmail = manager && (query?.section === 'overview' || query?.section === 'email-invitations');
-  const [memberResult, invitationResult, emailResult, transferResult, jobResult, participantResult, noticeResult, mergeResult] = await Promise.all([
+  const [memberResult, invitationResult, emailResult, transferResult, jobResult, participantResult, noticeResult, mergeResult, moveResult] = await Promise.all([
     listsMembers ? loadOrganizationMembers(id, identity.person.id, memberQuery, identityApi) : null,
     listsInvitations ? loadOrganizationInvitations(id, identity.person.id, invitationQuery, identityApi) : null,
     listsEmail ? loadEmailInvitations(id, query?.emailInvitations ?? { status: 'pending' }, identityApi) : null,
@@ -253,12 +273,19 @@ export default async function OrganizationPage({ params, searchParams }: {
     query?.section === 'settings' ? null : loadOrganizationNotices(id, identityApi),
     // MRG-001: only owners may stop it, so only they ask.
     role === 'owner' && query?.section !== 'settings' ? loadOrganizationMerges(id, identityApi) : [],
+    // OWN-005: apps leaving or offered; owners and administrators only.
+    manager && query?.section !== 'settings' ? identityApi(`/v1/organizations/${id}/application-moves`).catch((error: unknown) => error) : null,
   ]);
   const jobOf = new Map(jobResult?.state === 'ready' ? jobResult.data.jobs.map(item => [item.personId, item.job]) : []);
   const stayOf = new Map(participantResult?.state === 'ready' ? participantResult.data.filter(item => !item.ended).map(item => [item.personId, item]) : []);
   const rowsKnown = jobResult?.state === 'ready' && participantResult?.state === 'ready';
   if (transferResult instanceof Error && transferResult.message === 'signed_out') return <AccountAccessState result={{ state: 'signed-out' }} returnTo={path} />;
   if (transferResult instanceof Response && transferResult.status === 401) return <AccountAccessState result={{ state: 'signed-out' }} returnTo={path} />;
+  if (moveResult instanceof Response && moveResult.status === 401) return <AccountAccessState result={{ state: 'signed-out' }} returnTo={path} />;
+  let moves: OrganizationMoves | null = null;
+  if (moveResult instanceof Response && moveResult.ok) {
+    try { moves = parseOrganizationMoves(await moveResult.json(), id); } catch { /* Show the retry state. */ }
+  }
   let transfers: ApplicationTransfer[] | null = null;
   if (transferResult instanceof Response && transferResult.ok) {
     try { transfers = parseIncomingTransfers(await transferResult.json(), id); } catch { /* Show the retry state. */ }
@@ -287,6 +314,7 @@ export default async function OrganizationPage({ params, searchParams }: {
     <OrganizationAccountMerges id={id} viewerId={identity.person.id} merges={mergeResult} />
     {!settings && !overview.data.ownName && <OwnNameCard id={id} ownName={null} suggested={await currentPersonName()} />}
     {manager && <IncomingTransfers id={id} name={overview.data.organization.name} transfers={transfers} />}
+    {manager && !settings && <OrganizationMovesCard id={id} moves={moves} noticeKey={query?.move} />}
     {!query ? <AvailabilityPanel title="These filters are not valid" description="Reset the view and choose supported filters." action={<Link className="text-link" href={path}>Reset organization view</Link>} /> :
       <section className="context-grid">
         {listsMembers && <SurfaceCard title="Members">
