@@ -28,8 +28,10 @@ function Invitation({ organizationId, item, origin }: { organizationId: string; 
 }
 
 /** `query` is null on the overview, which shows only invitations waiting for an answer. */
-export function EmailInvitationsCard({ organizationId, organizationName, owner, data, query, origin }: {
-  organizationId: string; organizationName: string; owner: boolean; data: EmailInvitations | null; query: EmailInvitationFilters | null; origin: string }) {
+export function EmailInvitationsCard({ organizationId, organizationName, owner, data, query, origin, oneAtATime = false }: {
+  organizationId: string; organizationName: string; owner: boolean; data: EmailInvitations | null; query: EmailInvitationFilters | null; origin: string;
+  /** OWN-006: in a frozen organization, without the list and the older invitations. */
+  oneAtATime?: boolean }) {
   if (!data) return <SurfaceCard title="Invite by email"><AvailabilityPanel title="Email invitations could not be checked"
     description="Nothing has changed. Try again before inviting someone." action={<RetryButton />} /></SurfaceCard>;
   const sends = data.emailDelivery === 'on';
@@ -48,7 +50,7 @@ export function EmailInvitationsCard({ organizationId, organizationName, owner, 
       <InviterNameField id="email-invite-name" />
       <button className="button button-primary" type="submit">{sends ? 'Send invitation' : 'Create invitation link'}</button>
     </ActionForm>
-    <details className="information-details"><summary>Invite several people at once</summary>
+    {!oneAtATime && <details className="information-details"><summary>Invite several people at once</summary>
       <ActionForm className="context-form" action={`/organizations/${organizationId}/email-invitations/action`} method="post" pendingLabel={sends ? 'Sending…' : 'Creating…'}>
         <input type="hidden" name="intent" value="create-many" />
         <EmailListField id="email-invite-list" />
@@ -57,7 +59,7 @@ export function EmailInvitationsCard({ organizationId, organizationName, owner, 
         <InviterNameField id="email-invite-list-name" />
         <button className="button button-primary" type="submit">{sends ? 'Send invitations' : 'Create invitation links'}</button>
       </ActionForm>
-    </details>
+    </details>}
     <h3>{query ? 'Email invitations' : 'Waiting for an answer'}</h3>
     {query && <form method="get" action={`/organizations/${organizationId}`} className="context-form" aria-label="Find email invitations">
       <input type="hidden" name="section" value="email-invitations" />
@@ -68,7 +70,7 @@ export function EmailInvitationsCard({ organizationId, organizationName, owner, 
     </form>}
     {data.invitations.length === 0 ? <p>{!query ? 'No one has an email invitation waiting.' : query.status || query.after ? 'No invitations match.' : 'You have not invited anyone by email yet.'}</p> :
       <ul className="context-list">{data.invitations.map(item => <Invitation key={item.id} organizationId={organizationId} item={item} origin={origin} />)}</ul>}
-    {query ? data.nextCursor && <Link className="text-link" href={emailInvitationsHref(organizationId, { ...query, after: data.nextCursor })}>Older invitations</Link> :
+    {query ? data.nextCursor && <Link className="text-link" href={emailInvitationsHref(organizationId, { ...query, after: data.nextCursor })}>Older invitations</Link> : !oneAtATime &&
       <p><Link className="text-link" href={emailInvitationsHref(organizationId)}>All email invitations</Link></p>}
   </SurfaceCard>;
 }

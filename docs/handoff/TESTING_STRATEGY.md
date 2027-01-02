@@ -16,7 +16,7 @@ What each kind of test proves, what it cannot prove, and which to write for a ch
 | Release compatibility | `production-migration-rehearsal.mjs`, `production-web-rollback.mjs` | The previous release runs on the new database, and going back works | Real data volumes |
 | Failure rehearsal | `three_server_rehearsal.py` | Takeover, full stop, backup, restore and going back to a chosen minute on simulated servers | The provider's network and load balancer |
 | Images | `container_image_audit.py`, publishing | No known serious flaw at build time | Flaws found tomorrow: updates and rescans do that |
-| After an install | Release report, uptime, sign-in journey | The installed version answers | Signed-in pages, until a test account exists |
+| After an install | Release report, uptime, sign-in journey | The installed version answers, and a stored test account can sign in and out | Most signed-in pages |
 | People | [Second app study](../runbooks/second-app-study.md), screen reader and phone passes | That it is understood | Not done yet: EA-002, EA-003 |
 
 ## Rules
@@ -44,7 +44,7 @@ What each kind of test proves, what it cannot prove, and which to write for a ch
 
 ## Where proof is missing
 
-- **Signed-in pages on staging** wait for ordinary test accounts ([known issues](ISSUES_AND_KNOWN_LIMITATIONS.md)).
-- **Load:** measured on a local copy only: 50 people at a time without a failure, 95% of pages within 500 ms with 10 at a time ([report](../qa/signed-in-load-2026-12-24/README.md)). Not measured on real servers, and signing in was not part of it.
+- **Signed-in pages on staging:** the [walk](../runbooks/signed-in-journeys.md#the-staging-walk) opens eight of them and passed on 28 December. The others still need a look ([known issues](ISSUES_AND_KNOWN_LIMITATIONS.md)).
+- **Load:** measured on a local copy only: 50 people at a time without a failure, 95% of pages within 500 ms with 10 at a time ([report](../qa/signed-in-load-2026-12-24/README.md)). Whole journeys with real sign-ins: 50 people at a time without a failure, also on a local copy, 28 December ([runbook](../runbooks/signed-in-journeys.md)). Not measured on real servers.
 - **Test coverage in percent** is not measured, so no figure is claimed. The [CI workflow](../../.github/workflows/ci.yml) shows what runs.
 - **An independent security test** has not been recorded in this repository.

@@ -53,14 +53,14 @@ AccessLobby signs people in itself. It takes no sign-in from social networks. Th
 | --- | --- | --- |
 | **Person** | Sign in, manage account, sessions, apps and data | See another person's account |
 | **Organization member** | See the organization, use apps it gives them, ask for access | Change others |
-| **Organization administrator** | Invite and remove members, manage apps and access | Appoint owners or administrators |
-| **Organization owner** | All of that, and appoint administrators and owners | Leave as the only owner |
+| **Organization administrator** | Invite and remove members, manage apps and access | Appoint owners or administrators. If no owner can be reached, ask to become one ([OWN-003](decisions/OWN-003.md)) |
+| **Organization owner** | All of that, and appoint administrators and owners | Leave as the only owner, or leave a company of three or more with fewer than two other people in charge ([OWN-004](decisions/OWN-004.md)). Work in an organization that still has one owner after 90 days: it is frozen ([OWN-006](decisions/OWN-006.md)) |
 | **App manager** (a person, or an organization's owners and administrators) | Request an app, prove its domain, decide who enters, manage keys and listing | Activate it alone |
 | **Operator** | One or more of the roles below | Act without a record |
 | **Connected app** | Learn who signed in and whether they may enter | List people or read other apps |
 | **Service or AI agent** | Sign in with its own key to the apps its owner chose | Act as a person |
 
-Operator roles: `support_reader` reads, `application_reviewer` decides on apps, `identity_operator` manages people, `application_operator` activates and suspends apps, `platform_admin` and `platform_owner` manage operators and settings ([ADR 031](../adr/031-platform-roles-and-registration-control.md)). Roles can end by themselves, and high-risk actions can need a second operator ([ROL-001](decisions/ROL-001.md), [ROL-002](decisions/ROL-002.md)). The first owner is made with a private command; nobody receives a role through a token or an organization.
+Operator roles: `support_reader` reads, `application_reviewer` decides on apps, `identity_operator` manages people and suspends organizations, `application_operator` activates and suspends apps, `platform_admin` and `platform_owner` manage operators and settings ([ADR 031](../adr/031-platform-roles-and-registration-control.md)). Roles can end by themselves, and high-risk actions can need a second operator ([ROL-001](decisions/ROL-001.md), [ROL-002](decisions/ROL-002.md)). The first owner is made with a private command; nobody receives a role through a token or an organization.
 
 More detail: [account actors and workflows](../account-types-and-workflows.md).
 

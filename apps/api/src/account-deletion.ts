@@ -137,6 +137,13 @@ export async function suspendForDeletion(db: PoolClient, personId: string, statu
   await db.query('DELETE FROM organization_member_names WHERE person_id=$1', [personId]);
   // PPL-001: nor the fingerprint of their email address.
   await db.query('DELETE FROM person_email_lookups WHERE person_id=$1', [personId]);
+  // NOTE-002: nor the address they wanted emails about their apps at.
+  await db.query('DELETE FROM application_request_emails WHERE person_id=$1', [personId]);
+  // OWN-007: nor the address for reminders about an organization they own.
+  await db.query('DELETE FROM organization_owner_addresses WHERE person_id=$1', [personId]);
+  await db.query('DELETE FROM organization_owner_reminders WHERE person_id=$1', [personId]);
+  // NAM-002: the copy of the account's name.
+  await db.query('DELETE FROM person_names WHERE person_id=$1', [personId]);
   // VER-001: nor the results of identity checks.
   await db.query('DELETE FROM verification_results WHERE person_id=$1', [personId]);
 }
@@ -225,10 +232,10 @@ export class AdminDeletionRequestsStore {
       if (decision === 'completed') {
         const protectedTarget = await db.query(`SELECT 1 FROM platform_operator_roles WHERE person_id=$1 AND ${currentOperatorRole()} FOR SHARE`, [locked.person_id]);
         if (protectedTarget.rowCount) return fail(409, 'protected_operator_person');
-        // Rechecked at commit (audit EX04): no active organization with other
-        // members may be left without an owner.
+        // Rechecked at commit (audit EX04): no organization with other members
+        // may be left without an owner, unless an operator suspended it.
         const soleOwner = await db.query(`SELECT 1 FROM organization_memberships m JOIN organizations o ON o.id=m.organization_id
-          WHERE m.person_id=$1 AND m.status='active' AND m.role='owner' AND o.status='active'
+          WHERE m.person_id=$1 AND m.status='active' AND m.role='owner' AND organization_takes_people(o.id)
             AND NOT EXISTS(SELECT 1 FROM organization_memberships x WHERE x.organization_id=m.organization_id AND x.person_id<>m.person_id
               AND x.status='active' AND x.role='owner')
             AND EXISTS(SELECT 1 FROM organization_memberships y WHERE y.organization_id=m.organization_id AND y.person_id<>m.person_id

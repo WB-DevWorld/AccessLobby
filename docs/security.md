@@ -9,7 +9,7 @@ The security rules the code follows, and where each is enforced. Compared with t
 | Browser to website | A sealed, HttpOnly cookie only; no token in the page | [`oidc.ts`](../apps/web/lib/oidc.ts) |
 | Website or app to API | A checked access token, then the person, app and session are looked up again | [`auth.ts`](../apps/api/src/auth.ts), [`request-authentication.ts`](../apps/api/src/request-authentication.ts) |
 | Public to sign-in service | Allowed paths only, with limits per client | [`default.conf`](../infra/iam-gateway/default.conf) |
-| API to database | An account that cannot change tables or history | [SEC-004](handoff/DECISIONS_LOG.md#sec-004) |
+| API to database | An account that cannot change tables or history. While it works in one organization it sees only that one's members, access and staff import | [SEC-004](handoff/DECISIONS_LOG.md#sec-004), [SEC-010](handoff/decisions/SEC-010.md) |
 | API to sign-in service | No administrative credential. A private worker holds a narrow one | [ADR 034](adr/034-activation-from-the-operator-console.md) |
 | Workers to the internet | One outgoing network for each worker that needs it | [`compose.dokploy.yaml`](../compose.dokploy.yaml) |
 | Operator | A database role, checked on every request; a second step and a second person where switched on | [`operators.ts`](../apps/api/src/operators.ts), [`second-person.ts`](../apps/api/src/second-person.ts) |
@@ -23,6 +23,7 @@ The security rules the code follows, and where each is enforced. Compared with t
 - Changing a password asks for the current one first, however recent the sign-in ([SEC-006](handoff/decisions/SEC-006.md)).
 - Signing out ends the website's session on the server as well as in the browser.
 - Switching account ends the earlier sign-in before the next one starts. The remembered list is a sealed cookie with names and email addresses only, and grants nothing ([ACC-002](handoff/decisions/ACC-002.md)).
+- The website offers no picture resizing address, because no page uses one ([`next.config.ts`](../apps/web/next.config.ts)). Owners' pictures are checked and rebuilt once, when they are added ([DIR-005](handoff/decisions/DIR-005.md)).
 - The sign-in service's cookies have names that start with `__Secure-`, so a browser accepts them only over HTTPS ([SEC-007](handoff/decisions/SEC-007.md)).
 - The account pages and AccessLobby's own apps return people to exact addresses, never to a pattern.
 - An app in use moves to a new address only after a DNS proof and an independent review, both checked again at the moment of the switch. Exactly one callback address is valid at any time ([CHG-001](handoff/decisions/CHG-001.md)).

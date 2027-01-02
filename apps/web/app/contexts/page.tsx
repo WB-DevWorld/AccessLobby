@@ -1,11 +1,12 @@
 import { ActionForm } from '@/components/action-form';
 import { LocalTime } from '@/components/local-time';
 import { OrganizationFacts } from '@/components/organization-facts';
+import { OwnerRequestAlert } from '@/components/owner-request-alert';
 import { RetryButton } from '@/components/retry-button';
 import Link from 'next/link';
 import { AppShell } from '@/components/app-shell';
 import { OrganizationCreateForm } from '@/components/organization-profile';
-import { AccountAccessState, AvailabilityPanel, SurfaceCard } from '@/components/ui';
+import { AccountAccessState, AvailabilityPanel, StatusBadge, SurfaceCard } from '@/components/ui';
 import { contextError, contextNotice } from '@/lib/context-errors';
 import { getContexts, selectedContext } from '@/lib/contexts';
 import { parseOrganizationFacts, sharedNames } from '@/lib/organization-facts';
@@ -33,6 +34,7 @@ export default async function ContextPage({ searchParams }: { searchParams: Prom
     personStatus={identity.person.status}>
     {error && <p className="context-alert" role="alert">{error}</p>}
     {notice && <p className="context-alert context-success" role="status">{notice}</p>}
+    <OwnerRequestAlert person={identity.person} />
     {!data ? <AvailabilityPanel title="Organizations could not be checked" description="Please try again before acting for an organization." action={<RetryButton />} /> : <>
       <p>Selected in AccessLobby: <strong>{current?.name ?? 'Personal use'}</strong>{current && shared.has(current.id) && <> (ID <code>{current.id.slice(0, 8)}</code>)</>}</p>
       {shared.size > 0 && <p className="context-alert" role="note">Some organizations here have the same name. Check their details before you choose.</p>}
@@ -46,6 +48,9 @@ export default async function ContextPage({ searchParams }: { searchParams: Prom
         {organizations.map(org =>
           <SurfaceCard title={org.name} key={org.id}>
             <p>Your role: <strong>{org.role}</strong>{org.participation && <> · {org.participation.kind === 'supplier' ? 'Supplier' : 'Guest'} until <LocalTime value={org.participation.endsAt} /></>}</p>
+            {org.secondOwnerDueAt && <div className="invitation-notice"><strong>Needs a second owner by <LocalTime value={org.secondOwnerDueAt} dateOnly /></strong>
+              <p>Otherwise it is frozen: nobody can work for it until there is one.</p>
+              <Link href={`/organizations/${org.id}#notices`} aria-label={`What to do: ${org.name}`}>What to do →</Link></div>}
             {shared.has(org.id) && <dl><OrganizationFacts id={org.id} facts={parseOrganizationFacts(org)} /></dl>}
             <ActionForm action="/contexts/action" method="post">
               <input type="hidden" name="intent" value="select" />
@@ -55,6 +60,12 @@ export default async function ContextPage({ searchParams }: { searchParams: Prom
             </ActionForm>
             <p><Link className="text-link" href={`/organizations/${org.id}`}>View members and invitations</Link></p>
           </SurfaceCard>)}
+        {data.suspendedOrganizations?.map(org => <SurfaceCard title={org.name} key={org.id}>
+          <p><StatusBadge tone="warning">{org.frozen ? 'Frozen' : 'Suspended'}</StatusBadge></p>
+          <p>{org.frozen ? <>This organization needs a second owner{org.since && <>, and has been frozen since <LocalTime value={org.since} dateOnly /></>}. You cannot choose it now.</>
+            : <>AccessLobby suspended this organization{org.since && <> on <LocalTime value={org.since} dateOnly /></>}. You cannot choose it now.</>}</p>
+          <p><Link className="text-link" href={`/organizations/${org.id}`} aria-label={`${org.frozen && org.role === 'owner' ? 'Add a second owner' : 'What this means'}: ${org.name}`}>{org.frozen && org.role === 'owner' ? 'Add a second owner' : 'What this means'}</Link></p>
+        </SurfaceCard>)}
       </section>
       <section id="invitations" tabIndex={-1} className="context-grid" aria-label="Organization actions">
         <SurfaceCard title="Invitations for you">
@@ -70,7 +81,7 @@ export default async function ContextPage({ searchParams }: { searchParams: Prom
               </div>
             </li>)}</ul>}
         </SurfaceCard>
-        <SurfaceCard title="Create an organization">
+        <SurfaceCard id="create-organization" title="Create an organization">
           <p>You become its first owner.</p>
           <OrganizationCreateForm suggestedName={await currentPersonName()} />
         </SurfaceCard>

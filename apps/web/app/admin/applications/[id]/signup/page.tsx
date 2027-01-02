@@ -1,3 +1,4 @@
+import { OperatorPerson } from '@/components/person-name';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ActionForm } from '@/components/action-form';
@@ -46,7 +47,7 @@ export default async function ApplicationSignup({ params, searchParams }: {
           <DataRow label="Members">{detail.members}</DataRow>
           <DataRow label="Entry policy">{app.admission === 'grant_required' ? 'Requires an individual grant' : 'Open to signed-in people'}</DataRow>
           {app.signup.changedAt && <DataRow label="Last changed"><AdminDate value={app.signup.changedAt} /> by {app.signup.changedAs === 'operator' ? 'an operator' : 'the app owner'}</DataRow>}
-          {app.signup.changedBy && <DataRow label="Changed by AccessLobby ID" mono>{app.signup.changedBy}</DataRow>}
+          {app.signup.changedBy && <DataRow label="Changed by"><OperatorPerson id={app.signup.changedBy} /></DataRow>}
           {app.signup.reference && <DataRow label="Reference" mono>{app.signup.reference}</DataRow>}
           <DataRow label="Setting version" mono>{app.signup.version}</DataRow>
         </dl>

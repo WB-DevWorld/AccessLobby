@@ -1,22 +1,22 @@
 import { cache } from 'react';
 import { ActionForm } from '@/components/action-form';
+import { PersonInline, PersonLabel } from '@/components/person-name';
 import { SurfaceCard } from '@/components/ui';
 import { identityApi } from '@/lib/current-identity';
-import { initials, loadMemberNames, memberNameBatch, shortPersonId } from '@/lib/member-names';
+import { loadMemberNames, memberNameBatch } from '@/lib/member-names';
 import type { MemberListVisibility } from '@/lib/organization-workspace';
 
 const names = cache((organizationId: string) => memberNameBatch(organizationId, identityApi));
 const options = cache((organizationId: string) => loadMemberNames(organizationId, null, identityApi));
 
+const missing = 'Name not shared';
 /** A known name. The short ID stays beside it: anyone can type any name. */
 export function MemberLabel({ id, name }: { id: string; name: string | null }) {
-  return <span className="member-name"><span className="member-initials" aria-hidden="true">{name ? initials(name) : '?'}</span>
-    <span><strong>{name ?? 'Name not shared'}</strong> <small title={id}>ID {shortPersonId(id)}</small></span></span>;
+  return <PersonLabel id={id} name={name} missing={missing} />;
 }
 /** NAM-001: a member's name inside a sentence. All names on a page are read in one call. */
 export async function MemberName({ organizationId, id }: { organizationId: string; id: string }) {
-  const name = await names(organizationId)(id);
-  return <span className="member-inline"><strong>{name ?? 'Name not shared'}</strong> <small title={id}>(ID {shortPersonId(id)})</small></span>;
+  return <PersonInline id={id} name={await names(organizationId)(id)} missing={missing} />;
 }
 export const memberNameText = (organizationId: string, id: string) => names(organizationId)(id);
 

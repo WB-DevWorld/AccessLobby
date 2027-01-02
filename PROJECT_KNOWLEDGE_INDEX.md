@@ -24,6 +24,7 @@
 | What is it, for whom, what is in and out of scope? | [Project overview](docs/handoff/PROJECT_OVERVIEW.md) |
 | What may never change without the owner? | [Product boundaries](PROJECT-CONSTITUTION.md), [who owns which data](OWNERSHIP.md), [owner decisions and authority](SOURCE-OF-TRUTH.md) |
 | What runs where, what is in progress, what waits on whom? | [STATUS.md](docs/handoff/STATUS.md); the shops' opening has a [live page](https://github.com/WB-DevWorld/AccessLobby/blob/claude/project-thread-2wrvl3/docs/handoff/LAUNCH-STATUS.md) refreshed about every 15 minutes ([copy of 23 December](docs/handoff/LAUNCH-STATUS.md)) |
+| Which systems surround it, who owns which fact, and what wins when they disagree? | [The systems around AccessLobby](docs/handoff/ECOSYSTEM.md) |
 | Why does it exist, and why these early choices? | [Origins and early choices](docs/handoff/PROJECT_ORIGINS.md) |
 | What happened since September 2026? | [Project history](docs/handoff/PROJECT_HISTORY.md) |
 | What is planned? | [Next steps](docs/handoff/NEXT_STEPS.md), [open issues](https://github.com/WB-DevWorld/AccessLobby/issues) |
@@ -38,8 +39,10 @@
 | What does a connected app send and receive? | [Integration contract](docs/integration-contract-v0.1.md), [OpenAPI file](docs/peers/openapi.json) |
 | Why was it built this way? | [Architecture decision records](docs/adr/), [decisions, one file each](docs/handoff/decisions/README.md), [decisions up to 22 December](docs/handoff/DECISIONS_LOG.md) |
 | How do accounts, roles and organizations work? | [Account actors and workflows](docs/account-types-and-workflows.md) |
+| How does a person join two accounts, and what must be ready before it opens? | [Account merge](docs/runbooks/account-merge.md) |
+| Why is an organization frozen, and how does it get going again? | [No second owner](docs/runbooks/second-owner-freeze.md) |
 | What does this word mean? | [Glossary](docs/handoff/GLOSSARY.md) |
-| How should it look and behave? | [Design reference](docs/ui/DESIGN-REFERENCE.md), [completion review](docs/ui/COMPLETION-REVIEW.md), [installable app standard](docs/standards/PWA.md), [UI pack](docs/ui/00-UI-IMPLEMENTATION-README.md) |
+| How should it look and behave? | [Design reference](docs/ui/DESIGN-REFERENCE.md), [completion review](docs/ui/COMPLETION-REVIEW.md), [showing people by name](docs/standards/SHOWING-PEOPLE.md), [installable app standard](docs/standards/PWA.md), [UI pack](docs/ui/00-UI-IMPLEMENTATION-README.md) |
 
 ## Development
 
@@ -62,6 +65,7 @@
 | How is it run day to day, and what if it breaks? | [Operations guide](docs/handoff/OPERATIONS_GUIDE.md) |
 | What must be true before launch, who answers people, and what do we do in an outage? | [Launch day and support](docs/runbooks/launch-and-support.md) (proposed) |
 | How is it installed and released? | [Deployment](docs/runbooks/deployment.md), [automatic staging](docs/runbooks/staging-auto-promotion.md), [go-live and production](docs/runbooks/go-live-accesslobby-com.md), [three servers](docs/runbooks/three-server-production.md) |
+| How are whole journeys tested with real sign-ins? | [Signed-in journeys](docs/runbooks/signed-in-journeys.md) |
 | How is it watched? | [Uptime, alerts and the sign-in journey](docs/runbooks/public-uptime.md), [public status page](docs/runbooks/status-page.md) |
 | How do public pages stay fast, and which Cloudflare rule keeps them? | [Public page cache](docs/runbooks/public-page-cache.md) (not switched on yet) |
 | How is it backed up and restored? | [Recovery](docs/runbooks/recovery.md), [backup and monitoring jobs](docs/runbooks/production-operations.md) |

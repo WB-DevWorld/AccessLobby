@@ -4,7 +4,9 @@
 
 ## The monitoring stack
 
-The owner's Grafana and Prometheus ([Monitoring-Stack](https://github.com/WB-DevWorld/Monitoring-Stack)) run on their own server. Since 22 December 2026 they check the website, the API's `/health/ready` and the sign-in discovery page of staging and production every 30 seconds, and email when one fails for 2 minutes. The addresses are in `PROBE_URLS` in that service's Dokploy settings. The GitHub checks on this page stay as a second, slower pair of eyes.
+The owner's Grafana and Prometheus ([Monitoring-Stack](https://github.com/WB-DevWorld/Monitoring-Stack)) run on their own server. Since 22 December 2026 they check the website, the API's `/health/ready` and the sign-in discovery page of staging and production every 30 seconds, and email when one fails for 2 minutes. The addresses are in `PROBE_URLS` in that service's Dokploy settings. Alerts go to two mailboxes of the owner; a test alert arrived on 25 December. The GitHub checks on this page stay as a second, slower pair of eyes.
+
+On 25 to 27 December other teams' addresses and the [status page](status-page.md) were added, 15 in all. Adding one takes the owner's yes, a change of `PROBE_URLS` and one deploy of that service, which costs about a minute of figures.
 
 They also read `/health/alerts` on the API and website every minute ([ALR-002](../handoff/decisions/ALR-002.md)), from the addresses in `ALARM_URLS`. A release without that page answers 404, which raises nothing: production is covered from its first release that has it.
 
@@ -39,17 +41,17 @@ One incident can raise several emails, one for each run in the 12 hours after it
 
 `.github/workflows/sign-in-journey.yml` is scheduled at 12 and 42 minutes past the hour, with the same delays. The log names the step that failed: `sign_in_page`, `sign_in`, `account_page` or `sign_out`.
 
-Without a test account it stops after the sign-in form and shows a warning. To check the whole journey, create one ordinary account per environment:
+Both environments have a stored test account since 28 December 2026, and the whole journey [passed on both](https://github.com/WB-DevWorld/AccessLobby/actions/runs/52329376518) that day. Without one it stops after the sign-in form and shows a warning. To replace an account, create one ordinary account per environment:
 
 1. Sign up at the environment's website with an address the owner controls, and confirm the email.
 2. Give it no organization, app or administrator role, and don't turn on two-step sign-in. Use a long random password that is used nowhere else.
-3. Store it as repository secrets (Settings → Secrets and variables → Actions → Secrets): `SYNTHETIC_STAGING_USERNAME` and `SYNTHETIC_STAGING_PASSWORD`, or `SYNTHETIC_PRODUCTION_USERNAME` and `SYNTHETIC_PRODUCTION_PASSWORD`.
+3. Store it as repository secrets (Settings → Secrets and variables → Actions → Secrets): `SYNTHETIC_STAGING_USERNAME` and `SYNTHETIC_STAGING_PASSWORD`, or `SYNTHETIC_PRODUCTION_USERNAME` and `SYNTHETIC_PRODUCTION_PASSWORD`. Use the account's email address as the username: a plain username stops working once the account is next changed.
 4. Run the workflow once by hand and check that all four steps pass.
 
 If the account is ever suspected to be exposed, change its password and the secret. It can open nothing but its own empty account.
 
 ## What it doesn't cover
 
-- Disk, memory, database and backup health on the hosts. Disk and memory alerts need the monitoring stack's collector on that host. The production server has had one since 24 December 2026 (Dokploy service `accesslobby-production-collector`). Database and backup checks need `infra/operations/monitor.py` ([production-operations.md](production-operations.md)).
+- Disk, memory, database and backup health on the hosts. Disk and memory alerts need the monitoring stack's collector on that host. The production server has had one since 24 December 2026 (Dokploy service `accesslobby-production-collector`), and the shared staging server since 27 December (`shared-staging-collector`). On both, an email also goes out when many containers stop, Docker restarts, a disk is over 80% full or disappears, and on disks over 60 GB (staging's, not production's) when less than 10 GiB is free. Database and backup checks need `infra/operations/monitor.py` ([production-operations.md](production-operations.md)).
 - Sign-up and email. Those are journey tests, run after each release.
 - Alerts within a few minutes. Those come from the monitoring stack above.

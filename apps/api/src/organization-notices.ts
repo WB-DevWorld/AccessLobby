@@ -1,7 +1,10 @@
 import type { AuthenticatedSubject } from './auth.js';
+import { limitToOrganization } from './company-scope.js';
 import { ApplicationError } from './applications.js';
 import { lockApplicationManager } from './application-managers.js';
 import { OrganizationAssignmentStore } from './organization-assignments.js';
+import { countManagers, managersMissing, managersPolicy } from './organization-managers.js';
+import { secondOwnerDue } from './organization-owners.js';
 import { validId } from './organizations.js';
 
 /** NOTE-001. What needs a person's attention in one organization, worked out
@@ -10,7 +13,9 @@ import { validId } from './organizations.js';
  * their own guest or supplier end date. Owners and administrators also see
  * access requests waiting for a decision, guests and suppliers they sponsor
  * whose time ends within two weeks, and guests and suppliers whose sponsor is
- * no longer an owner or administrator here. */
+ * no longer an owner or administrator here. OWN-004 adds what the company still
+ * needs: more people who can manage it, and who leaves soon. OWN-006 adds the
+ * second owner and by when. */
 export const organizationNoticesContract = 'accesslobby.organization-notices.v0.1' as const;
 const soonDays = 14;
 const recentDays = 7;
@@ -27,6 +32,7 @@ export class OrganizationNoticeStore extends OrganizationAssignmentStore {
         WHERE organization_id=$1 AND person_id=$2 AND ended_at IS NULL`, [org, actor])).rows[0];
       if (!term) return fail(404, 'organization_not_found');
       const manager = await lockApplicationManager(db, { owner_person_id: '', owner_organization_id: org }, actor);
+      await limitToOrganization(db, org);
 
       const lent = (await db.query<{ id: string; installation_id: string; application_name: string; capability: string; lender_person_id: string;
         starts_at: Date; ends_at: Date }>(`SELECT d.id,d.installation_id,a.name AS application_name,d.capability,g.person_id AS lender_person_id,d.starts_at,d.ends_at
@@ -57,6 +63,12 @@ export class OrganizationNoticeStore extends OrganizationAssignmentStore {
             WHERE m.organization_id=x.organization_id AND m.person_id=x.sponsor_person_id AND m.status='active' AND m.role IN ('owner','administrator'))
           ORDER BY x.ends_at,p.person_id LIMIT ${limit}`, [org])).rows;
       }
+      const count = manager ? await countManagers(db, org) : null, missing = count ? managersMissing(count) : 0;
+      const dueAt = missing ? (await db.query<{ due: Date | null }>('SELECT managers_due_at AS due FROM organizations WHERE id=$1', [org])).rows[0]?.due ?? null : null;
+      const secondOwner = manager ? await secondOwnerDue(db, org) : null;
+      const leaving = manager ? (await db.query<{ person_id: string; leaves_from: Date }>(`SELECT person_id,leaving_announced_at+make_interval(days=>$2) AS leaves_from
+        FROM organization_memberships WHERE organization_id=$1 AND status='active' AND role='administrator' AND leaving_announced_at>=joined_at
+        ORDER BY leaving_announced_at,person_id LIMIT ${limit}`, [org, managersPolicy.leavingDays])).rows : [];
       const stay = (row: { person_id: string; kind: string; supplier_name: string | null; ends_at: Date }) =>
         ({ personId: row.person_id, kind: row.kind, ...(row.supplier_name ? { supplierName: row.supplier_name } : {}), endsAt: iso(row.ends_at) });
       return { contract: organizationNoticesContract, organizationId: org, manager,
@@ -66,7 +78,10 @@ export class OrganizationNoticeStore extends OrganizationAssignmentStore {
         waitingRequests: requests.map(row => ({ installationId: row.installation_id, applicationName: row.application_name, waiting: row.waiting,
           oldestAt: iso(row.oldest_at) })),
         sponsoredEndingSoon: ending.map(stay),
-        withoutSponsor: unsponsored.map(stay) };
+        withoutSponsor: unsponsored.map(stay),
+        managers: count ? { missing, dueAt: dueAt ? iso(dueAt) : null, appsPaused: !!dueAt && dueAt.getTime() <= Date.now(), oneOwner: count.owners === 1 } : null,
+        secondOwner: secondOwner && { owners: secondOwner.owners, dueAt: iso(secondOwner.dueAt) },
+        leavingSoon: leaving.map(row => ({ personId: row.person_id, leavesFrom: iso(row.leaves_from) })) };
     });
   }
 }

@@ -311,8 +311,9 @@ function callbackRoute(pending: Record<string, unknown>, subject: string) {
     if (name === '@/lib/remembered-accounts') return { rememberAccount: async () => {}, rememberedAccountsCookie: () => 'al-accounts' };
     if (name === '@/lib/session-receipt') return { webSessionPayload: () => ({}) };
     if (name === '@/lib/two-step') return { checkTwoStepSignIn: async () => 'unknown', rememberTwoStep: () => {} };
+    if (name === '@/lib/account-merge') return { mergeCookie: () => 'al-merge', closedAccountPage: '/accounts/merge/closed', closedCookieSeconds: 600, readClosedMerge: async () => null };
     if (name === '@/lib/account-landing') return { AccountResolutionError, resolveAccountSession: async () => { counts.resolutions++; return { destination: '/account' }; } };
-    if (name === '@/lib/oidc') return { origin: () => 'http://localhost:3000', issuer: () => 'https://iam.example.test', sessionCookieSeconds: 2592000, secureCookie: () => false, flowCookie: () => 'al-flow', askedCookie: () => 'al-asked', askedSeconds: 600, sessionCookie: () => 'al-session',
+    if (name === '@/lib/oidc') return { origin: () => 'http://localhost:3000', issuer: () => 'https://iam.example.test', sessionCookieSeconds: 2592000, sessionOver: async () => false, secureCookie: () => false, flowCookie: () => 'al-flow', askedCookie: () => 'al-asked', askedSeconds: 600, sessionCookie: () => 'al-session',
       unseal: async () => ({ state: 'owned-state', verifier: 'v', nonce: 'n', ...pending }),
       exchange: async () => ({ access_token: 'owned-access', subject, expires_at: Math.floor(Date.now() / 1000) + 300 }),
       sealUntil: async () => 'owned-new-session', clearCookie: (response: NextResponse, name: string) => response.cookies.set(name, '', { maxAge: 0 }) };

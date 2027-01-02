@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { CurrentIdentityResult } from '../lib/current-identity-model';
-import { organizationChoiceContract, organizationChoiceStatus, parseOrganizationChoice } from '../lib/organization-choice';
+import { newOrganization, organizationChoiceContract, organizationChoicePage, organizationChoiceStatus, parseOrganizationChoice } from '../lib/organization-choice';
 import { handleOrganizationChoice } from '../lib/organization-choice-action';
+import { handleOrganizationCreateAction } from '../lib/organization-profile';
 
 const origin = 'https://account.example.test', page = `${origin}/apps/connected/sample-app/organization`;
 const identity: CurrentIdentityResult = { state: 'ready', person: { id: '22222222-2222-4222-8222-222222222222', status: 'active' } };
@@ -49,4 +50,35 @@ test('cross-origin, incomplete and signed-out requests never reach the API', asy
     assert.equal((await run(request(fields))).status, 400);
   }
   assert.match((await run(request(), { state: 'signed-out' })).headers.get('location')!, /action_not_saved/);
+});
+
+test('an app may suggest a known organization type and nothing else', () => {
+  assert.equal(organizationChoicePage('sample-app', 'business'), '/apps/connected/sample-app/organization?type=business');
+  for (const type of [undefined, null, '', 'supplier', 'https://evil.test', ['business']]) assert.equal(organizationChoicePage('sample-app', type), '/apps/connected/sample-app/organization');
+});
+
+test('a new organization is offered only when it is in the list and not shared yet', () => {
+  const choice = parseOrganizationChoice(payload, 'sample-app')!;
+  assert.equal(newOrganization(choice, b)?.name, 'Second');
+  for (const id of [a, undefined, [b], '55555555-5555-4555-8555-555555555555']) assert.equal(newOrganization(choice, id), null);
+});
+
+test('creating on the way from an app returns to its choice page and shares nothing', async () => {
+  const calls: string[] = [];
+  const create = async (fields: Record<string, string>, reply: () => Response, who: CurrentIdentityResult = identity) => handleOrganizationCreateAction(
+    new Request(`${origin}/organizations/create/action`, { method: 'POST', headers: { origin, 'content-type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ name: 'Ama Stores', organizationType: 'business', businessCategory: '', clientId: 'sample-app', ...fields }) }), origin,
+    { getIdentity: async () => who, api: async (path, init) => { calls.push(path); assert.equal(Object.hasOwn(init!.body!, 'clientId'), false); return reply(); } });
+  const made = () => Response.json({ id: b.toUpperCase(), name: 'Ama Stores', role: 'owner', organizationType: 'business', businessCategory: null }, { status: 201 });
+  const to = async (response: Promise<Response>) => (await response).headers.get('location');
+  assert.equal(await to(create({}, made)), `${page}?type=business&created=${b}`);
+  assert.deepEqual(calls, ['/v1/organizations'], 'the choice is a separate step that the person takes');
+  assert.equal(await to(create({ name: 'x' }, made)), `${page}?type=business&error=invalid_organization_name`);
+  assert.equal(await to(create({ organizationType: 'supplier' }, made)), `${page}?error=invalid_organization_type`);
+  assert.equal(await to(create({}, () => { throw new Error('reset'); })), `${page}?type=business&error=action_unconfirmed`);
+  const ended = new URL((await to(create({}, made, { state: 'signed-out' })))!);
+  assert.deepEqual([ended.searchParams.get('notice'), ended.searchParams.get('returnTo')], ['action_not_saved', '/apps/connected/sample-app/organization?type=business']);
+  const before = calls.length;
+  for (const clientId of ['', 'accesslobby-web', '../x', 'https://evil.test']) assert.equal((await create({ clientId }, made)).status, 400);
+  assert.equal(calls.length, before);
 });

@@ -1,3 +1,5 @@
+import { MemberName } from '@/components/member-name';
+import { PersonInline } from '@/components/person-name';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ActionForm } from '@/components/action-form';
@@ -32,7 +34,8 @@ export default async function AgentPage({ params, searchParams }: { params: Prom
     <AvailabilityPanel title="This could not be checked" description="Nothing has changed. Try again." action={<RetryButton />} />
   </AppShell>;
   const { identity: agent, history } = data, status = machineStatus(agent), me = identity.person.id;
-  const person = (value: string) => value === me ? 'You' : <code>{value}</code>;
+  const person = (value: string) => value === me ? 'You' : agent.owner.type === 'organization'
+    ? <MemberName organizationId={agent.owner.id} id={value} /> : <PersonInline id={value} name={null} missing="Another person" />;
   const open = !['stopped', 'rejected', 'expired'].includes(agent.state);
   const notice = typeof query.notice === 'string' && Object.hasOwn(machineNotices, query.notice) ? machineNotices[query.notice]! : null;
   const target = <input type="hidden" name="id" value={agent.id} />, version = <input type="hidden" name="expectedVersion" value={agent.version} />;

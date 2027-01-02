@@ -78,6 +78,27 @@ test('a no removes the name and holds for a day; an unanswered question ends aft
   } finally { await close(); }
 });
 
+test('a person takes a waiting question back; it goes from both sides, and a no still holds for its day (ENT-001)', live, async () => {
+  const { pool, close } = await openIsolatedDatabase(), requests = new ApplicationEntryRequestStore(pool);
+  try {
+    const owner = await person(pool), ama = await person(pool), kofi = await person(pool), stock = await app(pool, owner.id);
+    await requests.ask(ama.id, stock.clientId, { name: 'Ama' }, ama.actor);
+    const mine = await requests.waiting(ama.id, ama.actor);
+    assert.deepEqual(mine.waiting.map(row => [row.clientId, row.name]), [[stock.clientId, 'Stock room']]);
+    assert.deepEqual((await requests.waiting(kofi.id, kofi.actor)).waiting, []);
+    await assert.rejects(requests.withdraw(kofi.id, stock.clientId, kofi.actor), refused(409, 'entry_request_not_waiting'));
+    assert.equal((await requests.withdraw(ama.id, stock.clientId, ama.actor)).state, 'can_ask');
+    assert.deepEqual([(await requests.list(owner.id, stock.id, owner.actor)).waiting, (await requests.waiting(ama.id, ama.actor)).waiting], [[], []]);
+    assert.equal((await pool.query('SELECT 1 FROM application_entry_requests')).rowCount, 0, 'The typed name is gone too');
+    await assert.rejects(requests.withdraw(ama.id, stock.clientId, ama.actor), refused(409, 'entry_request_not_waiting'));
+    // Taking it back is no way around "not now".
+    await requests.ask(ama.id, stock.clientId, { name: 'Ama' }, ama.actor);
+    await requests.decline(owner.id, stock.id, ama.id, owner.actor);
+    await assert.rejects(requests.withdraw(ama.id, stock.clientId, ama.actor), refused(409, 'entry_request_not_waiting'));
+    assert.equal((await requests.mine(ama.id, stock.clientId, ama.actor)).state, 'declined');
+  } finally { await close(); }
+});
+
 test('only the person asks and only the app\'s managers answer; other apps say nothing (ENT-001)', live, async () => {
   const { pool, close } = await openIsolatedDatabase(), requests = new ApplicationEntryRequestStore(pool);
   try {

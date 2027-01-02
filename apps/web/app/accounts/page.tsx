@@ -4,6 +4,7 @@ import { AccountGuard } from '@/components/account-guard';
 import { ActionForm } from '@/components/action-form';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { BrandMark, SkipLink } from '@/components/ui';
+import { accountMergeEnabled, accountMergePage } from '@/lib/account-merge';
 import { switchReturn } from '@/lib/account-links';
 import { appClientId } from '@/lib/application-support';
 import { getCurrentAccessToken } from '@/lib/current-identity';
@@ -54,6 +55,7 @@ export default async function Accounts({ searchParams }: { searchParams: Promise
       {others.length > 1 && <ActionForm action="/accounts/forget" method="post" pendingLabel="Removing…">
         <button className="account-remove" type="submit" name="account" value="others">Remove all {current ? 'other ' : ''}accounts from this list</button></ActionForm>}
       <p className="accounts-note">This browser keeps the name and email of up to 5 accounts for 30 days, never a password.</p>
+      {current && accountMergeEnabled() && <p className="accounts-note">Both accounts yours? <Link prefetch={false} className="text-link inline-text-link" href={accountMergePage}>Join them into one</Link></p>}
       {current && <div className="state-actions"><Link prefetch={false} className="text-link" href={returnTo ?? '/account'}>Stay signed in</Link><Link prefetch={false} className="text-link" href="/sign-out">Sign out</Link></div>}
     </main>
     <AccountGuard handle={current?.handle ?? null} />

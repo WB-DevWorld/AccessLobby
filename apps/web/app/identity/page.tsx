@@ -6,7 +6,9 @@ import { getLegalLinks } from '@/lib/legal-links';
 import { AccountAccessState, DataRow, StatusBadge, SurfaceCard } from '@/components/ui';
 import { signInServiceAccountUrl } from '@/lib/sign-in-settings';
 import { getCurrentIdentity, identityApi } from '@/lib/current-identity';
-import { RecoveryAlert } from '@/components/recovery-alert';
+import { accountMergeEnabled, accountMergePage } from '@/lib/account-merge';
+import { OwnerRequestAlert } from '@/components/owner-request-alert';
+import { MergeAlert, RecoveryAlert } from '@/components/recovery-alert';
 import { TermsNotice } from '@/components/terms-notice';
 import { readAccountTerms } from '@/lib/account-terms';
 import { termsPage } from '@/lib/terms-acceptance';
@@ -51,7 +53,7 @@ function DeletionControl({ deletion }: { deletion: AccountDeletion | null }) {
   </div>;
   return <details className="information-details"><summary>Request deletion</summary>
     <p id="deletion-scope">An operator deletes your AccessLobby account within {deletion.dueDays} days. You will no longer be able to sign in to any app with it, and your organizations will need another owner. <Link className="text-link inline-text-link" href="/identity/responsibilities">Check what depends on you</Link> first. Each app keeps its own data: delete your account inside an app to remove that data. You can cancel until the operator completes the request.</p>
-    {deletion.request?.status === 'declined' && <p>Your last request was declined. Contact support if you still want your account deleted.</p>}
+    {deletion.request?.status === 'declined' && <p>Your last request was declined. If you still want your account deleted, <Link className="text-link inline-text-link" href="/help#support">contact support</Link> and ask what has to happen first.</p>}
     <ActionForm action="/identity/deletion/action" method="post" className="context-form" pendingLabel="Sending request…"
       confirmMessage="Ask for your AccessLobby account to be deleted? You can cancel until an operator completes it.">
       <input type="hidden" name="intent" value="request-deletion" />
@@ -76,6 +78,8 @@ export default async function IdentityProfile({ searchParams }: { searchParams: 
     : <span>Unavailable right now. <Link className="text-link inline-text-link" href="/recovery">Recovery &amp; help</Link></span>;
   return <AppShell active="identity" title="Your identity" description="Your AccessLobby ID, status and account settings." personStatus={identity.person.status}>
     <RecoveryAlert person={identity.person} />
+    <MergeAlert person={identity.person} />
+    <OwnerRequestAlert person={identity.person} />
     <TermsNotice terms={terms} />
     <section className="identity-hero compact-identity"><div className="identity-avatar" aria-hidden="true">AL</div><div className="identity-hero-copy"><h2>Your personal identity</h2><StatusBadge>{formatIdentityStatus(identity.person.status)}</StatusBadge></div><CopyIdentifier label="AccessLobby ID" value={identity.person.id} description="Your lasting ID, separate from app account IDs." /></section>
     <section className="context-grid">
@@ -106,12 +110,14 @@ export default async function IdentityProfile({ searchParams }: { searchParams: 
       </SurfaceCard>
       <SurfaceCard id="your-data" title="Your data">
         {notice && <p className="context-alert" role={['deletion_requested', 'deletion_unchanged', 'deletion_cancelled'].includes(notice) ? 'status' : 'alert'}>{accountDeletionNotices[notice]}</p>}
-        <p>Download everything AccessLobby holds about you as one file: your ID, organizations, invitations, connected apps, app access and security history. Your name and email address are kept in your sign-in settings.</p>
+        <p>Download everything AccessLobby holds about you as one file: your ID, organizations, invitations, connected apps, app access and security history. Your email address is kept in your sign-in settings.</p>
         <p>Each list in the file holds up to 1,000 entries. If a list was cut short, the file says <code>&quot;truncated&quot;: true</code> near the top. To get the rest, <SupportContact legal={legal} lowercase fallback={<Link className="text-link inline-text-link" href="/help#support">see account help</Link>} />.</p>
         <dl className="data-list">
           <DataRow label="Download my data"><a className="text-link" href="/identity/export" download>Download (JSON file)</a></DataRow>
           {(terms?.current || Boolean(terms?.accepted.length)) && <DataRow label="Terms of service"><Link className="text-link" href={termsPage}>{terms!.acceptedAt ? 'See what you agreed to' : 'Read and answer'} →</Link></DataRow>}
         </dl>
+        {accountMergeEnabled() && <><h3>Two accounts?</h3>
+        <p>If you have two AccessLobby accounts, you can bring them together. <Link className="text-link inline-text-link" href={accountMergePage}>Join two accounts</Link></p></>}
         <h3>Delete my AccessLobby account</h3>
         <DeletionControl deletion={deletion} />
         <p>Each app keeps its own data. Deleting your account in one app removes only that app’s data and does not change your AccessLobby account or your other apps.</p>

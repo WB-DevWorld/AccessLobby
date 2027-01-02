@@ -7,6 +7,7 @@
     setup_three_servers.py settings.json --deploy NAME  deploy one service, such as voter-1
     setup_three_servers.py settings.json --deploy all   the whole first install, in order
     setup_three_servers.py settings.json --monitoring   make and start what sends each server's health to the monitoring stack
+    setup_three_servers.py settings.json --archive FILE give both databases their storage for going back to a chosen minute, deploy nothing
 
 Run it on the owner's own computer. It asks for a Dokploy API key without
 showing it, unless DOKPLOY_API_KEY is set.
@@ -19,6 +20,9 @@ images and GIT_SHA. Secrets are made once, live only in
 Dokploy, and are read back from there. Nothing here prints a secret.
 --monitoring also asks for the monitoring stack's own password (or reads
 MONITORING_PASSWORD), and keeps it only in the three services it makes.
+--archive reads the storage's own key from FILE (five lines: bucket, region,
+endpoint, keyID, applicationKey). It makes the encryption key once and writes it
+beside FILE, for the owner's password manager: without it nothing can be read back.
 """
 import argparse
 import base64
@@ -279,6 +283,45 @@ def monitoring(call, settings, password, say=print):
         deploy(call, row["composeId"], name, say=say)
 
 
+def storage_key(path):
+    values = parse_env(Path(path).read_text(encoding="utf-8-sig"))
+    patterns = {"bucket": r"[a-z0-9.-]{3,63}", "region": r"[a-z0-9-]+", "endpoint": r"https://[a-z0-9.-]+", "keyID": r"\S{8,}", "applicationKey": r"\S{16,}"}
+    for name, pattern in patterns.items():
+        need(re.fullmatch(pattern, values.get(name, "").strip()), f"{name} is missing or not right in the storage's file")
+    return {name: values[name].strip() for name in patterns}
+
+
+def archive(call, settings, path, say=print):
+    """Both databases get the same six values. An encryption key that is in use is never replaced."""
+    key = storage_key(path)
+    _, found = existing(call, settings)
+    names = ("database-3", "database-2")
+    for name in names:
+        need(name in found and found[name].get("env"), f"{name} is not made yet: use --apply")
+    envs = {name: parse_env(found[name]["env"]) for name in names}
+    beside = Path(path).with_name("AccessLobby encryption key.txt")
+    known = {env["ARCHIVE_ENCRYPTION_KEY"] for env in envs.values() if env.get("ARCHIVE_ENCRYPTION_KEY")}
+    if beside.exists():
+        known.add(beside.read_text(encoding="utf-8").strip())
+    need(len(known) < 2, "two different encryption keys: compare Dokploy and the file by hand first")
+    encryption = known.pop() if known else secrets.token_hex(32)
+    need(re.fullmatch(r"[0-9a-f]{64}", encryption), "the encryption key is not 64 hexadecimal characters")
+    if not beside.exists():
+        # On disk before Dokploy has it: history that is written can then always be read.
+        beside.touch(mode=0o600)
+        beside.write_text(encryption + "\n", encoding="utf-8")
+    wanted = {"ARCHIVE_S3_PREFIX": f"{key['bucket']}/accesslobby", "ARCHIVE_S3_ENDPOINT": key["endpoint"], "ARCHIVE_S3_REGION": key["region"],
+              "ARCHIVE_S3_KEY_ID": key["keyID"], "ARCHIVE_S3_SECRET": key["applicationKey"], "ARCHIVE_ENCRYPTION_KEY": encryption}
+    for name in names:
+        kept = [line for line in found[name]["env"].splitlines() if line.split("=", 1)[0] not in wanted]
+        env = "\n".join([*kept, *(f"{field}={value}" for field, value in wanted.items())])
+        changed = parse_env(env) != envs[name]
+        if changed:
+            call("compose.update", {"composeId": found[name]["composeId"], "env": env})
+        say(f"{name}: " + ("has the storage now; deploy it to switch the archive on" if changed else "had the storage already"))
+    say(f"Copy the encryption key into the password manager, then delete the file: {beside}")
+
+
 def report(call, settings, say=print):
     servers = server_ids(call, settings)
     _, found = existing(call, settings)
@@ -317,6 +360,7 @@ def main():
     action.add_argument("--apply", action="store_true")
     action.add_argument("--release", action="store_true")
     action.add_argument("--monitoring", action="store_true")
+    action.add_argument("--archive", metavar="FILE")
     action.add_argument("--deploy", metavar="NAME", choices=["all", *(f"{kind}-{number}" for kind, number in SERVICES)])
     options = parser.parse_args()
     try:
@@ -329,6 +373,9 @@ def main():
             release(call, settings)
         if options.monitoring:
             monitoring(call, settings, os.environ.get("MONITORING_PASSWORD") or getpass.getpass("Monitoring password (stays hidden): ").strip())
+            return 0
+        if options.archive:
+            archive(call, settings, options.archive)
             return 0
         if options.deploy:
             need(report(call, settings, say=lambda _: None), "not everything is as planned: run without --deploy to see what")

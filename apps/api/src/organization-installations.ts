@@ -1,9 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import type { Pool, PoolClient } from 'pg';
 import type { AuthenticatedSubject } from './auth.js';
+import { limitToOrganization } from './company-scope.js';
 import { ApplicationError, currentGrantOwnerAuthentication, lockApplicationOwnerClientAuthentication } from './applications.js';
 import { lockApplicationManager } from './application-managers.js';
 import { validId } from './organizations.js';
+import { managersInTime } from './organization-managers.js';
 
 /** INST-001 (audit EX08). An organization that owns an app (the publisher)
  * offers it to a customer organization; the customer's owners or
@@ -148,9 +150,11 @@ export class OrganizationInstallationStore {
         `SELECT organization_id,publisher_organization_id,state,revision::text AS revision FROM organization_installations WHERE id=$1 FOR UPDATE`,
         [installationId])).rows[0]!;
       if (!await this.manages(db, row.organization_id, actor)) return fail(404, 'installation_not_found');
+      await limitToOrganization(db, row.organization_id);
       if (row.revision !== input.expected) return fail(409, 'stale_installation');
       if (row.state !== 'offered') return fail(409, 'installation_closed');
       if (input.decision === 'accept' && app.status !== 'active') return fail(409, 'application_not_active');
+      if (input.decision === 'accept' && !await managersInTime(db, row.organization_id)) return fail(409, 'managers_required');
       try {
         await db.query(`UPDATE organization_installations SET state=$2,revision=revision+1,decided_by=$3,decided_at=clock_timestamp(),
           workspace_binding_ref=$4 WHERE id=$1`,
@@ -170,14 +174,18 @@ export class OrganizationInstallationStore {
     return this.transaction(actor, auth, async db => {
       const found = (await db.query<{ application_id: string }>('SELECT application_id FROM organization_installations WHERE id=$1', [installationId])).rows[0];
       if (!found) return fail(404, 'installation_not_found');
-      await db.query('SELECT 1 FROM applications WHERE id=$1 FOR SHARE', [found.application_id]);
+      // OWN-005: the publisher's side belongs to whoever owns the app now, which after a move is not the recorded publisher.
+      const owner = (await db.query<{ owner_organization_id: string | null }>('SELECT owner_organization_id FROM applications WHERE id=$1 FOR SHARE',
+        [found.application_id])).rows[0]!.owner_organization_id;
       await this.expire(db, 'id', installationId);
       const row = (await db.query<{ organization_id: string; publisher_organization_id: string; state: string; revision: string }>(
         `SELECT organization_id,publisher_organization_id,state,revision::text AS revision FROM organization_installations WHERE id=$1 FOR UPDATE`,
         [installationId])).rows[0]!;
-      const publisher = await this.manages(db, row.publisher_organization_id, actor);
+      const publisher = !!owner && await this.manages(db, owner, actor);
       const customer = !publisher && row.state === 'confirmed' && await this.manages(db, row.organization_id, actor);
       if (!publisher && !customer) return fail(404, 'installation_not_found');
+      // Also when the publisher ends it: the access that ends with it belongs to the customer.
+      await limitToOrganization(db, row.organization_id);
       if (row.revision !== expected) return fail(409, 'stale_installation');
       if (row.state !== 'offered' && row.state !== 'confirmed') return fail(409, 'installation_closed');
       await db.query(row.state === 'offered'
@@ -195,6 +203,7 @@ export class OrganizationInstallationStore {
       const app = (await db.query<{ id: string; owner_person_id: string; owner_organization_id: string | null }>(
         'SELECT id,owner_person_id,owner_organization_id FROM applications WHERE id=$1 FOR SHARE', [appId])).rows[0];
       if (!app || !await lockApplicationManager(db, app, actor)) return fail(404, 'application_not_found');
+      if (app.owner_organization_id) await limitToOrganization(db, app.owner_organization_id);
       const rows = (await db.query<InstallationRow>(`${installationSelect} WHERE i.application_id=$1
         AND (i.state IN ('offered','confirmed') OR i.offered_at > clock_timestamp() - interval '90 days')
         ORDER BY i.offered_at DESC,i.id LIMIT 100`, [app.id])).rows;
@@ -208,6 +217,7 @@ export class OrganizationInstallationStore {
     const org = organizationId.toLowerCase();
     return this.transaction(actor, auth, async db => {
       if (!await this.manages(db, org, actor)) return fail(404, 'organization_not_found');
+      await limitToOrganization(db, org);
       const rows = (await db.query<InstallationRow>(`${installationSelect} WHERE i.organization_id=$1
         AND (i.state='confirmed' OR (i.state='offered' AND i.expires_at>clock_timestamp()))
         ORDER BY i.offered_at DESC,i.id LIMIT 100`, [org])).rows;
@@ -220,12 +230,15 @@ export class OrganizationInstallationStore {
     if (!validId(installationId)) return fail(404, 'installation_not_found');
     if (!validId(personId)) return fail(404, 'term_not_found');
     return this.transaction(actor, auth, async db => {
-      const row = (await db.query<{ organization_id: string; publisher_organization_id: string; state: string }>(
-        'SELECT organization_id,publisher_organization_id,state FROM organization_installations WHERE id=$1 FOR SHARE', [installationId])).rows[0];
+      const row = (await db.query<{ organization_id: string; owner_organization_id: string | null; state: string }>(
+        `SELECT i.organization_id,a.owner_organization_id,i.state FROM organization_installations i JOIN applications a ON a.id=i.application_id
+          WHERE i.id=$1 FOR SHARE OF i`, [installationId])).rows[0];
       if (!row || row.state !== 'confirmed') return fail(404, 'installation_not_found');
-      if (!await this.manages(db, row.organization_id, actor) && !await this.manages(db, row.publisher_organization_id, actor)) {
+      // OWN-005: the app's current owner, not the recorded publisher, administers from the app's side.
+      if (!await this.manages(db, row.organization_id, actor) && !(row.owner_organization_id && await this.manages(db, row.owner_organization_id, actor))) {
         return fail(404, 'installation_not_found');
       }
+      await limitToOrganization(db, row.organization_id);
       const term = (await db.query<{ id: string; revision: string; started_at: Date }>(`SELECT id,revision::text AS revision,started_at
         FROM organization_membership_periods WHERE organization_id=$1 AND person_id=$2 AND ended_at IS NULL FOR SHARE`,
       [row.organization_id, personId.toLowerCase()])).rows[0];

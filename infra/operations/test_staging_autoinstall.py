@@ -68,12 +68,31 @@ class AutoInstallTests(unittest.TestCase):
         self.assertEqual(self.install(), "installed")
         self.assertEqual(self.posts, ["backup.manualBackupCompose"] * 2 + ["compose.update", "compose.deploy"])
         after, _ = release.dotenv(self.row["env"], {})
-        self.assertEqual({k for k in after if before[k] != after[k]}, {"GIT_SHA", *auto.PINS, "OPERATOR_MFA_REQUIRED"})
-        self.assertEqual(after["OPERATOR_MFA_REQUIRED"], "true")
+        self.assertEqual({k for k in after if before.get(k) != after[k]}, {"GIT_SHA", *auto.PINS, *auto.SWITCHES})
+        self.assertEqual({k: after[k] for k in auto.SWITCHES}, auto.SWITCHES)
         self.assertEqual(self.row["customGitBranch"], release.TAG_PREFIX + NEW)
         self.check.assert_called_once_with(NEW)
         self.assertEqual(self.install(), "already-installed")
         self.assertEqual(len(self.posts), 4)
+
+    def test_a_new_switch_is_added_once_and_every_other_line_stays(self):
+        for end in ("", "\n"):
+            with self.subTest(end=end):
+                self.setUp()
+                self.row["env"] += end
+                before = self.row["env"].splitlines()
+                self.assertEqual(self.install(), "installed")
+                after = self.row["env"].splitlines()
+                self.assertEqual(after[len(before):], ["APPLICATION_MOVES_ENABLED=true"])
+                self.assertEqual(self.row["env"].endswith("\n"), bool(end))
+                self.assertIn("SESSION_SECRET=not-shown", after)
+                self.assertEqual(auto.add_missing_switches(self.row["env"]), self.row["env"])
+
+    def test_a_switch_set_to_another_value_is_replaced_not_repeated(self):
+        self.row["env"] += "\nAPPLICATION_MOVES_ENABLED=false"
+        self.assertEqual(self.install(), "installed")
+        self.assertEqual(self.row["env"].count("APPLICATION_MOVES_ENABLED="), 1)
+        self.assertIn("APPLICATION_MOVES_ENABLED=true", self.row["env"].splitlines())
 
     def test_failed_or_missing_backup_stops_before_any_change(self):
         self.backup_status = "error"

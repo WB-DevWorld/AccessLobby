@@ -1,3 +1,4 @@
+import { OperatorPerson } from '@/components/person-name';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ActionForm } from '@/components/action-form';
@@ -8,6 +9,7 @@ import { activationNotices } from '@/lib/activation-model';
 import { activationQueueHref } from '@/lib/activation-queue';
 import { operatorTargetHistoryHref } from '@/lib/operator-investigation';
 import { AdminAccessState, AdminDate, AdminFrame, AdminRecordUnavailable, adminMetadata } from '../../_components';
+import { reviewReasons } from '@/lib/review-reasons';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { ...adminMetadata, title: 'Application request · Operator console' };
@@ -48,7 +50,7 @@ export default async function AdminApplication({ params, searchParams }: {
       <SurfaceCard title="Registered request"><dl className="admin-detail">
         <DataRow label="State">{applicationState({ status: app.status, reviewDecision: currentReview?.decision==='approved'&&!reviewAuthorityCurrent?null:currentReview?.decision ?? null })}</DataRow>
         <DataRow label="Client ID" mono>{app.clientId}</DataRow>
-        <DataRow label="Owner AccessLobby ID" mono>{app.ownerPersonId}</DataRow>
+        <DataRow label="Owner"><OperatorPerson id={app.ownerPersonId} /></DataRow>
         {app.requestedByService && <DataRow label="Requested by">The service {app.requestedByService.name}, for its organization</DataRow>}
         <DataRow label="Platform">{app.platform === 'wordpress' ? 'WordPress' : 'Web application'}</DataRow>
         <DataRow label="Classification">{app.trustClass === 'first_party' ? 'First party' : app.trustClass === 'external' ? 'External' : 'Unreviewed'}</DataRow>
@@ -67,9 +69,10 @@ export default async function AdminApplication({ params, searchParams }: {
     </section>
     {app.review && <SurfaceCard title={currentReview ? 'Recorded decision' : 'Earlier configuration decision'}>
       <dl className="admin-detail"><DataRow label="Decision">{app.review.decision === 'approved' ? 'Approved' : 'Rejected'}</DataRow>
+        {app.review.reason && <DataRow label="Reason the owner reads">{reviewReasons[app.review.reason].owner}</DataRow>}
         <DataRow label="Review reference">{app.review.reference}</DataRow></dl>
       <details className="information-details"><summary>Decision details</summary><dl className="admin-detail">
-        <DataRow label="Reviewer AccessLobby ID" mono>{app.review.reviewerPersonId}</DataRow>
+        <DataRow label="Reviewer"><OperatorPerson id={app.review.reviewerPersonId} /></DataRow>
         <DataRow label="Recorded"><AdminDate value={app.review.reviewedAt} /></DataRow></dl></details>
       {!currentReview && <p className="context-alert">The app has changed. This earlier decision no longer applies.</p>}
       {currentReview?.decision === 'approved' && requested && (reviewAuthorityCurrent?
@@ -95,6 +98,12 @@ export default async function AdminApplication({ params, searchParams }: {
             <label htmlFor="review-reference">Review reference</label>
             <input id="review-reference" name="reference" required minLength={4} maxLength={120} pattern="[A-Za-z0-9._:\/\-]{4,120}" aria-describedby="review-reference-help" autoCapitalize="none" spellCheck={false} />
             <small id="review-reference-help">Use a review reference; no credentials or personal information.</small>
+            <label htmlFor="review-reason">If you reject it, why?</label>
+            <select id="review-reason" name="reason" defaultValue="" aria-describedby="review-reason-help">
+              <option value="">Choose a reason</option>
+              {Object.entries(reviewReasons).map(([value, { reviewer }]) => <option key={value} value={value}>{reviewer}</option>)}
+            </select>
+            <small id="review-reason-help">Needed only to reject. The owner reads the reason and what to do next.</small>
             {!app.originVerifiedAt && <p className="context-alert">The app owner must verify the callback domain before approval. You can still reject this request.</p>}
             <div className="context-actions">
               <button className="button button-primary" type="submit" name="decision" value="approved" disabled={!app.originVerifiedAt}

@@ -1,4 +1,5 @@
 import type { AuthenticatedSubject } from './auth.js';
+import { limitToOrganization } from './company-scope.js';
 import { ApplicationError } from './applications.js';
 import { OrganizationAssignmentStore, effectiveReasons, isCapability } from './organization-assignments.js';
 import { validId } from './organizations.js';
@@ -21,12 +22,14 @@ export class CompanyAppsPage extends OrganizationAssignmentStore {
         LEFT JOIN organization_membership_periods p ON p.organization_id=m.organization_id AND p.person_id=m.person_id AND p.ended_at IS NULL
         WHERE m.organization_id=$1 AND m.person_id=$2 AND m.status='active' FOR SHARE OF m`, [org, actor])).rows[0];
       if (!member) return fail(404, 'organization_not_found');
+      await limitToOrganization(db, org);
       const manager = member.role === 'owner' || member.role === 'administrator';
       const installations = (await db.query<{ id: string; application_name: string; client_id: string; publisher_name: string; state: string;
         revision: string; expires_at: Date; workspace_binding_ref: string | null; offered_at: Date }>(
         `SELECT i.id,a.name AS application_name,a.client_id,p.name AS publisher_name,i.state,i.revision::text AS revision,i.expires_at,
           i.workspace_binding_ref,i.offered_at FROM organization_installations i JOIN applications a ON a.id=i.application_id
-          JOIN organizations p ON p.id=i.publisher_organization_id
+          -- OWN-005: after a move, the app's current organization publishes it.
+          JOIN organizations p ON p.id=COALESCE(a.owner_organization_id,i.publisher_organization_id)
           WHERE i.organization_id=$1 AND (i.state='confirmed' OR ($2::boolean AND i.state='offered' AND i.expires_at>clock_timestamp()))
           ORDER BY i.state='offered' DESC,lower(a.name),i.id LIMIT 100`, [org, manager])).rows;
       const access: { installationId: string; capability: string; sourceKind: string; expiresAt: string }[] = [];

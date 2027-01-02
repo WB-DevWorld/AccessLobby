@@ -61,6 +61,13 @@ export class AccountExportStore extends AccountSessionsStore {
           JOIN organizations o ON o.id=n.organization_id WHERE n.person_id=$1 ORDER BY n.organization_id LIMIT $2`, [personId, limit]);
       // PPL-001: that an operator can find this account by its address, and since when. The fingerprint itself says nothing to a person.
       const emailLookup = (await db.query<{ updated_at: Date }>('SELECT updated_at FROM person_email_lookups WHERE person_id=$1', [personId])).rows[0];
+      // NOTE-002: the address kept while the person wants emails about requests for their apps.
+      const requestEmails = (await db.query<{ email: string; chosen_at: Date; sent_at: Date | null }>('SELECT email,chosen_at,sent_at FROM application_request_emails WHERE person_id=$1', [personId])).rows[0];
+      // OWN-007: the address kept while the person owns an organization, and the last reminder for each.
+      const ownerEmails = (await db.query<{ email: string; kept_since: Date }>('SELECT email,kept_since FROM organization_owner_addresses WHERE person_id=$1', [personId])).rows[0];
+      const ownerReminders = (await db.query<{ organization_id: string; sent_at: Date }>('SELECT organization_id,sent_at FROM organization_owner_reminders WHERE person_id=$1 ORDER BY sent_at,organization_id', [personId])).rows;
+      // NAM-002: the copy of the account's name that operators and app managers may see.
+      const accountName = (await db.query<{ name: string; updated_at: Date }>('SELECT name,updated_at FROM person_names WHERE person_id=$1', [personId])).rows[0];
       const reports = await db.query<{ invitation_id: string; organization_id: string; reason: string; status: string; created_at: Date; closed_at: Date | null }>(
         `SELECT invitation_id,organization_id,reason,status,created_at,closed_at FROM organization_invitation_reports
           WHERE reporter_person_id=$1 ORDER BY created_at,id LIMIT $2`, [personId, limit]);
@@ -102,7 +109,14 @@ export class AccountExportStore extends AccountSessionsStore {
         'SELECT status,created_at,ended_at FROM account_recovery_keys WHERE person_id=$1 ORDER BY created_at,id LIMIT $2', [personId, limit]);
       const recoveryRequests = await db.query<{ id: string; status: string; requested_at: Date; closed_at: Date | null }>(
         'SELECT id,status,requested_at,closed_at FROM account_recovery_requests WHERE person_id=$1 ORDER BY requested_at,id LIMIT $2', [personId, limit]);
+      // MRG-001: merges this account was part of. The other account is not named: it may belong to a mistake.
+      const merges = await db.query<{ id: string; status: string; closing: boolean | null; created_at: Date; confirmed_at: Date | null; merged_at: Date | null; ended_at: Date | null }>(
+        `SELECT id,status,closing_person_id=$1 AS closing,created_at,confirmed_at,merged_at,ended_at FROM account_merges
+          WHERE first_person_id=$1 OR second_person_id=$1 ORDER BY created_at,id LIMIT $2`, [personId, limit]);
       // Company access (038, 051-053): own records only; other people appear by role, never by id.
+      const ownerRequests = await db.query<{ id: string; organization_id: string; organization_name: string; status: string; requested_at: Date; closed_at: Date | null; asked: boolean }>(
+        `SELECT r.id,r.organization_id,o.name AS organization_name,r.status,r.requested_at,r.closed_at,r.asked_by=$1 AS asked FROM organization_owner_requests r
+          JOIN organizations o ON o.id=r.organization_id WHERE r.asked_by=$1 OR r.earlier_owners @> ARRAY[$1::uuid] ORDER BY r.requested_at,r.id LIMIT $2`, [personId, limit]);
       const terms = 'SELECT id FROM organization_membership_periods WHERE person_id=$1';
       const appName = `JOIN organization_installations i ON i.id=r.installation_id JOIN applications a ON a.id=i.application_id
           JOIN organizations o ON o.id=r.organization_id`;
@@ -154,13 +168,13 @@ export class AccountExportStore extends AccountSessionsStore {
       await db.query('COMMIT');
       if (actor.expiresAt! <= Math.floor(Date.now() / 1000)) return fail(401, 'account_session_unauthorized');
       const list = <T, R>(rows: T[], map: (row: T) => R) => rows.slice(0, accountExportListLimit).map(map);
-      const truncated = [links, memberships, units, invitations, names, memberNames, reports, contacts, connections, favourites, grants, entryRequests, members, owned, sessions, events, roles, recoveryKeys, recoveryRequests, choices, accessRequests, jobs, participation, delegations, machines, agentPermissions, agentChanges, sharing, identityChecks, acceptedTerms]
+      const truncated = [links, memberships, units, invitations, names, memberNames, reports, contacts, connections, favourites, grants, entryRequests, members, owned, sessions, events, roles, recoveryKeys, recoveryRequests, merges, ownerRequests, choices, accessRequests, jobs, participation, delegations, machines, agentPermissions, agentChanges, sharing, identityChecks, acceptedTerms]
         .some(result => result.rows.length > accountExportListLimit);
       return {
         contract: accountExportContract,
         exportedAt: new Date().toISOString(),
         truncated,
-        about: 'Everything AccessLobby holds about you. Your name, email address, password and two-step sign-in are kept by the AccessLobby sign-in service: see them in your sign-in settings. Each connected app keeps its own data; ask that app for it.',
+        about: 'Everything AccessLobby holds about you. Your email address, password and two-step sign-in are kept by the AccessLobby sign-in service, and so is your name, of which AccessLobby keeps a copy to show: see them in your sign-in settings. Each connected app keeps its own data; ask that app for it.',
         person: { id: person.id, status: person.status, createdAt: iso(person.created_at) },
         signInLinks: list(links.rows, row => ({ issuer: row.issuer, subject: row.subject, linkedAt: iso(row.created_at) })),
         organizations: list(memberships.rows, row => ({ organizationId: row.organization_id, name: row.name, role: row.role,
@@ -170,7 +184,11 @@ export class AccountExportStore extends AccountSessionsStore {
         invitationsReceived: list(invitations.rows, row => ({ invitationId: row.id, organizationId: row.organization_id,
           organizationName: row.name, role: row.role, status: row.status, createdAt: iso(row.created_at),
           expiresAt: iso(row.expires_at), decidedAt: iso(row.decided_at), ...(row.email ? { sentToEmail: row.email } : {}) })),
+        nameShownToOperatorsAndAppManagers: accountName ? { name: accountName.name, copiedAt: iso(accountName.updated_at) } : null,
         findableByEmailSince: iso(emailLookup?.updated_at ?? null),
+        emailsAboutAppRequests: requestEmails ? { address: requestEmails.email, since: iso(requestEmails.chosen_at), lastSentAt: iso(requestEmails.sent_at) } : null,
+        emailsAboutOwnedOrganizations: ownerEmails ? { address: ownerEmails.email, since: iso(ownerEmails.kept_since),
+          reminders: ownerReminders.map(item => ({ organizationId: item.organization_id, lastSentAt: iso(item.sent_at) })) } : null,
         namesGivenOnInvitations: list(names.rows, row => row.inviter_name),
         namesShownToOrganizations: list(memberNames.rows, row => ({ organizationId: row.organization_id, organizationName: row.organization_name,
           name: row.name, updatedAt: iso(row.updated_at) })),
@@ -193,7 +211,11 @@ export class AccountExportStore extends AccountSessionsStore {
         organizationChoicesForApps: list(choices.rows, row => ({ clientId: row.client_id, organizationId: row.organization_id,
           organizationName: row.name, chosenAt: iso(row.chosen_at) })),
         recoveryKeys: list(recoveryKeys.rows, row => ({ status: row.status, createdAt: iso(row.created_at), endedAt: iso(row.ended_at) })),
+        ownerRequests: list(ownerRequests.rows, row => ({ requestId: row.id, organizationId: row.organization_id, organizationName: row.organization_name,
+          part: row.asked ? 'asked to become an owner' : 'owner at the time', status: row.status, requestedAt: iso(row.requested_at), closedAt: iso(row.closed_at) })),
         recoveryRequests: list(recoveryRequests.rows, row => ({ requestId: row.id, status: row.status, requestedAt: iso(row.requested_at), closedAt: iso(row.closed_at) })),
+        accountMerges: list(merges.rows, row => ({ mergeId: row.id, status: row.status, thisAccountCloses: row.closing, startedAt: iso(row.created_at),
+          confirmedAt: iso(row.confirmed_at), mergedAt: iso(row.merged_at), endedAt: iso(row.ended_at) })),
         operatorRoles: list(roles.rows, row => ({ role: row.role, grantedAt: iso(row.granted_at), expiresAt: iso(row.expires_at), revokedAt: iso(row.revoked_at) })),
         appAccessRequests: list(accessRequests.rows, row => ({ requestId: row.id, organizationId: row.organization_id, organizationName: row.organization_name,
           applicationName: row.app_name, capability: row.capability, reason: row.reason, daysAsked: row.requested_days, state: row.state,

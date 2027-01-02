@@ -322,6 +322,8 @@ jobs:
         # Kept out of pnpm-lock.yaml. Exact version, no install scripts.
         run: npm install --prefix "$RUNNER_TEMP/axe" --no-save --no-package-lock --ignore-scripts --no-audit --no-fund axe-core@4.11.0
       - name: Verify refined production UI and native account actions
+        # Takes three to five minutes. Without a limit, a run that goes wrong holds a machine and the merge queue for half an hour.
+        timeout-minutes: 12
         env:
           UI_AXE_SOURCE: ${{ runner.temp }}/axe/node_modules/axe-core/axe.min.js
         run: node infra/scripts/ui-browser-smoke.mjs
@@ -418,7 +420,7 @@ jobs:
           import json, os, subprocess
           with open('/tmp/accesslobby-compose.json') as source:
               config = json.load(source)
-          assert set(config['networks']) == {'backend', 'iam-edge', 'iam-egress', 'registration-gate', 'activation-egress', 'mail-egress', 'writer-egress'}, 'No shared proxy network belongs in source Compose'
+          assert set(config['networks']) == {'backend', 'iam-edge', 'iam-egress', 'registration-gate', 'activation-egress', 'mail-egress', 'writer-egress', 'archive-egress'}, 'No shared proxy network belongs in source Compose'
           assert config['networks']['backend']['internal'] is True
           assert config['networks']['iam-edge']['internal'] is True
           assert config['networks']['registration-gate']['internal'] is True
@@ -435,9 +437,13 @@ jobs:
           assert config['networks']['writer-egress']['driver'] == 'bridge'
           # A fixed range: the staging server has no automatic Docker address ranges left.
           assert config['networks']['writer-egress']['ipam']['config'] == [{'subnet': '10.213.47.0/28'}]
+          # HOST-005: the databases' own outbound bridge, for storage in another region. Off unless the owner sets it.
+          assert config['networks']['archive-egress'].get('internal', False) is False
+          assert config['networks']['archive-egress']['ipam']['config'] == [{'subnet': '10.213.53.0/28'}]
+          assert all(config['services'][name]['environment']['ARCHIVE_S3_PREFIX'] == '' for name in ('iam-db', 'identity-db'))
           assert not any(network.get('external') for network in config['networks'].values())
           expected = {
-              'iam-db': {'backend'}, 'identity-db': {'backend'},
+              'iam-db': {'backend', 'archive-egress'}, 'identity-db': {'backend', 'archive-egress'},
               'iam': {'backend', 'iam-edge', 'iam-egress'}, 'iam-config': {'backend'},
               'iam-gateway': {'iam-edge', 'registration-gate'}, 'migrate': {'backend'},
               'api': {'backend', 'registration-gate'}, 'web': {'backend'},
@@ -1222,6 +1228,43 @@ jobs:
           PY
           reconcile false '' | grep -F 'Outside sign-in client: off'
           client | python3 -c 'import json,sys; assert json.load(sys.stdin)[0]["enabled"] is False'
+      # JRN-001. Real sign-ins through the website, then ten people at once. Puts the realm back afterwards.
+      - name: Walk the signed-in journeys against the real sign-in service
+        if: ${{ !cancelled() }}
+        timeout-minutes: 12
+        env:
+          CI: 'true'
+          IAM_IMAGE: accesslobby-iam:ci
+          IAM_SIGN_IN_SMOKE_BASE: http://localhost:8080
+          IAM_SIGN_IN_SMOKE_ADMIN_USERNAME: ci-admin
+          IAM_SIGN_IN_SMOKE_ADMIN_PASSWORD: ci-admin-password
+          TEST_DATABASE_URL: postgres://accesslobby:test-only-password@127.0.0.1:5432/accesslobby_iam_lifecycle
+          JOURNEY_LOAD_GROUPS: '1,10'
+        run: |
+          set -euo pipefail
+          pnpm --filter @accesslobby/web build
+          JOURNEYS_HOST_FROM_IAM=$(docker network inspect bridge --format '{{(index .IPAM.Config 0).Gateway}}')
+          export JOURNEYS_HOST_FROM_IAM
+          result=0
+          node infra/scripts/signed-in-journeys.mjs || result=1
+          node infra/scripts/signed-in-journey-load.mjs || result=1
+          docker run --rm --network host \
+            -v "$PWD/infra/keycloak/reconcile-realm.sh:/opt/accesslobby/reconcile-realm.sh:ro" \
+            -e IAM_INTERNAL_URL=http://127.0.0.1:8080 -e IAM_REALM=accesslobby-first-party \
+            -e IAM_ADMIN_USERNAME=ci-admin -e IAM_ADMIN_PASSWORD=ci-admin-password \
+            -e PUBLIC_REGISTRATION_ENABLED=true -e IAM_ALLOW_UNVERIFIED_REGISTRATION=true \
+            -e IAM_RESET_PASSWORD_ENABLED=true \
+            --entrypoint /bin/bash accesslobby-iam:ci /opt/accesslobby/reconcile-realm.sh | grep -F ' operator_mfa=false '
+          exit "$result"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: accesslobby-signed-in-journeys
+          path: |
+            artifacts/signed-in-journeys/
+            artifacts/signed-in-journey-load/
+          if-no-files-found: warn
+          retention-days: 7
       - name: Verify genuine registration, reset and protected recovery in an owned IAM
         if: ${{ !cancelled() }}
         env:

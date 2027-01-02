@@ -1,3 +1,4 @@
+import { isReviewReason, type ReviewReason } from './review-reasons';
 export const adminContract = 'accesslobby.admin.v0.1';
 export const operatorRoles = ['support_reader', 'application_reviewer', 'identity_operator', 'application_operator',
   'platform_admin', 'platform_owner'] as const;
@@ -13,7 +14,7 @@ export type AdminAccess = { contract: typeof adminContract; roles: OperatorRole[
 export type AdminPerson = { id: string; status: 'active' | 'suspended'; createdAt: string; organizationCount: number; applicationCount: number };
 export type AdminOrganization = { id: string; name: string; status: 'active' | 'suspended'; createdAt: string; memberCount: number; ownerCount: number };
 export type AdminApplication = { id: string; clientId: string; name: string; ownerPersonId: string; status: 'requested' | 'active' | 'suspended' | 'cancelled'; trustClass: string; platform: string; originVerifiedAt: string | null; reviewDecision: 'approved' | 'rejected' | null };
-export type ApplicationReview = { decision: 'approved' | 'rejected'; reference: string; reviewerPersonId: string; reviewedAt: string; configurationHash: string; authorizationCurrent?: boolean };
+export type ApplicationReview = { decision: 'approved' | 'rejected'; reference: string; reviewerPersonId: string; reviewedAt: string; configurationHash: string; authorizationCurrent?: boolean; reason?: ReviewReason };
 export type AdminApplicationDetail = Omit<AdminApplication, 'reviewDecision'> & { redirectUri: string; logoutUri: string; backchannelLogoutUri: string | null; visibility: string; admission: string; originVerifiedHost: string | null; configurationHash: string; review: ApplicationReview | null; requestedByService: { id: string; name: string } | null };
 export type AdminAuditEvent = { id: string; actorPersonId: string | null; action: string; targetType: string; targetId: string; reference: string; occurredAt: string };
 export type AdminPage<T> = { items: T[]; nextCursor: string | null };
@@ -86,10 +87,12 @@ export function parseAdminApplication(value: unknown): AdminApplicationDetail | 
     const item = source.review;
     if (!record(item) || !['approved', 'rejected'].includes(String(item.decision)) || !text(item.reference, 120) ||
         !adminUuid(item.reviewerPersonId) || !date(item.reviewedAt) || !adminHash(item.configurationHash) ||
-        (item.authorizationCurrent !== undefined && typeof item.authorizationCurrent !== 'boolean')) return null;
+        (item.authorizationCurrent !== undefined && typeof item.authorizationCurrent !== 'boolean') ||
+        !(item.reason === undefined || item.reason === null || isReviewReason(item.reason))) return null;
     review = { decision: item.decision as ApplicationReview['decision'], reference: item.reference,
       reviewerPersonId: item.reviewerPersonId, reviewedAt: item.reviewedAt, configurationHash: item.configurationHash,
-      ...(item.authorizationCurrent === undefined ? {} : { authorizationCurrent: item.authorizationCurrent }) };
+      ...(item.authorizationCurrent === undefined ? {} : { authorizationCurrent: item.authorizationCurrent }),
+      ...(isReviewReason(item.reason) ? { reason: item.reason } : {}) };
   }
   const { reviewDecision: _unused, ...detail } = base;
   return { ...detail, redirectUri: source.redirectUri, logoutUri: source.logoutUri, backchannelLogoutUri: source.backchannelLogoutUri,
@@ -108,7 +111,7 @@ export function parseAdminAudit(value: unknown) {
 export type AdminListKind = 'people' | 'organizations' | 'applications' | 'audit';
 export function adminListPath(kind: AdminListKind, q: unknown, after: unknown, status?: unknown): string | null {
   if (q !== undefined && (typeof q !== 'string' || q.length > 120 || /[\x00-\x1f\x7f]/.test(q))) return null;
-  if (kind === 'people' && typeof q === 'string' && q.trim() && !/^[0-9a-f][0-9a-f-]{3,35}$/i.test(q.trim())) return null;
+  if (kind === 'people' && typeof q === 'string' && q.trim() && [...q.trim()].length < 2) return null;
   if (after !== undefined && (typeof after !== 'string' || !(kind === 'audit' ? /^[1-9][0-9]{0,18}$/.test(after) : adminUuid(after)))) return null;
   const statuses = kind === 'applications' ? ['requested', 'active', 'suspended', 'cancelled'] : ['active', 'suspended'];
   if (status !== undefined && (kind === 'audit' || typeof status !== 'string' || (status !== '' && !statuses.includes(status)))) return null;
@@ -126,6 +129,7 @@ export function adminNextHref(kind: AdminListKind, q: unknown, after: string, st
 export const adminNotices: Record<string, string> = {
   approved: 'First-party review approved. The application is still inactive until the private operator completes domain and Keycloak checks.',
   rejected: 'Application review rejected. This configuration cannot be activated.',
+  review_reason_required: 'Nothing was recorded. Choose why you reject the request: the owner reads it and knows what to change.',
   stale_application_review: 'This application changed while you were reviewing it. Nothing was saved. Check the current details before deciding.',
   application_review_unavailable: 'This application cannot be reviewed in its current state.',
   independent_reviewer_required: 'The application owner cannot review their own request. Ask another authorized reviewer.',

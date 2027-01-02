@@ -14,20 +14,46 @@ x-logging: &logging
   driver: json-file
   options: {max-size: "10m", max-file: "3"}
 
+# Keeps every change of both databases in storage in another region (HOST-005).
+# Off while ARCHIVE_S3_PREFIX is empty: the databases then run as PostgreSQL's own
+# image starts them. On, all six values and our DATABASE_IMAGE are needed.
+x-archive: &archive
+  ARCHIVE_S3_PREFIX: ${ARCHIVE_S3_PREFIX:-}
+  ARCHIVE_S3_ENDPOINT: ${ARCHIVE_S3_ENDPOINT:-}
+  ARCHIVE_S3_REGION: ${ARCHIVE_S3_REGION:-}
+  ARCHIVE_S3_KEY_ID: ${ARCHIVE_S3_KEY_ID:-}
+  ARCHIVE_S3_SECRET: ${ARCHIVE_S3_SECRET:-}
+  ARCHIVE_ENCRYPTION_KEY: ${ARCHIVE_ENCRYPTION_KEY:-}
+  # Optional: told every 10 minutes that all is well, at this address with -iam-db or -identity-db behind it.
+  ARCHIVE_SIGNAL_URL: ${ARCHIVE_SIGNAL_URL:-}
+  ARCHIVE_CHECK_SECONDS: ${ARCHIVE_CHECK_SECONDS:-600}
+  # Here the database fills its whole volume, so rebuilding a minute happens outside it.
+  ARCHIVE_LIVE: /var/lib/postgresql/data
+  ARCHIVE_WORK: /var/tmp/go-back
+
 services:
   iam-db:
-    image: postgres:17.12@sha256:1b1eb5b6a5814539681da4115da7c68dba070af277f94e0a771b05d3b2ff4b3a
+    image: ${DATABASE_IMAGE:-postgres:17.12@sha256:1b1eb5b6a5814539681da4115da7c68dba070af277f94e0a771b05d3b2ff4b3a}
+    entrypoint: ["bash", "/opt/accesslobby/single.sh"]
+    # PostgreSQL's own signal for a quick, clean stop; our image has another for Patroni.
+    stop_signal: SIGINT
     restart: unless-stopped
     logging: *logging
     environment:
+      <<: *archive
+      DATABASE_NAME: keycloak
+      ARCHIVE_USER: keycloak
+      ARCHIVE_FOLDER: iam-db
       POSTGRES_DB: keycloak
       POSTGRES_USER: keycloak
       POSTGRES_PASSWORD: ${IAM_DB_PASSWORD:?}
-    volumes: [iam_data:/var/lib/postgresql/data]
+    volumes:
+      - iam_data:/var/lib/postgresql/data
+      - ./infra/production/database:/opt/accesslobby:ro
     mem_limit: 768m
     memswap_limit: 768m
     cpus: 1.0
-    networks: [backend]
+    networks: [backend, archive-egress]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U keycloak -d keycloak"]
       interval: 10s
@@ -36,18 +62,27 @@ services:
       start_interval: 1s
 
   identity-db:
-    image: postgres:17.12@sha256:1b1eb5b6a5814539681da4115da7c68dba070af277f94e0a771b05d3b2ff4b3a
+    image: ${DATABASE_IMAGE:-postgres:17.12@sha256:1b1eb5b6a5814539681da4115da7c68dba070af277f94e0a771b05d3b2ff4b3a}
+    entrypoint: ["bash", "/opt/accesslobby/single.sh"]
+    # PostgreSQL's own signal for a quick, clean stop; our image has another for Patroni.
+    stop_signal: SIGINT
     restart: unless-stopped
     logging: *logging
     environment:
+      <<: *archive
+      DATABASE_NAME: accesslobby
+      ARCHIVE_USER: accesslobby
+      ARCHIVE_FOLDER: identity-db
       POSTGRES_DB: accesslobby
       POSTGRES_USER: accesslobby
       POSTGRES_PASSWORD: ${IDENTITY_DB_PASSWORD:?}
-    volumes: [identity_data:/var/lib/postgresql/data]
+    volumes:
+      - identity_data:/var/lib/postgresql/data
+      - ./infra/production/database:/opt/accesslobby:ro
     mem_limit: 512m
     memswap_limit: 512m
     cpus: 1.0
-    networks: [backend]
+    networks: [backend, archive-egress]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U accesslobby -d accesslobby"]
       interval: 10s
@@ -230,7 +265,10 @@ services:
       WEB_BASE_URL: ${WEB_BASE_URL:?}
       # Plans and invoices (BILL-001). Off unless exactly "true", which needs the owner's prices and yes.
       BILLING_ENABLED: ${BILLING_ENABLED:-false}
+      ACCOUNT_MERGE_ENABLED: ${ACCOUNT_MERGE_ENABLED:-false}
       AUTHORITY_NOTICES_ENABLED: ${AUTHORITY_NOTICES_ENABLED:-false}
+      # OWN-005: moving an organization's app; off unless set.
+      APPLICATION_MOVES_ENABLED: ${APPLICATION_MOVES_ENABLED:-false}
       API_PUBLIC_ORIGIN: ${API_PUBLIC_ORIGIN:-}
       # The registered service that may send identity and business check results (VER-001). Empty: nobody may.
       VERIFICATION_SERVICE_ID: ${VERIFICATION_SERVICE_ID:-}
@@ -373,6 +411,9 @@ services:
     environment:
       HOSTNAME: 0.0.0.0
       PORT: "3000"
+      # Longer than the 90 seconds Traefik keeps an idle connection. If the website hung up
+      # first, a form sent at that moment would be lost with a 502 (lesson 128).
+      KEEP_ALIVE_TIMEOUT: "95000"
       WEB_BASE_URL: ${WEB_BASE_URL:?}
       OIDC_ISSUER: ${OIDC_ISSUER:?}
       OIDC_CLIENT_ID: accesslobby-web
@@ -386,6 +427,7 @@ services:
       OUTSIDE_APPS_ENABLED: ${OUTSIDE_APPS_ENABLED:-false}
       # Plans and invoices (BILL-001). Off unless exactly "true", which needs the owner's prices and yes.
       BILLING_ENABLED: ${BILLING_ENABLED:-false}
+      ACCOUNT_MERGE_ENABLED: ${ACCOUNT_MERGE_ENABLED:-false}
       OUTSIDE_SIGN_IN_ORIGIN: ${OUTSIDE_SIGN_IN_ORIGIN:-}
     mem_limit: 512m
     memswap_limit: 512m
@@ -430,6 +472,13 @@ networks:
   mail-egress:
     driver: bridge
     internal: false
+  # The databases' outbound connection to the storage in another region. Nothing else joins it.
+  archive-egress:
+    driver: bridge
+    internal: false
+    ipam:
+      config:
+        - subnet: ${ARCHIVE_EGRESS_SUBNET:-10.213.53.0/28}
 volumes:
   iam_data:
   identity_data:

@@ -17,6 +17,7 @@ import { protectedSuspensionClients } from './suspend-app.js';
  */
 export const entryRequestContract = 'accesslobby.entry-request.v0.1' as const;
 export const entryRequestsContract = 'accesslobby.entry-requests.v0.1' as const;
+export const myEntryRequestsContract = 'accesslobby.my-entry-requests.v0.1' as const;
 export const entryRequestDays = 30;
 export const askAgainHours = 24;
 export const openEntryRequestLimit = 20;
@@ -27,7 +28,7 @@ interface AppRow { id: string; client_id: string; name: string; status: string; 
   redirect_uri: string; owner_person_id: string; owner_organization_id: string | null }
 const columns = 'id,client_id,name,status,trust_class,admission,signup_open,redirect_uri,owner_person_id,owner_organization_id';
 /** Still waiting: not declined, not older than 30 days, and no grant since. */
-const waiting = `r.declined_at IS NULL AND r.requested_at>clock_timestamp()-make_interval(days => ${entryRequestDays})
+export const waitingEntryRequest = `r.declined_at IS NULL AND r.requested_at>clock_timestamp()-make_interval(days => ${entryRequestDays})
   AND NOT EXISTS (SELECT 1 FROM application_grants g WHERE g.application_id=r.application_id AND g.person_id=r.person_id
     AND (g.granted_at>=r.requested_at OR g.status='active' AND (g.expires_at IS NULL OR g.expires_at>clock_timestamp())))`;
 
@@ -77,7 +78,7 @@ export class ApplicationEntryRequestStore {
           AND (g.expires_at IS NULL OR g.expires_at>clock_timestamp())) AS let_in,
         EXISTS (SELECT 1 FROM application_members m WHERE m.application_id=a.id AND m.person_id=$2) AS member,
         (SELECT l.launch_url FROM application_launches l WHERE l.application_id=a.id) AS launch_url,
-        (${waiting}) AS waiting,r.name,r.requested_at,r.declined_at,r.declined_at+make_interval(hours => ${askAgainHours}) AS ask_again_at,
+        (${waitingEntryRequest}) AS waiting,r.name,r.requested_at,r.declined_at,r.declined_at+make_interval(hours => ${askAgainHours}) AS ask_again_at,
         COALESCE(r.declined_at+make_interval(hours => ${askAgainHours})<=clock_timestamp(),true) AS may_ask
       FROM applications a LEFT JOIN application_entry_requests r ON r.application_id=a.id AND r.person_id=$2 WHERE a.id=$1`, [app.id, personId])).rows[0]!;
     const open = app.admission === 'authenticated_open' && (app.signup_open || row.member);
@@ -103,12 +104,34 @@ export class ApplicationEntryRequestStore {
       if (now.state === 'waiting') {
         await db.query('UPDATE application_entry_requests SET name=$3 WHERE application_id=$1 AND person_id=$2', [app.id, personId, name]);
       } else if (now.state === 'can_ask') {
-        const open = await db.query<{ n: number }>(`SELECT count(*)::int AS n FROM application_entry_requests r WHERE r.person_id=$1 AND ${waiting}`, [personId]);
+        const open = await db.query<{ n: number }>(`SELECT count(*)::int AS n FROM application_entry_requests r WHERE r.person_id=$1 AND ${waitingEntryRequest}`, [personId]);
         if (open.rows[0]!.n >= openEntryRequestLimit) return fail(429, 'too_many_entry_requests');
         await db.query(`INSERT INTO application_entry_requests(application_id,person_id,name) VALUES($1,$2,$3) ON CONFLICT (application_id,person_id)
           DO UPDATE SET name=EXCLUDED.name,requested_at=clock_timestamp(),declined_at=NULL`, [app.id, personId, name]);
       } else return fail(409, now.state === 'open' ? 'entry_already_open' : now.state === 'declined' ? 'entry_request_declined' : 'application_signup_closed');
       return this.view(db, app, personId);
+    });
+  }
+
+  /** A question belongs to the person who asked, so they can take it back. The row goes, and the typed name with it. */
+  async withdraw(personId: string, clientId: string, auth: AuthenticatedSubject) {
+    return this.asker(personId, clientId, auth, async (db, app) => {
+      const gone = await db.query(`DELETE FROM application_entry_requests r WHERE r.application_id=$1 AND r.person_id=$2 AND ${waitingEntryRequest}`, [app.id, personId]);
+      if (!gone.rowCount) return fail(409, 'entry_request_not_waiting');
+      return this.view(db, app, personId);
+    });
+  }
+
+  /** Everything this person still waits for, newest first, so a question can be found again without its link. */
+  async waiting(personId: string, auth: AuthenticatedSubject) {
+    if (auth.client !== 'accesslobby-web') return fail(403, 'first_party_only');
+    return this.transaction(async db => {
+      await lockRequestAuthentication(db, personId, auth);
+      const rows = (await db.query<{ client_id: string; name: string; requested_at: Date }>(`SELECT a.client_id,a.name,r.requested_at
+        FROM application_entry_requests r JOIN applications a ON a.id=r.application_id
+        WHERE r.person_id=$1 AND a.status='active' AND a.trust_class='first_party' AND a.admission='grant_required' AND NOT a.test_only
+          AND ${waitingEntryRequest} ORDER BY r.requested_at DESC,a.id LIMIT ${openEntryRequestLimit}`, [personId])).rows;
+      return { contract: myEntryRequestsContract, waiting: rows.map(row => ({ clientId: row.client_id, name: row.name, requestedAt: row.requested_at.toISOString() })) };
     });
   }
 
@@ -131,7 +154,7 @@ export class ApplicationEntryRequestStore {
   list(manager: string, appId: string, auth: AuthenticatedSubject) {
     return this.managed(manager, appId, auth, async (db, app) => {
       const rows = (await db.query<{ person_id: string; name: string; requested_at: Date }>(`SELECT r.person_id,r.name,r.requested_at FROM application_entry_requests r
-        JOIN persons p ON p.id=r.person_id AND p.status='active' WHERE r.application_id=$1 AND ${waiting} ORDER BY r.requested_at,r.person_id LIMIT $2`,
+        JOIN persons p ON p.id=r.person_id AND p.status='active' WHERE r.application_id=$1 AND ${waitingEntryRequest} ORDER BY r.requested_at,r.person_id LIMIT $2`,
       [app.id, listLimit + 1])).rows;
       const named = (await db.query<{ person_id: string; name: string }>(`SELECT r.person_id,r.name FROM application_entry_requests r
         JOIN application_grants g ON g.application_id=r.application_id AND g.person_id=r.person_id AND g.granted_at>=r.requested_at
@@ -147,7 +170,7 @@ export class ApplicationEntryRequestStore {
     if (!validId(personId)) return fail(404, 'entry_request_not_found');
     return this.managed(manager, appId, auth, async (db, app) => {
       const changed = await db.query(`UPDATE application_entry_requests r SET name=NULL,declined_at=clock_timestamp()
-        WHERE r.application_id=$1 AND r.person_id=$2 AND ${waiting}`, [app.id, personId]);
+        WHERE r.application_id=$1 AND r.person_id=$2 AND ${waitingEntryRequest}`, [app.id, personId]);
       if (!changed.rowCount) return fail(404, 'entry_request_not_found');
       await db.query(`INSERT INTO application_events(application_id,actor_person_id,target_person_id,action)
         VALUES($1,$2,$3,'application.entry_declined')`, [app.id, manager, personId]);

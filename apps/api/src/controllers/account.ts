@@ -4,8 +4,8 @@ import { accountExportFilename } from '../account-export.js';
 import { accountSessionQuery } from '../account-session-query.js';
 import {
   accountSessions, accountConnections, accountResponsibilities, accountExport, accountDeletion,
-  accountRecovery, accountDevices, organizationChoices, accountApplicationAccess, sharingRecord,
-  verificationResults, termsAcceptance, personAgents
+  accountRecovery, accountMerges, accountDevices, organizationChoices, accountApplicationAccess, sharingRecord,
+  verificationResults, termsAcceptance, personAgents, applicationMoves
 } from '../services.js';
 import { RequestHandling } from './request-handling.js';
 
@@ -33,6 +33,15 @@ export class AccountController extends RequestHandling {
     }, true);
   }
 
+  /** OWN-005: apps that an organization offers to move to the signed-in person. */
+  @Get('v1/account/application-moves')
+  accountApplicationMoves(@Req() req: any, @Res() res: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => {
+      if (Object.keys(req.query).length) throw new OperatorError(400, 'invalid_application_moves_query');
+      return applicationMoves.forPerson(id, actor);
+    }, true);
+  }
+
   /** What the signed-in person looks after in AccessLobby, in one read. */
   @Get('v1/account/responsibilities')
   accountResponsibilityList(@Req() req: any, @Res() res: any) {
@@ -53,6 +62,57 @@ export class AccountController extends RequestHandling {
       res.setHeader('x-content-type-options', 'nosniff');
       return res.status(200).json(value);
     }, 'expensive-export');
+  }
+
+  /** MRG-001: joining two accounts of the same person. */
+  @Get('v1/account/merge')
+  accountMergeStatus(@Req() req: any, @Res() res: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => {
+      if (Object.keys(req.query).length) throw new OperatorError(400, 'invalid_account_merge_query');
+      return accountMerges.status(id, actor);
+    }, true);
+  }
+
+  @Post('v1/account/merge/start')
+  @HttpCode(200)
+  accountMergeStart(@Req() req: any, @Res() res: any, @Body() body: unknown) {
+    return this.withPerson(req, res, (id, _requestId, actor) => accountMerges.start(id, actor, body), true);
+  }
+
+  @Post('v1/account/merge/join')
+  @HttpCode(200)
+  accountMergeJoin(@Req() req: any, @Res() res: any, @Body() body: unknown) {
+    return this.withPerson(req, res, (id, _requestId, actor) => accountMerges.join(id, actor, body), true);
+  }
+
+  @Post('v1/account/merge/confirm')
+  @HttpCode(200)
+  accountMergeConfirm(@Req() req: any, @Res() res: any, @Body() body: unknown) {
+    return this.withPerson(req, res, (id, _requestId, actor) => accountMerges.confirm(id, actor, body), true);
+  }
+
+  @Post('v1/account/merge/stop')
+  @HttpCode(200)
+  accountMergeStop(@Req() req: any, @Res() res: any, @Body() body: unknown) {
+    return this.withPerson(req, res, (id, _requestId, actor) => accountMerges.stop(id, actor, body), true);
+  }
+
+  @Post('v1/account/merge/undo')
+  @HttpCode(200)
+  accountMergeUndo(@Req() req: any, @Res() res: any, @Body() body: unknown) {
+    return this.withPerson(req, res, (id, _requestId, actor) => accountMerges.undo(id, actor, body), true);
+  }
+
+  /** For the account that a merge closed: every other route refuses it. */
+  @Get('v1/account/merge/closed')
+  accountMergeClosedStatus(@Req() req: any, @Res() res: any) {
+    return this.withClosedAccount(req, res, (id, actor) => accountMerges.closedStatus(id, actor));
+  }
+
+  @Post('v1/account/merge/closed/undo')
+  @HttpCode(200)
+  accountMergeClosedUndo(@Req() req: any, @Res() res: any, @Body() body: unknown) {
+    return this.withClosedAccount(req, res, (id, actor) => accountMerges.undoClosed(id, actor, body));
   }
 
   /** DAT-001: the person's own AccessLobby account deletion request. */

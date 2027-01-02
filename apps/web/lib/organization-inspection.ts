@@ -13,7 +13,7 @@ export type OrganizationInvitation = { id: string; personId: string; invitedByPe
   status: 'pending' | 'accepted' | 'declined' | 'revoked'; expiresAt: string; createdAt: string; decidedAt: string | null; pendingExpired: boolean };
 export type OrganizationEvent = { id: string; actorPersonId: string; targetPersonId: string | null; action: keyof typeof organizationEventLabels; occurredAt: string };
 export type OrganizationInspectionPage<T> = { organizationId: string; items: T[]; nextCursor: string | null };
-export type OrganizationMemberFilters = { membershipStatus?: 'active' | 'left' | 'removed'; role?: 'owner' | 'administrator' | 'member'; personIdPrefix?: string };
+export type OrganizationMemberFilters = { membershipStatus?: 'active' | 'left' | 'removed'; role?: 'owner' | 'administrator' | 'member'; personIdPrefix?: string; name?: string };
 
 export const organizationEventLabels = {
   'organization.created': 'Organization created', 'invitation.created': 'Invitation created', 'invitation.accepted': 'Invitation accepted',
@@ -22,6 +22,10 @@ export const organizationEventLabels = {
   'staff_import.key_created': 'Staff import key created', 'staff_import.key_ended': 'Staff import key ended',
   'staff_import.invited': 'Invited by staff import', 'staff_import.removed': 'Stopped by staff import',
   'membership.left': 'Member left', 'membership.removed': 'Member removed', 'organization.type_declared': 'Organization type set',
+  'membership.leaving_announced': 'Administrator said they are leaving', 'membership.leaving_withdrawn': 'Administrator stays after all',
+  'organization.owner_requested': 'New owner requested', 'organization.owner_request_proven': 'New owner request proven',
+  'organization.owner_request_withdrawn': 'New owner request withdrawn', 'organization.owner_request_objected': 'New owner request stopped by a colleague',
+  'organization.owner_request_ended': 'New owner request ended: an owner signed in', 'organization.owner_change_undone': 'New owner undone by the earlier owner',
   'organization.type_cleared': 'Organization type cleared', 'organization.category_changed': 'Business category changed',
   'organization.contact_changed': 'Contact changed',
   'organization.member_list_changed': 'Who sees the member list changed',
@@ -46,11 +50,12 @@ export function parseOrganizationMemberFilters(source: unknown): OrganizationMem
   if (!record(source) || ![Object.prototype, null].includes(Object.getPrototypeOf(source))) return null;
   const filters: OrganizationMemberFilters = {};
   for (const [key, value] of Object.entries(source)) {
-    if (!['membershipStatus', 'role', 'personIdPrefix'].includes(key) || typeof value !== 'string') return null;
+    if (!['membershipStatus', 'role', 'personIdPrefix', 'name'].includes(key) || typeof value !== 'string') return null;
     if (!value) continue;
     if (key === 'membershipStatus' && (value === 'active' || value === 'left' || value === 'removed')) filters.membershipStatus = value;
     else if (key === 'role' && (value === 'owner' || value === 'administrator' || value === 'member')) filters.role = value;
     else if (key === 'personIdPrefix' && personPrefix(value.toLowerCase())) filters.personIdPrefix = value.toLowerCase();
+    else if (key === 'name' && [...value.trim()].length >= 2 && [...value].length <= 80 && !/[\x00-\x1f\x7f]/.test(value)) filters.name = value.trim();
     else return null;
   }
   return filters;
@@ -58,7 +63,7 @@ export function parseOrganizationMemberFilters(source: unknown): OrganizationMem
 
 export function parseOrganizationInspectionQuery(source: unknown): { section: OrganizationSection; after?: string; filters: OrganizationMemberFilters } | null {
   if (!record(source) || ![Object.prototype, null].includes(Object.getPrototypeOf(source)) ||
-      Object.keys(source).some(key => !['section', 'after', 'membershipStatus', 'role', 'personIdPrefix'].includes(key))) return null;
+      Object.keys(source).some(key => !['section', 'after', 'membershipStatus', 'role', 'personIdPrefix', 'name'].includes(key))) return null;
   const section = organizationSection(source.section);
   if (!section || (source.after !== undefined && !(section === 'events' ? eventId(source.after) : adminUuid(source.after)))) return null;
   const memberFields = Object.fromEntries(Object.entries(source).filter(([key]) => key !== 'section' && key !== 'after'));
@@ -107,13 +112,14 @@ export function parseOrganizationMembers(value: unknown, organizationId: string,
       joinedAt: item.joinedAt, endedAt: item.endedAt };
   });
   if (!parsed) return null;
-  let previous = typeof after === 'string' ? after.toLowerCase() : '';
+  // Rows come in the order of names, so only a repeated row can be checked here.
+  const seen = new Set(typeof after === 'string' ? [after.toLowerCase()] : []);
   for (const item of parsed.items) {
-    if (item.personId !== item.personId.toLowerCase() || item.personId <= previous ||
+    if (item.personId !== item.personId.toLowerCase() || seen.has(item.personId) ||
         (filters.membershipStatus !== undefined && item.membershipStatus !== filters.membershipStatus) ||
         (filters.role !== undefined && item.role !== filters.role) ||
         (filters.personIdPrefix !== undefined && !item.personId.startsWith(filters.personIdPrefix))) return null;
-    previous = item.personId;
+    seen.add(item.personId);
   }
   return parsed;
 }

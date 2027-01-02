@@ -7,9 +7,9 @@ import { parseMemberChangeQuery } from '../member-changes.js';
 import { parseInviterName } from '../inviter-name.js';
 import {
   organizations, organizationWorkspace, organizationUnits, emailInvitations, staffImport,
-  organizationContacts, organizationMemberNames, memberChanges, departures, unitAppRules,
-  staffScim, organizationDirectory, applicationTransfers, organizationInstallations, organizationAccess,
-  accessReport, ruleRenewals, organizationNotices, jobRules, externalParticipants,
+  organizationContacts, organizationMemberNames, memberChanges, departures, unitAppRules, ownerRequests, organizationLeaving,
+  staffScim, organizationDirectory, applicationTransfers, applicationMoves, organizationInstallations, organizationAccess,
+  accessReport, ruleRenewals, organizationNotices, organizationMerges, jobRules, externalParticipants,
   companyApps, invitationLinks, companyChecks, billing
 } from '../services.js';
 import { RequestHandling } from './request-handling.js';
@@ -20,6 +20,12 @@ export class OrganizationsController extends RequestHandling {
   @Get('v1/contexts')
   contexts(@Req() req: any, @Res() res: any) {
     return this.withPerson(req, res, (id, _requestId, actor) => organizations.list(id, actor), true);
+  }
+
+  /** ORG-003: answers a member while the organization is suspended too, when nothing else about it does. */
+  @Get('v1/organizations/:organizationId/standing')
+  organizationStanding(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => organizations.standing(id, this.id(orgId), actor), true);
   }
 
   // AIC-001: the AI switch, its monthly limit and spending, and the texts it writes.
@@ -91,6 +97,11 @@ export class OrganizationsController extends RequestHandling {
     return this.withPerson(req, res, (id, _requestId, actor) => applicationTransfers.incoming(id, orgId, actor), true);
   }
 
+  @Get('v1/organizations/:organizationId/application-moves')
+  organizationApplicationMoves(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => applicationMoves.forOrganization(id, orgId, actor), true);
+  }
+
   @Get('v1/organizations/:organizationId/installations')
   organizationInstallationList(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string) {
     return this.withPerson(req, res, (id, _requestId, actor) => organizationInstallations.forOrganization(id, orgId, actor), true);
@@ -124,6 +135,18 @@ export class OrganizationsController extends RequestHandling {
   @Get('v1/organizations/:organizationId/notices')
   organizationNoticeList(@Req() req: any, @Res() res: any, @Param('organizationId') organizationId: string) {
     return this.withPerson(req, res, (id, _requestId, actor) => organizationNotices.notices(id, organizationId, actor), true);
+  }
+
+  // MRG-001: a member is joining two accounts. Owners can stop it, or agree to the higher role.
+  @Get('v1/organizations/:organizationId/account-merges')
+  organizationAccountMerges(@Req() req: any, @Res() res: any, @Param('organizationId') organizationId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => organizationMerges.list(id, organizationId, actor), true);
+  }
+
+  @Post('v1/organizations/:organizationId/account-merges/:mergeId')
+  @HttpCode(200)
+  organizationAccountMergeDecision(@Req() req: any, @Res() res: any, @Param('organizationId') organizationId: string, @Param('mergeId') mergeId: string, @Body() body: unknown) {
+    return this.withPerson(req, res, (id, _requestId, actor) => organizationMerges.decide(id, organizationId, mergeId, body, actor), true);
   }
 
   // GUEST-001: guests and suppliers with a sponsor and an end date.
@@ -297,6 +320,31 @@ export class OrganizationsController extends RequestHandling {
   @HttpCode(200)
   applyMemberChanges(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string, @Body() body: unknown) {
     return this.withPerson(req, res, (id, _requestId, actor) => memberChanges.apply(id, this.id(orgId), body, actor), true);
+  }
+
+  /** OWN-003: an administrator asks to become an owner because the owner is gone; the others see it and can object. */
+  @Get('v1/organizations/:organizationId/owner-request')
+  ownerRequest(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => ownerRequests.status(id, this.id(orgId), actor), true);
+  }
+
+  @Post('v1/organizations/:organizationId/owner-request')
+  @HttpCode(200)
+  askForOwnership(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string, @Body() body: unknown) {
+    return this.withPerson(req, res, (id, _requestId, actor) => ownerRequests.ask(id, this.id(orgId), body, actor), true);
+  }
+
+  @Post('v1/organizations/:organizationId/owner-request/actions')
+  @HttpCode(200)
+  ownerRequestAction(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string, @Body() body: unknown) {
+    return this.withPerson(req, res, (id, _requestId, actor) => ownerRequests.act(id, this.id(orgId), body, actor), true);
+  }
+
+  /** OWN-004: an administrator announces that they leave, or takes it back. */
+  @Post('v1/organizations/:organizationId/leaving')
+  @HttpCode(200)
+  announceLeaving(@Req() req: any, @Res() res: any, @Param('organizationId') orgId: string, @Body() body: unknown) {
+    return this.withPerson(req, res, (id, _requestId, actor) => organizationLeaving.announce(id, this.id(orgId), body, actor), true);
   }
 
   /** LEAVE-001: who left, and for each app whether it is closed, waiting or cannot be confirmed. */

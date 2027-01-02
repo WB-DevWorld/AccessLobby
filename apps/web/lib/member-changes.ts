@@ -8,11 +8,16 @@ import { workspaceHref, workspacePath, workspaceUuid, type OrganizationRole } fr
 /** MBR-001: see what removing people or changing their role does, then confirm. */
 export const memberChangeLimit = 25;
 export type MemberChange = 'remove' | OrganizationRole;
-export type MemberChangeBlock = 'not_a_member' | 'permission' | 'last_owner' | 'no_change' | 'person_unavailable' | 'yourself';
+export type MemberChangeBlock = 'not_a_member' | 'permission' | 'last_owner' | 'no_change' | 'person_unavailable' | 'yourself' |
+  'managers_required' | 'earlier_owner';
 export type MemberChangePerson = { personId: string; role: OrganizationRole | null; joinedAt: string | null; blocked: MemberChangeBlock | null;
   invitationsWithdrawn: number; stopsManagingApps: boolean; unitsLeft: string[]; entryEnds: string[]; companyAccess: { application: string; permission: string }[] };
 export type MemberChangePreview = { viewerRole: OrganizationRole; change: MemberChange; people: MemberChangePerson[];
-  organizationApps: { total: number; names: string[] } };
+  organizationApps: { total: number; names: string[] };
+  /** OWN-004: when you may leave without a replacement, because you announced it. */
+  leavesFrom: string | null;
+  /** OWN-006: after this change one owner is left, and the organization gets a date for naming another. */
+  oneOwnerLeft: boolean };
 
 export const memberChangeLabels: Record<MemberChange, string> = { remove: 'Remove from the organization', member: 'Make member',
   administrator: 'Make administrator', owner: 'Make owner' };
@@ -20,6 +25,8 @@ export const memberChangeBlocks: Record<MemberChangeBlock, string> = {
   not_a_member: 'Not a member now.', permission: 'Your role cannot make this change.', yourself: 'You cannot include yourself in a group change.',
   last_owner: 'The organization would have no owner. Make someone else an owner first.', no_change: 'Already has this role.',
   person_unavailable: 'This account is suspended, so its role cannot change. You can remove it.',
+  managers_required: 'Your organization would have too few people who can manage it. From three people on, it needs an owner and at least two administrators.',
+  earlier_owner: 'This owner came back after a request for a new owner and can still undo it, so nobody else can change their role yet.',
 };
 /** ASSIGN-001 capabilities in words. A code this release does not know is shown as it is. */
 export const capabilityLabels: Record<string, string> = { finance: 'Finance', 'sales.read': 'See sales', 'project.read': 'See projects',
@@ -46,7 +53,9 @@ export function memberChangeHref(organizationId: string, value: { change: Member
 export function parseMemberChangePreview(value: unknown, organizationId: string, asked: { change: MemberChange; people: string[] }): MemberChangePreview | null {
   if (!record(value) || value.contract !== contract || value.organizationId !== organizationId || !role(value.viewerRole) || value.change !== asked.change ||
       !Array.isArray(value.people) || value.people.length !== asked.people.length || !record(value.organizationApps) ||
-      !count(value.organizationApps.total) || !Array.isArray(value.organizationApps.names) || !value.organizationApps.names.every(text)) return null;
+      !count(value.organizationApps.total) || !Array.isArray(value.organizationApps.names) || !value.organizationApps.names.every(text) ||
+      !(value.leavesFrom === undefined || typeof value.leavesFrom === 'string' && Number.isFinite(Date.parse(value.leavesFrom))) ||
+      !(value.oneOwnerLeft === undefined || value.oneOwnerLeft === true)) return null;
   const people: MemberChangePerson[] = [];
   for (const [index, item] of value.people.entries()) {
     if (!record(item) || item.personId !== asked.people[index] || !(item.role === null || role(item.role)) ||
@@ -58,7 +67,8 @@ export function parseMemberChangePreview(value: unknown, organizationId: string,
       invitationsWithdrawn: item.invitationsWithdrawn, stopsManagingApps: item.stopsManagingApps, unitsLeft: item.unitsLeft, entryEnds: item.entryEnds,
       companyAccess: item.companyAccess.map(entry => ({ application: entry.application as string, permission: entry.permission as string })) });
   }
-  return { viewerRole: value.viewerRole, change: asked.change, people, organizationApps: { total: value.organizationApps.total, names: value.organizationApps.names } };
+  return { viewerRole: value.viewerRole, change: asked.change, people, organizationApps: { total: value.organizationApps.total, names: value.organizationApps.names },
+    leavesFrom: value.leavesFrom as string | undefined ?? null, oneOwnerLeft: value.oneOwnerLeft === true };
 }
 
 export async function loadMemberChangePreview(organizationId: string, asked: { change: MemberChange; people: string[] },
@@ -75,7 +85,7 @@ export async function loadMemberChangePreview(organizationId: string, asked: { c
 
 const headers = { 'cache-control': 'private, no-store, max-age=0', 'x-content-type-options': 'nosniff' };
 const error = (message: string, status: number) => actionFailurePage(message, status, headers);
-const knownErrors = new Set(['last_owner', 'stale_member_role', 'member_change_blocked', 'membership_permission_denied', 'member_not_found', 'organization_not_found']);
+const knownErrors = new Set(['last_owner', 'managers_required', 'earlier_owner_protected', 'stale_member_role', 'member_change_blocked', 'membership_permission_denied', 'member_not_found', 'organization_not_found']);
 type Dependencies = { getIdentity: () => Promise<CurrentIdentityResult>; api: (path: string, init: { method: string; body: object }) => Promise<Response> };
 
 /** Native confirm form. Each `person` value is `<id>:<role the page showed>`. */

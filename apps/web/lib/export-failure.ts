@@ -7,7 +7,7 @@ const messages: Record<string, { title: string; description: string }> = {
   account_access_denied: { title: 'This download is not available to you', description: 'Your account cannot download this file.' },
   operator_access_denied: { title: 'Operator access required', description: 'This account cannot download operator history.' },
   application_not_found: { title: 'App not found', description: 'This app is unavailable to you.' },
-  application_grants_unavailable: { title: 'Entry grants are not available', description: 'Entry grants can be downloaded only for an active, restricted first-party app.' },
+  application_grants_unavailable: { title: 'Entry grants are not available', description: 'There is a list to download only while the app is on and its entry rule lets people in one by one.' },
   invalid_grant_export_query: { title: 'Use the download link on the page', description: 'This download link is not valid. Return to the page and use its download link.' },
   invalid_audit_query: { title: 'Check the history filters', description: 'The filters for this download are not valid. Return to operator history and check them.' },
   invalid_account_export_query: { title: 'Use the download link on the page', description: 'This download link is not valid. Return to your identity page and use “Download my data”.' },

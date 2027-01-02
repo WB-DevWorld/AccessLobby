@@ -16,6 +16,21 @@ A scheduled Claude task checks this once a day and adds every eligible pull requ
 
 The task merges with its own GitHub access, not a workflow token. GitHub starts no CI or publish run for a merge requested with a workflow's `GITHUB_TOKEN`, so an auto-merge workflow would leave main untested and unpublished.
 
+## The Java scanner exception
+
+`infra/security/image-audit-exceptions.json` lets one known false alarm pass: CVE-2026-91403 in the Java of the Keycloak image. The daily task renews it when 7 days or less are left, under the owner's standing approval ([DEP-003](../handoff/decisions/DEP-003.md)):
+
+1. Read [Red Hat's page](https://access.redhat.com/security/cve/CVE-2026-91403). It must still say that no Java update is planned and that the fix is `ca-certificates`.
+2. In the Keycloak image that `infra/keycloak/Dockerfile` pins, check that "emSign ECC Root CA - G3" is in neither trust list: `/etc/pki/ca-trust/extracted/java/cacerts` and `/etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem`. "emSign Root CA - G1" is another certificate and stays.
+3. If both hold, set `recorded` and the `reviewer` date to today and `expires` to at most 30 days later, and update the justification. Merge it as a normal reviewed change, before the old date.
+4. Tell the owner that it is renewed, until when, and anything that changed.
+
+If either check fails, don't renew: ask the owner. If a new image no longer gives the warning, remove the entry.
+
+## When the audit says `database_not_fresh`
+
+Trivy's public vulnerability database is older than 24 hours, or its Java database older than 72 hours. It is no pull request's fault, and a re-run does not help until a new one is published. Read the publishing date in the annotation `org.opencontainers.image.created` on the manifests of `ghcr.io/aquasecurity/trivy-db:2` and `trivy-java-db:1`. Wait for a newer one, then re-run the failed jobs. Loosening the limit is the owner's decision. The owner allowed it once, until 6 January 2027, 00:00 UTC ([DEP-004](../handoff/decisions/DEP-004.md)); remove those lines from `infra/scripts/container_image_audit.py` after that date.
+
 ## Everything else
 
 | Update | What to do |

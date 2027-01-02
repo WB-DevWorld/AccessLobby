@@ -1,10 +1,11 @@
+import { notLegalOwner, whySecondOwner } from '@/lib/second-owner';
 import { ActionForm } from '@/components/action-form';
 import { OwnNameField } from '@/components/member-name';
 import { AvailabilityPanel, DataRow, StatusBadge, SurfaceCard } from '@/components/ui';
 import { organizationTypeLabel, organizationTypeOptions, typeStatusDetails, typeStatusLabels, type OrganizationProfile } from '@/lib/organization-profile';
 
 /** Optional type select and category input shared by the create and owner forms. */
-function OrganizationTypeFields({ prefix, profile }: { prefix: string; profile?: OrganizationProfile }) {
+function OrganizationTypeFields({ prefix, profile }: { prefix: string; profile?: Pick<OrganizationProfile, 'organizationType' | 'businessCategory'> }) {
   return <>
     <label htmlFor={`${prefix}-type`}>Organization type (optional)</label>
     <select id={`${prefix}-type`} name="organizationType" defaultValue={profile?.organizationType ?? ''} aria-describedby={`${prefix}-type-help`}>
@@ -23,12 +24,17 @@ function OrganizationTypeFields({ prefix, profile }: { prefix: string; profile?:
   </>;
 }
 
-export function OrganizationCreateForm({ suggestedName }: { suggestedName: string | null }) {
+/** With `clientId` the person comes back to that app's choice page (ORG-005). `suggestedType` is only preselected. */
+export function OrganizationCreateForm({ suggestedName, clientId, suggestedType = null }: {
+  suggestedName: string | null; clientId?: string; suggestedType?: OrganizationProfile['organizationType'] }) {
   return <ActionForm action="/organizations/create/action" method="post" className="context-form">
+    {clientId && <input type="hidden" name="clientId" value={clientId} />}
     <label htmlFor="organization-name">Organization name</label>
     <input id="organization-name" name="name" type="text" minLength={2} maxLength={120} required />
     <OwnNameField id="organization-own-name" name="memberName" suggested={suggestedName} />
-    <OrganizationTypeFields prefix="organization-create" />
+    <OrganizationTypeFields prefix="organization-create" profile={{ organizationType: suggestedType, businessCategory: null }} />
+    <p className="hero-note">Every organization needs two owners. Add a second owner, such as a cofounder, within 90 days. Otherwise the organization is frozen until you do. Once it has three people, it also needs two administrators within 30 days, or it cannot add apps. Owners after the first count as administrators here.</p>
+    <p className="hero-note">{whySecondOwner} {notLegalOwner}</p>
     <button className="button button-primary" type="submit">Create organization</button>
   </ActionForm>;
 }

@@ -60,7 +60,9 @@ test('shared sign-out reaches RP-initiated logout when the web cookie expired or
       method: 'POST', body: 'scope=all', headers: { origin, 'content-type': 'application/x-www-form-urlencoded',
         ...(cookie ? { cookie: `al-session=${cookie}; al-context=old` } : {}) } });
     assert.equal((await logout(request(expired, 'https://attacker.example'))).status, 403, 'CSRF origin check remains first');
-    for (const cookie of [expired, 'not-an-encrypted-session', undefined]) {
+    const justExpired = await new EncryptJWT({ accessToken: 'expired-server-only-token' }).setProtectedHeader({ alg: 'dir', enc: 'A256GCM' })
+      .setIssuedAt(now - 900).setExpirationTime(now - 1).encrypt(secret);
+    for (const cookie of [expired, justExpired, 'not-an-encrypted-session', undefined]) {
       const response = await logout(request(cookie));
       assert.equal(response.status, 303);
       const destination = new URL(response.headers.get('location')!);
@@ -167,6 +169,11 @@ test('fixed browser security headers apply to every path, with no-referrer on au
   // Exactly the files the proxy leaves alone get a fixed HTTPS-only header; documents get theirs from the proxy, once.
   assert.deepEqual(rules.filter(rule => rule.headers.some(header => header.key === 'Strict-Transport-Security' && header.value === 'max-age=31536000')).map(rule => rule.source).sort(),
     ['/_next/image/:path*', '/_next/static/:path*', '/favicon.ico', '/icons/:path*', '/manifest.webmanifest', '/offline.html', '/robots.txt', '/sw.js']);
+  const contentType = (source: string) => rules.filter(rule => rule.source === source).flatMap(rule => rule.headers).find(header => header.key === 'Content-Type')?.value;
+  assert.equal(contentType('/robots.txt'), 'text/plain; charset=utf-8');
+  assert.equal(contentType('/sitemap.xml'), 'application/xml; charset=utf-8');
+  assert.equal(contentType('/icons/accesslobby-mark.svg'), 'image/svg+xml; charset=utf-8');
+  assert.equal(nextConfig.images?.unoptimized, true, 'No page uses the picture resizer, so its public address stays off');
 });
 
 test('proxy sends a fresh nonce CSP to Next.js and the browser, and HSTS only for an HTTPS origin', async () => {

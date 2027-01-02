@@ -33,3 +33,22 @@ test('SEC-008: inside one organization a wrong query shows and changes nothing o
     } finally { db.release(); }
   } finally { await f.close(); }
 });
+
+test('SEC-010: every table that names an organization has the rule, or a reason not to', async () => {
+  const f = await openIsolatedDatabase(); try {
+    // Add a new table to a migration that gives it the rule. Only a table that several companies or the public must read belongs here.
+    const without: Record<string, string> = {
+      organization_directory_entries: 'the public directory',
+      organization_invitation_reports: 'written by the person invited and read by operators, never by the company',
+      company_checks: 'reviewers compare companies', organization_sharing_decisions: 'read for the app of another company',
+      external_companies: 'made by operators for outside apps', external_space_applications: 'made by operators for outside apps',
+      verification_results: 'written by the checking service for a person or an organization',
+      sharing_deletions: 'about people of other companies', organization_stop_deletions: 'about people of other companies',
+      member_stop_deletions: 'about people of other companies', person_application_organization_choices: "a person's own choice",
+    };
+    const tables = (await f.pool.query<{ name: string; walled: boolean }>(`SELECT c.relname AS name,c.relrowsecurity AND EXISTS (SELECT 1 FROM pg_policy p
+        WHERE p.polrelid=c.oid AND p.polname='one_organization_at_a_time') AS walled FROM pg_class c JOIN pg_attribute a ON a.attrelid=c.oid
+      WHERE c.relnamespace=current_schema()::regnamespace AND c.relkind='r' AND a.attname='organization_id' AND NOT a.attisdropped ORDER BY 1`)).rows;
+    assert.deepEqual(tables.filter(row => !row.walled).map(row => row.name), Object.keys(without).sort());
+  } finally { await f.close(); }
+});

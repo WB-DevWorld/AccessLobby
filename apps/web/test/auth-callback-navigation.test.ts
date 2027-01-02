@@ -33,6 +33,7 @@ function callback(options: { pending?: Record<string, unknown>; session?: string
       if (name === '@/lib/sign-in-actions') return signInActions;
       if (name === '@/lib/remembered-accounts') return { rememberAccount: async () => {}, rememberedAccountsCookie: () => 'al-accounts' };
       if (name === '@/lib/session-receipt') return { webSessionPayload: () => ({ accessToken: 'owned-access' }) };
+      if (name === '@/lib/account-merge') return { mergeCookie: () => 'al-merge', closedAccountPage: '/accounts/merge/closed', closedCookieSeconds: 600, readClosedMerge: async () => null };
       if (name === '@/lib/account-landing') return { AccountResolutionError,
         resolveAccountSession: async () => { resolutions++; return { destination: '/account' }; } };
       if (name === '@/lib/oidc') return {
@@ -43,7 +44,7 @@ function callback(options: { pending?: Record<string, unknown>; session?: string
           if (options.sessionReadable) return { accessToken: 'still-valid' };
           throw new Error('expired');
         },
-        sessionCookieSeconds: 2592000,
+        sessionCookieSeconds: 2592000, sessionOver: async () => !options.sessionReadable,
         exchange: async () => { exchanges++; return { access_token: 'owned-access', expires_at: Math.floor(Date.now() / 1000) + 300 }; },
         sealUntil: async () => 'owned-new-session',
         clearCookie: (response: NextResponse, name: string) => response.cookies.set(name, '', { maxAge: 0 }),

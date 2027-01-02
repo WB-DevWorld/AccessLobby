@@ -28,6 +28,7 @@ function access(handler: ts.MethodDeclaration, method: string) {
       const budget = (value?: string) => value?.replaceAll("'", '') ?? (method === 'GET' ? 'private-read' : 'invitation-write');
       if (name === 'this.withOperatorPerson') found = `operator ${budget(args[4])}`;
       if (name === 'this.withPerson') found = `${args[3] === 'true' ? 'accesslobby-web' : 'any-client'} ${budget(args[5])}`;
+      if (name === 'this.withClosedAccount') found = `closed-account ${budget()}`;
       if (name === 'this.withSharing') found = `accesslobby-web ${budget()}`;
       if (name === 'this.withCompanyReview') found = `operator ${budget()}`;
       if (name === 'this.withMachine') found = `${args[3] && args[3] !== 'undefined' ? 'machine-or-pass' : 'machine'} ${args[4] ? budget(args[4]) : 'private-read'}`;

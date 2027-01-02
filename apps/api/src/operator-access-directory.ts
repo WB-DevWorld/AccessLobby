@@ -5,6 +5,7 @@ import type { AuthenticatedSubject } from './auth.js';
 import { isCurrentPersonAuthentication } from './identity.js';
 import { OperatorError, validOperatorRole, type OperatorRole } from './operators.js';
 import { validId } from './organizations.js';
+import { afterPerson, nameOrder, nameSearch } from './person-names.js';
 
 export const operatorAccessDirectoryContract = 'accesslobby.operator-directory.v0.1' as const;
 const fail = (status: number, code: string): never => { throw new OperatorError(status, code); };
@@ -16,15 +17,15 @@ function parameters(value: unknown) {
       Object.keys(value).some(key => !['q', 'after', 'role', 'state'].includes(key))) return fail(400, 'invalid_operator_directory_query');
   const query = value as Record<string, unknown>;
   if (Object.values(query).some(item => typeof item !== 'string' || item.length > 120 || /[\x00-\x1f\x7f]/.test(item))) return fail(400, 'invalid_operator_directory_query');
-  const q = typeof query.q === 'string' ? query.q.trim().toLowerCase() : '';
-  if (q && !/^[0-9a-f][0-9a-f-]{3,35}$/.test(q)) return fail(400, 'invalid_operator_directory_query');
+  const q = typeof query.q === 'string' ? query.q.trim() : '';
+  if (q && [...q].length < 2) return fail(400, 'invalid_operator_directory_query');
   const role = query.role || null;
   if (role && !validOperatorRole(role)) return fail(400, 'invalid_operator_directory_query');
   const state = query.state || 'active';
   if (!['active', 'ended', 'revoked', 'all'].includes(state as string)) return fail(400, 'invalid_operator_directory_query');
   const after = query.after || null;
   if (after && !validId(after)) return fail(400, 'invalid_operator_directory_cursor');
-  return { q, role, state, after };
+  return { q: q ? nameSearch(q) : null, prefix: /^[0-9a-f][0-9a-f-]{3,35}$/i.test(q) ? q.toLowerCase() : null, role, state, after };
 }
 
 /** Read existing grants only. This API never confers or changes authority. */
@@ -51,17 +52,17 @@ export class OperatorAccessDirectoryStore {
           !isCurrentPersonAuthentication({ sessionNotBefore: Number(p.session_not_before) }, actor)) return fail(401, 'session_ended');
       const revoked = await db.query('SELECT 1 FROM revoked_oidc_sessions WHERE issuer=$1 AND sid=$2 AND expires_at>clock_timestamp() AND ($3::bigint IS NULL OR ended_at>=to_timestamp($3))', [actor.issuer, actor.sid, actor.authTime ?? null]);
       if (revoked.rowCount) return fail(401, 'session_ended');
-      const { q, role, state, after } = parameters(query);
+      const { q, prefix, role, state, after } = parameters(query);
       const result = await db.query<{ id: string; status: 'active' | 'suspended'; grants: Grant[] }>(`SELECT p.id,p.status,
         json_agg(json_build_object('role',r.role,'grantedAt',r.granted_at,'revokedAt',r.revoked_at,'expiresAt',r.expires_at,
           'ended',r.revoked_at IS NULL AND NOT ${currentOperatorRole('r')},
           'grantReference',r.grant_reference,'revokeReference',r.revoke_reference) ORDER BY r.role) AS grants
-        FROM persons p JOIN platform_operator_roles r ON r.person_id=p.id
-        WHERE ($1='' OR p.id::text LIKE $1 || '%') AND ($2::text IS NULL OR r.role=$2)
+        FROM persons p JOIN platform_operator_roles r ON r.person_id=p.id LEFT JOIN person_names n ON n.person_id=p.id
+        WHERE ($1::text IS NULL OR n.name ILIKE $1 ESCAPE '\\' OR p.id::text LIKE $5 || '%') AND ($2::text IS NULL OR r.role=$2)
           AND ($3='all' OR ($3='active' AND ${currentOperatorRole('r')}) OR ($3='revoked' AND r.revoked_at IS NOT NULL)
             OR ($3='ended' AND r.revoked_at IS NULL AND NOT ${currentOperatorRole('r')}))
-          AND ($4::uuid IS NULL OR p.id>$4::uuid)
-        GROUP BY p.id,p.status ORDER BY p.id LIMIT 26`, [q, role, state, after]);
+          AND ${afterPerson('$4', 'n.name', 'p.id')}
+        GROUP BY p.id,p.status,n.name ORDER BY ${nameOrder('n.name', 'p.id')} LIMIT 26`, [q, role, state, after, prefix]);
       const rows = result.rows.slice(0, 25);
       if (actor.expiresAt! <= Math.floor(Date.now() / 1000)) return fail(401, 'session_ended');
       const ended = await db.query('SELECT 1 FROM revoked_oidc_sessions WHERE issuer=$1 AND sid=$2 AND expires_at>clock_timestamp() AND ($3::bigint IS NULL OR ended_at>=to_timestamp($3))', [actor.issuer, actor.sid, actor.authTime ?? null]);

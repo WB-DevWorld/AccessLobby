@@ -1,6 +1,6 @@
 # AccessLobby design reference
 
-**Version 1.1 · 22 December 2026 · Owner: the AccessLobby product owner · Decision: [XQG-002](../handoff/DECISIONS_LOG.md#xqg-002)**
+**Version 1.4 · 31 December 2026 · Owner: the AccessLobby product owner · Decision: [XQG-002](../handoff/DECISIONS_LOG.md#xqg-002)**
 
 The one maintained description of how AccessLobby should look, sound and behave. It applies to the website, the sign-in pages, emails, the operator console and the WordPress connector's screens. Product architecture and permissions stay with their own documents; this page links to them.
 
@@ -64,8 +64,10 @@ Design each one that can occur. They must read differently from each other.
 7. **Keyboard, names and order.** Everything works without a mouse, focus is visible, and headings and status messages reach a screen reader. The target is WCAG 2.2 AA.
 8. **Size.** Pages work at 320 CSS px and with 200% text. Targets are at least 24 by 24 px.
 9. **Colour is never the only signal.** Light, dark and reduced motion all hold.
-10. **Weight and speed.** A first visit to a main page stays under 200 KB compressed; CI checks it. Speed targets for pages people visit, at the 75th percentile: largest paint 2.5 s, interaction 200 ms, layout shift 0.1. These are targets; real visits are [not measured](EXPERIENCE-AUDIT.md) (EA-006).
+10. **Weight and speed.** A first visit to a main page stays under 200 KB compressed; CI checks it. Speed targets for pages people visit, at the 75th percentile: largest paint 2.5 s, interaction 200 ms, layout shift 0.1. The result of a press is there in about 1 second, 2 at most. The first three are Google's; the last is a recommendation ([SPD-002](../handoff/decisions/SPD-002.md)). These are goals. Real visits are counted for the first three ([SPD-001](../handoff/decisions/SPD-001.md)).
 11. **Personal and organization context is always explicit.** What a screen shows never decides what a person may do; the API does.
+12. **People are shown by name.** The start of the ID is the small print beside it, and a missing name is explained in words. The rules and the components: [Showing people](../standards/SHOWING-PEOPLE.md).
+13. **Sign-in pages on phones are compact, not small.** Up to 480 px wide the logo, heading and spacing step back. Typed text stays 16 px, because iOS zooms the page into anything smaller; fields and buttons stay 44 px high. On a 360 by 640 px screen AccessLobby's own sign-in page fits without scrolling and the sign-up button is visible. CI checks this.
 
 ## Look, components and words
 
@@ -95,5 +97,7 @@ Where an older page in the UI pack disagrees with this one about look, words or 
 
 | Version | Date | Change |
 | --- | --- | --- |
+| 1.3 | 29 December 2026 | Rule 13: compact sign-in pages on phones, asked for by the owner |
+| 1.2 | 28 December 2026 | Rule 12: people are shown by name ([NAM-002](../handoff/decisions/NAM-002.md)) |
 | 1.1 | 22 December 2026 | Page weight budget added to rule 10 |
 | 1.0 | 22 December 2026 | First version, gathered from the UI pack and the screen rules the owner adopted |

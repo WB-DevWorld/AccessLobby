@@ -17,6 +17,9 @@ These are the working procedures for operating AccessLobby. Before using any of 
 | Day-to-day administration of people, apps and access | [Daily operator guide](accesslobby-operator-daily-guide.md), [operator console](operator-console.md) |
 | Complete or decline an account deletion request | [Account deletion](account-deletion.md) |
 | Recover an account whose email address is lost | [Account recovery](account-recovery.md) |
+| Open or explain joining two accounts of one person | [Account merge](account-merge.md) |
+| Give a company a new owner when its owners are gone | [New owner for a company](company-owner-rescue.md) |
+| Explain a frozen organization, or go back to a release without the freeze | [No second owner](second-owner-freeze.md) |
 | Test finding and opening a second app with real people | [Second app study](second-app-study.md) |
 | Grants, launch links and audit tools | [Round four](operator-round-4.md), extended by [round five](operator-round-5.md). Earlier controls: [round two](operator-round-2.md) (activation) and [round three](operator-round-3.md) (suspension) |
 | Activate one reviewed application privately | [Reviewed activation runner](reviewed-activation-runner.md) |
@@ -38,6 +41,7 @@ These are the working procedures for operating AccessLobby. Before using any of 
 | Connect a client application | [Consumer onboarding](../consumer-onboarding.md), [register POII](register-poii.md), [move Matlao to the new staging](move-matlao-to-new-staging.md), [app onboarding acceptance](app-onboarding-staging-acceptance.md), [reference consumer](reference-consumer-staging.md), [Enben Notes test app](enben-notes-staging.md), [external consent preview](external-consent-preview.md) (inactive) |
 | Try sharing with an outside company | [Outside company trial](outside-company-trial.md) (switched off) |
 | Limits on sign-in attempts, and an account that has to wait | [Sign-in limits](sign-in-limits.md) |
+| Test whole journeys with real sign-ins, locally or on staging | [Signed-in journeys](signed-in-journeys.md) |
 | Two-step sign-in and passkeys | [Optional sign-in methods](optional-sign-in-methods.md) |
 | WordPress sites | [Consolidated WordPress staging](wordpress-consolidation-staging.md), [estate inventory](wordpress-estate-inventory.md), [Cloudflare qualification](wordpress-cloudflare-qualification.md), [verified Join diagnosis](wordpress-verified-join-qualification.md) |
 | Installable app (PWA) | [Owner device check](pwa-owner-check.md), [installed acceptance](pwa-staging-acceptance.md), [evidence template](pwa-staging-evidence-template.md) |

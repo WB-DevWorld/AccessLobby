@@ -9,20 +9,23 @@ import { ownerApplicationState } from '@/lib/application-lifecycle';
 import { ownedApplicationFilters, ownedApplicationPageHref, ownedApplicationPagePath, ownerApplicationStatuses,
   parseOwnedApplicationPage, type OwnedApplicationPage } from '@/lib/owned-application-page';
 import { withoutPrefill, wordpressPrefill } from '@/lib/wordpress-plugin';
+import { dnsWait } from '@/lib/dns-wait';
+import { parsePersonMoves, type PersonMoves } from '@/lib/application-moves';
+import { MoveDetails, MoveNotice } from '@/components/application-moves';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Developer tools', robots: { index: false, follow: false } };
 
 const notices: Record<string, string> = {
-  requested: 'Request saved. Verify the domain and obtain first-party approval before activation.',
-  verified: 'Domain verified. First-party approval is still required.',
-  origin_proof_missing: 'DNS record not found. Check the TXT value and allow time for propagation.',
-  origin_verification_unavailable: 'DNS verification is unavailable. Please try again.',
-  application_verification_unavailable: 'This application’s current state does not allow verification.',
-  public_domain_required: 'Use a public HTTPS callback hostname.',
+  requested: 'Request saved. Next, open the app below and prove its web address. AccessLobby then reviews it.',
+  verified: 'Web address proven. AccessLobby reviews the app next. You need to do nothing.',
+  origin_proof_missing: `We could not find the DNS record yet. ${dnsWait} Check the name and value, then try again.`,
+  origin_verification_unavailable: 'Your domain’s DNS did not answer, so nothing was checked. Try again in a few minutes.',
+  application_verification_unavailable: 'This app is not waiting for a proof. If you cancelled the request, send it again first.',
+  public_domain_required: 'We can only connect an app with a public https address. For your own computer, make a test app instead.',
   granted: 'Entry granted. The app manages its own roles.',
   revoked: 'Entry revoked. Existing sessions follow the app’s expiry and recheck policy.',
-  invalid_application_url: 'Use an exact HTTPS URL for the callback and logout on the same origin.',
+  invalid_application_url: 'Use full https addresses for the callback and sign-out, both on the same website. Nothing was saved.',
   application_origin_mismatch: 'The callback and logout URLs must have the same origin.',
   application_path_mismatch: 'WordPress callback and logout URLs must use the same wp-login.php path.',
   invalid_application_platform: 'Choose Web application or WordPress.',
@@ -31,14 +34,15 @@ const notices: Record<string, string> = {
   invalid_application_description: 'Use 10 to 280 characters of plain text for the short description. Nothing was saved.',
   invalid_visibility: 'Choose a valid visibility setting.',
   invalid_admission: 'Choose a valid entry policy.',
-  client_id_taken: 'That client ID is already in use.',
-  too_many_application_requests: 'You have ten pending app requests. Complete or resolve one before requesting another.',
-  person_not_found: 'That active AccessLobby person ID was not found.',
+  client_id_taken: 'Another app already uses that client ID. Choose a different one. Nothing was saved.',
+  too_many_application_requests: 'You already have ten requests waiting. Cancel one you no longer need, or wait for a review, then ask again.',
+  person_not_found: 'We found no active account with that ID. Ask the person to copy “Your AccessLobby ID” from their account page.',
   application_not_found: 'This application is unavailable to you.',
-  application_grants_unavailable: 'Grants can be managed only for an active, grant-required application.',
-  grant_not_found: 'There is no active grant for that person.',
+  application_grants_unavailable: 'You can let people in one by one only when the app is on and its entry rule asks for it.',
+  grant_not_found: 'That person has no access to take away. The list below shows who has.',
   invalid_expiry: 'Use a future UTC date such as 2027-01-01T18:30:00Z, or leave expiry blank.',
   organization_permission_denied: 'Only the organization’s owners and administrators can register an app for it. Choose “Me”, or ask one of them.',
+  managers_required: 'Your organization has too few owners and administrators, and the time to name more has passed. Name them on its People page, then try again.',
   invalid_organization: 'Choose yourself or one of your organizations as the owner.',
   identity_unavailable: 'The result could not be confirmed. Check the current request before trying again.'
 };
@@ -48,6 +52,8 @@ export default async function AppsPage({ searchParams }: { searchParams: Promise
   if (identity.state !== 'ready') return <AccountAccessState result={identity} {...{ returnTo: '/apps/manage' }} />;
   const query = await searchParams, filters = ownedApplicationFilters(withoutPrefill(query)), prefill = wordpressPrefill(query);
   let data: OwnedApplicationPage | null = null, response: Response | undefined;
+  // OWN-005: apps a company offers to this person, read beside the list.
+  const moveRead = identityApi('/v1/account/application-moves').catch((error: unknown) => error);
   if (filters) {
     try {
       response = await identityApi(ownedApplicationPagePath(filters));
@@ -58,13 +64,29 @@ export default async function AppsPage({ searchParams }: { searchParams: Promise
   }
   if (response?.status === 401) return <AccountAccessState result={{ state: 'signed-out' }} {...{ returnTo: '/apps/manage' }} />;
   if (response?.status === 403) return <AccountAccessState result={{ state: 'restricted' }} returnTo="/apps/manage" />;
+  let offered: PersonMoves | null = null;
+  const moveResponse = await moveRead;
+  if (moveResponse instanceof Response && moveResponse.ok) {
+    try { offered = parsePersonMoves(await moveResponse.json()); } catch { /* Shown as not checked. */ }
+  }
+  const moveKey = typeof query.move === 'string' ? query.move : undefined;
+  const open = offered?.moves.filter(move => move.status === 'agreeing' || move.status === 'waiting') ?? [];
   const noticeKey = typeof query.notice === 'string' ? query.notice : '';
   const notice = Object.hasOwn(notices, noticeKey) ? notices[noticeKey] : null;
   const shared = sharedNames(data?.registrationOrganizations ?? []);
   return <AppShell active="apps" title="Developer tools"
-    description="Connect and manage applications you own." actions={<><Link className="button button-secondary button-compact" href="/apps/manage/groups">App groups</Link><Link className="button button-secondary button-compact" href="/developers">Developer guide</Link><Link className="button button-secondary button-compact" href="/apps">Back to apps</Link></>}
+    description="Connect and manage applications you own." actions={<><Link className="button button-secondary button-compact" href="/apps/manage/requests">Requests</Link><Link className="button button-secondary button-compact" href="/apps/manage/groups">App groups</Link><Link className="button button-secondary button-compact" href="/developers">Developer guide</Link><Link className="button button-secondary button-compact" href="/apps">Back to apps</Link></>}
     personStatus={identity.person.status}>
     {notice && <p className="context-alert" role={["requested", "verified", "granted", "revoked"].includes(noticeKey) ? "status" : "alert"}>{notice}</p>}
+    {!!data?.waitingRequests && <p className="context-alert" role="status">{data.waitingRequests === 1 ? '1 request waits' : `${data.waitingRequests} requests wait`} for your answer. <Link href="/apps/manage/requests">See {data.waitingRequests === 1 ? 'it' : 'them'}</Link></p>}
+    {(open.length > 0 || moveKey || (moveResponse instanceof Response && !offered)) && <section id="move"><SurfaceCard title="Apps offered to you">
+      <MoveNotice noticeKey={moveKey} />
+      {!offered ? <AvailabilityPanel title="Offered apps could not be checked" description="Refresh to see whether a company offered you one of its apps." action={<RetryButton />} />
+        : open.length === 0 ? <p>No app is waiting for you.</p> : <>
+        <p>A company offers to make you the owner of its app. If you accept, it becomes yours after the waiting time, and only you manage it.</p>
+        <ul className="context-list">{open.map(move => <li key={move.id}><MoveDetails move={move} returnTo="/apps/manage" recentSignIn={offered.recentSignIn} /></li>)}</ul>
+      </>}
+    </SurfaceCard></section>}
     <section aria-label="Applications you manage">
       <h2>Applications you manage</h2>
       <form className="context-form" method="get" action="/apps/manage" aria-label="Filter your applications">
@@ -109,7 +131,7 @@ export default async function AppsPage({ searchParams }: { searchParams: Promise
             <small>An organization’s owners and administrators manage its apps, so the app stays with the organization when people join or leave. Only you manage an app you own yourself; you can hand it to an organization later.</small>
           </fieldset> : <>
             <input type="hidden" name="owner" value="me" />
-            <p>You will own this app. To register it for a company, <Link className="text-link" href="/organizations/create">create an organization</Link> or ask to become an administrator of one first.</p>
+            <p>You will own this app. To register it for a company, <Link className="text-link" href="/contexts#create-organization">create an organization</Link> or ask to become an administrator of one first.</p>
           </>}
           <label htmlFor="app-name">Application name</label><input id="app-name" name="name" required minLength={2} maxLength={120} defaultValue={prefill?.name} />
           <label htmlFor="app-description">Short description</label>

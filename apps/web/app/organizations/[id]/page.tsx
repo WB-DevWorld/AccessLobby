@@ -1,16 +1,20 @@
+import { notLegalOwner, whySecondOwner } from '@/lib/second-owner';
 import { ActionForm } from '@/components/action-form';
 import { LocalTime } from '@/components/local-time';
 import { RetryButton } from '@/components/retry-button';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { OwnerRequestAlert } from '@/components/owner-request-alert';
 import { OrganizationTabs } from '@/components/organization-tabs';
 import { notFound } from 'next/navigation';
 import { MemberLabel, MemberListVisibilityForm, MemberName, OwnNameCard } from '@/components/member-name';
 import { AppShell } from '@/components/app-shell';
 import { AccountAccessState, ArrowLink, AvailabilityPanel, SurfaceCard } from '@/components/ui';
 import { companyPath } from '@/lib/company-checks';
+import { OrganizationAccountMerges } from '@/components/organization-account-merges';
 import { capabilityLabels } from '@/lib/company-access';
 import { loadMemberJobs, loadParticipants } from '@/lib/company-governance';
+import { loadOrganizationMerges, organizationMergeNotices } from '@/lib/organization-account-merges';
 import { loadOrganizationNotices, noticeCount, type NoticesLoad } from '@/lib/organization-notices';
 import { contextError, contextNotice } from '@/lib/context-errors';
 import { billingEnabled, billingPath } from '@/lib/billing';
@@ -19,6 +23,8 @@ import { InviterNameField } from '@/components/inviter-name-field';
 import { InvitationShareLink } from '@/components/invitation-share-link';
 import { EmailInvitationsCard } from '@/components/email-invitations';
 import { OrganizationContactsCard } from '@/components/organization-contacts';
+import { OrganizationFrozen } from '@/components/organization-frozen';
+import { OrganizationSuspended } from '@/components/organization-suspended';
 import { OrganizationProfileCard } from '@/components/organization-profile';
 import { loadEmailInvitations } from '@/lib/email-invitations';
 import { currentPersonName } from '@/lib/current-name';
@@ -27,9 +33,14 @@ import { invitationUrl } from '@/lib/invitation-links';
 import { departuresPath } from '@/lib/organization-departures';
 import { memberChangeHref, memberChangeLabels } from '@/lib/member-changes';
 import { origin } from '@/lib/oidc';
+import { ownerRequestPath } from '@/lib/owner-requests';
+import { getLegalLinks } from '@/lib/legal-links';
+import { loadSuspendedStanding } from '@/lib/organization-suspension';
 import { workAppsPath } from '@/lib/organization-sharing';
 import { outsideAppsEnabled } from '@/lib/sharing-permissions';
 import { applicationTransferNotices, parseIncomingTransfers, type ApplicationTransfer } from '@/lib/application-transfers';
+import { parseOrganizationMoves, type OrganizationMoves } from '@/lib/application-moves';
+import { MoveDetails, MoveNotice } from '@/components/application-moves';
 import { invitationState, loadOrganizationOverview, loadOrganizationMembers, loadOrganizationInvitations,
   parseWorkspaceQuery, workspaceHref, workspacePath, workspaceUuid, type InvitationFilters, type MemberFilters,
   type OrganizationInvitation, type OrganizationRole } from '@/lib/organization-workspace';
@@ -115,6 +126,24 @@ function InvitationRow({ id, item, legacy }: { id: string; item: OrganizationInv
   </li>;
 }
 
+/** OWN-005: apps leaving this organization or offered to it. Shown to owners
+ * and administrators only when a move is open, or when the list can't be checked. */
+function OrganizationMovesCard({ id, moves, noticeKey }: { id: string; moves: OrganizationMoves | null; noticeKey?: string }) {
+  const page = workspacePath(id);
+  if (!page || (moves && moves.leaving.length + moves.arriving.length === 0 && !noticeKey)) return null;
+  return <section id="move"><SurfaceCard title="Apps moving">
+    <MoveNotice noticeKey={noticeKey} />
+    {!moves ? <AvailabilityPanel title="App moves could not be checked" description="Refresh to see whether an app is leaving or offered to this organization." action={<RetryButton />} /> : <>
+      {moves.leaving.length > 0 && <><h3>Leaving this organization</h3>
+        <p>Any owner can cancel until the waiting time ends. Nothing has changed yet.</p>
+        <ul className="context-list">{moves.leaving.map(move => <li key={move.id}><MoveDetails move={move} returnTo={page} recentSignIn={moves.recentSignIn} /></li>)}</ul></>}
+      {moves.arriving.length > 0 && <><h3>Offered to this organization</h3>
+        <p>Accepting makes this organization the owner after the waiting time. Its owners and administrators then manage the app.</p>
+        <ul className="context-list">{moves.arriving.map(move => <li key={move.id}><MoveDetails move={move} returnTo={page} recentSignIn={moves.recentSignIn} /></li>)}</ul></>}
+    </>}
+  </SurfaceCard></section>;
+}
+
 /** OWN-002: apps people asked this organization to take. Shown to owners
  * and administrators only when something waits, or when the list can't be checked. */
 function IncomingTransfers({ id, name, transfers }: { id: string; name: string; transfers: ApplicationTransfer[] | null }) {
@@ -138,15 +167,34 @@ function IncomingTransfers({ id, name, transfers }: { id: string; name: string; 
 }
 
 /** NOTE-001: requests to decide, access lent to you, guests ending, guests without a sponsor, and your own end date. */
-function Notices({ org, path, notices }: { org: string; path: string; notices: NoticesLoad }) {
+function Notices({ org, path, notices, owner }: { org: string; path: string; notices: NoticesLoad; owner: boolean }) {
   if (notices.state === 'signed-out') return null;
   if (notices.state !== 'ready') return <AvailabilityPanel title="What needs your attention could not be checked" description="Other parts of this page still work. Refresh to try again." action={<RetryButton />} />;
   const data = notices.data;
   if (!noticeCount(data)) return null;
   const who = (item: { kind: 'guest' | 'supplier'; supplierName?: string }) => item.kind === 'supplier' ? `supplier from ${item.supplierName}` : 'guest';
+  const { managers } = data, needed = managers && managers.missing > 0 && (managers.missing === 1 ? 'One more administrator' : `${managers.missing} more administrators`);
+  const invite = <a className="button button-secondary button-compact" href={`${path}#invite`}>Invite people</a>;
   return <section id="notices"><SurfaceCard title="Needs your attention">
     <ul className="context-list">
       {data.myParticipation && <li><div>You are a {who(data.myParticipation)} here until <LocalTime value={data.myParticipation.endsAt} />. Your sponsor can extend it.</div></li>}
+      {(data.secondOwner || needed) && <li>
+        <div>This organization needs more people who can run it. Still missing:
+          <ul>{[
+            data.secondOwner && { by: data.secondOwner.dueAt, text: <li key="owner"><strong>{data.secondOwner.owners ? 'A second owner' : 'Two owners who can sign in'}</strong> by <LocalTime value={data.secondOwner.dueAt} dateOnly />.
+              {' '}<strong>If not, it is frozen that day</strong>: nobody can work for it or change anything here until there {data.secondOwner.owners ? 'is a second owner' : 'are two'}.</li> },
+            managers && needed && { by: managers.dueAt ?? '', text: <li key="managers"><strong>{needed}</strong>{managers.appsPaused ? '. Until then it cannot add apps. Everything else keeps working.'
+              : <>{managers.dueAt && <> by <LocalTime value={managers.dueAt} dateOnly /></>}. If not, it cannot add apps until it has enough.</>}
+              {data.secondOwner && ' A new owner counts as one of them, unless they are an administrator already.'}</li> },
+          ].filter(item => !!item).sort((a, b) => Date.parse(a.by || '9999-12-31') - Date.parse(b.by || '9999-12-31')).map(item => item.text)}</ul>
+          <p>{owner ? <>Change a member’s role below, or invite someone. They join first; then you can give them another role.
+            {data.secondOwner && ' As owner, choose a cofounder or someone else you trust, not another account of your own.'}</> : 'Only an owner can choose them, so tell an owner.'}</p>
+          {owner && data.secondOwner && <p>{whySecondOwner} {notLegalOwner}</p>}</div>
+        {owner && invite}
+      </li>}
+      {data.leavingSoon.map(item => <li key={`leaving-${item.personId}`}>
+        <div><MemberName organizationId={org} id={item.personId} />, an administrator, is leaving and can go from <LocalTime value={item.leavesFrom} dateOnly />.</div>
+      </li>)}
       {data.waitingRequests.map(item => <li key={`request-${item.installationId}`}>
         <div><strong>{item.applicationName}</strong>: {item.waiting} access {item.waiting === 1 ? 'request is' : 'requests are'} waiting, the first since <LocalTime value={item.oldestAt} />.</div>
         <Link className="button button-secondary button-compact" href={`${path}/apps/${item.installationId}#requests`}>Decide</Link>
@@ -181,6 +229,25 @@ export default async function OrganizationPage({ params, searchParams }: {
   if (identity.state !== 'ready') return <AccountAccessState result={identity} returnTo={path} />;
   const overview = await loadOrganizationOverview(id, identity.person.id, identityApi), query = parseWorkspaceQuery(await searchParams);
   if (overview.state === 'signed-out') return <AccountAccessState result={{ state: 'signed-out' }} returnTo={path} />;
+  // ORG-003: a suspended organization answers "not found" everywhere but here, where its members read what happened.
+  const standing = overview.state === 'not-found' ? await loadSuspendedStanding(id, identityApi) : null;
+  if (standing) {
+    const problem = parseWorkspaceQuery(await searchParams)?.error;
+    const { role: standingRole, frozen } = standing, saved = contextNotice(query?.notice);
+    // OWN-006: a frozen organization can still invite people, so that one of them can become the second owner.
+    const email = frozen && standingRole !== 'member' ? await loadEmailInvitations(id, { status: 'pending' }, identityApi) : null;
+    return <AppShell active="contexts" returnTo={path} title={standing.name} description={`Your role here: ${standing.role}.`} personStatus={identity.person.status}>
+      {contextError(problem) && <p className="context-alert" role="alert">{contextError(problem)}</p>}
+      {frozen && saved && <p className="context-alert context-success" role="status">{saved}</p>}
+      {frozen ? <><OwnerRequestAlert person={identity.person} organizationId={id} />
+        <OrganizationFrozen standing={standing} frozen={frozen} personId={identity.person.id} invite={standingRole !== 'member' && <>
+          <EmailInvitationsCard organizationId={id} organizationName={standing.name} owner={standingRole === 'owner'} oneAtATime
+            data={email?.state === 'ready' ? email.data : null} query={null} origin={origin()} />
+          <SurfaceCard title="Invite by AccessLobby ID"><CreateInvitation id={id} name={standing.name} role={standingRole} legacy /></SurfaceCard></>} /></>
+        : <OrganizationSuspended standing={standing} personId={identity.person.id} legal={await getLegalLinks()} />}
+      <Link className="text-link" href="/contexts">Personal & organizations</Link>
+    </AppShell>;
+  }
   if (overview.state !== 'ready') return <AppShell active="contexts" title="Organization" description="Manage members and invitations.">
     {overview.state === 'not-found' || overview.state === 'forbidden'
       ? <AvailabilityPanel title="You cannot open this organization" description="You are not a member of it now, or it no longer exists. If you still need access, ask one of its owners for an invitation." />
@@ -193,7 +260,7 @@ export default async function OrganizationPage({ params, searchParams }: {
   const listsMembers = query?.section === 'overview' || query?.section === 'members',
     listsInvitations = manager && (query?.section === 'overview' || query?.section === 'invitations'),
     listsEmail = manager && (query?.section === 'overview' || query?.section === 'email-invitations');
-  const [memberResult, invitationResult, emailResult, transferResult, jobResult, participantResult, noticeResult] = await Promise.all([
+  const [memberResult, invitationResult, emailResult, transferResult, jobResult, participantResult, noticeResult, mergeResult, moveResult] = await Promise.all([
     listsMembers ? loadOrganizationMembers(id, identity.person.id, memberQuery, identityApi) : null,
     listsInvitations ? loadOrganizationInvitations(id, identity.person.id, invitationQuery, identityApi) : null,
     listsEmail ? loadEmailInvitations(id, query?.emailInvitations ?? { status: 'pending' }, identityApi) : null,
@@ -204,12 +271,21 @@ export default async function OrganizationPage({ params, searchParams }: {
     listsMembers && manager ? loadParticipants(id, identityApi) : null,
     // NOTE-001: what needs this person's attention here.
     query?.section === 'settings' ? null : loadOrganizationNotices(id, identityApi),
+    // MRG-001: only owners may stop it, so only they ask.
+    role === 'owner' && query?.section !== 'settings' ? loadOrganizationMerges(id, identityApi) : [],
+    // OWN-005: apps leaving or offered; owners and administrators only.
+    manager && query?.section !== 'settings' ? identityApi(`/v1/organizations/${id}/application-moves`).catch((error: unknown) => error) : null,
   ]);
   const jobOf = new Map(jobResult?.state === 'ready' ? jobResult.data.jobs.map(item => [item.personId, item.job]) : []);
   const stayOf = new Map(participantResult?.state === 'ready' ? participantResult.data.filter(item => !item.ended).map(item => [item.personId, item]) : []);
   const rowsKnown = jobResult?.state === 'ready' && participantResult?.state === 'ready';
   if (transferResult instanceof Error && transferResult.message === 'signed_out') return <AccountAccessState result={{ state: 'signed-out' }} returnTo={path} />;
   if (transferResult instanceof Response && transferResult.status === 401) return <AccountAccessState result={{ state: 'signed-out' }} returnTo={path} />;
+  if (moveResult instanceof Response && moveResult.status === 401) return <AccountAccessState result={{ state: 'signed-out' }} returnTo={path} />;
+  let moves: OrganizationMoves | null = null;
+  if (moveResult instanceof Response && moveResult.ok) {
+    try { moves = parseOrganizationMoves(await moveResult.json(), id); } catch { /* Show the retry state. */ }
+  }
   let transfers: ApplicationTransfer[] | null = null;
   if (transferResult instanceof Response && transferResult.ok) {
     try { transfers = parseIncomingTransfers(await transferResult.json(), id); } catch { /* Show the retry state. */ }
@@ -224,16 +300,21 @@ export default async function OrganizationPage({ params, searchParams }: {
   const settings = query?.section === 'settings';
   const transferKey = query?.transfer;
   const transferNotice = typeof transferKey === 'string' && Object.hasOwn(applicationTransferNotices, transferKey) ? applicationTransferNotices[transferKey] : null;
+  const mergeKey = query?.accountMerge, mergeNotice = mergeKey && Object.hasOwn(organizationMergeNotices, mergeKey) ? organizationMergeNotices[mergeKey]! : null;
   const transferSuccess = ['accepted', 'declined'].includes(transferKey ?? '');
   return <AppShell active="contexts" returnTo={path} title={overview.data.organization.name} description={`Your role here: ${role}.`}
     personStatus={identity.person.status} actions={manager && query?.section === 'overview' ? <a className="button button-primary button-compact" href="#invite">Invite people</a> : undefined}>
     {error && <p className="context-alert" role="alert">{error}</p>}
     {notice && <p className="context-alert context-success" role="status">{notice}</p>}
     {transferNotice && <p className={`context-alert${transferSuccess ? ' context-success' : ''}`} role={transferSuccess ? 'status' : 'alert'}>{transferNotice}</p>}
+    {mergeNotice && <p className={`context-alert${mergeNotice.role === 'status' ? ' context-success' : ''}`} role={mergeNotice.role}>{mergeNotice.text}</p>}
+    <OwnerRequestAlert person={identity.person} organizationId={id} />
     <OrganizationTabs id={id} active={settings ? 'settings' : 'people'} />
-    {noticeResult && <Notices org={id} path={path} notices={noticeResult} />}
+    {noticeResult && <Notices org={id} path={path} notices={noticeResult} owner={role === 'owner'} />}
+    <OrganizationAccountMerges id={id} viewerId={identity.person.id} merges={mergeResult} />
     {!settings && !overview.data.ownName && <OwnNameCard id={id} ownName={null} suggested={await currentPersonName()} />}
     {manager && <IncomingTransfers id={id} name={overview.data.organization.name} transfers={transfers} />}
+    {manager && !settings && <OrganizationMovesCard id={id} moves={moves} noticeKey={query?.move} />}
     {!query ? <AvailabilityPanel title="These filters are not valid" description="Reset the view and choose supported filters." action={<Link className="text-link" href={path}>Reset organization view</Link>} /> :
       <section className="context-grid">
         {listsMembers && <SurfaceCard title="Members">
@@ -259,7 +340,7 @@ export default async function OrganizationPage({ params, searchParams }: {
                 <label>Change organization role <select name="role" defaultValue={member.role} aria-label={`Role for ${memberLabel(member.personId, member.name)}`}>
                   <option value="owner">Owner</option><option value="administrator">Administrator</option><option value="member">Member</option>
                 </select></label>
-                <button className="button button-secondary" type="submit" data-confirm={`Change the role of ${member.name ?? 'this person'} in ${overview.data.organization.name}? Owners can manage membership and assign roles.`}>Save role</button>
+                <button className="button button-secondary" type="submit" data-confirm={`Change the role of ${member.name ?? 'this person'} in ${overview.data.organization.name}? Owners can manage membership and assign roles, and are accountable for the organization’s account. Being an owner here does not make anyone a legal owner.`}>Save role</button>
               </ActionForm>}
               </details>}
               {member.personId === identity.person.id ? <Link className="button button-secondary" href={memberChangeHref(id, { change: 'remove', people: [member.personId] })}>Leave organization</Link> :
@@ -316,7 +397,8 @@ export default async function OrganizationPage({ params, searchParams }: {
       {manager && <OrganizationContactsCard id={id} contacts={overview.data.contacts} />}
     </section>}
     {settings && <details className="information-details"><summary>Membership and ownership rules</summary>
-      <p>Only owners can assign owner or administrator roles. The last owner must appoint another before leaving. App access and billing stay separate.</p>
+      <p>Only owners can assign owner or administrator roles. The last owner must appoint another before leaving. From three people on, an organization needs an owner and at least two administrators; more owners count too. Nobody can leave or step down if that would break this. If somebody is removed, there are 14 days to name another. After the time runs out the organization cannot add apps, but nobody loses access. App access and billing stay separate.</p>
+      {role === 'administrator' && <p>No owner can be reached any more? <Link className="text-link inline-text-link" href={ownerRequestPath(id)}>Ask to become an owner</Link>. It takes at least a month.</p>}
       <p>Organization ID: <code>{id}</code>. Lists show up to 25 records at a time; a page is not the complete owner count.</p>
       <p>A replacement invitation is a new invitation for the same person and role. It does not restore an old link or send email.</p>
     </details>}

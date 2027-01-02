@@ -5,9 +5,9 @@ import { OperatorError } from '../operators.js';
 import { applicationGrantsCsvFilename, ApplicationGrantsStore } from '../application-grants.js';
 import {
   applications, testApplications, applicationLifecycle, organizationDirectory, pageView,
-  applicationTransfers, organizationInstallations, applicationGrants, ownedApplicationPage, ownerApplicationProgress,
+  applicationTransfers, applicationMoves, organizationInstallations, applicationGrants, ownedApplicationPage, ownerApplicationProgress,
   applicationSignup, applicationInsights, applicationKeys, applicationChanges, noticeEndpoints,
-  applicationSupport, entryRequests, applicationGroups, applicationConnection, machineApps, sharingPermissions,
+  applicationSupport, entryRequests, applicationRequests, applicationGroups, applicationConnection, machineApps, sharingPermissions,
   applicationDirectory, applicationPictures, marketInsights
 } from '../services.js';
 import { RequestHandling } from './request-handling.js';
@@ -40,6 +40,18 @@ export class ApplicationsController extends RequestHandling {
   myApplications(@Req() req: any, @Res() res: any) {
     return this.withPerson(req, res, async (id, _requestId, actor) => ({ contract: 'accesslobby.applications.v0.1',
       applications: await applications.mine(id, actor) }), true);
+  }
+
+  /** NOTE-002: every request that waits for this person's answer, and whether they want an email about new ones. */
+  @Get('v1/application-requests')
+  waitingApplicationRequests(@Req() req: any, @Res() res: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => applicationRequests.list(id, actor), true);
+  }
+
+  @Post('v1/application-requests/email')
+  @HttpCode(200)
+  setApplicationRequestEmail(@Req() req: any, @Res() res: any, @Body() body: unknown) {
+    return this.withPerson(req, res, (id, _requestId, actor) => applicationRequests.setEmail(id, body, actor), true);
   }
 
   @Get('v1/applications/mine-page')
@@ -353,6 +365,24 @@ export class ApplicationsController extends RequestHandling {
     return this.withPerson(req, res, (id, _requestId, actor) => applicationTransfers.decide(id, transferId, body, actor), true);
   }
 
+  // OWN-005: an organization's app moves to another organization or to a person.
+  @Get('v1/applications/:applicationId/move')
+  applicationMove(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => applicationMoves.forApplication(id, appId, actor), true);
+  }
+
+  @Post('v1/applications/:applicationId/move')
+  @HttpCode(200)
+  startApplicationMove(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string, @Body() body: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => applicationMoves.start(id, appId, body, actor), true);
+  }
+
+  @Post('v1/application-moves/:moveId/decision')
+  @HttpCode(200)
+  decideApplicationMove(@Req() req: any, @Res() res: any, @Param('moveId') moveId: string, @Body() body: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => applicationMoves.decide(id, moveId, body, actor), true);
+  }
+
   // INST-001: a publisher organization offers its app; the customer organization confirms or declines.
   @Post('v1/applications/:applicationId/installations')
   offerInstallation(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string, @Body() body: any) {
@@ -387,6 +417,17 @@ export class ApplicationsController extends RequestHandling {
   }
 
   // ENT-001: a person who was not let in asks, and the app's managers see it. Saying yes is the grant below.
+  @Get('v1/entry-requests')
+  myWaitingEntryRequests(@Req() req: any, @Res() res: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => entryRequests.waiting(id, actor), true);
+  }
+
+  @Post('v1/entry-requests/:clientId/withdraw')
+  @HttpCode(200)
+  withdrawEntryRequest(@Req() req: any, @Res() res: any, @Param('clientId') clientId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => entryRequests.withdraw(id, clientId, actor), true);
+  }
+
   @Get('v1/entry-requests/:clientId')
   myEntryRequest(@Req() req: any, @Res() res: any, @Param('clientId') clientId: string) {
     return this.withPerson(req, res, (id, _requestId, actor) => entryRequests.mine(id, clientId, actor), true);
@@ -417,8 +458,8 @@ export class ApplicationsController extends RequestHandling {
   @Get('v1/applications/:applicationId/grants')
   applicationGrantList(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string) {
     return this.withPerson(req, res, (id, _requestId, actor) => {
-      if (Object.keys(req.query).some(key => key !== 'after')) throw new ApplicationError(400, 'invalid_grant_query');
-      return applicationGrants.list(id, appId, req.query.after, actor);
+      if (Object.keys(req.query).some(key => key !== 'after' && key !== 'q')) throw new ApplicationError(400, 'invalid_grant_query');
+      return applicationGrants.list(id, appId, req.query.after, actor, req.query.q);
     }, true);
   }
 

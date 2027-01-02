@@ -13,10 +13,11 @@ const accountPages = new Map<string, string>([
   ['/apps/manage/agents', 'your services and AI agents'],
   ['/apps/agents', 'the AI agents acting for you'], ['/apps/record', 'what you agreed to share'],
   ['/apps/manage/groups', 'your app groups'], ['/apps/manage/tests', 'your test apps'],
+  ['/apps/manage/requests', 'the requests for your apps'],
   ['/apps/sharing', 'what you share'],
   ['/verify-email', 'email verification'], ['/two-step', 'two-step sign-in'], ['/switch', 'your apps'],
   ['/security', 'your sign-in methods and app sessions'], ['/security/history', 'your session history'],
-  ['/security/recovery-key', 'your recovery key'],
+  ['/security/recovery-key', 'your recovery key'], ['/accounts/merge', 'joining your two accounts'],
 ]);
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 function accountPage(value: unknown): string | null {
@@ -30,7 +31,7 @@ function accountPage(value: unknown): string | null {
   if (agent && agent[0] === value) return value.toLowerCase();
   const permission = /^\/apps\/sharing\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\/[a-z][a-z0-9_]{1,39}(?:\?continue=[A-Za-z0-9_-]{10,64})?$/.exec(value);
   if (permission) return permission[0] === value ? value : null;
-  const company = /^\/organizations\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\/(?:outside-apps(?:\/stopped)?|work-apps)$/.exec(value);
+  const company = /^\/organizations\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\/(?:outside-apps(?:\/stopped)?|work-apps|new-owner)$/.exec(value);
   if (company) return company[0] === value ? value : null;
   const listing = /^\/organizations\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\/listing$/i.exec(value);
   if (listing) return listing[0] === value ? value.toLowerCase() : null;
@@ -39,7 +40,8 @@ function accountPage(value: unknown): string | null {
   if (change) return change[1]!.toLowerCase();
   const unit = /^\/organizations\/([0-9a-f-]{36})\/structure(?:\/([0-9a-f-]{36}))?$/i.exec(value);
   if (unit && unit.slice(1).every(id => id === undefined || uuid.test(id))) return value.toLowerCase();
-  const choice = /^\/apps\/connected\/[a-z0-9_-]{1,80}\/organization$/.exec(value);
+  // ORG-005: with the organization type the app suggested. The page ignores a type it does not know.
+  const choice = /^\/apps\/connected\/[a-z0-9_-]{1,80}\/organization(?:\?type=[a-z_]{1,40})?$/.exec(value);
   if (choice) return choice[0] === value ? value : null;
   const enter = /^\/apps\/enter\/[a-z0-9_-]{1,80}$/.exec(value);
   if (enter) return enter[0] === value ? value : null;
@@ -56,7 +58,12 @@ function accountListReturn(value: unknown): string | null {
   const page = new URLSearchParams(query).get('returnTo');
   const known = invitationLoginReturn(page) ?? accountPage(page) ?? operatorLoginReturn(page);
   const link = `/accounts?${new URLSearchParams({ returnTo: known ?? '' })}`;
-  return known && !known.startsWith('/accounts') && link === value ? link : null;
+  return known && known !== '/accounts' && !known.startsWith('/accounts?') && link === value ? link : null;
+}
+/** OWN-003: confirming with a second step returns to a request for a new owner and nowhere else. */
+export function ownerRequestReturn(value: unknown): string | null {
+  const path = accountPage(value);
+  return path?.endsWith('/new-owner') ? path : null;
 }
 export function accountLoginReturn(value: unknown): string | null {
   return accountPage(value) ?? accountListReturn(value);
@@ -66,6 +73,7 @@ export function accountLoginReturn(value: unknown): string | null {
 export function accountLoginDestination(value: unknown): string {
   const path = accountLoginReturn(value);
   if (path?.endsWith('/outside-apps/stopped')) return 'the people who stopped sharing';
+  if (path?.endsWith('/new-owner')) return 'the request for a new owner';
   if (path?.endsWith('/work-apps')) return 'the outside apps your organization uses';
   if (path?.endsWith('/outside-apps')) return 'your company’s outside apps';
   // First: a purpose may be named like the last part of another page.
@@ -83,7 +91,7 @@ export function accountLoginDestination(value: unknown): string {
   if (path?.startsWith('/organizations/')) return 'the organization page';
   if (path?.endsWith('/grants')) return 'the app’s entry grants';
   if (path?.startsWith('/apps/enter/')) return 'your question to the app';
-  if (path?.startsWith('/accounts')) return 'your accounts in this browser';
+  if (path === '/accounts' || path?.startsWith('/accounts?')) return 'your accounts in this browser';
   if (path?.startsWith('/apps/open/')) return 'the app you came from';
   if (path?.startsWith('/apps/connected/')) return 'your choice of organization';
   if (path?.endsWith('/insights')) return 'the app’s insights';
@@ -112,12 +120,12 @@ export function accountLoginHref(value?: unknown, switchPerson = false): string 
 /** Queryless console pages only: never an action, export, or arbitrary URL. */
 export function operatorLoginReturn(value: unknown): string | null {
   if (typeof value !== 'string' || value.length > 160) return null;
-  if (/^\/admin(?:\/(?:people|operators|organizations|applications|activations|audit|registration|directory|ai|billing|speed|legal|approvals|changes|deletion-requests|recovery-requests|invitation-reports|agents|outside-companies))?$/.test(value)) return value;
+  if (/^\/admin(?:\/(?:people|operators|organizations|applications|activations|audit|registration|directory|ai|billing|speed|legal|approvals|changes|deletion-requests|recovery-requests|owner-requests|invitation-reports|agents|outside-companies))?$/.test(value)) return value;
   const match = /^\/admin\/(people|organizations|applications|activations)\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\/(sessions|relationships|roles|readiness|launch|logo|pictures|signup|suspension|staff-import))?$/i.exec(value);
   if (!match) return null;
   const [, section, id, child] = match.map(part => part?.toLowerCase());
   if (child && !(section === 'people' && ['sessions', 'relationships', 'roles'].includes(child)) &&
-      !(section === 'organizations' && child === 'staff-import') &&
+      !(section === 'organizations' && ['staff-import', 'suspension'].includes(child)) &&
       !(section === 'applications' && ['readiness', 'launch', 'logo', 'pictures', 'signup', 'suspension'].includes(child))) return null;
   return `/admin/${section}/${id}${child ? `/${child}` : ''}`;
 }

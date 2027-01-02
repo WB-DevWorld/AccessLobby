@@ -215,7 +215,8 @@ try {
     assert.equal(response.status(), 200);
     assert.match(response.headers()['cache-control'], /no-store/);
     await page.getByRole('heading', { name: 'Recovery & help', exact: true }).waitFor();
-    await page.getByRole('heading', { name: 'Forgot your password?', exact: true }).waitFor();
+    // Each kind of help is folded; its link exists for people only once it is open.
+    await page.getByRole('heading', { name: 'Forgot your password?', exact: true }).click();
     assert.equal(await page.getByRole('heading', { name: "You're signed in", exact: true }).count(), 0);
     assert.equal(await page.getByRole('navigation', { name: 'Account navigation', exact: true }).count(), 0);
     assert.equal(await page.getByRole('link', { name: 'Open sign-in', exact: true }).getAttribute('href'), '/auth/login?intent=switch');

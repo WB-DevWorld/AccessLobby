@@ -1,6 +1,7 @@
 import { actionFailurePage } from './action-failure';
 import { adminHash, adminNotices, adminUuid, type AdminAccess } from './admin-model';
 import { actionNotSavedRedirect } from './auth-return';
+import { isReviewReason } from './review-reasons';
 import { needsOperatorVerification, operatorStepUpDenied, operatorStepUpRedirect, type OperatorDeniedState } from './operator-step-up-remedy';
 
 type AccessResult = { state: 'ready'; access: AdminAccess } | OperatorDeniedState;
@@ -41,7 +42,8 @@ export async function handleAdminReview(request: Request, expectedOrigin: string
   if (!access.access.capabilities.reviewApplications) return error('Application reviewer access required', 403);
   const form = await boundedForm(request);
   const keys = ['intent', 'applicationId', 'decision', 'reference', 'configurationHash'];
-  if (!form || keys.some(key => form.getAll(key).length !== 1) || Array.from(form.keys()).some(key => !keys.includes(key))) {
+  if (!form || keys.some(key => form.getAll(key).length !== 1) || form.getAll('reason').length > 1 ||
+      Array.from(form.keys()).some(key => key !== 'reason' && !keys.includes(key))) {
     return error('Invalid review form', 400);
   }
   const applicationId = form.get('applicationId');
@@ -52,10 +54,13 @@ export async function handleAdminReview(request: Request, expectedOrigin: string
       (decision !== 'approved' && decision !== 'rejected') || !reference || !/^[A-Za-z0-9._:/-]{4,120}$/.test(reference)) {
     return error('Invalid review form', 400);
   }
+  const reason = form.get('reason');
+  if (reason && !isReviewReason(reason)) return error('Invalid review form', 400);
+  if (decision === 'rejected' && !reason) return redirect(`/admin/applications/${applicationId}?notice=review_reason_required`, expectedOrigin);
   let notice = 'unavailable';
   try {
     const response = await dependencies.api(`/v1/admin/applications/${applicationId}/review`, {
-      method: 'POST', body: { decision, reference, configurationHash },
+      method: 'POST', body: { decision, reference, configurationHash, ...(decision === 'rejected' ? { reason } : {}) },
     });
     if (response.status === 401) return actionNotSavedRedirect(`/admin/applications/${applicationId}`, expectedOrigin);
     if (response.status === 403) {

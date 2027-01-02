@@ -11,10 +11,13 @@ GET health/ready public unmetered
 GET v1/account/agents accesslobby-web private-read
 GET v1/account/agents/:agentId accesslobby-web private-read
 GET v1/account/application-access accesslobby-web private-read
+GET v1/account/application-moves accesslobby-web private-read
 GET v1/account/connections accesslobby-web private-read
 GET v1/account/connections/:clientId/organization accesslobby-web private-read
 GET v1/account/deletion-request accesslobby-web private-read
 GET v1/account/export accesslobby-web expensive-export
+GET v1/account/merge accesslobby-web private-read
+GET v1/account/merge/closed closed-account private-read
 GET v1/account/recovery accesslobby-web private-read
 GET v1/account/responsibilities accesslobby-web private-read
 GET v1/account/security-events accesslobby-web private-read
@@ -54,6 +57,8 @@ GET v1/admin/organizations/:organizationId/events operator private-read
 GET v1/admin/organizations/:organizationId/invitations operator private-read
 GET v1/admin/organizations/:organizationId/members operator private-read
 GET v1/admin/organizations/:organizationId/staff-import operator private-read
+GET v1/admin/organizations/:organizationId/suspension operator private-read
+GET v1/admin/owner-requests operator private-read
 GET v1/admin/page-speed operator private-read
 GET v1/admin/people operator private-read
 GET v1/admin/people/:personId operator private-read
@@ -69,6 +74,7 @@ GET v1/app-logos/:clientId public unmetered
 GET v1/app-support/:clientId public unmetered
 GET v1/application-entry any-client private-read
 GET v1/application-groups accesslobby-web private-read
+GET v1/application-requests accesslobby-web private-read
 GET v1/application-tests accesslobby-web private-read
 GET v1/applications/:applicationId accesslobby-web private-read
 GET v1/applications/:applicationId/authority-notices any-client private-read
@@ -83,6 +89,7 @@ GET v1/applications/:applicationId/keys accesslobby-web private-read
 GET v1/applications/:applicationId/listing accesslobby-web private-read
 GET v1/applications/:applicationId/machine-access accesslobby-web private-read
 GET v1/applications/:applicationId/market accesslobby-web private-read
+GET v1/applications/:applicationId/move accesslobby-web private-read
 GET v1/applications/:applicationId/pictures/:pictureId accesslobby-web private-read
 GET v1/applications/:applicationId/progress accesslobby-web private-read
 GET v1/applications/:applicationId/signup accesslobby-web private-read
@@ -98,6 +105,7 @@ GET v1/contexts accesslobby-web private-read
 GET v1/directory accesslobby-web private-read
 GET v1/directory/organizations/:publicId accesslobby-web private-read
 GET v1/directory/pictures/:pictureId accesslobby-web private-read
+GET v1/entry-requests accesslobby-web private-read
 GET v1/entry-requests/:clientId accesslobby-web private-read
 GET v1/invitations/:invitationId accesslobby-web private-read
 GET v1/legal-links public capability
@@ -116,6 +124,8 @@ GET v1/organization-installations/:installationId/job-rules accesslobby-web priv
 GET v1/organization-installations/:installationId/members/:personId/term accesslobby-web private-read
 GET v1/organizations/:organizationId accesslobby-web private-read
 GET v1/organizations/:organizationId/access-report accesslobby-web private-read
+GET v1/organizations/:organizationId/account-merges accesslobby-web private-read
+GET v1/organizations/:organizationId/application-moves accesslobby-web private-read
 GET v1/organizations/:organizationId/application-transfers accesslobby-web private-read
 GET v1/organizations/:organizationId/billing accesslobby-web private-read
 GET v1/organizations/:organizationId/company-apps accesslobby-web private-read
@@ -132,9 +142,11 @@ GET v1/organizations/:organizationId/members accesslobby-web private-read
 GET v1/organizations/:organizationId/notices accesslobby-web private-read
 GET v1/organizations/:organizationId/outside-apps accesslobby-web private-read
 GET v1/organizations/:organizationId/overview accesslobby-web private-read
+GET v1/organizations/:organizationId/owner-request accesslobby-web private-read
 GET v1/organizations/:organizationId/participants accesslobby-web private-read
 GET v1/organizations/:organizationId/sharing-stops accesslobby-web private-read
 GET v1/organizations/:organizationId/staff-import accesslobby-web private-read
+GET v1/organizations/:organizationId/standing accesslobby-web private-read
 GET v1/organizations/:organizationId/units accesslobby-web private-read
 GET v1/organizations/:organizationId/units/:unitId/app-rules accesslobby-web private-read
 GET v1/organizations/:organizationId/units/:unitId/people accesslobby-web private-read
@@ -159,6 +171,12 @@ POST v1/account/connections/:clientId/organization accesslobby-web invitation-wr
 POST v1/account/deletion-request accesslobby-web invitation-write 200
 POST v1/account/deletion-request/cancel accesslobby-web invitation-write 200
 POST v1/account/devices/end-others accesslobby-web invitation-write 200
+POST v1/account/merge/closed/undo closed-account invitation-write 200
+POST v1/account/merge/confirm accesslobby-web invitation-write 200
+POST v1/account/merge/join accesslobby-web invitation-write 200
+POST v1/account/merge/start accesslobby-web invitation-write 200
+POST v1/account/merge/stop accesslobby-web invitation-write 200
+POST v1/account/merge/undo accesslobby-web invitation-write 200
 POST v1/account/recovery/cancel accesslobby-web invitation-write 200
 POST v1/account/recovery/key accesslobby-web invitation-write 200
 POST v1/account/recovery/key/remove accesslobby-web invitation-write 200
@@ -191,7 +209,9 @@ POST v1/admin/machine-identities/:identityId/decision operator invitation-write 
 POST v1/admin/machine-identities/:identityId/stop operator invitation-write 200
 POST v1/admin/organizations/:organizationId/directory operator invitation-write 200
 POST v1/admin/organizations/:organizationId/staff-import operator invitation-write 200
+POST v1/admin/organizations/:organizationId/suspension operator invitation-write 200
 POST v1/admin/outside-apps/:applicationId/decision operator invitation-write 200
+POST v1/admin/owner-requests/:requestId/decision operator invitation-write 200
 POST v1/admin/people/:personId/roles operator invitation-write 200
 POST v1/admin/people/:personId/sessions/:handle/end operator invitation-write 200
 POST v1/admin/people/:personId/status operator invitation-write 200
@@ -202,6 +222,8 @@ POST v1/admin/sharing-requests/:requestId/decision operator invitation-write 200
 POST v1/admin/terms-versions operator invitation-write 200
 POST v1/application-groups accesslobby-web invitation-write 200
 POST v1/application-groups/:groupId accesslobby-web invitation-write 200
+POST v1/application-moves/:moveId/decision accesslobby-web invitation-write 200
+POST v1/application-requests/email accesslobby-web invitation-write 200
 POST v1/application-tests accesslobby-web app-registration-write
 POST v1/application-tests/:applicationId/end accesslobby-web app-registration-write
 POST v1/application-transfers/:transferId/decision accesslobby-web invitation-write 200
@@ -223,6 +245,7 @@ POST v1/applications/:applicationId/keys/:keyId/remove accesslobby-web invitatio
 POST v1/applications/:applicationId/listing accesslobby-web invitation-write 200
 POST v1/applications/:applicationId/long-description accesslobby-web invitation-write 200
 POST v1/applications/:applicationId/machine-access/:permissionId/answer accesslobby-web invitation-write 200
+POST v1/applications/:applicationId/move accesslobby-web invitation-write 200
 POST v1/applications/:applicationId/pictures accesslobby-web invitation-write 200
 POST v1/applications/:applicationId/resubmit accesslobby-web invitation-write 200
 POST v1/applications/:applicationId/sharing-requests accesslobby-web invitation-write
@@ -233,6 +256,7 @@ POST v1/applications/:applicationId/transfer/cancel accesslobby-web invitation-w
 POST v1/applications/:applicationId/verify-origin accesslobby-web invitation-write
 POST v1/backchannel-logout public unmetered
 POST v1/entry-requests/:clientId accesslobby-web invitation-write 200
+POST v1/entry-requests/:clientId/withdraw accesslobby-web invitation-write 200
 POST v1/invitations/:invitationId/report accesslobby-web invitation-write 200
 POST v1/invitations/:invitationId/respond accesslobby-web invitation-write
 POST v1/machine-changes machine private-read 200
@@ -263,14 +287,18 @@ POST v1/organization-installations/:installationId/job-rules accesslobby-web inv
 POST v1/organization-installations/:installationId/job-rules/:ruleId/renew accesslobby-web invitation-write 200
 POST v1/organization-installations/:installationId/job-rules/:ruleId/retire accesslobby-web invitation-write 200
 POST v1/organizations accesslobby-web invitation-write
+POST v1/organizations/:organizationId/account-merges/:mergeId accesslobby-web invitation-write 200
 POST v1/organizations/:organizationId/company-checks accesslobby-web invitation-write
 POST v1/organizations/:organizationId/email-invitations accesslobby-web invitation-write
 POST v1/organizations/:organizationId/email-invitations/batch accesslobby-web invitation-write 200
 POST v1/organizations/:organizationId/invitations accesslobby-web invitation-write
+POST v1/organizations/:organizationId/leaving accesslobby-web invitation-write 200
 POST v1/organizations/:organizationId/listing accesslobby-web invitation-write 200
 POST v1/organizations/:organizationId/member-changes accesslobby-web invitation-write 200
 POST v1/organizations/:organizationId/members/:personId/job accesslobby-web invitation-write 200
 POST v1/organizations/:organizationId/members/:personId/participation accesslobby-web invitation-write 200
+POST v1/organizations/:organizationId/owner-request accesslobby-web invitation-write 200
+POST v1/organizations/:organizationId/owner-request/actions accesslobby-web invitation-write 200
 POST v1/organizations/:organizationId/sharing-decisions accesslobby-web invitation-write 200
 POST v1/organizations/:organizationId/sharing-stops/confirmation accesslobby-web invitation-write 200
 POST v1/organizations/:organizationId/staff-import/keys accesslobby-web invitation-write

@@ -13,3 +13,5 @@ RUN test "$(apk --print-arch)" = x86_64 \
       /tmp/accesslobby-alpine/ssl_client.apk \
     && rm -rf /tmp/accesslobby-alpine
 COPY infra/iam-gateway/default.conf /etc/nginx/conf.d/default.conf
+# With two gateways beside each other, each takes its share of the limits.
+COPY --chmod=0755 infra/iam-gateway/40-share-limits.sh /docker-entrypoint.d/40-share-limits.sh

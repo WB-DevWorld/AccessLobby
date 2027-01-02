@@ -1,8 +1,15 @@
 'use client';
 
 import { useEffect, useId, useRef, useState, type FormHTMLAttributes, type FormEvent } from 'react';
+import { keepForm, keepFormForUpdate, onKeptPerson, putBack } from '@/lib/kept-form';
+import { beforeUpdateEvent, type BeforeUpdate } from '@/lib/pwa-update-policy';
 
 type Props = FormHTMLAttributes<HTMLFormElement> & { pendingLabel?: string; confirmMessage?: string };
+const restoredText = {
+  refused: 'Your sign-in had ended, so this was not saved. What you typed is back: check it and send it again.',
+  updated: 'AccessLobby was updated. What you typed is back and is not saved yet: check it, then send it.',
+  changed: 'This form changed in the update, so what you typed could not be put back. Nothing was saved.',
+};
 const checkedNavigations = new WeakSet<Event>();
 
 // Preserve native POSTs and submitter values, including without JavaScript.
@@ -17,7 +24,20 @@ export function ActionForm({ children, pendingLabel = 'Saving…', confirmMessag
   const [pending, setPending] = useState(false);
   const [confirmation, setConfirmation] = useState('');
   const [errors, setErrors] = useState<{ id: string; label: string; message: string }[]>([]);
+  const [restored, setRestored] = useState<keyof typeof restoredText | null>(null);
   const errorId = useId();
+
+  // JRN-001: what was typed before the sign-in ended comes back; the person sends it again.
+  useEffect(() => {
+    const restore = () => {
+      const result = form.current && putBack(form.current);
+      if (!form.current || !result) return;
+      setRestored(result);
+      form.current.scrollIntoView({ block: 'center' });
+    };
+    restore();
+    return onKeptPerson(restore);
+  }, []);
 
   useEffect(() => {
     const beforeUnload = (event: BeforeUnloadEvent) => {
@@ -37,10 +57,17 @@ export function ActionForm({ children, pendingLabel = 'Saving…', confirmMessag
       busy.current = false; dirty.current = false; setPending(false);
       if (originalButton.current) originalButton.current.button.textContent = originalButton.current.text;
     };
+    const beforeUpdate = (event: Event) => {
+      if (!dirty.current || busy.current || !form.current || !keepFormForUpdate(form.current)) return;
+      dirty.current = false;
+      (event as BeforeUpdate).detail.kept++;
+    };
+    window.addEventListener(beforeUpdateEvent, beforeUpdate);
     window.addEventListener('beforeunload', beforeUnload);
     window.addEventListener('pageshow', reset);
     document.addEventListener('click', beforeNavigation, true);
     return () => {
+      window.removeEventListener(beforeUpdateEvent, beforeUpdate);
       window.removeEventListener('beforeunload', beforeUnload);
       window.removeEventListener('pageshow', reset);
       document.removeEventListener('click', beforeNavigation, true);
@@ -74,7 +101,8 @@ export function ActionForm({ children, pendingLabel = 'Saving…', confirmMessag
       return;
     }
     approved.current = false;
-    busy.current = true; setPending(true); setErrors([]);
+    busy.current = true; setPending(true); setErrors([]); setRestored(null);
+    keepForm(event.currentTarget);
     // Disabling the submitter would discard its name/value in a native POST.
     if (button instanceof HTMLButtonElement) {
       originalButton.current = { button, text: button.textContent };
@@ -96,6 +124,7 @@ export function ActionForm({ children, pendingLabel = 'Saving…', confirmMessag
           }
         }
       }} onChange={() => { dirty.current = true; }}>
+      {restored && <p className="context-alert" role="status">{restoredText[restored]}</p>}
       {children}
       {errors.length > 0 && <div className="form-errors" role="alert">
         <strong>Check these fields</strong>

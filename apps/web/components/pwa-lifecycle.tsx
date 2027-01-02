@@ -1,95 +1,62 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { usePathname } from 'next/navigation';
-import { safeUpdateBoundary } from '@/lib/pwa-update-policy';
+import { beforeUpdateEvent, updateStep, type BeforeUpdate } from '@/lib/pwa-update-policy';
 
 const UPDATE_INTERVAL_MS = 30 * 60 * 1000;
 const CHECK_THROTTLE_MS = 60 * 1000;
+const LATER_MS = 60 * 60 * 1000;
+const REPLY_MS = 2000;
 
-export function PwaLifecycle() {
-  const pathname = usePathname();
-  const [waiting, setWaiting] = useState(false);
+/** One question to a worker. No answer in time is an answer too: undefined. */
+function ask(worker: ServiceWorker, type: string) {
+  return new Promise<unknown>(resolve => {
+    const { port1, port2 } = new MessageChannel();
+    const finish = (value?: unknown) => { window.clearTimeout(timer); port1.close(); resolve(value); };
+    const timer = window.setTimeout(finish, REPLY_MS);
+    port1.onmessage = event => finish(event.data);
+    try { worker.postMessage({ type, protocol: 2 }, [port2]); } catch { finish(); }
+  });
+}
+
+/** UPD-001. Finds a newer release and lets the person take it on the page they are on. */
+export function PwaLifecycle({ build }: { build: string }) {
+  // The release of the scripts that run here, also if a later render comes from a newer server.
+  const pageBuild = useRef(build).current;
+  const [ready, setReady] = useState(false);
   const [deferred, setDeferred] = useState(false);
-  const [dirty, setDirty] = useState(false);
-  const [error, setError] = useState(false);
   const [updating, setUpdating] = useState(false);
-  const [activationMessage, setActivationMessage] = useState('');
+  const [message, setMessage] = useState('');
   const registration = useRef<ServiceWorkerRegistration | null>(null);
-  const activating = useRef(false);
-  const dirtyRef = useRef(false);
-  const pendingActivation = useRef<{ port: MessagePort; timer: number } | null>(null);
   const lastCheck = useRef(0);
-  const safe = safeUpdateBoundary(pathname, dirty);
-  const safeRef = useRef(safe);
-  safeRef.current = safe;
+  const touched = useRef(new Set<HTMLFormElement>());
 
   useEffect(() => {
-    dirtyRef.current = false;
-    setDirty(false); setDeferred(false); setActivationMessage('');
-  }, [pathname]);
-  useEffect(() => {
-    const holdUpdate = () => {
-      dirtyRef.current = true;
-      safeRef.current = false;
-      setDirty(true);
+    const touch = (event: Event) => {
+      const form = event.target instanceof Element ? event.target.closest('form') : null;
+      // A search changes nothing. A submission that was stopped, for a question or a check, is not under way.
+      if (form && form.method !== 'get' && !(event.type === 'submit' && event.defaultPrevented)) touched.current.add(form);
     };
-    const markDirty = (event: Event) => {
-      if (event.target instanceof Element && event.target.closest('form')) holdUpdate();
-    };
-    const markSubmitting = (event: Event) => {
-      if (event.target instanceof HTMLFormElement) holdUpdate();
-    };
-    document.addEventListener('input', markDirty, true);
-    document.addEventListener('change', markDirty, true);
-    document.addEventListener('submit', markSubmitting, true);
-    return () => {
-      document.removeEventListener('input', markDirty, true);
-      document.removeEventListener('change', markDirty, true);
-      document.removeEventListener('submit', markSubmitting, true);
-    };
+    const events = ['input', 'change', 'submit'];
+    for (const name of events) window.addEventListener(name, touch);
+    return () => { for (const name of events) window.removeEventListener(name, touch); };
   }, []);
 
   useEffect(() => {
     if (process.env.NODE_ENV !== 'production' || !('serviceWorker' in navigator)) return;
-    let cancelled = false;
-    let registering = false;
-    let channel: BroadcastChannel | null = null;
-    const onControllerChange = () => {
-      const requested = activating.current;
-      activating.current = false;
-      if (pendingActivation.current) {
-        window.clearTimeout(pendingActivation.current.timer);
-        pendingActivation.current.port.close();
-        pendingActivation.current = null;
-      }
-      setWaiting(false); setUpdating(false); setActivationMessage('');
-      if (requested && safeRef.current && safeUpdateBoundary(window.location.pathname, dirtyRef.current)) {
-        window.location.reload();
-      }
-    };
-    const onSafetyCheck = (event: MessageEvent) => {
-      if (event.data?.type !== 'ACCESSLOBBY_CHECK_UPDATE_SAFETY' ||
-          !(event.source instanceof ServiceWorker) ||
-          event.source.scriptURL !== new URL('/sw.js', window.location.origin).href) return;
-      const port = event.ports[0];
-      port?.postMessage({
-        safe: safeRef.current && safeUpdateBoundary(window.location.pathname, dirtyRef.current),
-      });
-      port?.close();
-    };
-    const showWaiting = (worker?: ServiceWorker | null, announce = true) => {
-      if (!cancelled && worker && navigator.serviceWorker.controller) {
-        setWaiting(true);
-        setDeferred(false);
-        // Cross-window announcements are optional; a denied or closed channel
-        // must not interrupt local update detection or worker registration.
-        if (announce) try { channel?.postMessage({ type: 'update-ready' }); } catch { /* Keep the local update usable. */ }
-      }
+    let cancelled = false, registering = false, turn = 0;
+    /** Compares this page with the newest worker. A newer one still being fetched is judged once it is installed. */
+    const assess = async () => {
+      const current = registration.current, waiting = current?.waiting;
+      const worker = current?.installing ? null : waiting ?? current?.active;
+      if (cancelled || !worker) return;
+      const mine = ++turn, step = updateStep(pageBuild, await ask(worker, 'ACCESSLOBBY_BUILD'), Boolean(waiting));
+      if (cancelled || mine !== turn) return;
+      setReady(step === 'offer');
+      if (step === 'quiet') void ask(worker, 'ACCESSLOBBY_ACTIVATE');
     };
     const check = async (force = false) => {
       if (cancelled || registering) return;
-      let current = registration.current;
       const observedAt = Date.now();
       const elapsed = observedAt - lastCheck.current;
       if (!force && elapsed >= 0 && elapsed < CHECK_THROTTLE_MS) return;
@@ -97,40 +64,28 @@ export function PwaLifecycle() {
       // wall time returns. Resume ordinary throttling from this observation.
       lastCheck.current = observedAt;
       try {
-        if (!current) {
+        if (!registration.current) {
           registering = true;
           try {
             const registered = await navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' });
             if (cancelled) return;
-            current = registered;
             registration.current = registered;
-            showWaiting(registered.waiting);
             registered.addEventListener('updatefound', () => {
               const installing = registered.installing;
-              installing?.addEventListener('statechange', () => {
-                if (installing.state === 'installed') showWaiting(registered.waiting || installing);
-              });
+              installing?.addEventListener('statechange', () => { if (installing.state === 'installed') void assess(); });
             });
           } finally { registering = false; }
         }
-        await current.update();
-        if (!cancelled) { setError(false); showWaiting(current.waiting); }
-      } catch { if (!cancelled) setError(true); }
+        await registration.current.update();
+        await assess();
+      } catch { /* The page keeps working; the next check tries again. */ }
     };
     const onResume = () => { if (!document.hidden) void check(); };
     const onFocus = () => { void check(); };
     const onReconnect = () => { void check(!registration.current); };
+    const onControllerChange = () => { void assess(); };
     const timer = window.setInterval(() => void check(), UPDATE_INTERVAL_MS);
-    if ('BroadcastChannel' in window) {
-      try {
-        channel = new BroadcastChannel('accesslobby-pwa-update');
-        channel.onmessage = (event: MessageEvent) => {
-          if (event.data?.type === 'update-ready') showWaiting(registration.current?.waiting, false);
-        };
-      } catch { /* Optional browser coordination may be unavailable even when its API exists. */ }
-    }
     navigator.serviceWorker.addEventListener('controllerchange', onControllerChange);
-    navigator.serviceWorker.addEventListener('message', onSafetyCheck);
     document.addEventListener('visibilitychange', onResume);
     window.addEventListener('focus', onFocus);
     window.addEventListener('online', onReconnect);
@@ -138,50 +93,41 @@ export function PwaLifecycle() {
     return () => {
       cancelled = true;
       window.clearInterval(timer);
-      channel?.close();
       navigator.serviceWorker.removeEventListener('controllerchange', onControllerChange);
-      navigator.serviceWorker.removeEventListener('message', onSafetyCheck);
-      if (pendingActivation.current) {
-        window.clearTimeout(pendingActivation.current.timer);
-        pendingActivation.current.port.close();
-        pendingActivation.current = null;
-      }
-      activating.current = false;
       document.removeEventListener('visibilitychange', onResume);
       window.removeEventListener('focus', onFocus);
       window.removeEventListener('online', onReconnect);
     };
-  }, []);
+  }, [pageBuild]);
 
-  if (!waiting || deferred) return null;
+  useEffect(() => {
+    if (!deferred) return;
+    const timer = window.setTimeout(() => setDeferred(false), LATER_MS);
+    return () => window.clearTimeout(timer);
+  }, [deferred]);
+
+  async function update() {
+    setUpdating(true); setMessage('');
+    const stop = (text: string) => { setUpdating(false); setMessage(text); };
+    // While a release is being installed, a reload would replace this page with an error.
+    try { if (!(await fetch('/sw.js', { cache: 'no-store' })).ok) throw new Error('unavailable'); }
+    catch { return stop('AccessLobby cannot be reached right now. Try again in a minute.'); }
+    const waiting = registration.current?.waiting;
+    if (waiting) await ask(waiting, 'ACCESSLOBBY_ACTIVATE');
+    const open = [...touched.current].filter(form => form.isConnected).length;
+    const event: BeforeUpdate = new CustomEvent(beforeUpdateEvent, { cancelable: true, detail: { kept: 0 } });
+    // Only one form can be carried over the reload.
+    if (open > 1 || !window.dispatchEvent(event) || open !== event.detail.kept) {
+      return stop('Something on this page is not saved. Save it or leave the page first, then update.');
+    }
+    window.location.reload();
+  }
+
+  if (!ready || deferred) return null;
   return <aside className="pwa-update" role="status" aria-live="polite">
     <strong>Update ready</strong>
-    <span>A newer version of AccessLobby is available.</span>
-    {safe ? <button type="button" onClick={() => {
-      const worker = registration.current?.waiting;
-      if (!worker || activating.current || !safeRef.current ||
-          !safeUpdateBoundary(window.location.pathname, dirtyRef.current)) return;
-      activating.current = true;
-      setUpdating(true); setActivationMessage('');
-      const channel = new MessageChannel();
-      const finish = (message: string) => {
-        if (pendingActivation.current?.port !== channel.port1) return;
-        window.clearTimeout(pendingActivation.current.timer);
-        channel.port1.close(); pendingActivation.current = null;
-        activating.current = false; setUpdating(false); setActivationMessage(message);
-      };
-      const timer = window.setTimeout(() => finish('The update did not finish. Try again when all AccessLobby windows are ready.'), 5000);
-      pendingActivation.current = { port: channel.port1, timer };
-      channel.port1.onmessage = (event) => {
-        if (event.data?.type !== 'ACCESSLOBBY_ACTIVATION_RESULT') return;
-        if (event.data.status === 'blocked') finish('Finish or close other AccessLobby windows, then try Update now again.');
-        else if (event.data.status === 'failed') finish('The update did not finish. Please try again.');
-      };
-      try { worker.postMessage({ type: 'ACCESSLOBBY_ACTIVATE', protocol: 2 }, [channel.port2]); }
-      catch { finish('The update did not finish. Please try again.'); }
-    }} disabled={updating}>{updating ? 'Checking windows…' : 'Update now'}</button> : <span>Finish this account step, then return home to update.</span>}
+    <span>{message || 'A newer version of AccessLobby is available. You stay signed in.'}</span>
+    <button type="button" onClick={() => void update()} disabled={updating}>{updating ? 'Updating…' : 'Update now'}</button>
     <button type="button" onClick={() => setDeferred(true)} disabled={updating}>Later</button>
-    {activationMessage && <span>{activationMessage}</span>}
-    {error && <span>Update check will retry when the connection returns.</span>}
   </aside>;
 }

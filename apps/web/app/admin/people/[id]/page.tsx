@@ -1,3 +1,4 @@
+import { rememberedPersonName } from '@/lib/person-names';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { ActionForm } from '@/components/action-form';
@@ -26,7 +27,7 @@ export default async function AdminPerson({ params, searchParams }: {
   const notice = typeof noticeKey === 'string' && Object.hasOwn(personControlNotices, noticeKey) ? personControlNotices[noticeKey] : null;
   const success = ['suspended', 'reenabled', 'unchanged'].includes(noticeKey ?? '');
   const canChange = context.access.capabilities.managePeople === true && context.personId !== person.id && !person.protectedOperator;
-  return <AdminFrame active="people" title="Person record" description="Account status and records.">
+  return <AdminFrame active="people" title={rememberedPersonName(person.id) ?? 'Person record'} description="Account status and records.">
     <div className="context-actions">
       <Link className="text-link" href="/admin/people">Back to people</Link>
       <Link className="text-link" href={`/admin/people/${id}/relationships`}>Inspect relationships</Link>
@@ -38,6 +39,7 @@ export default async function AdminPerson({ params, searchParams }: {
     {notice && <p className="context-alert" role={success ? 'status' : 'alert'}>{notice}</p>}
     <section className="context-grid" aria-label="Person details">
       <SurfaceCard title="Durable identity"><dl className="admin-detail">
+        <DataRow label="Name">{rememberedPersonName(person.id) ?? 'No name known'}</DataRow>
         <DataRow label="Status">{person.status === 'active' ? 'Active' : 'Suspended'}</DataRow>
         <DataRow label="AccessLobby ID" mono>{person.id}</DataRow>
         <DataRow label="Created"><AdminDate value={person.createdAt} /></DataRow>

@@ -67,6 +67,7 @@ export const applicationTransferNotices: Record<string, string> = {
   application_transfer_unavailable: 'A cancelled request can’t be moved. Resubmit it first.',
   organization_not_found: 'You can only hand an app to an organization you belong to.',
   too_many_pending_transfers: 'This organization already has 25 requests waiting. Ask its owners to decide on those first.',
+  managers_required: 'Your organization has too few owners and administrators, and the time to name more has passed. Name them on its People page, then try again.',
   application_transfer_closed: 'This request is no longer open. It may have expired, been withdrawn, or been decided by someone else.',
   application_transfer_not_found: 'This request is no longer available.',
   unavailable: 'The result could not be confirmed. Reload the page to see the current owner before trying again.',

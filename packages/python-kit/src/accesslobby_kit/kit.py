@@ -32,7 +32,7 @@ from cryptography.hazmat.primitives.serialization import load_pem_private_key
 from .errors import SignInError
 
 UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", re.IGNORECASE)
-FLOW_SECONDS, LONGEST_CHECK, LONGEST_GRACE, RETRY_SECONDS, KEYS_SECONDS, COOKIE_LIMIT, LARGEST_REPLY = 1800, 30, 90, 15, 300, 4000, 65_536
+FLOW_SECONDS, CONNECT_SECONDS, LONGEST_CHECK, LONGEST_GRACE, RETRY_SECONDS, KEYS_SECONDS, COOKIE_LIMIT, LARGEST_REPLY = 1800, 600, 30, 90, 15, 300, 4000, 65_536
 
 #: Method, address, headers, body and seconds in; status and body out.
 Http = Callable[[str, str, Mapping[str, str], "bytes | None", int], "tuple[int, bytes]"]
@@ -61,6 +61,16 @@ class Session:
     #: Only with the ``website`` option, as it was at sign-in.
     organization: dict[str, Any] | None = None
     expires_at: datetime | None = None
+    #: When the person last entered a password or used a passkey, maybe for another app.
+    signed_in_at: datetime | None = None
+
+
+@dataclass(frozen=True)
+class PendingConnection:
+    """Who waits to be connected to an account your app already has. Nothing is saved yet."""
+
+    person: Person
+    expires_at: datetime
 
 
 @dataclass(frozen=True)
@@ -144,6 +154,7 @@ class AccessLobby:
     ``private_key``: PKCS #8 PEM of the key registered in developer tools.
     ``logout_uri``: the registered sign-out return address, if it is not ``origin`` and "/".
     ``website``: the AccessLobby website. Set it to read the one organization the person chose to share.
+    ``cookie_name``, ``cookie_path``: for several apps on one host name, give each its own, for example ``shop`` and ``/shop``.
     ``on_sign_in(person, organization)``: find or create your user. A small returned value comes back as ``session.data``.
     ``on_error(error)``: for your log. ``kind``, ``code`` and ``request_id`` are safe; ``__cause__`` may not be.
     ``error_page(error)``: the HTML of your own page.
@@ -152,6 +163,7 @@ class AccessLobby:
     def __init__(
         self, *, issuer: str, api: str, client_id: str, origin: str, cookie_secret: str, private_key: str | None = None,
         callback_path: str = "/auth/callback", logout_uri: str | None = None, signed_out_path: str = "/", website: str | None = None,
+        cookie_name: str = "al", cookie_path: str = "/",
         on_sign_in: Callable[[Person, dict[str, Any] | None], Any] | None = None, on_error: Callable[[SignInError], Any] | None = None,
         error_page: Callable[[SignInError], str] | None = None, http: Http = _http, now: Callable[[], float] = time.time,
     ) -> None:
@@ -164,13 +176,21 @@ class AccessLobby:
         for name, path in (("callback_path", callback_path), ("signed_out_path", signed_out_path)):
             if local_path(path) != path:
                 raise ValueError(f"AccessLobby: {name} must be a path")
+        if not isinstance(cookie_name, str) or not re.fullmatch(r"[a-z0-9_-]{1,40}", cookie_name):
+            raise ValueError("AccessLobby: cookie_name must be 1 to 40 small letters, digits, '-' or '_'")
+        if cookie_path != "/" and (local_path(cookie_path) != cookie_path or re.search(r"[;,?#]|/$", cookie_path)):
+            raise ValueError("AccessLobby: cookie_path must be a path with no slash at the end")
+        self._cookie_path = cookie_path
+        if not self._inside(callback_path):
+            raise ValueError("AccessLobby: callback_path must be inside cookie_path")
         self._client_id, self._private_key, self._redirect_uri = client_id, private_key, self._origin + callback_path
         self._logout_uri, self._signed_out = logout_uri or f"{self._origin}/", self._origin + signed_out_path
         self._on_sign_in, self._on_error, self._error_page, self._http, self._now = on_sign_in, on_error, error_page, http, now
         self._cipher = AESGCM(hashlib.sha256(f"accesslobby-python-kit:{cookie_secret}".encode()).digest())
         self._secure = self._origin.startswith("https:")
-        prefix = "__Host-" if self._secure else ""
-        self.session_cookie, self._flow_cookie = f"{prefix}al-session", f"{prefix}al-flow"
+        # Browsers accept the stricter __Host- name only for the whole host.
+        prefix = "" if not self._secure else "__Host-" if cookie_path == "/" else "__Secure-"
+        self.session_cookie, self._flow_cookie, self._connect_cookie = (f"{prefix}{cookie_name}-{kind}" for kind in ("session", "flow", "connect"))
         self._lock = threading.Lock()
         self._checks: OrderedDict[str, _Check] = OrderedDict()
         self._discovered: tuple[float, dict[str, str]] | None = None
@@ -188,18 +208,18 @@ class AccessLobby:
             return self.sign_out(method, cookies, origin, form or {})
         return Reply(404, [("Content-Type", "text/plain")], "Not found")
 
-    def sign_in(self, query: str = "") -> Reply:
-        """Send the person to AccessLobby. ``returnTo=/path`` brings them back there; ``create=1`` opens "Create account"."""
+    def sign_in(self, query: str = "", email: str | None = None) -> Reply:
+        """Send the person to AccessLobby. ``returnTo=/path`` brings them back there; ``create=1`` opens "Create account";
+        ``fresh=1`` asks for the password or passkey again, before a sensitive step.
+
+        ``email`` fills in the address, for a shopper who already typed it. It proves nothing. Take it from your server, never from the page's address.
+        """
         try:
             wanted = parse_qs(query)
-            flow = {"state": secrets.token_urlsafe(32), "nonce": secrets.token_urlsafe(32), "verifier": secrets.token_urlsafe(32),
-                    "return_to": local_path(wanted.get("returnTo", ["/"])[0])}
-            values = {"response_type": "code", "client_id": self._client_id, "redirect_uri": self._redirect_uri, "scope": "openid profile email",
-                      "state": flow["state"], "nonce": flow["nonce"], "code_challenge": _base64url(hashlib.sha256(flow["verifier"].encode()).digest()), "code_challenge_method": "S256"}
-            if wanted.get("create") == ["1"]:
-                values["prompt"] = "create"
-            endpoint = self._discover()["authorization_endpoint"]
-            return self._redirect(self._with_query(endpoint, values), [self._cookie(self._flow_cookie, self._seal("flow", flow, self._now() + FLOW_SECONDS), FLOW_SECONDS)])
+            extra = {"prompt": "create"} if wanted.get("create") == ["1"] else {}
+            if isinstance(email, str) and len(email) <= 254 and re.fullmatch(r"[^\s@]+@[^\s@]+", email):
+                extra["login_hint"] = email
+            return self._begin({"return_to": local_path(wanted.get("returnTo", ["/"])[0])}, wanted.get("fresh") == ["1"], extra)
         except Exception as error:
             return self._failed(error)
 
@@ -212,10 +232,9 @@ class AccessLobby:
 
     def sign_out(self, method: str, cookies: Mapping[str, str], origin: str | None, form: Mapping[str, Any]) -> Reply:
         """POST only. Ends the session in this app; with the form field ``everywhere=1``, the AccessLobby sign-in in this browser too."""
-        if method != "POST":
-            return Reply(405, [("Allow", "POST"), ("Content-Type", "text/plain")], "Method not allowed")
-        if origin != self._origin:
-            return Reply(403, [("Content-Type", "text/plain")], "Origin rejected")
+        refused = self._not_our_form(method, origin)
+        if refused:
+            return refused
         clear, claims = [self._cookie(self.session_cookie, "", 0)], self._open("session", cookies.get(self.session_cookie))
         if claims:
             self._known(claims).ended = True
@@ -238,8 +257,104 @@ class AccessLobby:
     def session(self, cookies: Mapping[str, str]) -> Session:
         """``active`` (with person and data), ``signed-out``, or ``unavailable``. It may ask AccessLobby, so do not call it on an event loop."""
         claims = self._open("session", cookies.get(self.session_cookie))
+        state = self._state(claims)
+        if not claims or state != "active":
+            return Session(state)
+        organization = None if self._website is None else claims.get("organization") or {"state": "unavailable"}
+        return Session("active", Person(**claims["person"]), claims["data"], organization, self._time(claims["exp"]), self._time(claims.get("signed_in_at")))
+
+    # ---- Connecting an account your app already has ----
+
+    def connect(self, account: str, confirm_path: str) -> Reply:
+        """Start connecting. Call it only for a person who is signed in the old way. AccessLobby asks for the password or
+        passkey again, and the person comes back to ``confirm_path``, your page that shows both accounts.
+
+        ``account`` names that sign-in in your app: its session ID and user ID together. It must be the same at every step, and never come from the page.
+        """
+        mark = self._mark(account)
+        if local_path(confirm_path) != confirm_path or not self._inside(confirm_path):
+            raise ValueError("AccessLobby: confirm_path must be a path, inside cookie_path")
+        try:
+            return self._begin({"return_to": confirm_path, "account": mark}, True)
+        except Exception as error:
+            return self._failed(error)
+
+    def pending_connection(self, cookies: Mapping[str, str], account: str) -> PendingConnection | None:
+        """For your page at ``confirm_path``: show this person beside your own account, and ask. ``None`` when nothing waits for this account."""
+        claims = self._waiting(cookies, account)
+        return PendingConnection(Person(**claims["person"]), datetime.fromtimestamp(claims["exp"], timezone.utc)) if claims else None
+
+    def finish_connection(self, method: str, cookies: Mapping[str, str], origin: str | None, account: str, save: Callable[[Person], Any], return_to: str = "/") -> Reply:
+        """POST only, from your own page: the person said yes. They are then signed in with AccessLobby.
+
+        ``save(person)`` stores the link in one transaction. It raises ``SignInError("already_connected", "your_reason")`` when either
+        side has another link. What it returns comes back as ``session.data``. It may ask AccessLobby, so do not call this on an event loop.
+        """
+        refused = self._not_our_form(method, origin)
+        if refused:
+            return refused
+        claims = self._waiting(cookies, account)
+        try:
+            if not claims:
+                raise SignInError("expired", "connection_not_waiting")
+            state = self._state(claims)
+            if state != "active":
+                raise SignInError("unavailable", "api_unavailable") if state == "unavailable" else SignInError("ended", "session_ended")
+            data = save(Person(**claims["person"]))
+            held = {name: value for name, value in claims.items() if name not in ("account", "session_until", "exp")}
+            return self._start({**held, "data": data}, claims["session_until"], return_to, self._connect_cookie)
+        except Exception as error:
+            return self._failed(error)
+
+    # ---- Inside ----
+
+    def _inside(self, path: str) -> bool:
+        return self._cookie_path == "/" or path.startswith(f"{self._cookie_path}/")
+
+    @staticmethod
+    def _time(seconds: float | None) -> datetime | None:
+        return None if seconds is None else datetime.fromtimestamp(seconds, timezone.utc)
+
+    @staticmethod
+    def _mark(account: str) -> str:
+        """Without it, one person could finish what another one started in the same browser."""
+        if not isinstance(account, str) or not 1 <= len(account) <= 1000:
+            raise ValueError("AccessLobby: account must name the current sign-in in your app, for example its session ID and user ID")
+        return hashlib.sha256(account.encode()).hexdigest()
+
+    def _waiting(self, cookies: Mapping[str, str], account: str) -> dict[str, Any] | None:
+        mark, claims = self._mark(account), self._open("connect", cookies.get(self._connect_cookie))
+        return claims if claims and hmac.compare_digest(claims["account"], mark) else None
+
+    def _not_our_form(self, method: str, origin: str | None) -> Reply | None:
+        if method != "POST":
+            return Reply(405, [("Allow", "POST"), ("Content-Type", "text/plain")], "Method not allowed")
+        return None if origin == self._origin else Reply(403, [("Content-Type", "text/plain")], "Origin rejected")
+
+    def _begin(self, kept: dict[str, Any], fresh: bool, extra: Mapping[str, str] | None = None) -> Reply:
+        """``fresh`` asks for the password or passkey again. A new account is a fresh sign-in by itself."""
+        flow = {"state": secrets.token_urlsafe(32), "nonce": secrets.token_urlsafe(32), "verifier": secrets.token_urlsafe(32), **kept, **({"fresh_from": int(self._now())} if fresh else {})}
+        values = {"response_type": "code", "client_id": self._client_id, "redirect_uri": self._redirect_uri, "scope": "openid profile email",
+                  "state": flow["state"], "nonce": flow["nonce"], "code_challenge": _base64url(hashlib.sha256(flow["verifier"].encode()).digest()), "code_challenge_method": "S256",
+                  **({"prompt": "login", "max_age": "0"} if fresh else {}), **(extra or {})}
+        endpoint = self._discover()["authorization_endpoint"]
+        return self._redirect(self._with_query(endpoint, values), [self._cookie(self._flow_cookie, self._seal("flow", flow, self._now() + FLOW_SECONDS), FLOW_SECONDS)])
+
+    def _sealed(self, kind: str, claims: dict[str, Any], expires: float) -> str:
+        value = self._seal(kind, claims, expires)
+        if len(value) > COOKIE_LIMIT:
+            raise SignInError("setup", "session_data_too_large")
+        return value
+
+    def _start(self, held: dict[str, Any], expires: int, return_to: str, used: str) -> Reply:
+        """Start the session and drop the ``used`` cookie that led to it."""
+        return self._redirect(self._origin + local_path(return_to),
+                              [self._cookie(self.session_cookie, self._sealed("session", held, expires), max(1, int(expires - self._now()))), self._cookie(used, "", 0)])
+
+    def _state(self, claims: dict[str, Any] | None) -> str:
+        """Does AccessLobby still stand behind it?"""
         if not claims:
-            return Session("signed-out")
+            return "signed-out"
         known = self._known(claims)
         if self._due(claims, known):
             # One question for each receipt at a time. The others wait for its answer.
@@ -263,13 +378,10 @@ class AccessLobby:
                         known.tried_at = self._now()
         now = self._now()
         if known.ended or now >= claims["exp"]:
-            return Session("signed-out")
+            return "signed-out"
         if not 0 <= now - known.checked_at < claims["grace"]:
-            return Session("unavailable")
-        organization = None if self._website is None else claims.get("organization") or {"state": "unavailable"}
-        return Session("active", Person(**claims["person"]), claims["data"], organization, datetime.fromtimestamp(claims["exp"], timezone.utc))
-
-    # ---- Inside ----
+            return "unavailable"
+        return "active"
 
     def _due(self, claims: dict[str, Any], known: _Check) -> bool:
         at = self._now()
@@ -315,13 +427,15 @@ class AccessLobby:
         email, name = identity.get("email"), identity.get("name")
         person = Person(person_id.lower(), self._issuer, identity["sub"], email if isinstance(email, str) else None, identity.get("email_verified") is True, name if isinstance(name, str) else None)
         organization = None if self._website is None else self._shared_organization(bearer, person_id)
+        at = identity.get("auth_time")
+        held = {"person": asdict(person), "organization": organization, "signed_in_at": at if type(at) is int and at > 0 else None, "receipt": receipt, "checked_at": asked_at,
+                "check": min(peer["checkAfterSeconds"], LONGEST_CHECK), "grace": min(peer["offlineGraceSeconds"], LONGEST_GRACE)}
+        if "account" in flow:
+            # Two accounts are to be connected. Nothing is saved, and nobody is signed in, until the person has seen both and said yes.
+            sealed = self._sealed("connect", {**held, "account": flow["account"], "session_until": expires}, min(expires, self._now() + CONNECT_SECONDS))
+            return self._redirect(self._origin + local_path(flow["return_to"]), [self._cookie(self._connect_cookie, sealed, CONNECT_SECONDS), self._cookie(self._flow_cookie, "", 0)])
         data = self._on_sign_in(person, organization) if self._on_sign_in else None
-        sealed = self._seal("session", {"person": asdict(person), "data": data, "organization": organization, "receipt": receipt, "checked_at": asked_at,
-                                        "check": min(peer["checkAfterSeconds"], LONGEST_CHECK), "grace": min(peer["offlineGraceSeconds"], LONGEST_GRACE)}, expires)
-        if len(sealed) > COOKIE_LIMIT:
-            raise SignInError("setup", "session_data_too_large")
-        return self._redirect(self._origin + local_path(flow["return_to"]),
-                              [self._cookie(self.session_cookie, sealed, max(1, int(expires - self._now()))), self._cookie(self._flow_cookie, "", 0)])
+        return self._start({**held, "data": data}, expires, flow["return_to"], self._flow_cookie)
 
     def _exchange(self, code: str, flow: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any], str]:
         endpoints = self._discover()
@@ -337,6 +451,9 @@ class AccessLobby:
         if (identity.get("nonce") != flow["nonce"] or azp not in (None, self._client_id) or (isinstance(audience, list) and len(audience) > 1 and azp != self._client_id)
                 or access.get("azp") != self._client_id or access["sub"] != identity["sub"] or access.get("sid") != identity.get("sid")):
             raise SignInError("expired", "token_mismatch")
+        # The person can take the request for a fresh sign-in out of the address. The signed time tells. Clocks may differ by a few seconds.
+        if "fresh_from" in flow and (type(identity.get("auth_time")) is not int or identity["auth_time"] < flow["fresh_from"] - 5):
+            raise SignInError("not_fresh", "sign_in_not_fresh")
         return identity, access, tokens["access_token"]
 
     def _claims(self, token: object, jwks_uri: str, audience: str) -> dict[str, Any]:
@@ -486,7 +603,7 @@ class AccessLobby:
         return claims if self._now() < claims["exp"] else None
 
     def _cookie(self, name: str, value: str, seconds: int) -> str:
-        return f"{name}={value}; Path=/; HttpOnly; SameSite=Lax; Max-Age={seconds}{'; Secure' if self._secure else ''}"
+        return f"{name}={value}; Path={self._cookie_path}; HttpOnly; SameSite=Lax; Max-Age={seconds}{'; Secure' if self._secure else ''}"
 
     @staticmethod
     def _with_query(url: str, values: Mapping[str, str]) -> str:

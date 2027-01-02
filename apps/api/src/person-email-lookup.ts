@@ -2,6 +2,7 @@ import { createHmac } from 'node:crypto';
 import type { Pool } from 'pg';
 import type { AuthenticatedSubject } from './auth.js';
 import { invitationEmail } from './email-invitations.js';
+import { ownsOrganizationSql } from './owner-reminder-mail.js';
 import { OperatorError, operatorContract, type OperatorStore } from './operators.js';
 
 export const emailLookupsPerHour = 30;
@@ -10,7 +11,7 @@ const fail = (status: number, code: string): never => { throw new OperatorError(
 /**
  * PPL-001. Finds the account that signed in with a verified email address.
  *
- * AccessLobby's own database holds no address, only a keyed fingerprint. An
+ * For this AccessLobby holds no address, only a keyed fingerprint. An
  * operator must already know the whole address: nothing here lists, completes
  * or shows one. Every search is recorded without the address.
  */
@@ -28,7 +29,9 @@ export class PersonEmailLookupStore {
     const email = invitationEmail(actor.verifiedEmail);
     if (!email) return;
     const fingerprint = await this.fingerprint(email);
-    if ((await this.pool.query('SELECT 1 FROM person_email_lookups WHERE person_id=$1 AND fingerprint=$2', [personId, fingerprint])).rowCount) return;
+    const known = (await this.pool.query<{ found: boolean; owner: boolean }>(`SELECT EXISTS(SELECT 1 FROM person_email_lookups WHERE person_id=$1 AND fingerprint=$2) AS found,
+      ${ownsOrganizationSql('$1')} AND NOT EXISTS(SELECT 1 FROM organization_owner_addresses WHERE person_id=$1 AND email=$3) AS owner`, [personId, fingerprint, email])).rows[0]!;
+    if (known.found && !known.owner) return;
     const db = await this.pool.connect();
     try {
       await db.query('BEGIN');
@@ -37,6 +40,13 @@ export class PersonEmailLookupStore {
       await db.query('DELETE FROM person_email_lookups WHERE fingerprint=$1 AND person_id<>$2', [fingerprint, personId]);
       await db.query(`INSERT INTO person_email_lookups(person_id,fingerprint) VALUES($1,$2)
         ON CONFLICT (person_id) DO UPDATE SET fingerprint=EXCLUDED.fingerprint,updated_at=clock_timestamp()`, [personId, fingerprint]);
+      // NOTE-002: emails a person asked for follow them to a new address, and leave whoever had it before.
+      await db.query('DELETE FROM application_request_emails WHERE email=$1 AND person_id<>$2', [email, personId]);
+      await db.query('UPDATE application_request_emails SET email=$1,failed_at=NULL,attempts=0 WHERE person_id=$2 AND email<>$1', [email, personId]);
+      // OWN-007: an owner's address, for reminders about their organization. It follows a new address in the same way.
+      await db.query('DELETE FROM organization_owner_addresses WHERE email=$1 AND person_id<>$2', [email, personId]);
+      if (known.owner) await db.query(`INSERT INTO organization_owner_addresses(person_id,email) VALUES($1,$2)
+        ON CONFLICT (person_id) DO UPDATE SET email=EXCLUDED.email,kept_since=clock_timestamp(),failed_at=NULL,attempts=0,try_after=clock_timestamp()`, [personId, email]);
       await db.query('COMMIT');
     } catch (error) { await db.query('ROLLBACK').catch(() => {}); throw error; }
     finally { db.release(); }

@@ -8,6 +8,8 @@ import { actionNotSavedRedirect } from './auth-return';
 /** ENT-001: a person whom a restricted app did not let in asks the people who run it. */
 export const entryRequestContract = 'accesslobby.entry-request.v0.1';
 export const entryRequestsContract = 'accesslobby.entry-requests.v0.1';
+export const myEntryRequestsContract = 'accesslobby.my-entry-requests.v0.1';
+export type WaitingEntryRequest = { clientId: string; name: string; requestedAt: string };
 export type EntryRequest = { application: { clientId: string; name: string }; personId: string } & (
   { state: 'can_ask' | 'closed' } | { state: 'waiting'; name: string; requestedAt: string } |
   { state: 'declined'; askAgainAt: string } | { state: 'open'; launchUrl: string | null });
@@ -38,6 +40,17 @@ export function parseEntryRequest(value: unknown, clientId: string): EntryReques
   }
 }
 
+/** Every app this person still waits for, so a question can be found and taken back without its link. */
+export function parseWaitingEntryRequests(value: unknown): WaitingEntryRequest[] | null {
+  if (!record(value) || value.contract !== myEntryRequestsContract || !Array.isArray(value.waiting) || value.waiting.length > 20) return null;
+  const waiting: WaitingEntryRequest[] = [];
+  for (const row of value.waiting) {
+    if (!record(row) || typeof row.clientId !== 'string' || !appClientId(row.clientId) || !label(row.name, 120) || !date(row.requestedAt)) return null;
+    waiting.push({ clientId: row.clientId, name: row.name, requestedAt: row.requestedAt });
+  }
+  return waiting;
+}
+
 /** ACC-002: back to the app a switch started from. A hidden app counts too, because the person came from it.
  * Whoever may not enter reads why, and what they can do, instead of an app list without that app. */
 export function returnToApplication(data: EntryRequest): string {
@@ -61,11 +74,13 @@ export function parseEntryRequests(value: unknown, applicationId: string): Entry
 
 export const entryRequestNotices: Record<string, { good: boolean; text: string }> = {
   asked: { good: true, text: 'Your question is saved.' },
+  withdrawn: { good: true, text: 'You took your question back. The people who run this app no longer see it.' },
+  entry_request_not_waiting: { good: false, text: 'This question was no longer waiting, so there was nothing to take back. See below what is true now.' },
   invalid_entry_request: { good: false, text: 'Use a name of 2 to 80 characters, without a link, an email address or a phone number.' },
   entry_already_open: { good: true, text: 'You already have access.' },
   entry_request_declined: { good: false, text: 'The people who run this app said no for now.' },
   application_signup_closed: { good: false, text: 'This app is not taking new people right now.' },
-  too_many_entry_requests: { good: false, text: 'You are waiting for 20 apps already. Ask again when one of them has answered.' },
+  too_many_entry_requests: { good: false, text: 'You are waiting for 20 apps already. Take back a question you no longer need under “My app access”, then ask again.' },
   unavailable: { good: false, text: 'The result could not be confirmed. Check below before you ask again.' },
 };
 
@@ -98,6 +113,24 @@ export async function handleEntryRequest(request: Request, origin: string, clien
     if (response.status === 403) return error('Current account access required', 403);
     if (response.status === 404) return error('Application unavailable', 404);
   } catch { /* A lost response does not say whether the question was saved. */ }
+  return back('unavailable');
+}
+
+/** The person takes their own question back. */
+export async function handleEntryRequestWithdrawal(request: Request, origin: string, clientId: string, dependencies: Dependencies) {
+  if (!appClientId(clientId)) return error('Application unavailable', 404);
+  const page = entryRequestPage(clientId), stopped = await guarded(request, origin, page, dependencies);
+  if (stopped) return stopped;
+  const back = (notice: string) => new Response(null, { status: 303, headers: { ...headers, location: new URL(`${page}?notice=${notice}`, origin).href } });
+  try {
+    const response = await dependencies.api(`/v1/entry-requests/${clientId}/withdraw`, { method: 'POST' });
+    if (response.status === 401) return actionNotSavedRedirect(page, origin);
+    if (response.ok) { const now = parseEntryRequest(await response.json(), clientId); return back(now && now.state !== 'waiting' ? 'withdrawn' : 'unavailable'); }
+    const reason = await code(response);
+    if (reason === 'entry_request_not_waiting') return back(reason);
+    if (response.status === 403) return error('Current account access required', 403);
+    if (response.status === 404) return error('Application unavailable', 404);
+  } catch { /* A lost response does not say whether the question is gone. */ }
   return back('unavailable');
 }
 

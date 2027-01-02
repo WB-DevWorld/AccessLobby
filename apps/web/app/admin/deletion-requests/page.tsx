@@ -1,3 +1,4 @@
+import { OperatorPerson } from '@/components/person-name';
 import Link from 'next/link';
 import { ActionForm } from '@/components/action-form';
 import { AvailabilityPanel, DataRow, SurfaceCard } from '@/components/ui';
@@ -73,7 +74,7 @@ function Removal({ request, canManage }: { request: AdminDeletionRequest; canMan
 function Decision({ request }: { request: AdminDeletionRequest }) {
   const scope = `deletion-${request.id}`;
   const second = request.secondPerson, wait = second?.waiting;
-  return <>{wait ? <p className="context-alert" role="note">{wait.yours ? 'You asked to complete this.' : <>Operator <code>{wait.requestedBy}</code> asked to complete this, reference {wait.reference}.</>} {wait.yours ? 'Another identity operator must also complete it before ' : 'Completing it as the second operator finishes it. The request lapses '}<AdminDate value={wait.expiresAt} />.</p>
+  return <>{wait ? <p className="context-alert" role="note">{wait.yours ? 'You asked to complete this.' : <>Operator <OperatorPerson id={wait.requestedBy} /> asked to complete this, reference {wait.reference}.</>} {wait.yours ? 'Another identity operator must also complete it before ' : 'Completing it as the second operator finishes it. The request lapses '}<AdminDate value={wait.expiresAt} />.</p>
     : second?.required && <p>Completing takes two identity operators. The first one asks; nothing changes until the second completes it.</p>}
   <details className="information-details"><summary>Complete or decline</summary>
     <p id={scope}>Before completing: follow the runbook. Give owned organizations another owner and handle registered apps. Completing here suspends the person, ends their app sessions and lists their sign-in bindings under Removals to verify.</p>
@@ -127,7 +128,7 @@ export default async function AdminDeletionRequests({ searchParams }: { searchPa
         {data.requests.map(request => {
           const overdue = request.status === 'requested' && Date.parse(request.dueAt) < now;
           return <SurfaceCard key={request.id} title={statusLabel[request.status]}><dl className="admin-detail">
-            <DataRow label="Person"><Link className="text-link" href={`/admin/people/${request.personId}`}><code>{request.personId}</code></Link></DataRow>
+            <DataRow label="Person"><OperatorPerson id={request.personId} /></DataRow>
             <DataRow label="Requested"><AdminDate value={request.requestedAt} /></DataRow>
             {request.status === 'requested' ? <DataRow label="Due">{overdue ? <strong>Overdue · </strong> : null}<AdminDate value={request.dueAt} /></DataRow>
               : request.closedAt && <DataRow label="Closed"><AdminDate value={request.closedAt} /></DataRow>}
