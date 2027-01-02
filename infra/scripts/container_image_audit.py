@@ -183,6 +183,12 @@ def build_info(raw):
             "sourceModified": False, "os": "linux", "arch": fields["GOARCH"]}
 
 
+# DEP-004: Trivy published no database after 31 December 2026. Until this date, and for
+# databases published from 31 December on, age and NextUpdate alone are not refused.
+STALE_DATABASE_FROM = datetime(2026, 12, 31, tzinfo=timezone.utc)
+STALE_DATABASE_UNTIL = datetime(2027, 1, 6, tzinfo=timezone.utc)
+
+
 def database_metadata(raw, now, started):
     require(isinstance(raw, dict) and raw.get("Version") == SCANNER_VERSION,
             "scanner_version_invalid")
@@ -194,9 +200,10 @@ def database_metadata(raw, now, started):
                 and item["Version"] == schema, "database_metadata_missing")
         updated, next_update, downloaded = (timestamp(item.get(x))
                                             for x in ("UpdatedAt", "NextUpdate", "DownloadedAt"))
-        require(now - age <= updated <= now + timedelta(minutes=5)
+        stale_allowed = now < STALE_DATABASE_UNTIL and updated >= STALE_DATABASE_FROM
+        require(updated <= now + timedelta(minutes=5)
                 and updated < next_update <= updated + timedelta(days=7)
-                and next_update > now
+                and (stale_allowed or (now - age <= updated and next_update > now))
                 and started - timedelta(seconds=60) <= downloaded <= now + timedelta(minutes=5)
                 and updated <= downloaded + timedelta(minutes=5), "database_not_fresh")
         result[key] = {"schema": schema, "updatedAt": updated.isoformat(),
