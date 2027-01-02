@@ -211,6 +211,8 @@ try {
     const { page } = kofi, name = `Tema Readers ${tag}`, choicePage = `/apps/connected/${clientId}/organization`;
     const shared = async () => (await fetch(`${apiOrigin}/v1/my-organizations`, { headers: { authorization: `Bearer ${kofi.appToken}`,
       'x-accesslobby-memberships-contract': 'accesslobby.memberships.v0.3' } })).json();
+    // What every app does when a person arrives. AccessLobby then knows that the person uses the app.
+    assert.equal((await fetch(`${apiOrigin}/v1/me`, { headers: { authorization: `Bearer ${kofi.appToken}` } })).status, 200);
     assert.equal((await shared()).choice.state, 'not_chosen');
     await page.goto(`${origin}${choicePage}?type=cooperative`);
     await page.locator('summary').filter({ hasText: 'Create a new organization' }).click();
