@@ -68,7 +68,9 @@ public class NewDeviceCode implements RequiredActionProvider {
     @Override
     public void requiredActionChallenge(RequiredActionContext context) {
         AuthenticationSessionModel session = context.getAuthenticationSession();
-        if (session.getAuthNote(NOTE_HASH) == null && !send(context)) {
+        // Send by itself only the first time: a reload after "too many tries" must not
+        // bring a fresh code (and a fresh guess) outside the limit of 5 sends.
+        if (session.getAuthNote(NOTE_SENDS) == null && !send(context)) {
             context.success();
             return;
         }
@@ -148,6 +150,7 @@ public class NewDeviceCode implements RequiredActionProvider {
         session.setAuthNote(NOTE_EXPIRES, Long.toString(now() + CODE_SECONDS));
         session.setAuthNote(NOTE_SENT, Long.toString(now()));
         session.setAuthNote(NOTE_SENDS, Integer.toString(sends));
+        session.removeAuthNote(NOTE_TRIES); // 5 tries per code, so at most 25 per sign-in
         session.setAuthNote(NOTE_TRIES, "0");
         return true;
     }
