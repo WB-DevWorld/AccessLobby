@@ -85,7 +85,7 @@ function OwnerCard({ appId, appName, state, noticeKey }: { appId: string; appNam
     </> : <>
       <p><StatusBadge tone="neutral">Personal</StatusBadge></p>
       <p>You own this app personally. Only you can manage it.</p>
-      {state.eligibleOrganizations.length === 0 ? <p>To hand it to a company, first join or <Link className="text-link" href="/organizations/create">create an organization</Link>.</p> :
+      {state.eligibleOrganizations.length === 0 ? <p>To hand it to a company, first join or <Link className="text-link" href="/contexts#create-organization">create an organization</Link>.</p> :
         <ActionForm className="context-form" action={action} method="post" pendingLabel="Sending request…">
           <input type="hidden" name="intent" value="request" />
           <label htmlFor="transfer-organization">Hand this app to</label>

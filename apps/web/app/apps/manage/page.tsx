@@ -112,7 +112,7 @@ export default async function AppsPage({ searchParams }: { searchParams: Promise
             <small>An organization’s owners and administrators manage its apps, so the app stays with the organization when people join or leave. Only you manage an app you own yourself; you can hand it to an organization later.</small>
           </fieldset> : <>
             <input type="hidden" name="owner" value="me" />
-            <p>You will own this app. To register it for a company, <Link className="text-link" href="/organizations/create">create an organization</Link> or ask to become an administrator of one first.</p>
+            <p>You will own this app. To register it for a company, <Link className="text-link" href="/contexts#create-organization">create an organization</Link> or ask to become an administrator of one first.</p>
           </>}
           <label htmlFor="app-name">Application name</label><input id="app-name" name="name" required minLength={2} maxLength={120} defaultValue={prefill?.name} />
           <label htmlFor="app-description">Short description</label>
