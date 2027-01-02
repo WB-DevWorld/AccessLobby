@@ -15,7 +15,9 @@ export type MemberChangePerson = { personId: string; role: OrganizationRole | nu
 export type MemberChangePreview = { viewerRole: OrganizationRole; change: MemberChange; people: MemberChangePerson[];
   organizationApps: { total: number; names: string[] };
   /** OWN-004: when you may leave without a replacement, because you announced it. */
-  leavesFrom: string | null };
+  leavesFrom: string | null;
+  /** OWN-006: after this change one owner is left, and the organization gets a date for naming another. */
+  oneOwnerLeft: boolean };
 
 export const memberChangeLabels: Record<MemberChange, string> = { remove: 'Remove from the organization', member: 'Make member',
   administrator: 'Make administrator', owner: 'Make owner' };
@@ -52,7 +54,8 @@ export function parseMemberChangePreview(value: unknown, organizationId: string,
   if (!record(value) || value.contract !== contract || value.organizationId !== organizationId || !role(value.viewerRole) || value.change !== asked.change ||
       !Array.isArray(value.people) || value.people.length !== asked.people.length || !record(value.organizationApps) ||
       !count(value.organizationApps.total) || !Array.isArray(value.organizationApps.names) || !value.organizationApps.names.every(text) ||
-      !(value.leavesFrom === undefined || typeof value.leavesFrom === 'string' && Number.isFinite(Date.parse(value.leavesFrom)))) return null;
+      !(value.leavesFrom === undefined || typeof value.leavesFrom === 'string' && Number.isFinite(Date.parse(value.leavesFrom))) ||
+      !(value.oneOwnerLeft === undefined || value.oneOwnerLeft === true)) return null;
   const people: MemberChangePerson[] = [];
   for (const [index, item] of value.people.entries()) {
     if (!record(item) || item.personId !== asked.people[index] || !(item.role === null || role(item.role)) ||
@@ -65,7 +68,7 @@ export function parseMemberChangePreview(value: unknown, organizationId: string,
       companyAccess: item.companyAccess.map(entry => ({ application: entry.application as string, permission: entry.permission as string })) });
   }
   return { viewerRole: value.viewerRole, change: asked.change, people, organizationApps: { total: value.organizationApps.total, names: value.organizationApps.names },
-    leavesFrom: value.leavesFrom as string | undefined ?? null };
+    leavesFrom: value.leavesFrom as string | undefined ?? null, oneOwnerLeft: value.oneOwnerLeft === true };
 }
 
 export async function loadMemberChangePreview(organizationId: string, asked: { change: MemberChange; people: string[] },

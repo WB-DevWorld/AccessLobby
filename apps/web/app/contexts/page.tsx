@@ -48,6 +48,9 @@ export default async function ContextPage({ searchParams }: { searchParams: Prom
         {organizations.map(org =>
           <SurfaceCard title={org.name} key={org.id}>
             <p>Your role: <strong>{org.role}</strong>{org.participation && <> · {org.participation.kind === 'supplier' ? 'Supplier' : 'Guest'} until <LocalTime value={org.participation.endsAt} /></>}</p>
+            {org.secondOwnerDueAt && <div className="invitation-notice"><strong>Needs a second owner by <LocalTime value={org.secondOwnerDueAt} dateOnly /></strong>
+              <p>Otherwise it is frozen: nobody can work for it until there is one.</p>
+              <Link href={`/organizations/${org.id}#notices`} aria-label={`What to do: ${org.name}`}>What to do →</Link></div>}
             {shared.has(org.id) && <dl><OrganizationFacts id={org.id} facts={parseOrganizationFacts(org)} /></dl>}
             <ActionForm action="/contexts/action" method="post">
               <input type="hidden" name="intent" value="select" />
@@ -58,9 +61,10 @@ export default async function ContextPage({ searchParams }: { searchParams: Prom
             <p><Link className="text-link" href={`/organizations/${org.id}`}>View members and invitations</Link></p>
           </SurfaceCard>)}
         {data.suspendedOrganizations?.map(org => <SurfaceCard title={org.name} key={org.id}>
-          <p><StatusBadge tone="warning">Suspended</StatusBadge></p>
-          <p>AccessLobby suspended this organization{org.since && <> on <LocalTime value={org.since} dateOnly /></>}. You cannot choose it now.</p>
-          <p><Link className="text-link" href={`/organizations/${org.id}`} aria-label={`What this means: ${org.name}`}>What this means</Link></p>
+          <p><StatusBadge tone="warning">{org.frozen ? 'Frozen' : 'Suspended'}</StatusBadge></p>
+          <p>{org.frozen ? <>This organization needs a second owner{org.since && <>, and has been frozen since <LocalTime value={org.since} dateOnly /></>}. You cannot choose it now.</>
+            : <>AccessLobby suspended this organization{org.since && <> on <LocalTime value={org.since} dateOnly /></>}. You cannot choose it now.</>}</p>
+          <p><Link className="text-link" href={`/organizations/${org.id}`} aria-label={`${org.frozen && org.role === 'owner' ? 'Add a second owner' : 'What this means'}: ${org.name}`}>{org.frozen && org.role === 'owner' ? 'Add a second owner' : 'What this means'}</Link></p>
         </SurfaceCard>)}
       </section>
       <section id="invitations" tabIndex={-1} className="context-grid" aria-label="Organization actions">

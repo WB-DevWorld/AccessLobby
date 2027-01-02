@@ -225,8 +225,9 @@ async function stopMerges(db: PoolClient, record: RestoreRecord, result: Restore
 /** A later decision here, in either direction, has the same or a higher version and stands. */
 async function suspendOrganizations(db: PoolClient, record: RestoreRecord, result: RestoreResult, actor: (id: string | null) => string) {
   for (const row of record.suspendedOrganizations ?? []) {
-    const here = (await db.query<{ status: string }>('SELECT status FROM organizations WHERE id=$1 FOR UPDATE', [row.organization_id])).rows[0];
-    if (here?.status !== 'active' || (await db.query('SELECT 1 FROM organization_standing_changes WHERE organization_id=$1 AND version>=$2::bigint LIMIT 1',
+    const here = (await db.query<{ status: string; frozen: boolean }>('SELECT status,owners_frozen_at IS NOT NULL AS frozen FROM organizations WHERE id=$1 FOR UPDATE', [row.organization_id])).rows[0];
+    // OWN-006: a frozen organization can be suspended too.
+    if (!here || (here.status !== 'active' && !here.frozen) || (await db.query('SELECT 1 FROM organization_standing_changes WHERE organization_id=$1 AND version>=$2::bigint LIMIT 1',
       [row.organization_id, row.version])).rowCount) continue;
     await recordStanding(db, { organizationId: row.organization_id, version: row.version, status: 'suspended', reason: row.reason,
       reference: row.reference, changedBy: actor(row.changed_by) });

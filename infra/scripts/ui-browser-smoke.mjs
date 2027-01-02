@@ -117,7 +117,7 @@ const mergeState = () => ({ contract: 'accesslobby.account-merge.v0.1', availabl
 let savedKey = false, recoveryOpen = false, recoveryReview = false, operatorWaiting = null;
 let ownerChange = null, waitingChanges = null;
 // OWN-003 and OWN-004 fixtures: a request for a new owner, what the person's pages say about it, and an administrator who is leaving.
-let ownerRequest = null, ownerNews = null, ownerTwoStep = true, ownerReview = false, managersNeeded = null, leavesFrom = null;
+let ownerRequest = null, ownerNews = null, ownerTwoStep = true, ownerReview = false, managersNeeded = null, secondOwner = null, ownersFrozen = false, leavesFrom = null;
 const ownerPolicy = { administratorDays: 30, proofDays: 30, waitDays: 30, approvals: 2, undoDays: 30 };
 const ownerFacts = (over = {}) => ({ id: '77777777-7777-4777-8777-777777777778', status: 'proof', proof: { kind: 'website', target: 'orders.shop-of-accra.com' }, askedBy: personId,
   requestedAt: '2026-12-01T00:00:00.000Z', expiresAt: '2030-01-01T00:00:00.000Z', codeSentAt: null, provenAt: null, notifiedAt: null, waitEndsAt: null, completedAt: null, undoUntil: null, closedAt: null, ...over });
@@ -398,6 +398,8 @@ const api = createServer(async (req, res) => {
     if (req.url === `/v1/admin/company-checks/${otherId}/decision`) return json({ contract: companyContract, id: otherId, status: mutations.at(-1).body.decision, changed: true });
     if (req.url.startsWith('/v1/admin/outside-apps/')) return json({ contract: companyContract, id: req.url.split('/')[4], decision: mutations.at(-1).body.decision, version: '4' });
     if (req.url === '/v1/machine-identities') return json({ contract: 'accesslobby.machine-identities.v0.1', identity: agent({ state: 'requested', signIn: null }) });
+    const member = requestUrl.pathname.match(/^\/v1\/organizations\/[^/]+\/members\/([^/]+)$/)?.[1];
+    if (member && req.method === 'PATCH') return json({ personId: member, role: mutations.at(-1).body.role });
     return json({ id: organizationId });
   }
   await new Promise(resolve => setTimeout(resolve, req.url === '/v1/me' ? identityDelay : sectionDelay));
@@ -423,6 +425,13 @@ const api = createServer(async (req, res) => {
   if (req.url === `/v1/admin/organizations/${organizationId}/suspension`) return json({ contract: 'accesslobby.organization-suspension.v0.1',
     organization: { id: organizationId, name: 'Sample organization', status: suspended ? 'suspended' : 'active', version: organizationDecisions[0]?.version ?? '0' },
     reach: { members: 12, installations: 3, services: 1, applications: 1 }, activeApplications: [{ id: appId, name: 'Sample app' }], changes: organizationDecisions, permission: 'allowed' });
+  // OWN-006: frozen until there is a second owner.
+  if (ownersFrozen && requestUrl.pathname === `/v1/organizations/${organizationId}/standing`) return json({ contract: 'accesslobby.organization-standing.v0.1',
+    organization: { id: organizationId, name: 'Sample organization', role: organizationRole, status: 'suspended', since: recordedAt, reason: null,
+      frozen: { candidates: organizationRole === 'owner' ? [{ personId: otherId, role: 'administrator', name: 'Ama Mensah' }, { personId: appId, role: 'member', name: null }] : [] } } });
+  if (ownersFrozen && requestUrl.pathname === `/v1/organizations/${organizationId}/overview`) { res.statusCode = 404; return json({ error: 'organization_not_found' }); }
+  if (ownersFrozen && req.url === '/v1/contexts') return json({ person: { id: personId }, contexts: [{ type: 'personal' }], invitations: [],
+    suspendedOrganizations: [{ id: organizationId, name: 'Sample organization', role: organizationRole, since: recordedAt, frozen: true }] });
   if (requestUrl.pathname === `/v1/organizations/${organizationId}/standing`) return json({ contract: 'accesslobby.organization-standing.v0.1',
     organization: { id: organizationId, name: 'Sample organization', role: organizationRole, status: suspended ? 'suspended' : 'active', since: suspended ? recordedAt : null, reason: suspended ? organizationDecisions[0].reason : null } });
   if (suspended && requestUrl.pathname === `/v1/organizations/${organizationId}/overview`) { res.statusCode = 404; return json({ error: 'organization_not_found' }); }
@@ -469,7 +478,7 @@ const api = createServer(async (req, res) => {
   if (req.url === '/v1/account/merge') return json(mergeState());
   if (requestUrl.pathname === `/v1/organizations/${organizationId}/account-merges`) return json({ contract: 'accesslobby.organization-account-merges.v0.1', organizationId, merges: ownerMerges });
   if (req.url === '/v1/account/verification') return json({ contract: 'accesslobby.account-verification.v0.1', identity: { outcome: 'verified', decidedAt: '2026-12-20T10:00:00.000Z' } });
-  if (req.url === '/v1/contexts') return json({ person: { id: personId }, contexts: [{ type: 'personal' }, ...(membership ? [{ type: 'organization', id: organizationId, name: 'Sample organization', role: 'owner', ...organizationFacts }] : []),
+  if (req.url === '/v1/contexts') return json({ person: { id: personId }, contexts: [{ type: 'personal' }, ...(membership ? [{ type: 'organization', id: organizationId, name: 'Sample organization', role: 'owner', ...(secondOwner ? { secondOwnerDueAt: secondOwner.dueAt } : {}), ...organizationFacts }] : []),
     ...(sameName ? [{ type: 'organization', id: otherId, name: 'sample  Organization', role: 'member', ...organizationFacts, organizationType: 'cooperative' }] : [])],
     invitations: sameName ? [{ id: invitationId, organizationId: personId, organizationName: 'Sample organization', role: 'member', expiresAt: '2026-12-08T00:00:00.000Z', inviterName: 'Ama Mensah', organization: organizationFacts }] : [] });
   // INV-002: the recipient's page, before and after a report.
@@ -606,6 +615,7 @@ const api = createServer(async (req, res) => {
     waitingRequests: organizationRole !== 'member' ? [{ installationId, applicationName: 'Sample studio', waiting: 2, oldestAt: recordedAt }] : [],
     sponsoredEndingSoon: organizationRole !== 'member' ? [{ personId: otherId, kind: 'supplier', supplierName: 'Sample supplier', endsAt: '2099-01-01T00:00:00.000Z' }] : [],
     withoutSponsor: [], managers: organizationRole === 'member' ? null : managersNeeded ?? { missing: 0, dueAt: null, appsPaused: false, oneOwner: false },
+    secondOwner: organizationRole === 'member' ? null : secondOwner,
     leavingSoon: managersNeeded ? [{ personId: otherId, leavesFrom: '2099-01-15T00:00:00.000Z' }] : [] });
   // RPT-001: who has access across the organization.
   if (requestUrl.pathname === `/v1/organizations/${organizationId}/access-report`) return json({ contract: 'accesslobby.organization-access-report.v0.1',
@@ -1690,7 +1700,6 @@ try {
       managersNeeded = { missing: 1, dueAt: '2099-01-20T00:00:00.000Z', appsPaused: false, oneOwner: true };
       await page.goto(`${origin}/organizations/${organizationId}`); await page.locator('#notices').getByText('This organization needs').waitFor(); await bothWidths('managers-missing');
       managersNeeded = { missing: 0, dueAt: null, appsPaused: false, oneOwner: true };
-      await page.reload(); await page.locator('#notices').getByText('This organization has only').waitFor();
       organizationRole = 'administrator'; mutations.length = 0;
       await page.goto(`${origin}/organizations/${organizationId}/members/change?change=remove&person=${personId}`);
       await page.getByRole('heading', { name: 'You cannot leave yet', exact: true }).waitFor(); await bothWidths('managers-leaving');
@@ -1698,6 +1707,35 @@ try {
       assert.deepEqual(mutations.at(-1), { path: `/v1/organizations/${organizationId}/leaving`, method: 'POST', body: { announce: true } });
       await page.getByRole('button', { name: 'I am staying after all', exact: true }).click(); await page.waitForURL('**&notice=stays');
     } finally { organizationRole = 'owner'; managersNeeded = null; leavesFrom = null; mutations.length = 0; }
+  });
+  await check('second owner: reminders name the day of the freeze, and a frozen organization shows only the way out', async () => {
+    try {
+      secondOwner = { owners: 1, dueAt: '2099-01-20T00:00:00.000Z' };
+      await page.goto(`${origin}/contexts`); await page.getByText('Needs a second owner by').waitFor(); await bothWidths('second-owner-list');
+      await page.getByRole('link', { name: 'What to do: Sample organization' }).click();
+      await page.locator('#notices').getByText('If not, it is frozen that day').waitFor(); await bothWidths('second-owner-notice');
+      await page.goto(`${origin}/account`); await page.getByText('1 organization', { exact: true }).waitFor();
+      assert.equal(await page.getByText('Sample organization is frozen').count(), 0, 'far from the date the first page stays quiet');
+      secondOwner = { owners: 1, dueAt: new Date(Date.now() + 9 * 86_400_000).toISOString() };
+      await page.reload(); await page.getByText('Sample organization is frozen on').waitFor(); await bothWidths('second-owner-account');
+      organizationRole = 'administrator';
+      await page.goto(`${origin}/organizations/${organizationId}`); await page.locator('#notices').getByText('Only an owner can choose the next one').waitFor();
+      organizationRole = 'owner'; secondOwner = null; ownersFrozen = true; mutations.length = 0;
+      await page.goto(`${origin}/account`); await page.getByText('Sample organization is frozen until').waitFor();
+      await page.goto(`${origin}/contexts`); await page.getByText('Frozen', { exact: true }).waitFor(); await bothWidths('frozen-list');
+      await page.getByRole('link', { name: 'Add a second owner: Sample organization' }).click();
+      await page.getByRole('heading', { name: 'This organization is frozen', exact: true }).waitFor();
+      await page.getByRole('heading', { name: 'Invite by email', exact: true }).waitFor(); await bothWidths('frozen-owner');
+      assert.equal(await page.getByText('Invite several people at once').count(), 0);
+      await page.getByText('It does not make anyone a legal owner or cofounder.').first().waitFor();
+      await page.getByRole('button', { name: /^Make owner: Ama/ }).click(); await page.getByRole('button', { name: 'Confirm change', exact: true }).click();
+      await page.waitForURL('**?notice=role');
+      assert.deepEqual(mutations.at(-1).body, { role: 'owner', expectedRole: 'administrator' });
+      for (const [role, text] of [['administrator', 'ask to become an owner'], ['member', 'Ask an owner of the organization.']]) {
+        organizationRole = role; await page.goto(`${origin}/organizations/${organizationId}`); await page.getByText(text).waitFor(); await bothWidths(`frozen-${role}`);
+        assert.equal(await page.getByRole('button', { name: /^Make owner/ }).count(), 0);
+      }
+    } finally { organizationRole = 'owner'; secondOwner = null; ownersFrozen = false; mutations.length = 0; }
   });
   await check('the console opens with what waits for an operator, and never hides a failed check', async () => {
     recoveryReview = true;

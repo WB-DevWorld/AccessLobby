@@ -159,7 +159,7 @@ export class OrganizationUnitStore {
         revision=revision+1 WHERE id=$1 RETURNING revision::text AS revision`, [unit.id, actor])).rows[0]!.revision;
       await this.event(db, organizationId, unit.id, actor, 'unit.closed');
       return this.result(organizationId, unit.id, revision, true);
-    }, db => this.lockGivenApps(db, unitId));
+    }, { before: db => this.lockGivenApps(db, unitId) });
   }
 
   /** All of the people change, or none do. Someone already in the asked state counts as unchanged. */
@@ -190,7 +190,7 @@ export class OrganizationUnitStore {
       const action = { add: 'member.added', remove: 'member.removed', set_lead: 'lead.set', clear_lead: 'lead.cleared' }[change];
       for (const personId of changed.sort()) await this.event(db, organizationId, unit.id, actor, action, personId);
       return { contract: organizationUnitsContract, organizationId: organizationId.toLowerCase(), unitId: unit.id, change, changed: changed.length };
-    }, db => this.lockGivenApps(db, unitId));
+    }, { before: db => this.lockGivenApps(db, unitId) });
   }
 
   /** Installations come before the organization in the lock order, so a change that

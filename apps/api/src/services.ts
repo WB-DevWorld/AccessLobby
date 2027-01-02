@@ -44,6 +44,7 @@ import { OrganizationAccessCheck } from './organization-access.js';
 import { AccessRequestStore } from './access-requests.js';
 import { AccessReportStore } from './access-report.js';
 import { AccessReviewScheduler } from './access-review-scheduler.js';
+import { OwnerFreezeScheduler } from './organization-owners.js';
 import { AccessReviewStore } from './access-reviews.js';
 import { JobRuleStore } from './job-rules.js';
 import { RuleRenewalScheduler, RuleRenewalStore } from './rule-renewals.js';
@@ -190,6 +191,8 @@ export const accessReviews = new AccessReviewStore(pool);
 export const accessReport = new AccessReportStore(pool);
 // AREV-002: reviews past their due date close, and scheduled reviews start, without anyone opening a page.
 new AccessReviewScheduler(pool).start();
+// OWN-006: an organization without a second owner is frozen after its date.
+new OwnerFreezeScheduler(pool).start();
 export const ruleRenewals = new RuleRenewalStore(pool);
 export const organizationNotices = new OrganizationNoticeStore(pool);
 new RuleRenewalScheduler(pool).start();

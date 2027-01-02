@@ -275,6 +275,7 @@ A simplified picture; the SQL decides. Migrations are applied in the order in [`
 | `098_company_rescue` | Requests for a new owner and the operators' approvals ([OWN-003](decisions/OWN-003.md)): `organization_owner_requests` and `organization_owner_request_approvals`, one open request per company. `organizations.managers_due_at`, kept by triggers, and `organization_memberships.leaving_announced_at` ([OWN-004](decisions/OWN-004.md)). |
 | `099_account_merges` | A person joins two accounts of their own ([MRG-001](decisions/MRG-001.md)): the merge and its proof, accepted apps, roles an owner agreed to, what moved (for undoing) and the warning emails. Email addresses are removed when the merge ends. |
 | `100_person_names` | The name on a person's account, copied from their verified token at their own visit, for operators and the managers of apps they use ([NAM-002](decisions/NAM-002.md)). Deleted with the account. |
+| `103_second_owner` | A second owner for every organization ([OWN-006](decisions/OWN-006.md)): `organizations.owners_due_at`, by when it needs one, kept by triggers on memberships and guests beside those of `098`; `owners_frozen_at` while it is frozen for want of one, and `owners_unfrozen_at`. The API freezes in a pass every five minutes; the trigger lifts. |
 
 Person status is `active` or `suspended`. Rows are not deleted to suspend someone. IAM and identity use different databases. Do not add a foreign key from one product database to another.
 

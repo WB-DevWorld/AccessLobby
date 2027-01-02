@@ -16,6 +16,8 @@ export type OrganizationNotices = {
   withoutSponsor: Stay[];
   /** OWN-004: what the organization still needs to be well managed. For owners and administrators only. */
   managers: { missing: number; dueAt: string | null; appsPaused: boolean; oneOwner: boolean } | null;
+  /** OWN-006: fewer than two owners can act, and when the organization is frozen for it. Owners and administrators only. */
+  secondOwner: { owners: 0 | 1; dueAt: string } | null;
   leavingSoon: { personId: string; leavesFrom: string }[];
 };
 
@@ -66,14 +68,20 @@ export function parseOrganizationNotices(value: unknown, organizationId: string)
         typeof now.appsPaused !== 'boolean' || typeof now.oneOwner !== 'boolean') return null;
     managers = { missing: now.missing as number, dueAt: now.dueAt, appsPaused: now.appsPaused, oneOwner: now.oneOwner };
   }
+  let secondOwner: OrganizationNotices['secondOwner'] = null;
+  if (value.secondOwner !== null) {
+    const now = value.secondOwner;
+    if (!record(now) || (now.owners !== 0 && now.owners !== 1) || !instant(now.dueAt)) return null;
+    secondOwner = { owners: now.owners, dueAt: now.dueAt };
+  }
   const leavingSoon: OrganizationNotices['leavingSoon'] = [];
   for (const item of value.leavingSoon) {
     if (!record(item) || !adminUuid(item.personId) || !instant(item.leavesFrom)) return null;
     leavingSoon.push({ personId: item.personId.toLowerCase(), leavesFrom: item.leavesFrom });
   }
-  if (!value.manager && (managers || leavingSoon.length || waitingRequests.length || sponsoredEndingSoon.length || withoutSponsor.length)) return null;
+  if (!value.manager && (managers || secondOwner || leavingSoon.length || waitingRequests.length || sponsoredEndingSoon.length || withoutSponsor.length)) return null;
   return { manager: value.manager, lentToMe, myParticipation, waitingRequests, sponsoredEndingSoon: sponsoredEndingSoon as Stay[],
-    withoutSponsor: withoutSponsor as Stay[], managers, leavingSoon };
+    withoutSponsor: withoutSponsor as Stay[], managers, secondOwner, leavingSoon };
 }
 
 export type NoticesLoad = { state: 'ready'; data: OrganizationNotices } | { state: 'signed-out' | 'unavailable' };
@@ -89,5 +97,5 @@ export async function loadOrganizationNotices(organizationId: string, fetcher: (
 }
 
 export const noticeCount = (notices: OrganizationNotices) => notices.lentToMe.length + notices.waitingRequests.length +
-  notices.sponsoredEndingSoon.length + notices.withoutSponsor.length + notices.leavingSoon.length + (notices.managers && (notices.managers.missing || notices.managers.oneOwner) ? 1 : 0) + (notices.myParticipation ? 1 : 0);
+  notices.sponsoredEndingSoon.length + notices.withoutSponsor.length + notices.leavingSoon.length + (notices.managers?.missing ? 1 : 0) + (notices.secondOwner ? 1 : 0) + (notices.myParticipation ? 1 : 0);
 export const lentLabel = (capability: Capability) => capabilityLabels[capability];

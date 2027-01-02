@@ -65,6 +65,7 @@ export class MemberChangesStore {
       // Owners who can still act. The same rule as the writers: at least one other must remain.
       const owners = new Set((await db.query<{ person_id: string }>(`SELECT m.person_id FROM organization_memberships m JOIN persons p ON p.id=m.person_id
         WHERE m.organization_id=$1 AND m.status='active' AND m.role='owner' AND p.status='active'`, [orgId])).rows.map(row => row.person_id));
+      const ownersBefore = owners.size;
       const apps = (await db.query<{ id: string; name: string; total: number }>(`SELECT id,name,count(*) OVER()::int AS total FROM applications
         WHERE owner_organization_id=$1 AND status<>'cancelled' ORDER BY name,id LIMIT $2`, [orgId, listedApps])).rows;
       // What ends with the membership: places in branches and teams (UNIT-001), and what the company lets the person do in an app (ASSIGN-001).
@@ -107,6 +108,8 @@ export class MemberChangesStore {
           entryEnds: entry.filter(item => item.person_id === personId).map(item => item.name) };
       });
       return { contract: memberChangesContract, organizationId: orgId.toLowerCase(), viewerRole, change, people: list,
+        // OWN-006: allowed, and the organization then has a date for naming another.
+        ...(ownersBefore > 1 && owners.size === 1 ? { oneOwnerLeft: true } : {}),
         ...(leavesFrom ? { leavesFrom: leavesFrom.toISOString() } : {}),
         organizationApps: { total: apps[0]?.total ?? 0, names: apps.map(app => app.name) } };
     });

@@ -71,6 +71,7 @@ export default async function AdminOrganizationSuspension({ params, searchParams
     <section className="context-grid" aria-label="Organization suspension">
       <SurfaceCard title={organization.name}>
         <p><StatusBadge tone={suspended ? 'warning' : 'success'}>{suspended ? 'Suspended' : 'Active'}</StatusBadge></p>
+        {organization.frozen && <p>This organization is also frozen, because it has no second owner. That ends by itself when it has one. Lifting a suspension does not end it.</p>}
         <dl className="admin-detail">
           <DataRow label="Organization ID" mono>{id}</DataRow>
           {suspended && current && <><DataRow label="Since"><AdminDate value={current.changedAt} /></DataRow>
