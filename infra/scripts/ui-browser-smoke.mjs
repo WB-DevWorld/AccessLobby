@@ -1710,23 +1710,24 @@ try {
   });
   await check('second owner: reminders name the day of the freeze, and a frozen organization shows only the way out', async () => {
     try {
+      // `main`: a section that arrives late is for a moment in the page twice, once hidden outside it.
       secondOwner = { owners: 1, dueAt: '2099-01-20T00:00:00.000Z' };
-      await page.goto(`${origin}/contexts`); await page.getByText('Needs a second owner by').waitFor(); await bothWidths('second-owner-list');
+      await page.goto(`${origin}/contexts`); await page.getByRole('main').getByText('Needs a second owner by').waitFor(); await bothWidths('second-owner-list');
       await page.getByRole('link', { name: 'What to do: Sample organization' }).click();
       await page.locator('#notices').getByText('If not, it is frozen that day').waitFor(); await bothWidths('second-owner-notice');
       managersNeeded = { missing: 2, dueAt: '2098-12-01T00:00:00.000Z', appsPaused: false, oneOwner: true };
       await page.reload(); await page.locator('#notices').getByText('2 more administrators').waitFor();
       assert.match(await page.locator('#notices').innerText(), /Still missing:\s+2 more administrators[\s\S]+A second owner/, 'one list, the first date first');
       await bothWidths('owners-and-managers-missing'); managersNeeded = null;
-      await page.goto(`${origin}/account`); await page.getByText('1 organization', { exact: true }).waitFor();
+      await page.goto(`${origin}/account`); await page.getByRole('main').getByText('1 organization', { exact: true }).waitFor();
       assert.equal(await page.getByText('Sample organization is frozen').count(), 0, 'far from the date the first page stays quiet');
       secondOwner = { owners: 1, dueAt: new Date(Date.now() + 9 * 86_400_000).toISOString() };
-      await page.reload(); await page.getByText('Sample organization is frozen on').waitFor(); await bothWidths('second-owner-account');
+      await page.reload(); await page.getByRole('main').getByText('Sample organization is frozen on').waitFor(); await bothWidths('second-owner-account');
       organizationRole = 'administrator';
       await page.goto(`${origin}/organizations/${organizationId}`); await page.locator('#notices').getByText('Only an owner can choose them').waitFor();
       organizationRole = 'owner'; secondOwner = null; ownersFrozen = true; mutations.length = 0;
-      await page.goto(`${origin}/account`); await page.getByText('Sample organization is frozen until').waitFor();
-      await page.goto(`${origin}/contexts`); await page.getByText('Frozen', { exact: true }).waitFor(); await bothWidths('frozen-list');
+      await page.goto(`${origin}/account`); await page.getByRole('main').getByText('Sample organization is frozen until').waitFor();
+      await page.goto(`${origin}/contexts`); await page.getByRole('main').getByText('Frozen', { exact: true }).waitFor(); await bothWidths('frozen-list');
       await page.getByRole('link', { name: 'Add a second owner: Sample organization' }).click();
       await page.getByRole('heading', { name: 'This organization is frozen', exact: true }).waitFor();
       await page.getByRole('heading', { name: 'Invite by email', exact: true }).waitFor(); await bothWidths('frozen-owner');
@@ -1736,7 +1737,7 @@ try {
       await page.waitForURL('**?notice=role');
       assert.deepEqual(mutations.at(-1).body, { role: 'owner', expectedRole: 'administrator' });
       for (const [role, text] of [['administrator', 'ask to become an owner'], ['member', 'Ask an owner of the organization.']]) {
-        organizationRole = role; await page.goto(`${origin}/organizations/${organizationId}`); await page.getByText(text).waitFor(); await bothWidths(`frozen-${role}`);
+        organizationRole = role; await page.goto(`${origin}/organizations/${organizationId}`); await page.getByRole('main').getByText(text).waitFor(); await bothWidths(`frozen-${role}`);
         assert.equal(await page.getByRole('button', { name: /^Make owner/ }).count(), 0);
       }
     } finally { organizationRole = 'owner'; managersNeeded = null; secondOwner = null; ownersFrozen = false; mutations.length = 0; }
