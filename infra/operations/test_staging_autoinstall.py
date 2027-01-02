@@ -88,6 +88,20 @@ class AutoInstallTests(unittest.TestCase):
                 self.assertIn("SESSION_SECRET=not-shown", after)
                 self.assertEqual(auto.add_missing_switches(self.row["env"]), self.row["env"])
 
+    def test_sign_in_check_accounts_are_cleaned_and_checked(self):
+        self.assertEqual(auto.sign_in_check_accounts("a@example.test,"), "a@example.test")
+        self.assertEqual(auto.sign_in_check_accounts(" a@example.test , b@example.test "), "a@example.test,b@example.test")
+        self.assertEqual(auto.sign_in_check_accounts(None), "")
+        self.assertEqual(auto.sign_in_check_accounts(","), "")
+        for value in ("a b", "a=b", "a\nb", "a;b"):
+            with self.subTest(value=value), self.assertRaisesRegex(OpsError, "sign_in_check_accounts_invalid"):
+                auto.sign_in_check_accounts(value)
+
+    def test_sign_in_check_accounts_reach_the_service_as_a_switch(self):
+        with patch.dict(auto.SWITCHES, {"IAM_SIGN_IN_CHECK_ACCOUNTS": "a@example.test,b@example.test"}):
+            self.assertEqual(self.install(), "installed")
+            self.assertIn("IAM_SIGN_IN_CHECK_ACCOUNTS=a@example.test,b@example.test", self.row["env"].splitlines())
+
     def test_a_switch_set_to_another_value_is_replaced_not_repeated(self):
         self.row["env"] += "\nAPPLICATION_MOVES_ENABLED=false"
         self.assertEqual(self.install(), "installed")

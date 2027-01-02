@@ -61,6 +61,9 @@ sign_in_methods="${IAM_OPTIONAL_SIGN_IN_METHODS:-true}"
 # second step, and a compulsory second step after 90 days or 200 password sign-ins.
 new_browser_code="${IAM_NEW_BROWSER_EMAIL_CODE:-false}"
 second_step_required="${IAM_SECOND_STEP_REQUIRED:-false}"
+# The accounts of the automatic sign-in checks, comma-separated usernames. They get
+# the role that skips both checks. Never printed: the log is public.
+sign_in_check_accounts="${IAM_SIGN_IN_CHECK_ACCOUNTS:-}"
 # Operators confirm an authenticator code before the operator console (MFA-001).
 # The API enforces it with the same variable; this script gives the website the
 # sign-in steps that can satisfy it, so the two are always switched together.
@@ -112,6 +115,10 @@ fi
 validate_boolean IAM_OPTIONAL_SIGN_IN_METHODS "$sign_in_methods"
 validate_boolean IAM_NEW_BROWSER_EMAIL_CODE "$new_browser_code"
 validate_boolean IAM_SECOND_STEP_REQUIRED "$second_step_required"
+if [[ -n "$sign_in_check_accounts" && ! "$sign_in_check_accounts" =~ ^[A-Za-z0-9._%+@-]+(,[A-Za-z0-9._%+@-]+)*$ ]]; then
+  echo 'IAM_SIGN_IN_CHECK_ACCOUNTS must be usernames separated by commas' >&2
+  exit 2
+fi
 validate_boolean OPERATOR_MFA_REQUIRED "$operator_mfa"
 validate_boolean OUTSIDE_APPS_ENABLED "$outside_apps"
 if [[ "$outside_apps" == true && ! "$outside_origin" =~ ^(https://[a-z0-9]([a-z0-9.-]*[a-z0-9])?|http://127\.0\.0\.1:[0-9]{1,5})$ ]]; then
@@ -857,6 +864,24 @@ ensure_sign_in_checks() {
   grep -Fxq "accesslobby-new-device-code,$new_browser_code,false,1" <<<"$rows" &&
     grep -Fxq "accesslobby-second-step-required,$second_step_required,false,2" <<<"$rows" ||
     sign_in_failure 'the sign-in checks do not match their switches'
+  sign_in_check_found=0
+  local account id
+  IFS=, read -r -a accounts <<<"$sign_in_check_accounts"
+  for account in "${accounts[@]}"; do
+    id=$(kcadm_run get users -r "$realm" -q "username=$account" -q exact=true --fields id --format csv --noquotes) ||
+      sign_in_failure 'the sign-in check accounts could not be read'
+    [[ "$id" =~ ^[0-9a-f-]{36}$ ]] || continue
+    if ! kcadm_run get "users/$id/role-mappings/realm" -r "$realm" --fields name --format csv --noquotes |
+        grep -Fxq "$sign_in_check_role"; then
+      kcadm_run add-roles -r "$realm" --uid "$id" --rolename "$sign_in_check_role" >/dev/null ||
+        sign_in_failure 'the sign-in check role could not be given'
+    fi
+    sign_in_check_found=$((sign_in_check_found + 1))
+  done
+  if (( sign_in_check_found < ${#accounts[@]} )); then
+    echo "Warning: $(( ${#accounts[@]} - sign_in_check_found )) of ${#accounts[@]} sign-in check accounts were not found; they get no exemption" >&2
+  fi
+  sign_in_check_accounts_result="${sign_in_check_found}/${#accounts[@]}"
 }
 
 # A password reset changes the password only (RST-001). The person then signs in
@@ -1831,4 +1856,4 @@ reconcile_outside_sign_in() {
 
 reconcile_outside_sign_in
 
-echo "Realm reconciled: theme=$login_theme registration=$registration verify_email=$verify_email reset_password=$reset_password access_token_lifespan=$access_token_lifespan refresh_token_rotation=true remembered_session=$remembered_session sign_in_flow=$wanted_binding optional_sign_in_methods=$sign_in_methods company_sign_in=${#company_ready[@]} terms_required=$terms_required confirmed_email_changes=true app_tokens=limited apps_changed=$limited_apps sign_in_methods=amr sign_in_changes=$sign_in_changes operator_mfa=$operator_mfa password_reset=sign_in_again password_policy=set events_days=$((events_expiration / 86400)) admin_events=true admin_events_days=$((admin_events_expiration / 86400)) outside_apps=$outside_apps new_browser_code=$new_browser_code second_step_required=$second_step_required"
+echo "Realm reconciled: theme=$login_theme registration=$registration verify_email=$verify_email reset_password=$reset_password access_token_lifespan=$access_token_lifespan refresh_token_rotation=true remembered_session=$remembered_session sign_in_flow=$wanted_binding optional_sign_in_methods=$sign_in_methods company_sign_in=${#company_ready[@]} terms_required=$terms_required confirmed_email_changes=true app_tokens=limited apps_changed=$limited_apps sign_in_methods=amr sign_in_changes=$sign_in_changes operator_mfa=$operator_mfa password_reset=sign_in_again password_policy=set events_days=$((events_expiration / 86400)) admin_events=true admin_events_days=$((admin_events_expiration / 86400)) outside_apps=$outside_apps new_browser_code=$new_browser_code second_step_required=$second_step_required sign_in_check_accounts=$sign_in_check_accounts_result"

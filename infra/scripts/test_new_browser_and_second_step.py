@@ -63,6 +63,33 @@ class SignInChecksTests(unittest.TestCase):
                 self.assertEqual(result.returncode, 2)
                 self.assertEqual(calls, [])
 
+    def test_named_accounts_get_the_role_once_and_are_never_printed(self):
+        people = {"journey@example.test": {"id": "11111111-1111-1111-1111-111111111111", "roles": []},
+                  "walk@example.test": {"id": "22222222-2222-2222-2222-222222222222",
+                                        "roles": ["accesslobby-sign-in-check"]}}
+        result, calls = run_reconciliation(
+            self, {"IAM_SIGN_IN_CHECK_ACCOUNTS": "journey@example.test,walk@example.test,gone@example.test"},
+            people=people)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("sign_in_check_accounts=2/3", result.stdout)
+        self.assertIn("1 of 3 sign-in check accounts were not found", result.stderr)
+        self.assertNotIn("example.test", result.stdout + result.stderr)
+        given = [call["args"] for call in calls if call["command"] == "add-roles"]
+        self.assertEqual(len(given), 1)
+        self.assertIn("11111111-1111-1111-1111-111111111111", given[0])
+
+    def test_no_accounts_means_no_lookups(self):
+        result, calls = run_reconciliation(self)
+        self.assertIn("sign_in_check_accounts=0/0", result.stdout)
+        self.assertFalse([call for call in calls if call["path"] == "users" or call["command"] == "add-roles"])
+
+    def test_accounts_must_be_plain_usernames(self):
+        for value in ("a b", "a;b", "a,,b", "$(x)"):
+            with self.subTest(value=value):
+                result, calls = run_reconciliation(self, {"IAM_SIGN_IN_CHECK_ACCOUNTS": value})
+                self.assertEqual(result.returncode, 2)
+                self.assertEqual(calls, [])
+
     def test_every_compose_file_passes_both_switches_off_by_default(self):
         for path in ("compose.dokploy.yaml", "compose.production-app.yaml",
                      "infra/compose.production.yaml", "infra/compose.local.yaml"):
@@ -70,6 +97,7 @@ class SignInChecksTests(unittest.TestCase):
             for name in ON:
                 with self.subTest(path=path, name=name):
                     self.assertIn(f"{name}: ${{{name}:-false}}", text)
+            self.assertIn("IAM_SIGN_IN_CHECK_ACCOUNTS: ${IAM_SIGN_IN_CHECK_ACCOUNTS:-}", text)
 
     def test_the_image_builds_the_checks(self):
         dockerfile = (ROOT / "infra/keycloak/Dockerfile").read_text()

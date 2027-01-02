@@ -137,6 +137,30 @@ if path == "roles" or path.startswith("roles/"):
         sys.exit(3)
     sys.exit(0)
 
+# People by username, and their realm roles ("people": {username: {"id": ..., "roles": [...]}}).
+people = state.setdefault("people", {})
+if command == "get" and path == "users":
+    wanted = next((item.split("=", 1)[1] for item in options("-q") if item.startswith("username=")), None)
+    if "exact=true" not in options("-q") or wanted is None:
+        sys.exit(3)
+    if wanted in people:
+        emit_rows([{"id": people[wanted]["id"]}])
+    sys.exit(0)
+if command == "get" and path.startswith("users/") and path.endswith("/role-mappings/realm"):
+    match = next((person for person in people.values() if person["id"] == path.split("/")[1]), None)
+    if not match:
+        fail()
+    emit_rows([{"name": name} for name in match["roles"]])
+    sys.exit(0)
+if command == "add-roles":
+    match = next((person for person in people.values() if person["id"] == option("--uid")), None)
+    if not match or option("--rolename") not in state.get("realmRoles", []):
+        fail()
+    if not ignored("add-roles"):
+        match["roles"].append(option("--rolename"))
+        save()
+    sys.exit(0)
+
 def seed_from_template(template_path, bind):
     """A realm imported from the template: its owned flows, config and bindings."""
     template = json.loads(pathlib.Path(template_path).read_text())

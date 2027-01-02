@@ -47,15 +47,16 @@ Neither runs when someone enters an app through an existing sign-in, starts a ch
 
 **Before switching either on in an environment:**
 
-1. Give the realm role `accesslobby-sign-in-check` to every account an automatic check signs in with: `SYNTHETIC_STAGING_USERNAME` (and `SYNTHETIC_STAGING_SECOND_USERNAME`) on staging, `SYNTHETIC_PRODUCTION_USERNAME` on production. In the sign-in server's admin console: *Users* → the account → *Role mapping* → *Assign role* → *Filter by realm roles*. Without it the scheduled sign-in check fails within half an hour.
-2. For the email code, the realm needs a working mail server (*Realm settings* → *Email*). Without one, sign-in simply continues without a code, so the check does nothing yet.
-3. Set the switch in the environment's deployment settings and redeploy. Production needs the owner's yes.
+1. Name every account an automatic check signs in with in `IAM_SIGN_IN_CHECK_ACCOUNTS`: usernames separated by commas, no passwords. On each install the reconciler gives those accounts the realm role `accesslobby-sign-in-check` and prints only how many it found (`sign_in_check_accounts=2/2`), never the names. On staging the installer fills it from the repository secret `SIGN_IN_CHECK_STAGING_ACCOUNTS` (the usernames of `SYNTHETIC_STAGING_USERNAME` and `SYNTHETIC_STAGING_SECOND_USERNAME`, plus any other team's robot account that agreed on issue 367). On production it is a setting of the service, holding the username of `SYNTHETIC_PRODUCTION_USERNAME`. Without it the scheduled sign-in check fails within half an hour. By hand instead: *Users* → the account → *Role mapping* → *Assign role* → *Filter by realm roles*.
+2. Tell the other teams on [issue 367](https://github.com/WB-DevWorld/AccessLobby/issues/367) the hour first: their testers and robots sign in on staging too, often from a new browser, and get the email code.
+3. The email code is sent through the sign-in server's own mail settings (*Realm settings* → *Email*), the same ones that send account confirmations, not the mail worker's `MAIL_*` account. If the realm has none, sign-in simply continues without a code.
+4. On staging, add the switch to `SWITCHES` in `infra/operations/staging_autoinstall.py` ([staging auto-promotion](staging-auto-promotion.md)); elsewhere set it in the service's settings and redeploy. Production needs the owner's yes.
 
 What the account keeps, as attributes that people can't see or change: `accesslobby.known_browsers` (hashes of up to 20 browser cookies), `accesslobby.second_step_since` (milliseconds) and `accesslobby.password_sign_ins`. If someone says the code never arrives, check that their address is right and that mail leaves the realm; removing `accesslobby.known_browsers` only makes every browser ask again. To give someone more time before the compulsory step, set `accesslobby.second_step_since` to now and `accesslobby.password_sign_ins` to 0 (the admin console shows these only while *Realm settings* → *User profile* → *Unmanaged attributes* is set to *Admins can edit*; set it back afterwards).
 
 Records: a wrong code is logged as `CUSTOM_REQUIRED_ACTION_ERROR` with `invalid_code`; a failed send as `EMAIL_SEND_FAILED`.
 
-**Rollback:** set the switch to `false` and redeploy. Counters and browser hashes stay on the accounts and do nothing.
+**Rollback:** set the switch to `false` and redeploy. Counters and browser hashes stay on the accounts and do nothing. Going back to a release from before the checks also works with a switch still on: sign-in carries on, and Keycloak only logs that `accesslobby-new-device-code` and `accesslobby-second-step-required` are not available (tried on 2 January 2027 with main's older reconciler, and by the release thread from live's `79b98837`).
 
 ## When operator MFA is on
 
