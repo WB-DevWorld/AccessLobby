@@ -293,7 +293,13 @@ Without the header, or with `accesslobby.memberships.v0.1`, the response is exac
 | `none` | empty | Respect it. Do not ask again on every visit |
 | `ended` | empty | They left the organization or it closed. Offer `choice.path` again |
 
-`choice.path` is a path on the AccessLobby website that signs people in to your app, such as `https://accesslobby.com` + `/apps/connected/your-client-id/organization`. The person must have signed in to your app first. After saving they return through your reviewed launch link, so your app needs no new callback; read the choice again when they arrive. People can change their choice at any time under Connected apps.
+`choice.path` is a path on the AccessLobby website that signs people in to your app, such as `https://accesslobby.com` + `/apps/connected/your-client-id/organization`. The person must have signed in to your app first, and your app must have called `/v1/me` for them; otherwise the page says that the app is not connected. After saving they return through your reviewed launch link, so your app needs no new callback; read the choice again when they arrive. People can change their choice at any time under Connected apps.
+
+**Someone without an organization creates one on the same page ([ORG-005](../handoff/decisions/ORG-005.md)).** They then decide whether your app may see it, and return to your app.
+
+- To suggest the type, add `?type=` and one of the codes above to `choice.path`, such as `?type=business`. It is only preselected, and an unknown code is ignored.
+- You can't send a return address. People return to your launch link, or to your front page if you have none. To show the page they came from, remember it in your own session before you send them.
+- "Not now" brings them back with `not_chosen` unchanged. Don't ask again on every visit.
 
 Once a person has chosen, v0.1 and v0.2 also return only that organization, or none. Until then, v0.1 and v0.2 return every membership, as before.
 
