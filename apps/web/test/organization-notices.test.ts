@@ -12,7 +12,7 @@ const full = { contract: organizationNoticesContract, organizationId: org, manag
 
 test('notices are bound to their contract and organization, and a member never sees managers\' notices (NOTE-001)', async () => {
   const parsed = parseOrganizationNotices(full, org)!;
-  assert.equal(noticeCount(parsed), 7);
+  assert.equal(noticeCount(parsed), 6);
   assert.equal(parsed.sponsoredEndingSoon[0]!.supplierName, 'Acme');
   for (const bad of [{ ...full, contract: 'x' }, { ...full, organizationId: inst }, { ...full, manager: false },
     { ...full, waitingRequests: [{ ...full.waitingRequests[0], waiting: 0 }] }, { ...full, withoutSponsor: [{ personId: person, kind: 'guest', supplierName: 'X', endsAt: at }] },

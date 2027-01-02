@@ -1714,12 +1714,16 @@ try {
       await page.goto(`${origin}/contexts`); await page.getByText('Needs a second owner by').waitFor(); await bothWidths('second-owner-list');
       await page.getByRole('link', { name: 'What to do: Sample organization' }).click();
       await page.locator('#notices').getByText('If not, it is frozen that day').waitFor(); await bothWidths('second-owner-notice');
+      managersNeeded = { missing: 2, dueAt: '2098-12-01T00:00:00.000Z', appsPaused: false, oneOwner: true };
+      await page.reload(); await page.locator('#notices').getByText('2 more administrators').waitFor();
+      assert.match(await page.locator('#notices').innerText(), /Still missing:\s+2 more administrators[\s\S]+A second owner/, 'one list, the first date first');
+      await bothWidths('owners-and-managers-missing'); managersNeeded = null;
       await page.goto(`${origin}/account`); await page.getByText('1 organization', { exact: true }).waitFor();
       assert.equal(await page.getByText('Sample organization is frozen').count(), 0, 'far from the date the first page stays quiet');
       secondOwner = { owners: 1, dueAt: new Date(Date.now() + 9 * 86_400_000).toISOString() };
       await page.reload(); await page.getByText('Sample organization is frozen on').waitFor(); await bothWidths('second-owner-account');
       organizationRole = 'administrator';
-      await page.goto(`${origin}/organizations/${organizationId}`); await page.locator('#notices').getByText('Only an owner can choose the next one').waitFor();
+      await page.goto(`${origin}/organizations/${organizationId}`); await page.locator('#notices').getByText('Only an owner can choose them').waitFor();
       organizationRole = 'owner'; secondOwner = null; ownersFrozen = true; mutations.length = 0;
       await page.goto(`${origin}/account`); await page.getByText('Sample organization is frozen until').waitFor();
       await page.goto(`${origin}/contexts`); await page.getByText('Frozen', { exact: true }).waitFor(); await bothWidths('frozen-list');
@@ -1735,7 +1739,7 @@ try {
         organizationRole = role; await page.goto(`${origin}/organizations/${organizationId}`); await page.getByText(text).waitFor(); await bothWidths(`frozen-${role}`);
         assert.equal(await page.getByRole('button', { name: /^Make owner/ }).count(), 0);
       }
-    } finally { organizationRole = 'owner'; secondOwner = null; ownersFrozen = false; mutations.length = 0; }
+    } finally { organizationRole = 'owner'; managersNeeded = null; secondOwner = null; ownersFrozen = false; mutations.length = 0; }
   });
   await check('the console opens with what waits for an operator, and never hides a failed check', async () => {
     recoveryReview = true;

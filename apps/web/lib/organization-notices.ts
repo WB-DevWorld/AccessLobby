@@ -97,5 +97,5 @@ export async function loadOrganizationNotices(organizationId: string, fetcher: (
 }
 
 export const noticeCount = (notices: OrganizationNotices) => notices.lentToMe.length + notices.waitingRequests.length +
-  notices.sponsoredEndingSoon.length + notices.withoutSponsor.length + notices.leavingSoon.length + (notices.managers?.missing ? 1 : 0) + (notices.secondOwner ? 1 : 0) + (notices.myParticipation ? 1 : 0);
+  notices.sponsoredEndingSoon.length + notices.withoutSponsor.length + notices.leavingSoon.length + (notices.managers?.missing || notices.secondOwner ? 1 : 0) + (notices.myParticipation ? 1 : 0);
 export const lentLabel = (capability: Capability) => capabilityLabels[capability];
