@@ -380,14 +380,37 @@ Rules for your app:
 
 The claim describes the AccessLobby sign-in your app joined, including when the person entered your app through an existing AccessLobby sign-in without typing a password again.
 
-Show the reminder after sign-in, in your own look, with the same three choices AccessLobby uses:
+Show the reminder after sign-in, in your own look.
 
-- **Turn on two-step sign-in**: open `/two-step` on the AccessLobby web origin for the same environment (for example `https://staging.accesslobby.com/two-step`). The page works signed out. Add no parameters.
+**Turn on two-step sign-in, in the same tab (recommended).** Send the person through your own sign-in request again, with one extra parameter, in the same tab:
+
+```
+<issuer>/protocol/openid-connect/auth?client_id=<yours>&response_type=code&scope=openid
+  &redirect_uri=<your registered callback>&state=<new>&code_challenge=<new>&code_challenge_method=S256
+  &kc_action=CONFIGURE_TOTP
+```
+
+- AccessLobby opens straight on the authenticator-app set-up page. If the person's sign-in is older than five minutes it first asks for their password; that is a safety rule for every change of sign-in method and cannot be skipped. Say so before leaving: "AccessLobby will open to set this up, and may ask for your password first."
+- When they finish, AccessLobby returns to **your** callback in the same tab with the usual `code` and `state`, plus `kc_action=CONFIGURE_TOTP` and `kc_action_status`: `success`, `cancelled` or `error`. All three come with a `code`, so handle the callback as usual (check `state`, exchange the code). An OAuth `error` parameter instead of a `code` means the request itself was refused.
+- Before you start, keep with the `state` everything you need to come back: the page, and the account or organization the person was acting in. Restore it from there, not from the new tokens.
+- **Check the person.** The password page has "Not you?", so someone else can finish there. Accept the result only when the new ID token's `sub` equals the `sub` of your current session; otherwise keep your existing session, ignore the status, and say that a different AccessLobby account was used.
+- A password check during set-up is a fresh sign-in: the new tokens carry a new `auth_time` (same `sid`). If you ask for a recent sign-in, the new `auth_time` satisfies it, so do not send the person to another check before you read `kc_action_status`.
+- On `success`, hide your reminder at once and keep your own mark for this person that it is done. The tokens from that same callback still say `amr: ["pwd"]`, because the sign-in began before set-up; the next full sign-in says `["pwd", "otp"]`. Until then, your mark wins over `amr`. Do not ask the person to sign in again to prove it.
+- On `cancelled`, keep the reminder as it was. On `error`, say it did not work and offer to try again.
+- `kc_action_status` is not signed. Trust it only on a callback whose `state` you issued, whose code exchange succeeded and whose `sub` matches, and use it only to hide a reminder, never to grant anything.
+- For a security key instead of an app, use `kc_action=webauthn-register` ("Use a security key instead"). Recovery codes and passkeys are managed on AccessLobby's own Security page.
+
+Checked on 31 December 2026 against Keycloak 26.8.2 with the AccessLobby realm and theme: app set-up opened without a password inside five minutes and asked for it after the limit; `success`, `cancelled` and `error` (an unknown action) each returned to the app's callback with its `state` and a `code`; after a password check `auth_time` moved to that moment with the same `sid`; "Not you?" let another person finish and return a different `sub`; the same callback's token said `["pwd"]` and the next forced sign-in `["pwd", "otp"]`.
+
+**Fallback.** If you cannot start a sign-in request from the page, link to `/two-step` on the AccessLobby web origin for the same environment (for example `https://staging.accesslobby.com/two-step`), in the same tab. That page works signed out but ends on AccessLobby's Security page, not in your app, and your app learns the result only at the next sign-in, so prefer the request above.
+
+The other parts of the reminder:
+
 - **Remind me later**: hide it in your app for 7 days. Keep that in your app; AccessLobby does not store it for you.
 - A short line saying why: two-step sign-in makes it much harder for someone else to get into the account, and every app the person uses with it.
-- What works best (ADR 035): greet the person by first name, say that a stolen password is then no longer enough, use a short "Turn on" button, and make "Remind me later" visibly quieter. Every button should leave the reminder.
+- What works best (ADR 035): greet the person by first name, say that a stolen password is then no longer enough, use a short "Turn on" button, and make "Remind me later" visibly quieter. Every button should leave the reminder. Do not open a new tab: people lose their place and think it failed.
 
-Never block entry or change permissions because of `amr`. Someone who has just set up an authenticator app still shows `["pwd"]` until their next full AccessLobby sign-in, so keep the reminder easy to dismiss. A person who signed in with a passkey may also show `["pwd"]`; their password alone still opens the account, so the reminder still applies. Treat any value you do not recognise as "show nothing".
+Never block entry or change permissions because of `amr`. A person who signed in with a passkey may show `["pwd"]`; their password alone still opens the account, so the reminder still applies. Treat any value you do not recognise as "show nothing".
 
 ## 17. Services and AI agents
 
