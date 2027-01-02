@@ -38,6 +38,8 @@ Workstreams that span several pull requests, one bullet each, with a blank line 
 
 - **Two owners in every organization** ([OWN-006](decisions/OWN-006.md), migration 103). On staging: a second owner within 90 days, reminders in the app and by email ([OWN-007](decisions/OWN-007.md), migration 104, sent only once the deployment has a mail account), then a freeze until there is one. A business run by one person gets no exception. The dates and words were seen there signed in on 2 January 2027. Next: a real reminder email on staging before the first date on production. Production needs the owner's separate yes.
 
+- **Daily clean-up of old records** ([RET-001](decisions/RET-001.md), migration 105). In source, on for staging, off elsewhere. Next: one run on staging with the counts before and after. Production needs the owner's yes and a count there first ([runbook](../runbooks/finished-records.md)).
+
 - **Results of identity and business checks** ([VER-001](decisions/VER-001.md), 076). AccessLobby can receive and show them; switched off, because no ZeroTrust Verify service was found to send any. Recovery without an email address or a saved key waits for the same service. On 24 December the owner chose to decide later who provides it, so both stay closed.
 
 - **Safer operator roles** ([ROL-001](decisions/ROL-001.md), [ROL-002](decisions/ROL-002.md), [TRU-001](decisions/TRU-001.md)). End dates, a preview before every role change, and a second operator's approval for high-risk actions (off while there is only one operator), and a public page at `/trust`, seen on staging 23 December. Next: an operator looks at `/admin/approvals` and a role preview on staging.

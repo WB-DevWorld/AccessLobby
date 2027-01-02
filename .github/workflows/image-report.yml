@@ -1,0 +1,39 @@
+name: Stored images report
+# Once a month: how many of AccessLobby's own images GitHub keeps, and how old
+# they are (RET-001). It only reads and can delete nothing: its token has no
+# write permission. Which old images may go is decided from these numbers.
+on:
+  schedule:
+    - cron: '20 5 3 * *'
+  workflow_dispatch:
+  pull_request:
+    paths: ['.github/workflows/image-report.yml']
+permissions:
+  contents: read
+  packages: read
+concurrency:
+  group: image-report-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  report:
+    if: github.repository == 'WB-DevWorld/AccessLobby' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Count versions by age
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cutoff=$(date -u -d '90 days ago' +%Y-%m-%dT%H:%M:%SZ)
+          { echo '| Image | Versions | Older than 90 days | Without a name | Oldest |'; echo '| --- | --- | --- | --- | --- |'; } | tee -a "$GITHUB_STEP_SUMMARY"
+          for image in accesslobby-api accesslobby-web accesslobby-iam accesslobby-iam-gateway accesslobby-reference-consumer; do
+            if gh api --paginate "/orgs/WB-DevWorld/packages/container/$image/versions?per_page=100" \
+              --jq '.[] | {created_at, named: ((.metadata.container.tags | length) > 0)}' > versions.jsonl; then
+              jq -rs --arg image "$image" --arg cutoff "$cutoff" \
+                '"| \($image) | \(length) | \(map(select(.created_at < $cutoff)) | length) | \(map(select(.named | not)) | length) | \(map(.created_at) | min // "none") |"' versions.jsonl
+            else
+              echo "| $image | could not be read | | | |"
+            fi | tee -a "$GITHUB_STEP_SUMMARY"
+          done
+          if grep -q 'could not be read' "$GITHUB_STEP_SUMMARY"; then exit 1; fi

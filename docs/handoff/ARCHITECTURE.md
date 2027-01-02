@@ -35,7 +35,7 @@ flowchart TB
 | `iam-config` | Runs once per install: applies and reads back the realm settings | Keycloak |
 | `migrate` | Runs once per install: applies database migrations and makes the API's limited database account | Identity database |
 | `activation-worker` | Registers approved apps in Keycloak, and moves them to an approved new address, with a narrow account ([ADR 034](../adr/034-activation-from-the-operator-console.md)) | Identity database, Keycloak, DNS |
-| `mail-worker` | Sends queued invitation emails ([ADR 037](../adr/037-private-mail-worker.md)) and, to app managers who asked for them, emails about new requests ([NOTE-002](decisions/NOTE-002.md)). Without the `MAIL_*` settings it sends nothing. Also removes old addresses, and once an hour sharing records that ended 3 years ago ([CNS-007](decisions/CNS-007.md)) | Identity database, mail provider |
+| `mail-worker` | Sends queued invitation emails ([ADR 037](../adr/037-private-mail-worker.md)) and, to app managers who asked for them, emails about new requests ([NOTE-002](decisions/NOTE-002.md)). Without the `MAIL_*` settings it sends nothing. Also removes old addresses, and once an hour sharing records that ended 3 years ago ([CNS-007](decisions/CNS-007.md)). Where switched on, removes finished records once a day at 04:30 UTC ([RET-001](decisions/RET-001.md)) | Identity database, mail provider |
 | `description-writer` | Writes long app descriptions within a spending limit ([DIR-002](decisions/DIR-002.md)). Idle without a provider key | Identity database, AI provider |
 | `iam-db`, `identity-db` | Two separate PostgreSQL 17 databases with separate accounts | Nothing |
 
@@ -279,6 +279,7 @@ A simplified picture; the SQL decides. Migrations are applied in the order in [`
 | `102_application_moves` | An organization's app moving to another organization or to a person ([OWN-005](decisions/OWN-005.md)): both sides agree, a second owner if there is one, then 7 days to cancel. One open move per app; rows are never deleted or rewritten. |
 | `103_second_owner` | A second owner for every organization ([OWN-006](decisions/OWN-006.md)): `organizations.owners_due_at`, by when it needs one, kept by triggers on memberships and guests beside those of `098`; `owners_frozen_at` while it is frozen for want of one, and `owners_unfrozen_at`. The API freezes in a pass every five minutes; the trigger lifts. |
 | `104_owner_reminder_emails` | Emails to owners about the two owner rules ([OWN-007](decisions/OWN-007.md)): `organization_owner_addresses`, the confirmed address of people who own an organization and of nobody else, and `organization_owner_reminders`, what each was told last. The mail worker sends and cleans up. |
+| `105_finished_record_removal` | `remove_finished_records` and the periods it obeys ([RET-001](decisions/RET-001.md)). The guards of `authority_events` (034) and `organization_access_requests` (038) now let a row go once it is 12 months old and no longer needed. No new table or column. |
 
 Person status is `active` or `suspended`. Rows are not deleted to suspend someone. IAM and identity use different databases. Do not add a foreign key from one product database to another.
 

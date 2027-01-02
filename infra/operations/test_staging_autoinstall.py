@@ -83,7 +83,7 @@ class AutoInstallTests(unittest.TestCase):
                 before = self.row["env"].splitlines()
                 self.assertEqual(self.install(), "installed")
                 after = self.row["env"].splitlines()
-                self.assertEqual(after[len(before):], ["APPLICATION_MOVES_ENABLED=true"])
+                self.assertEqual(after[len(before):], ["APPLICATION_MOVES_ENABLED=true", "FINISHED_RECORD_REMOVAL_ENABLED=true"])
                 self.assertEqual(self.row["env"].endswith("\n"), bool(end))
                 self.assertIn("SESSION_SECRET=not-shown", after)
                 self.assertEqual(auto.add_missing_switches(self.row["env"]), self.row["env"])

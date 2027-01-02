@@ -48,8 +48,10 @@ setup_step_lifespan=1800
 # the list, set the rules without it.
 password_policy='length(12) and maxLength(128) and notUsername and notEmail and maxAuthAge(0) and passwordBlacklist(common-passwords.txt)'
 # Sign-in events are kept 90 days and administrator changes are recorded, without
-# their full request bodies, for investigations. Keep equal to realm.template.json.
+# their full request bodies and for one year, for investigations. Keep equal to
+# realm.template.json. Keycloak removes older ones by itself.
 events_expiration=7776000
+admin_events_expiration=31536000
 public_origin="${IAM_PUBLIC_ORIGIN:-}"
 # Optional two-step sign-in and passkeys. "false" is the operator's rollback:
 # it rebinds the engine's built-in browser flow and turns passkey sign-in off.
@@ -365,6 +367,15 @@ require_verify_link_lifespan() {
   if ! document=$(kcadm_run get "realms/$realm" 2>/dev/null) ||
      ! grep -Eq "\"actionTokenGeneratedByUserLifespan\.verify-email\"[[:space:]]*:[[:space:]]*\"${verify_link_lifespan}\"" <<<"$document"; then
     echo "Realm reconciliation mismatch for the verification link lifespan; expected ${verify_link_lifespan}" >&2
+    exit 1
+  fi
+}
+
+require_admin_events_expiration() {
+  local document
+  if ! document=$(kcadm_run get "realms/$realm" 2>/dev/null) ||
+     ! grep -Eq "\"adminEventsExpiration\"[[:space:]]*:[[:space:]]*\"${admin_events_expiration}\"" <<<"$document"; then
+    echo "Realm reconciliation mismatch for adminEventsExpiration; expected ${admin_events_expiration}" >&2
     exit 1
   fi
 }
@@ -1049,6 +1060,7 @@ kcadm_run update "realms/$realm" \
   -s "eventsExpiration=$events_expiration" \
   -s adminEventsEnabled=true \
   -s adminEventsDetailsEnabled=false \
+  -s "attributes.\"adminEventsExpiration\"=$admin_events_expiration" \
   -s "attributes.\"actionTokenGeneratedByUserLifespan.verify-email\"=$verify_link_lifespan" \
   -s "accessTokenLifespan=$access_token_lifespan" \
   -s "accessCodeLifespanUserAction=$setup_step_lifespan" \
@@ -1130,6 +1142,7 @@ expect_boolean rememberMe true
 expect_integer ssoSessionIdleTimeoutRememberMe "$remembered_session"
 expect_integer ssoSessionMaxLifespanRememberMe "$remembered_session"
 require_verify_link_lifespan
+require_admin_events_expiration
 expect_string browserFlow "$wanted_binding"
 expect_string otpPolicyType totp
 expect_string otpPolicyAlgorithm HmacSHA1
@@ -1779,4 +1792,4 @@ reconcile_outside_sign_in() {
 
 reconcile_outside_sign_in
 
-echo "Realm reconciled: theme=$login_theme registration=$registration verify_email=$verify_email reset_password=$reset_password access_token_lifespan=$access_token_lifespan refresh_token_rotation=true remembered_session=$remembered_session sign_in_flow=$wanted_binding optional_sign_in_methods=$sign_in_methods company_sign_in=${#company_ready[@]} terms_required=$terms_required confirmed_email_changes=true app_tokens=limited apps_changed=$limited_apps sign_in_methods=amr sign_in_changes=$sign_in_changes operator_mfa=$operator_mfa password_reset=sign_in_again password_policy=set events_days=$((events_expiration / 86400)) admin_events=true outside_apps=$outside_apps"
+echo "Realm reconciled: theme=$login_theme registration=$registration verify_email=$verify_email reset_password=$reset_password access_token_lifespan=$access_token_lifespan refresh_token_rotation=true remembered_session=$remembered_session sign_in_flow=$wanted_binding optional_sign_in_methods=$sign_in_methods company_sign_in=${#company_ready[@]} terms_required=$terms_required confirmed_email_changes=true app_tokens=limited apps_changed=$limited_apps sign_in_methods=amr sign_in_changes=$sign_in_changes operator_mfa=$operator_mfa password_reset=sign_in_again password_policy=set events_days=$((events_expiration / 86400)) admin_events=true admin_events_days=$((admin_events_expiration / 86400)) outside_apps=$outside_apps"

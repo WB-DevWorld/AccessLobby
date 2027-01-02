@@ -9,7 +9,7 @@
  * apps they manage (NOTE-002), and owners whose organization needs more
  * owners or administrators (OWN-007). Without a mail account it still runs, reports `not_set_up` and does
  * that clean-up. Once an hour it also removes sharing records that ended 3
- * years ago (CNS-007).
+ * years ago (CNS-007), and once a day, where that is switched on, records that have done their work (RET-001).
  */
 import { writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -21,6 +21,7 @@ import { applicationRequestMail, type NewRequests } from './application-request-
 import { answerableRequests, hasApplications } from './application-requests.js';
 import { invitationMail } from './invitation-mail.js';
 import { removeOldStaffRecords } from './staff-import.js';
+import { dailyRecordRemoval, finishedRecordRemovalEnabled } from './finished-records.js';
 import { hourlyHistoryRemoval } from './history-retention.js';
 import { hourlySharingRemoval } from './sharing-retention.js';
 import { removeUnusedOwnerAddresses, sendOwnerReminder } from './owner-reminder-mail.js';
@@ -182,12 +183,13 @@ async function main() {
   const mail = mailConfig();
   const config: MailWorkerConfig = { pool: createWorkerPool(connection, 2), webOrigin: parseWebOrigin(process.env.WEB_BASE_URL),
     send: mail && smtpSender(mail), hourlyLimit: parseHourlyMailLimit(process.env.MAIL_MAX_PER_HOUR) };
+  const removing = finishedRecordRemovalEnabled();
   let stopping = false, wake: (() => void) | undefined;
   const stop = () => { stopping = true; wake?.(); };
   process.on('SIGTERM', stop); process.on('SIGINT', stop);
-  console.info(JSON.stringify({ worker: 'accesslobby-mail-worker', started: true, account: mail ? 'set' : 'not_set_up', hourlyLimit: config.hourlyLimit }));
+  console.info(JSON.stringify({ worker: 'accesslobby-mail-worker', started: true, account: mail ? 'set' : 'not_set_up', hourlyLimit: config.hourlyLimit, finishedRecordRemoval: removing }));
   let last = '';
-  const removeEnded = hourlySharingRemoval(), removeOldHistory = hourlyHistoryRemoval();
+  const removeEnded = hourlySharingRemoval(), removeOldHistory = hourlyHistoryRemoval(), removeFinished = dailyRecordRemoval(removing);
   while (!stopping) {
     let delay = passSeconds * 1000;
     try {
@@ -197,6 +199,8 @@ async function main() {
       if (removed) console.info(JSON.stringify({ endedSharingRecordsRemoved: removed }));
       const old = await removeOldHistory(config.pool);
       if (old) console.info(JSON.stringify({ oldHistoryRemoved: old }));
+      const finished = await removeFinished(config.pool);
+      if (finished) console.info(JSON.stringify({ finishedRecordsRemoved: finished }));
       // State changes and outcomes only: never an address, a link, a host or exception text.
       const line = JSON.stringify(result);
       if (result.outcome || line !== last) console.info(line);
