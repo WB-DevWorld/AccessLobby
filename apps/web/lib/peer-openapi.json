@@ -3818,11 +3818,12 @@
                   "type": "string",
                   "enum": [
                     "active",
+                    "frozen",
                     "suspended",
                     "not_shared",
                     "unknown"
                   ],
-                  "description": "`not_shared`: nobody who belongs to it shares it with your app now. `unknown`: nobody ever did, or it does not exist. Treat a value you do not know as `unknown`; more may be added."
+                  "description": "`frozen`: it has no second owner; nobody can act for it until it has one. `not_shared`: nobody who belongs to it shares it with your app now. `unknown`: nobody ever did, or it does not exist. Treat a value you do not know as `unknown`; more may be added."
                 }
               }
             }

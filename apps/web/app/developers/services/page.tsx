@@ -106,6 +106,7 @@ Authorization: Bearer {token}
 { …, "organizations": [{ "id": "9a41…", "standing": "suspended" }] }`}</Code>
       <ul>
         <li><strong>Suspended:</strong> hide its page and let nobody act for it. Show it again when it is active.</li>
+        <li><strong>Frozen:</strong> it has no second owner yet. Let nobody act for it; its page may stay. It did nothing wrong, so do not call it suspended.</li>
         <li><strong>Not shared</strong> (<code>not_shared</code>): nobody who belongs to it shares it with your app now. Let nobody act for it, and delete nothing.</li>
         <li><strong>Unknown,</strong> or a value you do not know: change nothing.</li>
       </ul>

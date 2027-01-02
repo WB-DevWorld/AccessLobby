@@ -68,6 +68,7 @@ Matlao's design is a worked example: [Matlao's implementation of the platform co
 | `standing: "closed"` | Account closed | Hide permanently, then delete or anonymise under your retention rules. |
 | `organizationStatus: "suspended"` in memberships v0.2 | The organisation is suspended platform-wide | End "acting for" sessions for it. Show it as "unavailable". |
 | `standing: "suspended"` for an organisation in `accesslobby.standing.v0.1` ([STD-002](../handoff/decisions/STD-002.md)) | The organisation is suspended platform-wide, also while nobody is signed in | Hide its public page as "unavailable" and let nobody act for it. Delete nothing, and show it again when the standing is `active`. |
+| `standing: "frozen"` for an organisation | It has no second owner yet ([OWN-006](../handoff/decisions/OWN-006.md)). It broke no rule | Let nobody act for it. Its page may stay, without new activity. Do not call it suspended. All is as before when the standing is `active`. |
 | `standing: "not_shared"` for an organisation | Nobody who belongs to it shares it with your app now | Let nobody act for it. Whether its page stays is your rule; delete nothing on this alone. |
 | An organisation missing from `/v1/my-organizations` | The membership ended, or (before v0.2) the organisation was suspended | End "acting for" that organisation. |
 | 403 `application_entry_denied` | No admission to your app | Show "no access yet". This is not a sanction. |

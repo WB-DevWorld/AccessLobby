@@ -99,6 +99,13 @@ test('an app\'s own service learns only what stands for people the app already k
     await pool.query("UPDATE organizations SET status='suspended' WHERE id=$1", [team.id]);
     assert.deepEqual(await ask(), ['active', 'suspended']);
     assert.deepEqual(await about(team.id), ['suspended'], 'nobody has to be signed in');
+    // OWN-006: frozen for want of a second owner is no suspension, until an operator suspends it as well.
+    await pool.query('UPDATE organizations SET owners_frozen_at=now() WHERE id=$1', [team.id]);
+    assert.deepEqual(await about(team.id), ['frozen']);
+    assert.deepEqual(await ask(), ['active', 'suspended'], 'memberships keep the values older apps know');
+    await pool.query(`INSERT INTO organization_standing_changes(organization_id,version,status,reason,reference,changed_by) VALUES($1,1,'suspended','fraud','case:1',$2)`, [team.id, operator.id]);
+    assert.deepEqual(await about(team.id), ['suspended'], 'a suspension comes before a freeze');
+    await pool.query('UPDATE organizations SET owners_frozen_at=NULL WHERE id=$1', [team.id]);
     await pool.query("UPDATE organizations SET status='active' WHERE id=$1", [team.id]);
     await pool.query("UPDATE persons SET status='suspended',status_version=status_version+1 WHERE id=$1", [person.id]);
     assert.deepEqual(await ask(), ['suspended', 'suspended'], 'A suspension never reads as closed or ended');
