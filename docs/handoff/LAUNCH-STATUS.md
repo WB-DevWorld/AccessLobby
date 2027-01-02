@@ -172,6 +172,7 @@ Read from their branches and documents. AccessLobby has not checked their live s
 
 | Time | What |
 | --- | --- |
+| 2 Jan 18:22 | The live payment tests of the CETECH shop are now planned for Sunday 3 January, 14:00 to 17:00 UTC, with Monday 4 January 09:30 as the reserve (issue 413, 18:14; the Delivery Engine reports the owner's yes). Everybody's last word is due by 11:00 on Sunday. The Mobile Money trial in the staging shop passed its presses, and the card refund was made there. One small AccessLobby install on staging (482, switched off) is announced for 18:45. |
 | 2 Jan 18:07 | On the live CETECH shop, AccessLobby finished its refresh at 17:58 UTC (no stored page shows an old price of the 21 products any more) and repaired product page 8795 at 18:03: it was blank and is whole again on computer and phone. The owner said yes to both at 17:56. AccessLobby's fifteenth staging install of the day (481) finished at 17:53. ERPNext plans two small steps on Sunday evening, 18:00 and 18:50. |
 | 2 Jan 17:52 | AccessLobby asked all teams on issue 367 (17:46 UTC) whether a robot of theirs signs in on AccessLobby's staging. After Sunday an extra check is planned there: a code by email for a password sign-in on a new browser. Nothing changes before, and apps need no change. |
 | 2 Jan 17:37 | ERPNext is done on the live CETECH shop (17:31 UTC): all 21 new prices show on computer and phone size, also in the basket and at the checkout, and no payment is offered yet. Only AccessLobby's refresh of a few stored pages is left. |
