@@ -67,12 +67,14 @@ Matlao's design is a worked example: [Matlao's implementation of the platform co
 | `standing: "active"` again | Reinstated | Restore only what you hid **because of the signal**. Never lift your own sanctions. |
 | `standing: "closed"` | Account closed | Hide permanently, then delete or anonymise under your retention rules. |
 | `organizationStatus: "suspended"` in memberships v0.2 | The organisation is suspended platform-wide | End "acting for" sessions for it. Show it as "unavailable". |
+| `standing: "suspended"` for an organisation in `accesslobby.standing.v0.1` ([STD-002](../handoff/decisions/STD-002.md)) | The organisation is suspended platform-wide, also while nobody is signed in | Hide its public page as "unavailable" and let nobody act for it. Delete nothing, and show it again when the standing is `active`. |
+| `standing: "not_shared"` for an organisation | Nobody who belongs to it shares it with your app now | Let nobody act for it. Whether its page stays is your rule; delete nothing on this alone. |
 | An organisation missing from `/v1/my-organizations` | The membership ended, or (before v0.2) the organisation was suspended | End "acting for" that organisation. |
 | 403 `application_entry_denied` | No admission to your app | Show "no access yet". This is not a sanction. |
 
 **Keep signal holds separate.** When you hide content because of AccessLobby standing, record it as a signal hold, not as one of your sanctions. Your staff never edit signal holds. When the standing returns to `active`, remove the signal hold and nothing else. Anything your staff hid stays hidden.
 
-**Ask about people who are not signed in.** Register a service for your app, let your server sign in with its own key, and call `POST /v1/standing` with IDs you already have, up to 100 at a time ([contract](../integration-contract-v0.1.md)). Every 15 minutes is often enough for most apps. `unknown` means AccessLobby does not tell you about that ID, for example because the person disconnected your app: it is never a reason to delete. Without a service, you learn about a suspension only when the person tries to use your app. Hide their content at that moment.
+**Ask about people who are not signed in.** Register a service for your app, let your server sign in with its own key, and call `POST /v1/standing` with IDs of people, memberships and organisations you already have, up to 100 at a time ([contract](../integration-contract-v0.1.md)). Every 15 minutes is often enough for most apps. `unknown` means AccessLobby does not tell you about that ID, for example because the person disconnected your app: it is never a reason to delete. Without a service, you learn about a suspension only when the person tries to use your app. Hide their content at that moment.
 
 ## 3. Refer a person or organisation to AccessLobby
 

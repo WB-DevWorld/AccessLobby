@@ -15,12 +15,14 @@ const denied = fails(403, 'machine_access_denied');
 
 test('a standing question is complete and bounded', () => {
   const id = randomUUID();
-  assert.deepEqual(parseStandingQuestion({ clientId: 'app', people: [id.toUpperCase()] }), { clientId: 'app', people: [id], memberships: [] });
+  assert.deepEqual(parseStandingQuestion({ clientId: 'app', people: [id.toUpperCase()] }), { clientId: 'app', people: [id], memberships: [], organizations: null });
+  assert.deepEqual(parseStandingQuestion({ clientId: 'app', organizations: [id.toUpperCase()] }).organizations, [id]);
   const many = Array.from({ length: standingLimit }, () => id);
   assert.equal(parseStandingQuestion({ clientId: 'app', people: many }).people.length, standingLimit);
   for (const bad of [null, [], {}, { clientId: 'app' }, { clientId: 'app', people: [] }, { clientId: 'app', people: ['x'] }, { clientId: 'app', people: id },
     { clientId: 'APP!', people: [id] }, { people: [id] }, { clientId: 'app', people: [id], extra: 1 }, { clientId: 'app', people: many, memberships: [{ personId: id, organizationId: id }] },
-    { clientId: 'app', memberships: [{ personId: id }] }, { clientId: 'app', memberships: [{ personId: id, organizationId: id, role: 'owner' }] }, { clientId: 'app', memberships: [null] }]) {
+    { clientId: 'app', memberships: [{ personId: id }] }, { clientId: 'app', memberships: [{ personId: id, organizationId: id, role: 'owner' }] }, { clientId: 'app', memberships: [null] },
+    { clientId: 'app', organizations: [] }, { clientId: 'app', organizations: id }, { clientId: 'app', organizations: ['x'] }, { clientId: 'app', people: many, organizations: [id] }]) {
     assert.throws(() => parseStandingQuestion(bad), fails(400, 'invalid_standing_query'), JSON.stringify(bad)?.slice(0, 80));
   }
 });
@@ -62,6 +64,11 @@ test('an app\'s own service learns only what stands for people the app already k
     let version = 0;
     const choose = (organizationId: string | null) => pool.query('INSERT INTO person_application_organization_choices(person_id,client_id,version,organization_id) VALUES($1,$2,$3,$4)',
       [person.id, 'files', ++version, organizationId]);
+    const about = async (...ids: string[]) => {
+      const answer = await standing(pool, server, { clientId: 'files', organizations: ids });
+      assert.deepEqual(answer.organizations!.map(item => item.id), ids, 'answers come in the order asked');
+      return answer.organizations!.map(item => item.standing);
+    };
     const ask = async (organizationId = team.id, personId = person.id) => {
       const answer = await standing(pool, server, { clientId: 'files', people: [personId], memberships: [{ personId, organizationId }] });
       return [answer.people[0]!.standing, answer.memberships[0]!.standing];
@@ -76,24 +83,36 @@ test('an app\'s own service learns only what stands for people the app already k
     assert.deepEqual(await ask(team.id, randomUUID()), ['unknown', 'unknown']);
     // A membership the person did not share is not given away.
     assert.deepEqual(await ask(), ['active', 'unknown']);
+    // STD-002: an organization nobody shared with the app looks like one that does not exist.
+    assert.deepEqual(await about(team.id, randomUUID()), ['unknown', 'unknown']);
     await choose(team.id);
+    assert.deepEqual(await about(secret.id, team.id), ['unknown', 'active']);
+    await assert.rejects(standing(pool, server, { clientId: 'other', organizations: [team.id] }), denied);
+    assert.equal(Object.hasOwn(await standing(pool, server, { clientId: 'files', people: [person.id] }), 'organizations'), false, 'older questions keep their answer');
     assert.deepEqual(await ask(), ['active', 'active']);
     assert.deepEqual(await ask(secret.id), ['active', 'unknown']);
     await choose(null);
     assert.deepEqual(await ask(), ['active', 'not_shared']);
+    assert.deepEqual(await about(team.id), ['not_shared']);
     await choose(team.id);
 
     await pool.query("UPDATE organizations SET status='suspended' WHERE id=$1", [team.id]);
     assert.deepEqual(await ask(), ['active', 'suspended']);
+    assert.deepEqual(await about(team.id), ['suspended'], 'nobody has to be signed in');
     await pool.query("UPDATE organizations SET status='active' WHERE id=$1", [team.id]);
     await pool.query("UPDATE persons SET status='suspended',status_version=status_version+1 WHERE id=$1", [person.id]);
     assert.deepEqual(await ask(), ['suspended', 'suspended'], 'A suspension never reads as closed or ended');
+    assert.deepEqual(await about(team.id), ['active'], 'a suspended person is not a suspended organization');
     await pool.query("UPDATE persons SET status='active',status_version=status_version+1 WHERE id=$1", [person.id]);
 
     await organizations.leaveOrRemove(stranger.id, team.id, person.id);
     const left = await standing(pool, server, { clientId: 'files', memberships: [{ personId: person.id, organizationId: team.id }] });
     assert.deepEqual([left.people, left.memberships[0]!.standing], [[], 'ended']);
     assert(left.memberships[0]!.endedAt);
+    assert.deepEqual(await about(team.id), ['not_shared'], 'the only person who shared it left');
+    await pool.query("UPDATE organizations SET status='suspended' WHERE id=$1", [team.id]);
+    assert.deepEqual(await about(team.id), ['not_shared'], 'its state is no longer told');
+    await pool.query("UPDATE organizations SET status='active' WHERE id=$1", [team.id]);
 
     // Disconnecting ends the answers, except that a deleted account is still told.
     await pool.query('UPDATE person_application_connections SET disconnected_at=now() WHERE person_id=$1', [person.id]);

@@ -100,6 +100,15 @@ Authorization: Bearer {token}
         <li><strong>Closed:</strong> the account was deleted. Remove their data under your own rules.</li>
         <li><strong>Unknown:</strong> AccessLobby does not tell you, for example because they disconnected your app. Never a reason to delete.</li>
       </ul>
+      <p>To keep an organization’s public page right while nobody from it is signed in, ask about the organization itself:</p>
+      <Code label="Organization question and answer">{`{ "clientId": "your-client-id", "organizations": ["9a41…"] }
+
+{ …, "organizations": [{ "id": "9a41…", "standing": "suspended" }] }`}</Code>
+      <ul>
+        <li><strong>Suspended:</strong> hide its page and let nobody act for it. Show it again when it is active.</li>
+        <li><strong>Not shared</strong> (<code>not_shared</code>): nobody who belongs to it shares it with your app now. Let nobody act for it, and delete nothing.</li>
+        <li><strong>Unknown,</strong> or a value you do not know: change nothing.</li>
+      </ul>
       <p>All fields and errors are in the <Link href="/developers/api#v1-standing">API list</Link>.</p></section>
 
     <section id="new-apps"><h2>7. Add sign-in for each new shop</h2>
