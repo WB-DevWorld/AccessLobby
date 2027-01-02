@@ -44,6 +44,7 @@ function Moves({ data }: { data: MergeOverview }) {
   </>;
 }
 const staysBehind = 'Orders, messages, files and anything else kept inside an app stay with the old account. AccessLobby cannot move them.';
+const appName = (app: MergeOverview['apps'][number]) => app.name ?? app.clientId;
 
 function Ended({ merge }: { merge: AccountMerge }): ReactNode {
   if (merge.status === 'finished') return <SurfaceCard title="Your accounts are joined"><p>{merge.closing === 'other' ? 'The other account was closed for good.' : 'This was completed.'} You can no longer undo it.</p></SurfaceCard>;
@@ -76,7 +77,10 @@ export default async function JoinAccounts({ searchParams }: { searchParams: Pro
           <p>If you did not ask for this, stop it and change your password.</p>
           <Step intent="stop" mergeId={merge.id} label="Stop" pending="Stopping…" tone="danger" confirm="Stop joining these accounts? Both stay as they are." />
         </SurfaceCard>
-        <SurfaceCard title="Until then"><Moves data={merge.moving} />
+        <SurfaceCard title="Until then">
+          {merge.moving.apps.length > 0 && <><h3>Download your files</h3>
+            <p>Do this before {closing} closes. Sign in to these apps with it and download what you want to keep: {merge.moving.apps.map(appName).join(', ')}. When the account is deleted, an app may delete what is left there.</p></>}
+          <Moves data={merge.moving} />
           <h3>What would stop it</h3>
           <p>Using {closing} in a new app, or joining a new organization with it, stops this so that you can look again. So does an owner of one of its organizations.</p>
         </SurfaceCard>
@@ -112,12 +116,13 @@ export default async function JoinAccounts({ searchParams }: { searchParams: Pro
           <Moves data={chosen} />
           <h3>What stays behind</h3>
           <p>{staysBehind} Access lent to the old account and invitations it sent are not carried over.</p>
+          {chosen.apps.length > 0 && <p className="context-alert">Download your files first. Sign in to each app with {closing} and save what you want to keep. When that account is deleted, an app may delete what is left there.</p>}
           {chosen.runningServices.length > 0 ? <p className="context-alert" role="alert">Still running in the name of {closing}: {chosen.runningServices.map(item => item.name).join(', ')}. A service or AI agent in your own name cannot change owner. <Link className="text-link inline-text-link" href="/apps/manage/agents">Stop it first</Link>, or keep that account.</p>
             : !state.recentSignIn ? <><p>To confirm, sign in again first.</p><SignInAgain /></>
               : <ActionForm action={action} method="post" className="context-form" pendingLabel="Saving…">
                 <input type="hidden" name="intent" value="confirm" /><input type="hidden" name="mergeId" value={merge.id} /><input type="hidden" name="close" value={close} />
-                {chosen.apps.length > 0 ? <fieldset className="choice-group"><legend>Tick each app: I accept that my data there may stay behind</legend>
-                  {chosen.apps.map(app => <label key={app.clientId}><input type="checkbox" name="app" value={app.clientId} required /><span>{app.name ?? app.clientId} <small>last used <LocalTime value={app.lastUsedAt} dateOnly /></small></span></label>)}
+                {chosen.apps.length > 0 ? <fieldset className="choice-group"><legend>Tick each app: I have downloaded what I want to keep, and accept that the rest may be lost</legend>
+                  {chosen.apps.map(app => <label key={app.clientId}><input type="checkbox" name="app" value={app.clientId} required /><span>{appName(app)} <small>Download your {appName(app)} files first. Last used <LocalTime value={app.lastUsedAt} dateOnly />.</small></span></label>)}
                 </fieldset> : <p>{closing} has not been used in any app.</p>}
                 <p>Nothing happens for {policy.objectDays} days, and either account can stop it. After that you have {policy.undoDays} days to undo it.</p>
                 <button className="button button-primary" type="submit">Join these accounts</button>

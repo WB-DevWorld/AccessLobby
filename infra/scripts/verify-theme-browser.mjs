@@ -8,6 +8,8 @@ const base = process.env.IAM_BROWSER_ORIGIN ?? 'http://127.0.0.1:18080';
 const output = process.env.IAM_BROWSER_OUTPUT ?? 'artifacts/iam-theme-browser';
 const issuer = `${base}/realms/accesslobby-first-party`;
 const viewports = [
+  { width: 360, height: 640 },
+  { width: 390, height: 664 },
   { width: 360, height: 800 },
   { width: 390, height: 844 },
   { width: 412, height: 924 },
@@ -104,6 +106,20 @@ async function inspect(page, kind, colorScheme, viewport) {
     `${kind}: primary control is clipped`);
   requireTrue(controls.schemeMatches && controls.ink && controls.surface,
     `${kind}: ${colorScheme} theme did not load`);
+  // Phones show less than the full screen under the address bar, so these sizes are the visible part.
+  if (viewport.width <= 480) {
+    const phone = await page.evaluate(() => {
+      const fields = [...document.querySelectorAll('input[type="text"], input[type="email"], input[type="password"]')].filter(field => field.offsetParent);
+      const primary = document.querySelector('#kc-form-login, #kc-register-form').querySelector('input[type="submit"], button[type="submit"]');
+      return { text: Math.min(...fields.map(field => parseFloat(getComputedStyle(field).fontSize))),
+        height: Math.min(...fields.map(field => field.parentElement.closest('.pf-v5-c-form-control').getBoundingClientRect().height)),
+        primaryBottom: primary.getBoundingClientRect().bottom + scrollY, pageHeight: document.documentElement.scrollHeight };
+    });
+    requireTrue(phone.text >= 16, `${kind}: typed text under 16 px makes iOS zoom the page (${phone.text})`);
+    requireTrue(phone.height >= 44, `${kind}: a field is under 44 px (${phone.height})`);
+    requireTrue(phone.primaryBottom <= viewport.height, `${kind}: the main button is below the first screen (${phone.primaryBottom})`);
+    if (kind === 'login') requireTrue(phone.pageHeight <= viewport.height, `login: the page scrolls (${phone.pageHeight})`);
+  }
   return { overflow: false, primaryHeight: Math.round(controls.primary.height),
     ink: controls.ink, surface: controls.surface };
 }

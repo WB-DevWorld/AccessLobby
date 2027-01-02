@@ -13,8 +13,8 @@ export async function POST(request: Request) {
   if (request.headers.get('content-type')?.split(';')[0]?.trim().toLowerCase() !== 'application/x-www-form-urlencoded' ||
       Number(request.headers.get('content-length') ?? 0) > 512) return new Response('Invalid request', { status: 400, headers: noStore });
   const form = new URLSearchParams(await request.text().catch(() => ''));
-  const page = form.get('returnTo');
-  const returnTo = invitationLoginReturn(page) ?? accountLoginReturn(page) ?? '/account';
+  const known = (page: string | null) => invitationLoginReturn(page) ?? accountLoginReturn(page);
+  const returnTo = known(form.get('page')) ?? known(form.get('returnTo')) ?? '/account';
   const headers = new Headers({ ...noStore, location: new URL(returnTo, expected).href });
   const cookie = [`${twoStepLaterCookie()}=yes`, 'Path=/', `Max-Age=${twoStepLaterSeconds}`, 'HttpOnly', 'SameSite=Lax', ...(secureCookie() ? ['Secure'] : [])];
   headers.append('set-cookie', cookie.join('; '));

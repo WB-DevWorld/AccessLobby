@@ -3,6 +3,7 @@ import { actionNotSavedRedirect } from './auth-return';
 import type { CurrentIdentityResult } from './current-identity-model';
 import { readInvitationForm } from './organization-invitation-action';
 import { workspacePath, workspaceUuid } from './organization-workspace';
+import { dnsWait } from './dns-wait';
 
 /** OWN-003: an administrator asks to become an owner when every owner is gone. */
 export const ownerRequestContract = 'accesslobby.owner-request.v0.1';
@@ -97,7 +98,7 @@ export const ownerRequestNotices: Record<string, Notice> = {
   withdraw: good('Request withdrawn. Nothing has changed.'),
   object: good('Request stopped. The owners stay as they are.'),
   undo: good('Undone. The person who asked is an administrator again.'),
-  website_not_found: bad('We could not find the record yet. A new DNS record can take some hours. Check the name and the value, then try again.'),
+  website_not_found: bad(`We could not find the record yet. ${dnsWait} Check the name and the value, then try again.`),
   code_wrong: bad('That is not the code. Check it with the person who received the email.'),
   code_refused: bad('The code was wrong too many times, so this request has ended. You can start again.'),
   proof_required: bad('Choose how to prove that you act for this organization.'),

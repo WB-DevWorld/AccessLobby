@@ -53,7 +53,7 @@ function DeletionControl({ deletion }: { deletion: AccountDeletion | null }) {
   </div>;
   return <details className="information-details"><summary>Request deletion</summary>
     <p id="deletion-scope">An operator deletes your AccessLobby account within {deletion.dueDays} days. You will no longer be able to sign in to any app with it, and your organizations will need another owner. <Link className="text-link inline-text-link" href="/identity/responsibilities">Check what depends on you</Link> first. Each app keeps its own data: delete your account inside an app to remove that data. You can cancel until the operator completes the request.</p>
-    {deletion.request?.status === 'declined' && <p>Your last request was declined. Contact support if you still want your account deleted.</p>}
+    {deletion.request?.status === 'declined' && <p>Your last request was declined. If you still want your account deleted, <Link className="text-link inline-text-link" href="/help#support">contact support</Link> and ask what has to happen first.</p>}
     <ActionForm action="/identity/deletion/action" method="post" className="context-form" pendingLabel="Sending request…"
       confirmMessage="Ask for your AccessLobby account to be deleted? You can cancel until an operator completes it.">
       <input type="hidden" name="intent" value="request-deletion" />

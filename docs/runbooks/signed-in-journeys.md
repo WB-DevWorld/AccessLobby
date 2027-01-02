@@ -10,7 +10,7 @@ People sign in with a real password at a real Keycloak, in a real browser. There
 
 ## What the journeys cover
 
-Sign-up with a confirmed email address, signing out of one app and coming back, an organization, an emailed invitation, registering an app, proof of its domain, the operator's second step, review and activation, asking to enter the app and being let in, two-step sign-in, signing out everywhere (the website and the app both end), signing in with a code, the silent renewal after 15 minutes, and a form sent too late.
+Sign-up with a confirmed email address, signing out of one app and coming back, an organization, an emailed invitation, registering an app, proof of its domain, the operator's second step, review and activation, asking to enter the app and being let in, creating an organization on the way from the app and sharing it, two-step sign-in, signing out everywhere (the website and the app both end), signing in with a code, the silent renewal after 15 minutes, and a form sent too late.
 
 The 15 minutes are shortened to 8 seconds for the last two, on the copy only.
 

@@ -11,6 +11,9 @@ import type { AuthenticatedSubject } from './auth.js';
 const contract = 'accesslobby.admin.v0.1' as const;
 const pageSize = 25;
 const referencePattern = /^[A-Za-z0-9._:/-]{4,120}$/;
+/** REV-001. The owner reads these, so they are fixed codes. The migration holds the same list. */
+export const reviewReasons = ['address_wrong', 'description_unclear', 'could_not_try', 'outside_company', 'already_connected', 'other'] as const;
+export type ReviewReason = typeof reviewReasons[number];
 
 export interface ReviewApplicationRow {
   id: string; client_id: string; name: string; owner_person_id: string;
@@ -23,7 +26,7 @@ export interface ReviewApplicationRow {
 }
 interface ReviewRow {
   id: string; decision: 'approved' | 'rejected'; reference: string;
-  reviewer_person_id: string; configuration_hash: string; reviewed_at: Date;
+  reviewer_person_id: string; configuration_hash: string; reviewed_at: Date; reason: ReviewReason | null;
   reviewer_grant_version: string | null; reviewer_person_version: string | null;
 }
 
@@ -46,7 +49,7 @@ function summary(row: ReviewApplicationRow) {
     originVerifiedAt: row.origin_verified_at?.toISOString() ?? null };
 }
 function presentReview(row: ReviewRow | undefined, authorizationCurrent = false) {
-  return row ? { decision: row.decision, reference: row.reference,
+  return row ? { decision: row.decision, reference: row.reference, reason: row.reason,
     reviewerPersonId: row.reviewer_person_id, reviewedAt: row.reviewed_at.toISOString(),
     configurationHash: row.configuration_hash, authorizationCurrent } : null;
 }
@@ -113,15 +116,16 @@ export class ApplicationReviewStore {
     }, auth);
   }
 
-  async record(actor: string, appId: string, input: { decision?: unknown; reference?: unknown; configurationHash?: unknown } | null | undefined, auth?: AuthenticatedSubject) {
+  async record(actor: string, appId: string, input: { decision?: unknown; reference?: unknown; configurationHash?: unknown; reason?: unknown } | null | undefined, auth?: AuthenticatedSubject) {
     await this.operators.require(actor, 'review');
     if (!validId(appId)) throw new OperatorError(404, 'application_not_found');
     if (!input || (input.decision !== 'approved' && input.decision !== 'rejected') ||
         typeof input.reference !== 'string' || !referencePattern.test(input.reference) ||
-        typeof input.configurationHash !== 'string' || !/^[a-f0-9]{64}$/.test(input.configurationHash)) {
+        typeof input.configurationHash !== 'string' || !/^[a-f0-9]{64}$/.test(input.configurationHash) ||
+        input.reason !== undefined && (input.decision !== 'rejected' || !reviewReasons.includes(input.reason as ReviewReason))) {
       throw new OperatorError(400, 'invalid_application_review');
     }
-    const decision = input.decision as 'approved' | 'rejected';
+    const decision = input.decision as 'approved' | 'rejected', reason = (input.reason ?? null) as ReviewReason | null;
     const db = await this.pool.connect();
     try {
       await db.query('BEGIN');
@@ -145,7 +149,7 @@ export class ApplicationReviewStore {
         'SELECT * FROM application_reviews WHERE application_id=$1 AND configuration_hash=$2', [appId, fingerprint]);
       if (existing.rows[0]) {
         const prior = existing.rows[0];
-        if (prior.decision !== decision || prior.reference !== input.reference || prior.reviewer_person_id !== actor) {
+        if (prior.decision !== decision || prior.reference !== input.reference || prior.reviewer_person_id !== actor || prior.reason !== reason) {
           throw new OperatorError(409, 'review_already_recorded');
         }
         if (prior.reviewer_grant_version !== authority.grantVersion || prior.reviewer_person_version !== authority.personVersion) {
@@ -157,8 +161,8 @@ export class ApplicationReviewStore {
       }
       if (decision === 'approved' && (!app.origin_verified_at || !verifiableOrigin(app.redirect_uri) ||
           app.origin_verified_host !== proofHost(app.redirect_uri))) throw new OperatorError(409, 'origin_proof_required');
-      await db.query(`INSERT INTO application_reviews(application_id,reviewer_person_id,decision,reference,configuration_hash,reviewer_grant_version,reviewer_person_version)
-        VALUES($1,$2,$3,$4,$5,$6,$7)`, [appId, actor, decision, input.reference, fingerprint, authority.grantVersion, authority.personVersion]);
+      await db.query(`INSERT INTO application_reviews(application_id,reviewer_person_id,decision,reference,configuration_hash,reviewer_grant_version,reviewer_person_version,reason)
+        VALUES($1,$2,$3,$4,$5,$6,$7,$8)`, [appId, actor, decision, input.reference, fingerprint, authority.grantVersion, authority.personVersion, reason]);
       await db.query(`INSERT INTO operator_audit_events(actor_person_id,action,target_type,target_id,reference)
         VALUES($1,$2,'application',$3,$4)`, [actor, `application.review_${decision}`, appId, input.reference]);
       await currentOperatorAuthentication(db, actor, auth);

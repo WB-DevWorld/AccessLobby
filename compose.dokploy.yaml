@@ -411,6 +411,9 @@ services:
     environment:
       HOSTNAME: 0.0.0.0
       PORT: "3000"
+      # Longer than the 90 seconds Traefik keeps an idle connection. If the website hung up
+      # first, a form sent at that moment would be lost with a 502 (lesson 128).
+      KEEP_ALIVE_TIMEOUT: "95000"
       WEB_BASE_URL: ${WEB_BASE_URL:?}
       OIDC_ISSUER: ${OIDC_ISSUER:?}
       OIDC_CLIENT_ID: accesslobby-web

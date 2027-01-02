@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { AppShell } from '@/components/app-shell';
+import { SupportContact } from '@/components/public-shell';
+import { getLegalLinks } from '@/lib/legal-links';
 import { ActionForm } from '@/components/action-form';
 import { RetryButton } from '@/components/retry-button';
 import { LocalTime } from '@/components/local-time';
@@ -17,6 +19,7 @@ import { MoveDetails, MoveExplainer, MoveNotice } from '@/components/application
 import { issuer } from '@/lib/oidc';
 import { accountLoginHref } from '@/lib/auth-return';
 import { pluginService } from '@/lib/wordpress-plugin';
+import { reviewReasons, type ReviewReason } from '@/lib/review-reasons';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Manage application request', robots: { index: false, follow: false } };
@@ -85,7 +88,7 @@ function OwnerCard({ appId, appName, state, noticeKey }: { appId: string; appNam
     </> : <>
       <p><StatusBadge tone="neutral">Personal</StatusBadge></p>
       <p>You own this app personally. Only you can manage it.</p>
-      {state.eligibleOrganizations.length === 0 ? <p>To hand it to a company, first join or <Link className="text-link" href="/organizations/create">create an organization</Link>.</p> :
+      {state.eligibleOrganizations.length === 0 ? <p>To hand it to a company, first join or <Link className="text-link" href="/contexts#create-organization">create an organization</Link>.</p> :
         <ActionForm className="context-form" action={action} method="post" pendingLabel="Sending request…">
           <input type="hidden" name="intent" value="request" />
           <label htmlFor="transfer-organization">Hand this app to</label>
@@ -148,6 +151,13 @@ const moreLinks = [['insights', 'See how many people use this app'], ['connectio
   ['notices', 'Tell this app when access changes'], ['support', 'Set a support contact'], ['companies', 'Give this app to a company’s staff'],
   ['agents', 'Services and agents of others that use this app']] as const;
 
+/** REV-001: why, and the way on. Decisions from before 31 December 2026 hold no reason. */
+function ReviewAnswer({ reason }: { reason: ReviewReason | null }) {
+  const words = reason && reviewReasons[reason];
+  return <div className="context-alert" role="note"><p><strong>{words ? words.owner : 'This decision was recorded without a reason.'}</strong></p>
+    <p>{words ? words.next : 'Contact support to learn what to change.'}</p></div>;
+}
+
 /** The way from a request to a working app, in the owner's words. Only recorded facts make a step "done". */
 function connectionSteps(app: OwnerApplication, progress: OwnerApplicationProgress) {
   const active = app.status === 'active', { review } = progress;
@@ -157,7 +167,7 @@ function connectionSteps(app: OwnerApplication, progress: OwnerApplicationProgre
       detail: active || progress.recordedProof.matchesCurrentCallback ? 'The address is yours.' : 'Add one record where you manage your domain name.' },
     { title: 'AccessLobby reviews the app', done: active || progress.approvalCurrent, detail: active || progress.approvalCurrent ? 'Approved.'
       : review?.recordedDecision === 'approved' ? 'It was approved before, but the request changed since. It needs a new review.'
-      : review?.recordedDecision === 'rejected' ? 'Not approved. Change the request below to try again.' : 'A person looks at each app. You need to do nothing.' },
+      : review?.recordedDecision === 'rejected' ? 'Not approved. The reason is above.' : 'A person looks at each app. You need to do nothing.' },
     { title: 'AccessLobby switches it on', done: active, detail: active ? 'Your app is on.' : 'This follows the review. You need to do nothing.' },
     { title: 'Try it and let people in', done: false, detail: !active ? 'Sign in to your app once before you invite others.' : app.admission === 'grant_required'
       ? 'Sign in to your app once. Each person needs an entry from you first.' : 'Sign in to your app once. Anyone with an AccessLobby account can enter, within the sign-up setting below.' },
@@ -187,6 +197,7 @@ export default async function ApplicationRequest({ params, searchParams }: {
   // Progress, sign-up and owner are independent reads of the same app: start all three now.
   // Each settles to a Response or the thrown error so the checks below keep their order.
   const settle = (path: string) => identityApi(path).catch((error: unknown) => error);
+  const legalRead = getLegalLinks();
   const [progressRead, signupRead, ownerRead, moveRead] = [settle(`/v1/applications/${id}/progress`), settle(`/v1/applications/${id}/signup`),
     settle(`/v1/applications/${id}/transfer`), settle(`/v1/applications/${id}/move`)];
   let progress: OwnerApplicationProgress | null = null;
@@ -227,6 +238,7 @@ export default async function ApplicationRequest({ params, searchParams }: {
   } catch (error) {
     if (error instanceof Error && error.message === 'signed_out') return <AccountAccessState result={{ state: 'signed-out' }} {...{ returnTo: `/apps/manage/${id}` }} />;
   }
+  const legal = await legalRead;
   const editable = ['requested', 'cancelled'].includes(app.status) && app.trustClass === 'unreviewed';
   const query = await searchParams;
   const noticeKey = query.notice;
@@ -238,6 +250,8 @@ export default async function ApplicationRequest({ params, searchParams }: {
     <SurfaceCard title="Connection progress">
       {progress ? <>
         <p role="status"><strong>{ownerProgressCopy[progress.phase].title}</strong></p><p>{ownerProgressCopy[progress.phase].description}</p>
+        {progress.phase === 'review_rejected' && <ReviewAnswer reason={progress.review?.reason ?? null} />}
+        {ownerProgressCopy[progress.phase].support && <p><SupportContact legal={legal} fallback={<Link className="text-link" href="/help#support">How to reach support</Link>} />. Name your app’s client ID: <code>{app.clientId}</code>.</p>}
         <ol className="step-list">{connectionSteps(app, progress).map((step, index, all) => {
           const state = step.done ? 'done' : all.findIndex(item => !item.done) === index ? 'next' : 'later';
           return <li key={step.title} data-state={state}><span className="step-mark" aria-hidden="true">{step.done ? '✓' : index + 1}</span>
@@ -284,7 +298,7 @@ export default async function ApplicationRequest({ params, searchParams }: {
         <p><code>{app.originVerificationHost}</code></p><p><code>{app.originVerificationValue}</code></p>
         {app.status === 'requested' ? <ActionForm action="/apps/action" method="post"><input type="hidden" name="applicationId" value={app.id} />
           <button className="button button-secondary" name="intent" value="verify" type="submit">Verify DNS record</button>
-        </ActionForm> : app.status === 'cancelled' ? <p>Send this request again before checking the record.</p> : app.status === 'active' ? <p>To move this app, <Link className="text-link" href={`/apps/manage/${app.id}/change`}>ask for a new address</Link>.</p> : <p>A suspended app cannot be changed. Contact support.</p>}
+        </ActionForm> : app.status === 'cancelled' ? <p>Send this request again before checking the record.</p> : app.status === 'active' ? <p>To move this app, <Link className="text-link" href={`/apps/manage/${app.id}/change`}>ask for a new address</Link>.</p> : <p>A suspended app cannot be changed. <Link className="text-link" href="/help#support">Contact support</Link>.</p>}
       </SurfaceCard></section>
     </section>
     {editable ? <SurfaceCard title="Change this request">
@@ -303,7 +317,7 @@ export default async function ApplicationRequest({ params, searchParams }: {
         <button className="button button-primary" type="submit" data-confirm="Save these changes? You will prove the web address again, and the app needs a new review.">Save request changes</button>
       </ActionForm>
     </SurfaceCard> : <SurfaceCard title="Managed application">{app.status === 'active' ? <p><Link className="button button-secondary" href={`/apps/manage/${app.id}/change`}>Change address or entry rule</Link></p>
-      : <p>A suspended app cannot be changed. Contact support.</p>}
+      : <p>A suspended app cannot be changed. <Link className="text-link" href="/help#support">Contact support</Link>.</p>}
       <dl><DataRow label="Callback URL"><code>{app.redirectUri}</code></DataRow><DataRow label="Logout return URL"><code>{app.logoutUri}</code></DataRow></dl>
     </SurfaceCard>}
     {editable && <SurfaceCard title={app.status === 'cancelled' ? 'Resubmit request' : 'Cancel request'}>

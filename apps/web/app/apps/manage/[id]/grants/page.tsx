@@ -37,8 +37,8 @@ export default async function ApplicationGrantPage({ params, searchParams }: {
   if (response?.status === 403) return <AccountAccessState result={{ state: 'restricted' }} returnTo={returnTo} />;
   if (response?.ok) { try { data = parseApplicationGrants(await response.json(), id); } catch { /* Do not display unconfirmed grants. */ } }
   if (!data) return <AppShell active="apps" title="App entry grants" description="Manage access to your app.">
-    <AvailabilityPanel title="Entry grants unavailable" description={response?.status === 409 ? 'Use an active, restricted first-party app.' : 'Your grants could not be confirmed. Try again.'} action={<RetryButton />} />
-    <Link className="text-link" href="/apps/manage">Back to developer tools</Link>
+    <AvailabilityPanel title="Entry grants unavailable" description={response?.status === 409 ? 'You can let people in one by one only when the app is on and its entry rule asks for it.' : 'Your grants could not be confirmed. Try again.'} action={<RetryButton />} />
+    <Link className="text-link" href={`/apps/manage/${id}`}>See this app’s state and entry rule</Link>
   </AppShell>;
   const requests = await asked;
   const page = data, q = typeof query.q === 'string' ? query.q.trim() : '', selected = page.grants.find(row => row.personId === query.personId), notice = typeof query.notice === 'string' && Object.hasOwn(applicationGrantNotices, query.notice) ? applicationGrantNotices[query.notice] : null;

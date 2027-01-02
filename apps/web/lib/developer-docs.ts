@@ -1,4 +1,5 @@
 import contract from './peer-openapi.json';
+import { dnsWait } from './dns-wait';
 
 /**
  * The public developer documentation (DEV-001). The endpoint reference is read
@@ -86,7 +87,7 @@ export const errorHelp: Record<string, ErrorHelp> = {
   invalid_admission: { meaning: 'The entry rule is unknown.', action: 'Send authenticated_open for a customer shop, or grant_required.' },
   client_id_taken: { meaning: 'That client ID is used, or you sent it earlier with other values.', action: 'Read your earlier request, or choose another client ID.' },
   platform_application_not_found: { meaning: 'No service of your organization asked for this app, or the app moved to another owner.', action: 'Check the client ID.' },
-  origin_proof_missing: { meaning: 'The DNS record is not visible yet.', action: 'Check its name and value, and try again after a minute. DNS can take hours.' },
+  origin_proof_missing: { meaning: 'The DNS record is not visible yet.', action: `Check its name and value. ${dnsWait} Try again every few minutes.` },
   public_domain_required: { meaning: 'The address is not a public https domain.', action: 'Register the shop with its real domain.' },
   application_verification_unavailable: { meaning: 'The request no longer waits for a proof.', action: 'Read its status.' },
   origin_verification_unavailable: { meaning: 'The DNS lookup did not answer.', action: 'Try again after a minute.' },

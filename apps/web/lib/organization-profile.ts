@@ -1,6 +1,8 @@
+import { connectionClientId } from './account-connections';
 import { actionFailurePage } from './action-failure';
 import { actionNotSavedRedirect } from './auth-return';
 import type { CurrentIdentityResult } from './current-identity-model';
+import { organizationChoicePage } from './organization-choice';
 import { businessCategoryInput, isOrganizationType, parseOrganizationProfile, workspacePath, workspaceUuid,
   type OrganizationProfile, type OrganizationType, type OrganizationTypeStatus } from './organization-workspace';
 
@@ -70,7 +72,8 @@ const knownErrors = new Set(['invalid_organization_name', 'invalid_organization_
   'membership_permission_denied', 'organization_not_found', 'stale_organization_profile']);
 
 /** Native create form: a name plus optional type and category. Success always
- * reads back the stored record on the organization page. */
+ * reads back the stored record: on the organization page, or on the choice page
+ * of the app the person came from (ORG-005), where they decide about sharing it. */
 export async function handleOrganizationCreateAction(request: Request, expectedOrigin: string, dependencies: Dependencies): Promise<Response> {
   if (request.method !== 'POST') return error('Method not allowed', 405);
   if (request.headers.get('origin') !== expectedOrigin) return error('Origin rejected', 403);
@@ -78,12 +81,15 @@ export async function handleOrganizationCreateAction(request: Request, expectedO
   const identity = await signedIn(dependencies);
   if (identity instanceof Response) return identity;
   // A form posted after its session ended is never replayed through sign-in.
-  if (identity.state === 'signed-out') return actionNotSavedRedirect('/contexts', expectedOrigin);
   if (identity.state === 'restricted') return error('Current account access required', 403);
+  const form = await readForm(request), clientId = form?.getAll('clientId').length === 1 ? form.get('clientId') : null;
+  const forApp = connectionClientId(clientId), page = forApp ? organizationChoicePage(clientId, form?.get('organizationType')) : '/contexts';
+  if (identity.state === 'signed-out') return actionNotSavedRedirect(page, expectedOrigin);
   if (identity.state !== 'ready' || identity.person.status !== 'active' || !workspaceUuid(identity.person.id)) return error('Account unavailable', 503);
-  const form = await readForm(request);
-  if (!exact(form, ['name', 'organizationType', 'businessCategory', ...(form?.has('memberName') ? ['memberName'] : [])])) return error('Invalid organization form', 400);
-  const failure = (code: string) => redirect(`/contexts?error=${encodeURIComponent(code)}`);
+  if (!exact(form, ['name', 'organizationType', 'businessCategory', ...['memberName', 'clientId'].filter(key => form?.has(key))]) ||
+      form.has('clientId') && !forApp) return error('Invalid organization form', 400);
+  const next = (query: string) => redirect(`${page}${page.includes('?') ? '&' : '?'}${query}`);
+  const failure = (code: string) => next(`error=${encodeURIComponent(code)}`);
   const name = form.get('name')!.trim(), memberName = form.get('memberName')?.trim(), profile = profileFields(form);
   if (name.length < 2 || name.length > 120 || /[\x00-\x1f\x7f]/.test(name)) return failure('invalid_organization_name');
   if (!profile) return failure(isOrganizationType(form.get('organizationType')) || form.get('organizationType') === ''
@@ -93,7 +99,7 @@ export async function handleOrganizationCreateAction(request: Request, expectedO
     ...(profile.businessCategory ? { businessCategory: profile.businessCategory } : {}), ...(memberName ? { memberName } : {}) };
   try {
     const response = await dependencies.api('/v1/organizations', { method: 'POST', body });
-    if (response.status === 401) return actionNotSavedRedirect('/contexts', expectedOrigin);
+    if (response.status === 401) return actionNotSavedRedirect(page, expectedOrigin);
     const value: unknown = await response.json().catch(() => null);
     if (!response.ok) {
       if (record(value) && typeof value.error === 'string' && knownErrors.has(value.error)) return failure(value.error);
@@ -105,7 +111,7 @@ export async function handleOrganizationCreateAction(request: Request, expectedO
         (value.organizationType ?? null) !== profile.organizationType || (value.businessCategory ?? null) !== profile.businessCategory) {
       return failure('action_unconfirmed');
     }
-    return redirect(`${workspacePath(value.id)}?notice=created`);
+    return forApp ? next(`created=${value.id.toLowerCase()}`) : redirect(`${workspacePath(value.id)}?notice=created`);
   } catch { return failure('action_unconfirmed'); }
 }
 

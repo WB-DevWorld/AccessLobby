@@ -105,6 +105,7 @@ GET v1/contexts accesslobby-web private-read
 GET v1/directory accesslobby-web private-read
 GET v1/directory/organizations/:publicId accesslobby-web private-read
 GET v1/directory/pictures/:pictureId accesslobby-web private-read
+GET v1/entry-requests accesslobby-web private-read
 GET v1/entry-requests/:clientId accesslobby-web private-read
 GET v1/invitations/:invitationId accesslobby-web private-read
 GET v1/legal-links public capability
@@ -255,6 +256,7 @@ POST v1/applications/:applicationId/transfer/cancel accesslobby-web invitation-w
 POST v1/applications/:applicationId/verify-origin accesslobby-web invitation-write
 POST v1/backchannel-logout public unmetered
 POST v1/entry-requests/:clientId accesslobby-web invitation-write 200
+POST v1/entry-requests/:clientId/withdraw accesslobby-web invitation-write 200
 POST v1/invitations/:invitationId/report accesslobby-web invitation-write 200
 POST v1/invitations/:invitationId/respond accesslobby-web invitation-write
 POST v1/machine-changes machine private-read 200
