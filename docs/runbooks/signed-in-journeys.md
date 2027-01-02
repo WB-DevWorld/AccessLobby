@@ -44,7 +44,7 @@ Both scripts refuse any address that isn't this computer. They use their own dat
 
 **Workflow:** `Signed-in staging walk`, started by hand on `main`. It takes about 20 minutes, because it waits out a real sign-in.
 
-It needs two ordinary accounts on staging, neither with an operator role or two-step sign-in, stored as repository secrets. The username is the account's email address.
+It needs two ordinary accounts on staging, neither with an operator role or two-step sign-in, stored as repository secrets. The username is the account's email address. Both need the sign-in server's realm role `accesslobby-sign-in-check` ([SIC-001](../handoff/decisions/SIC-001.md)), or the walk meets an email code or the compulsory second step.
 
 | Account | Secrets | What happens to it |
 | --- | --- | --- |

@@ -266,9 +266,13 @@ jobs:
           DOKPLOY_ORIGIN: ${{ secrets.DOKPLOY_ORIGIN }}
           DOKPLOY_API_KEY: ${{ secrets.DOKPLOY_API_KEY }}
           DOKPLOY_STAGING_COMPOSE_ID: ${{ secrets.DOKPLOY_STAGING_COMPOSE_ID }}
+          # Usernames only (no password) of the accounts that skip the email code and the
+          # compulsory second step (SIC-001). Its own secret: the test accounts' secrets stay
+          # out of this job, which holds the Dokploy key.
+          SIGN_IN_CHECK_ACCOUNTS: ${{ secrets.SIGN_IN_CHECK_STAGING_ACCOUNTS }}
         run: |
           # Runs beside the install, without its credentials, and cannot change its outcome.
-          env -u GITHUB_TOKEN -u DOKPLOY_API_KEY -u DOKPLOY_ORIGIN -u DOKPLOY_STAGING_COMPOSE_ID \
+          env -u GITHUB_TOKEN -u DOKPLOY_API_KEY -u DOKPLOY_ORIGIN -u DOKPLOY_STAGING_COMPOSE_ID -u SIGN_IN_CHECK_ACCOUNTS \
             python3 infra/operations/probe_downtime.py --source "$SOURCE_SHA" --tree "$SOURCE_TREE" \
             --receipt "$REPORT_DIR/downtime.json" &
           probe=$!

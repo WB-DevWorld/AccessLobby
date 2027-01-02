@@ -44,7 +44,7 @@ One incident can raise several emails, one for each run in the 12 hours after it
 Both environments have a stored test account since 28 December 2026, and the whole journey [passed on both](https://github.com/WB-DevWorld/AccessLobby/actions/runs/52329376518) that day. Without one it stops after the sign-in form and shows a warning. To replace an account, create one ordinary account per environment:
 
 1. Sign up at the environment's website with an address the owner controls, and confirm the email.
-2. Give it no organization, app or administrator role, and don't turn on two-step sign-in. Use a long random password that is used nowhere else.
+2. Give it no organization, app or administrator role, and don't turn on two-step sign-in. Use a long random password that is used nowhere else. Do give it the sign-in server's realm role `accesslobby-sign-in-check`, so the email code on a new browser and the compulsory second step leave it alone ([SIC-001](../handoff/decisions/SIC-001.md)); without it the journey fails as soon as either is switched on.
 3. Store it as repository secrets (Settings → Secrets and variables → Actions → Secrets): `SYNTHETIC_STAGING_USERNAME` and `SYNTHETIC_STAGING_PASSWORD`, or `SYNTHETIC_PRODUCTION_USERNAME` and `SYNTHETIC_PRODUCTION_PASSWORD`. Use the account's email address as the username: a plain username stops working once the account is next changed.
 4. Run the workflow once by hand and check that all four steps pass.
 

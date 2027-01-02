@@ -412,6 +412,8 @@ The other parts of the reminder:
 - A short line saying why: two-step sign-in makes it much harder for someone else to get into the account, and every app the person uses with it.
 - What works best (ADR 035): greet the person by first name, say that a stolen password is then no longer enough, use a short "Turn on" button, and make "Remind me later" visibly quieter. Every button should leave the reminder. Do not open a new tab: people lose their place and think it failed.
 
+Where the deployment turns them on ([SIC-001](../handoff/decisions/SIC-001.md)), AccessLobby itself may ask for an email code on a new browser, and, after 90 days or 200 sign-ins, require a second step before the person reaches your app. Neither needs anything from you. The email code is not a second step and adds nothing to `amr`. Someone who adds a second step during that sign-in still shows `["pwd"]` until their next full sign-in, so your reminder may appear once more; "Remind me later" covers it.
+
 Never block entry or change permissions because of `amr`. A person who signed in with a passkey may show `["pwd"]`; their password alone still opens the account, so the reminder still applies. Treat any value you do not recognise as "show nothing".
 
 ## 17. Services and AI agents

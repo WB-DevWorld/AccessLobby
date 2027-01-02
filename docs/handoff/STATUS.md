@@ -40,6 +40,8 @@ Workstreams that span several pull requests, one bullet each, with a blank line 
 
 - **Daily clean-up of old records** ([RET-001](decisions/RET-001.md), migration 105). In source, on for staging, off elsewhere. Next: one run on staging with the counts before and after. Production needs the owner's yes and a count there first ([runbook](../runbooks/finished-records.md)).
 
+- **Email code on a new browser, compulsory second step** ([SIC-001](decisions/SIC-001.md)). In source, switched off everywhere (`IAM_NEW_BROWSER_EMAIL_CODE`, `IAM_SECOND_STEP_REQUIRED`). Next: on staging with both off (as live gets it in the 3 January release); then the usernames-only secret `SIGN_IN_CHECK_STAGING_ACCOUNTS`, a word to the other teams on issue 367, and both switches in `SWITCHES`. Staging's sign-in server already sends mail, so codes go out from the first sign-in. Production needs the owner's yes.
+
 - **Results of identity and business checks** ([VER-001](decisions/VER-001.md), 076). AccessLobby can receive and show them; switched off, because no ZeroTrust Verify service was found to send any. Recovery without an email address or a saved key waits for the same service. On 24 December the owner chose to decide later who provides it, so both stay closed.
 
 - **Safer operator roles** ([ROL-001](decisions/ROL-001.md), [ROL-002](decisions/ROL-002.md), [TRU-001](decisions/TRU-001.md)). End dates, a preview before every role change, and a second operator's approval for high-risk actions (off while there is only one operator), and a public page at `/trust`, seen on staging 23 December. Next: an operator looks at `/admin/approvals` and a role preview on staging.

@@ -62,6 +62,10 @@ services:
       IAM_TERMS_ACCEPTANCE_REQUIRED: ${IAM_TERMS_ACCEPTANCE_REQUIRED:-false}
       IAM_ACCESS_TOKEN_LIFESPAN: ${IAM_ACCESS_TOKEN_LIFESPAN:-900}
       IAM_OPTIONAL_SIGN_IN_METHODS: ${IAM_OPTIONAL_SIGN_IN_METHODS:-true}
+      IAM_NEW_BROWSER_EMAIL_CODE: ${IAM_NEW_BROWSER_EMAIL_CODE:-false}
+      IAM_SECOND_STEP_REQUIRED: ${IAM_SECOND_STEP_REQUIRED:-false}
+      # Usernames of the automatic sign-in checks: they skip both checks (SIC-001). Never printed.
+      IAM_SIGN_IN_CHECK_ACCOUNTS: ${IAM_SIGN_IN_CHECK_ACCOUNTS:-}
     volumes:
       - ./keycloak/reconcile-realm.sh:/opt/accesslobby/reconcile-realm.sh:ro
     depends_on:

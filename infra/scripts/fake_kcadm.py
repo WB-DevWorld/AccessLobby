@@ -122,6 +122,45 @@ if path == "users/profile":
     sys.exit(0)
 
 
+# Realm roles by name; only the sign-in check role (SIC-001) is read and made.
+if path == "roles" or path.startswith("roles/"):
+    roles = state.setdefault("realmRoles", [])
+    if command == "get" and "/" in path:
+        if path.split("/", 1)[1] not in roles:
+            fail("Could not find role")
+        emit_json({"name": path.split("/", 1)[1]})
+    elif command == "create" and path == "roles":
+        if not ignored(path):
+            roles.append(setters()["name"])
+            save()
+    else:
+        sys.exit(3)
+    sys.exit(0)
+
+# People by username, and their realm roles ("people": {username: {"id": ..., "roles": [...]}}).
+people = state.setdefault("people", {})
+if command == "get" and path == "users":
+    wanted = next((item.split("=", 1)[1] for item in options("-q") if item.startswith("username=")), None)
+    if "exact=true" not in options("-q") or wanted is None:
+        sys.exit(3)
+    if wanted in people:
+        emit_rows([{"id": people[wanted]["id"]}])
+    sys.exit(0)
+if command == "get" and path.startswith("users/") and path.endswith("/role-mappings/realm"):
+    match = next((person for person in people.values() if person["id"] == path.split("/")[1]), None)
+    if not match:
+        fail()
+    emit_rows([{"name": name} for name in match["roles"]])
+    sys.exit(0)
+if command == "add-roles":
+    match = next((person for person in people.values() if person["id"] == option("--uid")), None)
+    if not match or option("--rolename") not in state.get("realmRoles", []):
+        fail()
+    if not ignored("add-roles"):
+        match["roles"].append(option("--rolename"))
+        save()
+    sys.exit(0)
+
 def seed_from_template(template_path, bind):
     """A realm imported from the template: its owned flows, config and bindings."""
     template = json.loads(pathlib.Path(template_path).read_text())
@@ -181,6 +220,17 @@ if not state.get("resetFlowSeeded"):
          "flow": "Reset - Conditional OTP", "priority": 40}]}
     state["realm"].setdefault("resetCredentialsFlow", "reset credentials")
     state["resetFlowSeeded"] = True
+    save()
+
+if not state.get("signInChecksSeeded"):
+    # Realms already carry the sign-in check role and both checks, switched off (SIC-001),
+    # unless a test says otherwise ("signInChecks": "absent").
+    if state.get("signInChecks") != "absent":
+        state.setdefault("realmRoles", []).append("accesslobby-sign-in-check")
+        state.setdefault("requiredActions", []).extend([
+            {"alias": "accesslobby-new-device-code", "enabled": False, "defaultAction": False, "priority": 1},
+            {"alias": "accesslobby-second-step-required", "enabled": False, "defaultAction": False, "priority": 2}])
+    state["signInChecksSeeded"] = True
     save()
 
 realm = state["realm"]
@@ -538,7 +588,7 @@ if command == "create":
             execution["config"] = identifier
     elif path == "authentication/register-required-action":
         values = setters()
-        actions.append({"alias": values["providerId"], "enabled": True, "defaultAction": False})
+        actions.append({"alias": values["providerId"], "enabled": True, "defaultAction": False, "priority": 100})
     else:
         sys.exit(3)
     save()

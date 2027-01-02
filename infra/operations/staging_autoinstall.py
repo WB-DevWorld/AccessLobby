@@ -34,6 +34,16 @@ PINS = tuple(release.KEYS.values())
 SWITCHES = {"OPERATOR_MFA_REQUIRED": "true", "APPLICATION_MOVES_ENABLED": "true",
             "FINISHED_RECORD_REMOVAL_ENABLED": "true"}
 BACKUP_TIMEOUT = 300
+ACCOUNT = re.compile(r"[A-Za-z0-9._%+@-]+")
+
+
+def sign_in_check_accounts(value):
+    """The stored test accounts' usernames, for the role that skips SIC-001's checks.
+
+    Comes from repository secrets and goes only into the service's private settings."""
+    names = [name.strip() for name in (value or "").split(",") if name.strip()]
+    need(all(ACCOUNT.fullmatch(name) for name in names), "sign_in_check_accounts_invalid")
+    return ",".join(names)
 
 
 def check_service(row, compose_id):
@@ -169,6 +179,9 @@ def main():
         need(release.DOKPLOY_ID.fullmatch(compose_id), "staging_target_mismatch")
         need(SHA.fullmatch(args.source) and SHA.fullmatch(args.tree), "full_revision_required")
         receipt.update(source=args.source, tree=args.tree)
+        accounts = sign_in_check_accounts(os.environ.get("SIGN_IN_CHECK_ACCOUNTS"))
+        if accounts:
+            SWITCHES["IAM_SIGN_IN_CHECK_ACCOUNTS"] = accounts
         images = release.release_data(parse(Path(args.identity).read_bytes()), args.source, args.tree)
 
         def call(method, params, *, write=False, timeout=15):

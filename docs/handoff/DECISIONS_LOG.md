@@ -554,6 +554,7 @@ The [fixture](../../infra/scripts/ui-browser-smoke.mjs) could sample two copies 
 - **Decision.** Bring draft PR 162 onto main: an owned `accesslobby-browser` flow (password or passkey on one form, then a second step only for people who configured one: authenticator app, security key or recovery code), and a Sign-in methods section on `/security` that reads the person's own credential list with their own token and opens finite `kc_action` links. Nobody is made to enrol. The built-in `browser` flow is never edited.
 - **Alternatives.** Keep the stock console (unbranded, no passkeys); edit the built-in flow (breaks rollback); an administrator key in the API (owner option A rules it out).
 - **Risks and reversal.** Every person's sign-in flow changes on the next IAM deploy. `IAM_OPTIONAL_SIGN_IN_METHODS=false` and a redeploy return to the built-in flow with passkeys off. If the privileged MFA helper was applied, re-plan it (see `docs/runbooks/privileged-mfa.md`). Runbook: `docs/runbooks/optional-sign-in-methods.md`.
+- **Forward link, 2 January 2027.** Where `IAM_SECOND_STEP_REQUIRED=true`, "Nobody is made to enrol" is replaced by [SIC-001](decisions/SIC-001.md): a second step becomes compulsory after 90 days or 200 sign-ins, and a new browser may need an email code.
 
 ## SIGNIN-001
 

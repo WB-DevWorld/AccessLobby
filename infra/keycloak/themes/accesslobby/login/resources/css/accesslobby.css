@@ -600,3 +600,8 @@ label[for="termsAccepted"] a { color: var(--al-link); text-decoration: underline
   .pf-v5-c-login { padding-inline: 0.75rem; }
   .pf-v5-c-login__main-header, .login-pf-header, .pf-v5-c-login__main-body { padding-inline: 1rem; }
 }
+
+/* The email code and compulsory second-step pages (SIC-001): even space between their separate forms. */
+.al-check-stack { display: flex; flex-direction: column; gap: 1rem; padding-block-end: 0.75rem; }
+.al-check-stack > .al-action-intro, .al-check-stack > form { margin: 0; }
+.al-check-stack > form + .al-action-intro { margin-block-start: -0.5rem; font-size: 0.875rem; }
