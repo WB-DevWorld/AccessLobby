@@ -172,6 +172,7 @@ Read from their branches and documents. AccessLobby has not checked their live s
 
 | Time | What |
 | --- | --- |
+| 2 Jan 08:07 | **The Storefront's turn on shared staging has started** (issue 367, 08:02), with 11.5 GiB free at 07:56, finished images and no build on the server. Its "done" is due by about 08:40. |
 | 2 Jan 07:37 | **AccessLobby's tenth install on shared staging is done** (issue 367): `28628db` with 468 runs since 07:30 and the test sign-in passed. The server is free with 11.5 GiB (DonLoft, 07:31); the Storefront is next, at 08:05 or earlier. AccessLobby installs nothing until its "done", tests its sign-in at 09:15 and has two or three small installs left today. |
 | 2 Jan 07:22 | **The price test on the second shop's staging copy is done** (issue 413, 07:01 to 07:10) and everything was taken away again. Prices sent by ERPNext's route arrive per currency and don't change the others; a price sent without its sale price ends that sale. What basket and order charge comes later, with our new currency file. 468 is merged; its install, our tenth, is on its way. |
 | 2 Jan 07:07 | **AccessLobby's ninth install on shared staging is done** (issue 367): `290f23e` with 473, 474 and 475 runs since 06:58 and the test sign-in passed. The tenth and last of this turn (468) comes at about 07:20. **AccessLobby started ERPNext's price test on the second shop's staging copy** at 07:00 (issue 413), for about an hour, with sample products only. ERPNext starts its own staging turn with 8 GiB or more free; no hour yet. |
