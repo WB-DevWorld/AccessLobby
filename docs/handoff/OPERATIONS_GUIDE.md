@@ -50,6 +50,8 @@ Services write one JSON line per event to their container log, which Dokploy sho
 
 ## Incident response
 
+The first minutes, the notices and who tells whom are in [launch day and support](../runbooks/launch-and-support.md#when-accesslobby-does-not-work).
+
 A working procedure put together from the runbooks and past failures. It has not been rehearsed as a whole. **RECOMMENDED:** rehearse it once with the owner.
 
 1. **Name one person** who decides, and write down the time and what was seen.
