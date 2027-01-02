@@ -172,6 +172,7 @@ Read from their branches and documents. AccessLobby has not checked their live s
 
 | Time | What |
 | --- | --- |
+| 2 Jan 00:22 | AccessLobby's releases can move again (issue 367, 00:20): the owner has allowed our checks to use the older public database of known security holes for a few days. We ask for three turns of about 15 minutes on shared staging before 08:05: the first at about 01:30, all done by 06:00, finished images only. Staging sign-in is away for about half a minute each time. Matlao keeps 01:05 to 01:25 and ERPNext goes first whenever it is ready. Nothing is merged or installed yet. |
 | 2 Jan 00:07 | The shared staging server has 20 GiB free after the nightly clean-up (measured 23:56 on 1 January by Medusa, issue 367). That is enough for the turns planned for Saturday. |
 | 1 Jan 20:36 | Shared staging server (issue 367, 20:24 to 20:32): ERPNext agrees to both Saturday times; its own small update of staging has no hour yet and comes when nobody has a turn. Matlao asks for Saturday 2 January, 01:05 to about 01:25, if its owner says yes and 13 GiB or more are free after tonight's clean-up. |
 | 1 Jan 20:21 | Shared staging server (issue 367, 20:18): Complicated-Storefront asks for Saturday 2 January, 08:05 to about 08:40 (finished images, no build). Order on Saturday: Storefront 08:05, AccessLobby's sign-in test 09:15, DonLoft's wish 15:00; ERPNext and Matlao go first if they need the time. |
