@@ -10,7 +10,7 @@ export const standingLimit = 100;
 export type PersonStanding = 'active' | 'suspended' | 'closed' | 'unknown';
 export type MembershipStanding = 'active' | 'suspended' | 'ended' | 'not_shared' | 'unknown';
 /** STD-002. Apps must treat a value they do not know as 'unknown'. */
-export type OrganizationStanding = 'active' | 'suspended' | 'not_shared' | 'unknown';
+export type OrganizationStanding = 'active' | 'frozen' | 'suspended' | 'not_shared' | 'unknown';
 interface MembershipQuestion { personId: string; organizationId: string }
 const fail = (status: number, code: string): never => { throw new OperatorError(status, code); };
 const record = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value);
@@ -88,7 +88,8 @@ export async function standing(pool: Pool, machine: VerifiedMachine, input: unkn
           WHERE h.organization_id=q.organization_id AND h.client_id=$1
             AND NOT EXISTS(SELECT 1 FROM person_application_organization_choices n WHERE n.person_id=h.person_id AND n.client_id=h.client_id AND n.version>h.version)
             AND NOT EXISTS(SELECT 1 FROM persons p JOIN account_deletion_requests r ON r.person_id=p.id AND r.status='completed' WHERE p.id=h.person_id AND p.status<>'active')) THEN 'not_shared'
-        WHEN o.status='active' THEN 'active' ELSE 'suspended' END AS standing
+        WHEN o.status='active' THEN 'active'
+        WHEN o.owners_frozen_at IS NOT NULL AND NOT organization_suspended_by_operator(o.id) THEN 'frozen' ELSE 'suspended' END AS standing
       FROM unnest($2::uuid[]) WITH ORDINALITY q(organization_id,position) LEFT JOIN organizations o ON o.id=q.organization_id ORDER BY q.position`,
     [question.clientId, question.organizations])).rows : [];
 
