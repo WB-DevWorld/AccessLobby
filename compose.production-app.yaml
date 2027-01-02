@@ -395,6 +395,7 @@ services:
       MAIL_SMTP_PASSWORD: ${MAIL_SMTP_PASSWORD:-}
       MAIL_FROM: ${MAIL_FROM:-}
       MAIL_MAX_PER_HOUR: ${MAIL_MAX_PER_HOUR:-60}
+      FINISHED_RECORD_REMOVAL_ENABLED: ${FINISHED_RECORD_REMOVAL_ENABLED:-false}
     volumes:
       - "api_database_url:/var/lib/accesslobby/database:ro"
       - "../files/private-tls/ca.crt:/opt/accesslobby/private-ca.crt:ro"

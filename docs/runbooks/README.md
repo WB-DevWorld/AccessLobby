@@ -20,6 +20,7 @@ These are the working procedures for operating AccessLobby. Before using any of 
 | Open or explain joining two accounts of one person | [Account merge](account-merge.md) |
 | Give a company a new owner when its owners are gone | [New owner for a company](company-owner-rescue.md) |
 | Explain a frozen organization, or go back to a release without the freeze | [No second owner](second-owner-freeze.md) |
+| Count, start or stop the daily clean-up of old records | [Finished records](finished-records.md) |
 | Test finding and opening a second app with real people | [Second app study](second-app-study.md) |
 | Grants, launch links and audit tools | [Round four](operator-round-4.md), extended by [round five](operator-round-5.md). Earlier controls: [round two](operator-round-2.md) (activation) and [round three](operator-round-3.md) (suspension) |
 | Activate one reviewed application privately | [Reviewed activation runner](reviewed-activation-runner.md) |

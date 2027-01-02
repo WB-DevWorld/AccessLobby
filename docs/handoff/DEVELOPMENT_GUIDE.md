@@ -138,6 +138,7 @@ Run that inside `integrations/wordpress/`. The zip is a release artifact. Do not
 | `publish.yml`, `publish-iam.yml` | After a green main | Publish and scan images, write the release identity |
 | `promote-staging.yml` | After publishing | Backs up, installs on staging, reports |
 | `release-components.yml` | After publishing | [Lists and signs](../runbooks/release-components.md) the components of the five images |
+| `image-report.yml` | Every month | Counts our stored images at GitHub and their age; deletes nothing ([RET-001](decisions/RET-001.md)) |
 | `wordpress-download.yml` | After a staging install | Checks the plugin download |
 | `promote-production.yml` | By hand | Production, after the owner's yes |
 | `signed-in-staging-walk.yml` | By hand, after a staging install | [Signed-in journeys](../runbooks/signed-in-journeys.md) with two test accounts |

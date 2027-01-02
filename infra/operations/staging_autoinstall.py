@@ -29,9 +29,10 @@ from ops_core import OpsError, run_tool, timestamp
 need = release.need
 DATABASES = ("iam-db", "identity-db")
 PINS = tuple(release.KEYS.values())
-# Staging runs with these on (MFA-001; moving an app out of a company). To turn one
+# Staging runs with these on (MFA-001; moving an app out of a company; RET-001). To turn one
 # off there, change its value here. Removing a name leaves the last value in place.
-SWITCHES = {"OPERATOR_MFA_REQUIRED": "true", "APPLICATION_MOVES_ENABLED": "true"}
+SWITCHES = {"OPERATOR_MFA_REQUIRED": "true", "APPLICATION_MOVES_ENABLED": "true",
+            "FINISHED_RECORD_REMOVAL_ENABLED": "true"}
 BACKUP_TIMEOUT = 300
 
 

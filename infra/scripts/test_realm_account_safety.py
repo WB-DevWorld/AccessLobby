@@ -35,6 +35,7 @@ class RealmAccountSafetyTests(unittest.TestCase):
         self.assertEqual(realm["eventsExpiration"], 90 * 86400)
         self.assertIs(realm["adminEventsEnabled"], True)
         self.assertIs(realm["adminEventsDetailsEnabled"], False)
+        self.assertEqual(realm["attributes"]["adminEventsExpiration"], str(365 * 86400))
 
     def test_existing_realms_get_the_same_rules_and_report_them(self):
         result, calls = run_reconciliation(self)
@@ -42,9 +43,9 @@ class RealmAccountSafetyTests(unittest.TestCase):
         sets = [item for call in calls if call["command"] == "update" for item in call["sets"]]
         self.assertIn(f'passwordPolicy="{POLICY}"', sets)
         for item in ("eventsEnabled=true", "eventsExpiration=7776000", "adminEventsEnabled=true",
-                     "adminEventsDetailsEnabled=false"):
+                     "adminEventsDetailsEnabled=false", 'attributes."adminEventsExpiration"=31536000'):
             self.assertIn(item, sets)
-        self.assertIn("password_policy=set events_days=90 admin_events=true", result.stdout)
+        self.assertIn("password_policy=set events_days=90 admin_events=true admin_events_days=365", result.stdout)
         self.assertIn("terms_required=false", result.stdout)
 
     def test_sign_up_needs_one_name_and_keeps_every_other_profile_rule(self):
@@ -75,11 +76,12 @@ class RealmAccountSafetyTests(unittest.TestCase):
     def test_readback_that_lost_a_rule_fails(self):
         for override in ({"passwordPolicy": "length(8)"}, {"passwordPolicy": None},
                          {"eventsExpiration": 604800}, {"adminEventsEnabled": False},
-                         {"adminEventsDetailsEnabled": True}, {"eventsEnabled": False}):
+                         {"adminEventsDetailsEnabled": True}, {"eventsEnabled": False},
+                         {"attributes": {"actionTokenGeneratedByUserLifespan.verify-email": "1800"}}):
             with self.subTest(override=override):
                 result, _ = run_reconciliation(self, readbackOverride=override)
                 self.assertNotEqual(result.returncode, 0)
-                self.assertIn("Realm reconciliation mismatch for " + next(iter(override)), result.stderr)
+                self.assertIn("Realm reconciliation mismatch for " + next(iter(override)).replace("attributes", "adminEventsExpiration"), result.stderr)
                 self.assertNotIn("Realm reconciled:", result.stdout)
 
     def test_a_changed_email_must_be_confirmed_before_it_counts(self):
