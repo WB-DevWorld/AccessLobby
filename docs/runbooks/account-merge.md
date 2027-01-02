@@ -4,7 +4,7 @@ Decision: [MRG-001](../handoff/decisions/MRG-001.md). People do this themselves 
 
 ## Before opening
 
-1. The mail account works and the mail worker is healthy ([ADR 037](../adr/037-email-invitations.md)). Both accounts are warned by email, and nothing starts without it.
+1. The mail account works and the mail worker is healthy ([ADR 037](../adr/037-private-mail-worker.md)). Both accounts are warned by email, and nothing starts without it.
 2. A support address is set, because somebody who did not ask for a merge needs a person to write to.
 3. The privacy notice and the help page say that two accounts can be joined.
 4. On staging, one real merge with two test accounts: both emails arrive, an owner stops one, a second one is completed and undone. The seven days cannot be shortened by a setting, so start this in time.

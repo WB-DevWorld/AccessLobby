@@ -347,6 +347,7 @@ const api = createServer(async (req, res) => {
       organizationChoice = { organizationId: mutations.at(-1).body.organizationId, version: organizationChoice.version + 1 };
       return json({ contract: 'accesslobby.organization-choice.v0.1', clientId: 'connected-sample-app', organizationId: organizationChoice.organizationId, version: organizationChoice.version, changed: true });
     }
+    if (req.url === '/v1/entry-requests/stock-room/withdraw') { entryState = 'can_ask'; return json(entryQuestion()); }
     if (req.url === '/v1/entry-requests/stock-room' && req.method === 'POST') { entryState = 'waiting'; return json(entryQuestion()); }
     if (req.url === `/v1/applications/${appId}/entry-requests/${askerId}/decline`) {
       entryState = 'declined'; return json({ contract: 'accesslobby.entry-requests.v0.1', applicationId: appId, personId: askerId, declined: true });
@@ -646,6 +647,7 @@ const api = createServer(async (req, res) => {
     installationId, canDecide: true, requests: [{ id: offerId, termId: appId, personId: otherId, capability: 'studio.write', reason: 'Spring catalogue',
       days: 30, state: 'requested', requestedAt: recordedAt, expiresAt: '2099-01-01T00:00:00.000Z' }] });
   // ENT-001: a question to a restricted app, from both sides.
+  if (requestUrl.pathname === '/v1/entry-requests') return json({ contract: 'accesslobby.my-entry-requests.v0.1', waiting: entryState !== 'waiting' ? [] : [{ clientId: 'stock-room', name: 'Stock room', requestedAt: recordedAt }] });
   if (requestUrl.pathname === '/v1/entry-requests/stock-room') return json(entryQuestion());
   if (requestUrl.pathname === `/v1/applications/${appId}/entry-requests`) return json({ contract: 'accesslobby.entry-requests.v0.1', applicationId: appId, truncated: false,
     waiting: empty || entryState !== 'waiting' ? [] : [{ personId: askerId, name: 'Ama Mensah with a longer family name', requestedAt: recordedAt }], letIn: [{ personId: otherId, name: 'Kofi Boateng' }] });
@@ -1925,7 +1927,35 @@ try {
     await page.waitForURL('**/grants?notice=granted');
     assert.equal(mutations.at(-1).body.personId, askerId); assert.equal(mutations.length, before + 3);
     await page.goto(ask); await page.getByRole('link', { name: 'Open Stock room' }).waitFor();
+    // A question can be found again without its link, and taken back.
+    entryState = 'waiting'; await page.goto(`${origin}/apps/access`);
+    if (axeSource) assert.deepEqual(await scanAccessibility(), []);
+    await page.screenshot({ path: resolve(artifacts, 'entry-my-questions.png'), fullPage: true });
+    await page.getByRole('link', { name: /^See or take back/ }).click(); await page.waitForURL(ask);
+    await page.getByRole('button', { name: 'Take back my question', exact: true }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Confirm change', exact: true }).click();
+    await page.waitForURL(`${ask}?notice=withdrawn`); await page.getByRole('heading', { name: 'Stock room has not let you in yet' }).waitFor();
+    assert.equal(mutations.at(-1).path, '/v1/entry-requests/stock-room/withdraw');
     entryState = 'can_ask'; mutations.length = before;
+  });
+  await check('a link to a part of a page opens at that part, also behind a placeholder, and lets go when the person scrolls', async () => {
+    const size = page.viewportSize();
+    const top = id => page.evaluate(name => { const section = document.getElementById(name); return section ? Math.abs(section.getBoundingClientRect().top - (parseFloat(getComputedStyle(section).scrollMarginTop) || 0)) : Infinity; }, id);
+    const arrives = async (id, from) => { try { await page.waitForFunction(name => { const section = document.getElementById(name); return section && Math.abs(section.getBoundingClientRect().top - (parseFloat(getComputedStyle(section).scrollMarginTop) || 0)) < 4; }, id, { timeout: 6000 }); }
+      catch { assert.fail(`${from} to #${id} stopped ${await top(id)} pixels away`); } };
+    try {
+      for (const width of [390, 1366]) for (const slow of [0, 700]) for (const [from, to] of [['/two-step', '/identity#account-settings'], ['/privacy', '/identity#your-data'], ['/apps/manage/tests', '/apps/manage#connect']]) {
+        await page.setViewportSize({ width, height: 768 }); await page.goto(origin + from);
+        identityDelay = slow; await page.locator(`a[href="${to}"]`).filter({ visible: true }).first().click();
+        await page.waitForURL(origin + to); await arrives(to.split('#')[1], from);
+        identityDelay = 0;
+      }
+      await page.goto('about:blank'); await page.goto(`${origin}/identity#account-settings`); await arrives('account-settings', 'a typed address');
+      // Whoever scrolls away stays where they went.
+      await page.mouse.move(600, 400); await page.mouse.wheel(0, -5000); await page.waitForFunction(() => scrollY === 0);
+      await page.evaluate(() => document.querySelector('main').append(document.createElement('p'))); await page.waitForTimeout(300);
+      assert.equal(await page.evaluate(() => scrollY), 0);
+    } finally { identityDelay = 0; await page.setViewportSize(size); }
   });
   await check('install, update and connection boxes never cover the end of a page', async () => {
     const before = page.viewportSize();

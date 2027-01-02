@@ -64,7 +64,7 @@ export default async function ApplicationListingPage({ params, searchParams }: {
       </ActionForm> : <p>{app.status === 'cancelled' ? 'Resubmit this request to change its description.' : 'This app’s listing cannot be changed.'}</p>}
     </SurfaceCard></div>
     <div className="listing-sections">{(data.canChange || pictures.items.length > 0) && <SurfaceCard title="Pictures">
-      <p>{pictures.blocked ? 'AccessLobby took this app’s pictures down, so people do not see them and new ones cannot be added. If you think this is wrong, contact AccessLobby support.'
+      <p>{pictures.blocked ? <>AccessLobby took this app’s pictures down, so people do not see them and new ones cannot be added. If you think this is wrong, <Link className="text-link" href="/help#support">contact AccessLobby support</Link>.</>
         : listing.shown ? 'People see these on your app’s page in the directory.' : 'People see these on your app’s page while the app is listed.'}</p>
       {pictures.items.length > 0 && <ul className="picture-list">{pictures.items.map((picture, index) => <li key={picture.id}>
         {/* eslint-disable-next-line @next/next/no-img-element -- already small, and private until the app is listed */}

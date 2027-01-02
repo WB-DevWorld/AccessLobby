@@ -142,11 +142,11 @@ try {
     await page.locator('#domain-verification code').nth(1).filter({ visible: true }).waitFor();
     const [host, value] = await page.locator('#domain-verification code').allInnerTexts();
     await page.getByRole('button', { name: 'Verify DNS record' }).click();
-    await says(page, 'DNS record not found');
+    await says(page, 'We could not find the DNS record yet.');
     stack.dnsRecords.set(host.toLowerCase(), value);
     await page.goto(origin + appPath);
     await page.getByRole('button', { name: 'Verify DNS record' }).click();
-    await says(page, 'Domain verified.');
+    await says(page, 'Web address proven.');
   });
   await step('an ordinary person cannot open the operator console', kofi.page, async () => {
     const { page } = kofi;

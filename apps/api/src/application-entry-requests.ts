@@ -17,6 +17,7 @@ import { protectedSuspensionClients } from './suspend-app.js';
  */
 export const entryRequestContract = 'accesslobby.entry-request.v0.1' as const;
 export const entryRequestsContract = 'accesslobby.entry-requests.v0.1' as const;
+export const myEntryRequestsContract = 'accesslobby.my-entry-requests.v0.1' as const;
 export const entryRequestDays = 30;
 export const askAgainHours = 24;
 export const openEntryRequestLimit = 20;
@@ -109,6 +110,28 @@ export class ApplicationEntryRequestStore {
           DO UPDATE SET name=EXCLUDED.name,requested_at=clock_timestamp(),declined_at=NULL`, [app.id, personId, name]);
       } else return fail(409, now.state === 'open' ? 'entry_already_open' : now.state === 'declined' ? 'entry_request_declined' : 'application_signup_closed');
       return this.view(db, app, personId);
+    });
+  }
+
+  /** A question belongs to the person who asked, so they can take it back. The row goes, and the typed name with it. */
+  async withdraw(personId: string, clientId: string, auth: AuthenticatedSubject) {
+    return this.asker(personId, clientId, auth, async (db, app) => {
+      const gone = await db.query(`DELETE FROM application_entry_requests r WHERE r.application_id=$1 AND r.person_id=$2 AND ${waitingEntryRequest}`, [app.id, personId]);
+      if (!gone.rowCount) return fail(409, 'entry_request_not_waiting');
+      return this.view(db, app, personId);
+    });
+  }
+
+  /** Everything this person still waits for, newest first, so a question can be found again without its link. */
+  async waiting(personId: string, auth: AuthenticatedSubject) {
+    if (auth.client !== 'accesslobby-web') return fail(403, 'first_party_only');
+    return this.transaction(async db => {
+      await lockRequestAuthentication(db, personId, auth);
+      const rows = (await db.query<{ client_id: string; name: string; requested_at: Date }>(`SELECT a.client_id,a.name,r.requested_at
+        FROM application_entry_requests r JOIN applications a ON a.id=r.application_id
+        WHERE r.person_id=$1 AND a.status='active' AND a.trust_class='first_party' AND a.admission='grant_required' AND NOT a.test_only
+          AND ${waitingEntryRequest} ORDER BY r.requested_at DESC,a.id LIMIT ${openEntryRequestLimit}`, [personId])).rows;
+      return { contract: myEntryRequestsContract, waiting: rows.map(row => ({ clientId: row.client_id, name: row.name, requestedAt: row.requested_at.toISOString() })) };
     });
   }
 
