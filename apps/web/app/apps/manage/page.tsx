@@ -9,6 +9,8 @@ import { ownerApplicationState } from '@/lib/application-lifecycle';
 import { ownedApplicationFilters, ownedApplicationPageHref, ownedApplicationPagePath, ownerApplicationStatuses,
   parseOwnedApplicationPage, type OwnedApplicationPage } from '@/lib/owned-application-page';
 import { withoutPrefill, wordpressPrefill } from '@/lib/wordpress-plugin';
+import { parsePersonMoves, type PersonMoves } from '@/lib/application-moves';
+import { MoveDetails, MoveNotice } from '@/components/application-moves';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Developer tools', robots: { index: false, follow: false } };
@@ -49,6 +51,8 @@ export default async function AppsPage({ searchParams }: { searchParams: Promise
   if (identity.state !== 'ready') return <AccountAccessState result={identity} {...{ returnTo: '/apps/manage' }} />;
   const query = await searchParams, filters = ownedApplicationFilters(withoutPrefill(query)), prefill = wordpressPrefill(query);
   let data: OwnedApplicationPage | null = null, response: Response | undefined;
+  // OWN-005: apps a company offers to this person, read beside the list.
+  const moveRead = identityApi('/v1/account/application-moves').catch((error: unknown) => error);
   if (filters) {
     try {
       response = await identityApi(ownedApplicationPagePath(filters));
@@ -59,6 +63,13 @@ export default async function AppsPage({ searchParams }: { searchParams: Promise
   }
   if (response?.status === 401) return <AccountAccessState result={{ state: 'signed-out' }} {...{ returnTo: '/apps/manage' }} />;
   if (response?.status === 403) return <AccountAccessState result={{ state: 'restricted' }} returnTo="/apps/manage" />;
+  let offered: PersonMoves | null = null;
+  const moveResponse = await moveRead;
+  if (moveResponse instanceof Response && moveResponse.ok) {
+    try { offered = parsePersonMoves(await moveResponse.json()); } catch { /* Shown as not checked. */ }
+  }
+  const moveKey = typeof query.move === 'string' ? query.move : undefined;
+  const open = offered?.moves.filter(move => move.status === 'agreeing' || move.status === 'waiting') ?? [];
   const noticeKey = typeof query.notice === 'string' ? query.notice : '';
   const notice = Object.hasOwn(notices, noticeKey) ? notices[noticeKey] : null;
   const shared = sharedNames(data?.registrationOrganizations ?? []);
@@ -67,6 +78,14 @@ export default async function AppsPage({ searchParams }: { searchParams: Promise
     personStatus={identity.person.status}>
     {notice && <p className="context-alert" role={["requested", "verified", "granted", "revoked"].includes(noticeKey) ? "status" : "alert"}>{notice}</p>}
     {!!data?.waitingRequests && <p className="context-alert" role="status">{data.waitingRequests === 1 ? '1 request waits' : `${data.waitingRequests} requests wait`} for your answer. <Link href="/apps/manage/requests">See {data.waitingRequests === 1 ? 'it' : 'them'}</Link></p>}
+    {(open.length > 0 || moveKey || (moveResponse instanceof Response && !offered)) && <section id="move"><SurfaceCard title="Apps offered to you">
+      <MoveNotice noticeKey={moveKey} />
+      {!offered ? <AvailabilityPanel title="Offered apps could not be checked" description="Refresh to see whether a company offered you one of its apps." action={<RetryButton />} />
+        : open.length === 0 ? <p>No app is waiting for you.</p> : <>
+        <p>A company offers to make you the owner of its app. If you accept, it becomes yours after the waiting time, and only you manage it.</p>
+        <ul className="context-list">{open.map(move => <li key={move.id}><MoveDetails move={move} returnTo="/apps/manage" recentSignIn={offered.recentSignIn} /></li>)}</ul>
+      </>}
+    </SurfaceCard></section>}
     <section aria-label="Applications you manage">
       <h2>Applications you manage</h2>
       <form className="context-form" method="get" action="/apps/manage" aria-label="Filter your applications">

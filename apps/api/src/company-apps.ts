@@ -28,7 +28,8 @@ export class CompanyAppsPage extends OrganizationAssignmentStore {
         revision: string; expires_at: Date; workspace_binding_ref: string | null; offered_at: Date }>(
         `SELECT i.id,a.name AS application_name,a.client_id,p.name AS publisher_name,i.state,i.revision::text AS revision,i.expires_at,
           i.workspace_binding_ref,i.offered_at FROM organization_installations i JOIN applications a ON a.id=i.application_id
-          JOIN organizations p ON p.id=i.publisher_organization_id
+          -- OWN-005: after a move, the app's current organization publishes it.
+          JOIN organizations p ON p.id=COALESCE(a.owner_organization_id,i.publisher_organization_id)
           WHERE i.organization_id=$1 AND (i.state='confirmed' OR ($2::boolean AND i.state='offered' AND i.expires_at>clock_timestamp()))
           ORDER BY i.state='offered' DESC,lower(a.name),i.id LIMIT 100`, [org, manager])).rows;
       const access: { installationId: string; capability: string; sourceKind: string; expiresAt: string }[] = [];

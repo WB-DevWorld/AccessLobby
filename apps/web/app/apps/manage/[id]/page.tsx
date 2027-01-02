@@ -12,7 +12,10 @@ import { organizationChoiceLabel, sharedNames } from '@/lib/organization-facts';
 import { applicationLifecycleNotices, lifecycleUuid, ownerApplicationState, type OwnerApplication, parseApplicationLifecycle } from '@/lib/application-lifecycle';
 import { ownerProgressCopy, parseOwnerApplicationProgress, type OwnerApplicationProgress } from '@/lib/owner-application-progress';
 import { applicationTransferNotices, parseApplicationTransferState, type ApplicationTransferState } from '@/lib/application-transfers';
+import { parseApplicationMoveState, type ApplicationMoveState } from '@/lib/application-moves';
+import { MoveDetails, MoveExplainer, MoveNotice } from '@/components/application-moves';
 import { issuer } from '@/lib/oidc';
+import { accountLoginHref } from '@/lib/auth-return';
 import { pluginService } from '@/lib/wordpress-plugin';
 
 export const dynamic = 'force-dynamic';
@@ -101,6 +104,46 @@ function OwnerCard({ appId, appName, state, noticeKey }: { appId: string; appNam
   </SurfaceCard></section>;
 }
 
+/** OWN-005: an organization's app moves to another organization or to a
+ * person. States: unavailable, personal app (not shown), outside app, not an
+ * owner, move open, last move, nothing to choose, and the form. */
+function MoveCard({ appId, appName, state, noticeKey }: { appId: string; appName: string; state: ApplicationMoveState | null; noticeKey?: string }) {
+  if (state && !state.ownedByOrganization && !state.move && !noticeKey) return null;
+  const page = `/apps/manage/${appId}`;
+  const sharedPeople = new Set(state?.choices.people.map(p => p.name).filter((n, i, all) => n && all.indexOf(n) !== i));
+  return <section id="move"><SurfaceCard title="Move this app">
+    <MoveNotice noticeKey={noticeKey} />
+    {!state ? <p className="context-alert" role="alert">Moves could not be checked. <a className="text-link" href={`${page}#move`}>Try again</a></p>
+    : state.move ? <MoveDetails move={state.move} returnTo={page} recentSignIn={state.recentSignIn} />
+    : state.whyNot === 'outside_app' ? <p>This app comes from an outside company that shares it with yours, so it can’t move from here.</p>
+    : state.whyNot === 'owners_only' ? <p>Only an owner of the company can move its app to another company or to a person.</p>
+    : state.whyNot === 'application_cancelled' ? <p>Resubmit this request before moving it.</p>
+    : state.whyNot === 'switched_off' ? <p>Moving an app to another company or to a person is not switched on here yet.</p>
+    : !state.canStart ? null
+    : !state.recentSignIn ? <>
+      <p>You can move {appName} to another company you belong to, or give it to a member of this company. To start, sign in again first. This stops someone who finds your screen unlocked.</p>
+      <a className="button button-primary" href={accountLoginHref(page, true)}>Sign in again</a>
+    </> : state.choices.organizations.length + state.choices.people.length === 0 ? <p>There is nobody to move it to yet: you belong to no other company, and the company has no other members.</p>
+    : <ActionForm className="context-form" action={`${page}/move/action`} method="post" pendingLabel="Starting the move…">
+      <label htmlFor="move-to">Move {appName} to</label>
+      <select id="move-to" name="to" required defaultValue="">
+        <option value="" disabled>Choose where it goes</option>
+        {state.choices.organizations.length > 0 && <optgroup label="Another company you belong to">
+          {state.choices.organizations.map(org => <option key={org.id} value={`organization:${org.id}`}>{organizationChoiceLabel(org, sharedNames(state.choices.organizations))}</option>)}
+        </optgroup>}
+        {state.choices.people.length > 0 && <optgroup label="A member of this company, as their own app">
+          {state.choices.people.map(person => <option key={person.personId} value={`person:${person.personId}`}>
+            {person.name ? (sharedPeople.has(person.name) ? `${person.name} (${person.personId.slice(0, 8)})` : person.name) : `Member ${person.personId.slice(0, 8)}`}</option>)}
+        </optgroup>}
+      </select>
+      <p>Nothing changes yet. The other side accepts, a second owner agrees if the company has one, and then the app waits {state.waitingDays} days before it moves.</p>
+      <button className="button button-secondary" type="submit" data-confirm={`Start moving ${appName}? Nothing changes until everyone agrees and ${state.waitingDays} days have passed. Any owner can cancel until then.`}>Start the move</button>
+    </ActionForm>}
+    {state?.lastMove && !state.move && <><h3>Last move</h3><MoveDetails move={state.lastMove} returnTo={page} recentSignIn={state.recentSignIn} /></>}
+    {state && <MoveExplainer waitingDays={state.waitingDays} agreementDays={state.agreementDays} />}
+  </SurfaceCard></section>;
+}
+
 const moreLinks = [['insights', 'See how many people use this app'], ['connection', 'Check this app’s connection'], ['keys', 'Manage this app’s keys'],
   ['notices', 'Tell this app when access changes'], ['support', 'Set a support contact'], ['companies', 'Give this app to a company’s staff'],
   ['agents', 'Services and agents of others that use this app']] as const;
@@ -122,7 +165,7 @@ function connectionSteps(app: OwnerApplication, progress: OwnerApplicationProgre
 }
 
 export default async function ApplicationRequest({ params, searchParams }: {
-  params: Promise<{ id: string }>; searchParams: Promise<{ notice?: string; signup?: string; transfer?: string }>;
+  params: Promise<{ id: string }>; searchParams: Promise<{ notice?: string; signup?: string; transfer?: string; move?: string }>;
 }) {
   const { id } = await params;
   if (!lifecycleUuid(id)) notFound();
@@ -144,8 +187,8 @@ export default async function ApplicationRequest({ params, searchParams }: {
   // Progress, sign-up and owner are independent reads of the same app: start all three now.
   // Each settles to a Response or the thrown error so the checks below keep their order.
   const settle = (path: string) => identityApi(path).catch((error: unknown) => error);
-  const [progressRead, signupRead, ownerRead] = [settle(`/v1/applications/${id}/progress`), settle(`/v1/applications/${id}/signup`),
-    settle(`/v1/applications/${id}/transfer`)];
+  const [progressRead, signupRead, ownerRead, moveRead] = [settle(`/v1/applications/${id}/progress`), settle(`/v1/applications/${id}/signup`),
+    settle(`/v1/applications/${id}/transfer`), settle(`/v1/applications/${id}/move`)];
   let progress: OwnerApplicationProgress | null = null;
   try {
     const checked = await progressRead;
@@ -172,6 +215,15 @@ export default async function ApplicationRequest({ params, searchParams }: {
     if (!(checked instanceof Response)) throw checked;
     if (checked.status === 401) return <AccountAccessState result={{ state: 'signed-out' }} {...{ returnTo: `/apps/manage/${id}` }} />;
     if (checked.ok) ownerState = parseApplicationTransferState(await checked.json(), app.id);
+  } catch (error) {
+    if (error instanceof Error && error.message === 'signed_out') return <AccountAccessState result={{ state: 'signed-out' }} {...{ returnTo: `/apps/manage/${id}` }} />;
+  }
+  let moveState: ApplicationMoveState | null = null;
+  try {
+    const checked = await moveRead;
+    if (!(checked instanceof Response)) throw checked;
+    if (checked.status === 401) return <AccountAccessState result={{ state: 'signed-out' }} {...{ returnTo: `/apps/manage/${id}` }} />;
+    if (checked.ok) moveState = parseApplicationMoveState(await checked.json(), app.id);
   } catch (error) {
     if (error instanceof Error && error.message === 'signed_out') return <AccountAccessState result={{ state: 'signed-out' }} {...{ returnTo: `/apps/manage/${id}` }} />;
   }
@@ -219,6 +271,7 @@ export default async function ApplicationRequest({ params, searchParams }: {
     </SurfaceCard>}
     <SignupCard appId={app.id} detail={signup} noticeKey={query.signup} />
     <OwnerCard appId={app.id} appName={app.name} state={ownerState} noticeKey={query.transfer} />
+    {ownerState?.owner.kind !== 'person' && <MoveCard appId={app.id} appName={app.name} state={moveState} noticeKey={query.move} />}
     <section className="context-grid" aria-label="Application request details">
       <SurfaceCard title="Details for support"><dl>
         <DataRow label="Application ID" mono>{app.id}</DataRow><DataRow label="Client ID" mono>{app.clientId}</DataRow>

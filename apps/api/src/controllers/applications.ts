@@ -5,7 +5,7 @@ import { OperatorError } from '../operators.js';
 import { applicationGrantsCsvFilename, ApplicationGrantsStore } from '../application-grants.js';
 import {
   applications, testApplications, applicationLifecycle, organizationDirectory, pageView,
-  applicationTransfers, organizationInstallations, applicationGrants, ownedApplicationPage, ownerApplicationProgress,
+  applicationTransfers, applicationMoves, organizationInstallations, applicationGrants, ownedApplicationPage, ownerApplicationProgress,
   applicationSignup, applicationInsights, applicationKeys, applicationChanges, noticeEndpoints,
   applicationSupport, entryRequests, applicationRequests, applicationGroups, applicationConnection, machineApps, sharingPermissions,
   applicationDirectory, applicationPictures, marketInsights
@@ -363,6 +363,24 @@ export class ApplicationsController extends RequestHandling {
   @HttpCode(200)
   decideApplicationTransfer(@Req() req: any, @Res() res: any, @Param('transferId') transferId: string, @Body() body: any) {
     return this.withPerson(req, res, (id, _requestId, actor) => applicationTransfers.decide(id, transferId, body, actor), true);
+  }
+
+  // OWN-005: an organization's app moves to another organization or to a person.
+  @Get('v1/applications/:applicationId/move')
+  applicationMove(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string) {
+    return this.withPerson(req, res, (id, _requestId, actor) => applicationMoves.forApplication(id, appId, actor), true);
+  }
+
+  @Post('v1/applications/:applicationId/move')
+  @HttpCode(200)
+  startApplicationMove(@Req() req: any, @Res() res: any, @Param('applicationId') appId: string, @Body() body: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => applicationMoves.start(id, appId, body, actor), true);
+  }
+
+  @Post('v1/application-moves/:moveId/decision')
+  @HttpCode(200)
+  decideApplicationMove(@Req() req: any, @Res() res: any, @Param('moveId') moveId: string, @Body() body: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => applicationMoves.decide(id, moveId, body, actor), true);
   }
 
   // INST-001: a publisher organization offers its app; the customer organization confirms or declines.
