@@ -40,7 +40,8 @@ function accountPage(value: unknown): string | null {
   if (change) return change[1]!.toLowerCase();
   const unit = /^\/organizations\/([0-9a-f-]{36})\/structure(?:\/([0-9a-f-]{36}))?$/i.exec(value);
   if (unit && unit.slice(1).every(id => id === undefined || uuid.test(id))) return value.toLowerCase();
-  const choice = /^\/apps\/connected\/[a-z0-9_-]{1,80}\/organization$/.exec(value);
+  // ORG-005: with the organization type the app suggested. The page ignores a type it does not know.
+  const choice = /^\/apps\/connected\/[a-z0-9_-]{1,80}\/organization(?:\?type=[a-z_]{1,40})?$/.exec(value);
   if (choice) return choice[0] === value ? value : null;
   const enter = /^\/apps\/enter\/[a-z0-9_-]{1,80}$/.exec(value);
   if (enter) return enter[0] === value ? value : null;

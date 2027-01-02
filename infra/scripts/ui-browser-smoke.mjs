@@ -96,6 +96,8 @@ let identityDelay = 0, sectionDelay = 0, operatorRecords = 0, unavailable = fals
 let grantStatus = 'active', directoryOpen = true, emailDelivery = 'on', staffImport = 'on', sameName = false, adminStaffStatus = 'off';
 let organizationDecisions = []; // ORG-003: the newest first.
 let organizationChoice = { organizationId: null, version: 0 };
+// ORG-005: null is the usual list; otherwise the person's organizations as they make them.
+let choiceOrganizations = null;
 const invitationId = '77777777-7777-4777-8777-777777777777';
 const organizationFacts = { organizationType: 'business', typeStatus: 'self_described', businessCategory: 'Hardware retail', createdAt: '2026-11-01T09:00:00.000Z' };
 // REC-001 fixtures: synthetic values only.
@@ -336,6 +338,11 @@ const api = createServer(async (req, res) => {
       if (wanted) chosen.favourite = true; else delete chosen.favourite;
       return json({ contract: 'accesslobby.application-favourite.v0.1', applicationId: chosen.id, favourite: wanted });
     }
+    if (req.url === '/v1/organizations' && choiceOrganizations) {
+      const { name, organizationType = null, businessCategory = null } = mutations.at(-1).body;
+      choiceOrganizations.push({ id: otherId, name, role: 'owner' });
+      return json({ id: otherId, name, role: 'owner', organizationType, typeStatus: 'self_described', businessCategory });
+    }
     if (req.url === '/v1/account/connections/connected-sample-app/organization') {
       organizationChoice = { organizationId: mutations.at(-1).body.organizationId, version: organizationChoice.version + 1 };
       return json({ contract: 'accesslobby.organization-choice.v0.1', clientId: 'connected-sample-app', organizationId: organizationChoice.organizationId, version: organizationChoice.version, changed: true });
@@ -557,7 +564,7 @@ const api = createServer(async (req, res) => {
     const { organizationId: chosen, version } = organizationChoice;
     return json({ contract: 'accesslobby.organization-choice.v0.1', clientId: 'connected-sample-app', applicationName: 'Connected sample app with a longer name',
       choice: { state: !version ? 'not_chosen' : chosen ? 'chosen' : 'none', organizationId: chosen, version, chosenAt: version ? '2026-12-22T10:00:00.000Z' : null },
-      organizations: [{ id: organizationId, name: 'Sample organization with a longer name', role: 'administrator' }, { id: appId, name: 'Second sample organization', role: 'member' }],
+      organizations: choiceOrganizations ?? [{ id: organizationId, name: 'Sample organization with a longer name', role: 'administrator' }, { id: appId, name: 'Second sample organization', role: 'member' }],
       truncated: false, launchUrl: 'https://sample.example.test/' });
   }
   if (req.url === '/v1/applications/visible') return json({ contract: 'accesslobby.applications.v0.1', applications: empty ? [] : apps });
@@ -1185,7 +1192,7 @@ try {
     await page.getByRole('button', { name: 'Save choice' }).click();
     await page.waitForURL(`${choicePage}?notice=saved`);
     await page.getByRole('main').getByText('sees only Sample organization with a longer name.', { exact: false }).waitFor();
-    assert.equal(await page.getByRole('link', { name: /^Go to Connected sample app/ }).getAttribute('href'), 'https://sample.example.test/');
+    assert.equal(await page.getByRole('link', { name: /^Return to Connected sample app/ }).getAttribute('href'), 'https://sample.example.test/');
     await page.setViewportSize({ width: 390, height: 844 });
     await page.screenshot({ path: resolve(artifacts, 'organization-choice-phone.png'), fullPage: true });
     await page.getByRole('radio', { name: 'None of them' }).check();
@@ -1635,6 +1642,43 @@ try {
     }
     await page.setViewportSize({ width: 1366, height: 900 });
   };
+  await check('someone without an organization makes one for an app, decides to share it, and goes back', async () => {
+    const before = organizationChoice, choicePage = `${origin}/apps/connected/connected-sample-app/organization`;
+    organizationChoice = { organizationId: null, version: 0 }; choiceOrganizations = []; mutations.splice(0);
+    try {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto(`${choicePage}?type=cooperative`);
+      assert.equal(await page.getByRole('link', { name: /^Not now, go back to/ }).getAttribute('href'), 'https://sample.example.test/');
+      assert.equal(await page.getByLabel('Organization type (optional)').inputValue(), 'cooperative', 'the app suggests the type');
+      if (axeSource) assert.deepEqual(await scanAccessibility(), []);
+      await page.screenshot({ path: resolve(artifacts, 'organization-for-app-create-phone.png'), fullPage: true });
+      await page.locator('summary').filter({ hasText: 'Share no organization with this app' }).click();
+      await page.getByRole('button', { name: 'Share none' }).click();
+      await page.getByRole('main').getByText('sees none of your organizations.', { exact: false }).waitFor();
+      assert.deepEqual(mutations.splice(0).at(-1).body, { expectedVersion: 0, organizationId: null });
+      organizationChoice = { organizationId: null, version: 0 };
+      await page.goto(`${choicePage}?type=cooperative`);
+      await page.getByLabel('Organization type (optional)').selectOption('business');
+      await page.getByLabel('Organization name').fill('Ama Stores');
+      await page.getByRole('button', { name: 'Create organization' }).click();
+      await page.waitForURL(`${choicePage}?type=business&created=${otherId}`);
+      assert.equal(mutations.at(-1).body.organizationType, 'business', 'the person decides the type');
+      assert.equal(mutations.length, 1, 'creating shares nothing');
+      assert.equal(await page.getByRole('radio', { name: /^Ama Stores/ }).isChecked(), true);
+      if (axeSource) assert.deepEqual(await scanAccessibility(), []);
+      await page.screenshot({ path: resolve(artifacts, 'organization-for-app-share-phone.png'), fullPage: true });
+      await page.getByRole('button', { name: 'Save choice' }).click();
+      await page.waitForURL(`${choicePage}?notice=saved`);
+      assert.deepEqual(mutations.splice(0).at(-1).body, { expectedVersion: 0, organizationId: otherId });
+      assert.equal(await page.getByRole('link', { name: /^Return to Connected sample app/ }).getAttribute('href'), 'https://sample.example.test/');
+      await page.screenshot({ path: resolve(artifacts, 'organization-for-app-return-phone.png'), fullPage: true });
+      await page.setViewportSize({ width: 1366, height: 900 });
+      organizationChoice = { organizationId: null, version: 0 }; choiceOrganizations = [];
+      await page.goto(`${choicePage}?type=supplier`);
+      assert.equal(await page.getByLabel('Organization type (optional)').inputValue(), '', 'an unknown type is ignored');
+      await page.screenshot({ path: resolve(artifacts, 'organization-for-app-create-desktop.png'), fullPage: true });
+    } finally { organizationChoice = before; choiceOrganizations = null; mutations.splice(0); await page.setViewportSize({ width: 1366, height: 900 }); }
+  });
   await check('new owner: an administrator confirms with a second step, asks, proves and waits', async () => {
     const path = `/organizations/${organizationId}/new-owner`, requestPath = `/v1/organizations/${organizationId}/owner-request`; mutations.length = 0;
     organizationRole = 'administrator'; ownerTwoStep = false;

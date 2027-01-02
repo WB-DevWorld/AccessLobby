@@ -207,6 +207,25 @@ try {
     assert.equal(answer.status, 200);
     kofi.appToken = answer.token;
   });
+  await step('on the way from the app, create an organization, share it and get the way back', kofi.page, async () => {
+    const { page } = kofi, name = `Tema Readers ${tag}`, choicePage = `/apps/connected/${clientId}/organization`;
+    const shared = async () => (await fetch(`${apiOrigin}/v1/my-organizations`, { headers: { authorization: `Bearer ${kofi.appToken}`,
+      'x-accesslobby-memberships-contract': 'accesslobby.memberships.v0.3' } })).json();
+    assert.equal((await shared()).choice.state, 'not_chosen');
+    await page.goto(`${origin}${choicePage}?type=cooperative`);
+    await page.locator('summary').filter({ hasText: 'Create a new organization' }).click();
+    assert.equal(await page.inputValue('#organization-create-type'), 'cooperative', 'the app suggested the type');
+    await page.fill('#organization-name', name);
+    await page.getByRole('button', { name: 'Create organization' }).click();
+    await page.waitForURL(url => url.pathname === choicePage && url.searchParams.has('created'));
+    assert.equal(await page.getByRole('radio', { name }).isChecked(), true);
+    assert.equal((await shared()).choice.state, 'not_chosen', 'creating shares nothing');
+    await page.getByRole('button', { name: 'Save choice' }).click();
+    await page.waitForURL(url => url.searchParams.get('notice') === 'saved');
+    assert.equal(await page.getByRole('link', { name: `Return to ${appName}` }).getAttribute('href'), `${appOrigin}/`);
+    const { choice, organizations } = await shared();
+    assert.deepEqual([choice.state, organizations.map(item => [item.name, item.role, item.organizationType])], ['chosen', [[name, 'owner', 'cooperative']]]);
+  });
   await step('turn on two-step sign-in from the security page', kofi.page, async () => {
     const { page } = kofi;
     await page.goto(`${origin}/security`);

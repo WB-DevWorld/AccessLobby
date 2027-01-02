@@ -35,6 +35,8 @@ test('account continuation accepts only its finite GET pages and exact UUID deta
   assert.equal(accountLoginDestination(`/apps/manage/${id}/insights`), 'the app’s insights');
   assert.equal(accountLoginReturn('/apps/connected/sample-app/organization'), '/apps/connected/sample-app/organization');
   assert.equal(accountLoginDestination('/apps/connected/sample-app/organization'), 'your choice of organization');
+  assert.equal(accountLoginReturn('/apps/connected/sample-app/organization?type=business'), '/apps/connected/sample-app/organization?type=business');
+  for (const query of ['?type=', '?type=business&next=x', '?type=https://x.test', '?type=business\n', '?created=x']) assert.equal(accountLoginReturn(`/apps/connected/sample-app/organization${query}`), null);
   for (const path of ['/apps/connected/Sample/organization', '/apps/connected/a/b/organization', '/apps/connected/sample-app/organization\n',
     '/apps/connected/sample-app/organization?next=x', '/apps/connected//organization', '/apps/connected/sample-app']) assert.equal(accountLoginReturn(path), null);
   assert.equal(accountLoginDestination(`/apps/manage/${id}/support`), 'the app’s support contact');

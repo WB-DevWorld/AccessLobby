@@ -4,7 +4,7 @@ import { AvailabilityPanel, DataRow, StatusBadge, SurfaceCard } from '@/componen
 import { organizationTypeLabel, organizationTypeOptions, typeStatusDetails, typeStatusLabels, type OrganizationProfile } from '@/lib/organization-profile';
 
 /** Optional type select and category input shared by the create and owner forms. */
-function OrganizationTypeFields({ prefix, profile }: { prefix: string; profile?: OrganizationProfile }) {
+function OrganizationTypeFields({ prefix, profile }: { prefix: string; profile?: Pick<OrganizationProfile, 'organizationType' | 'businessCategory'> }) {
   return <>
     <label htmlFor={`${prefix}-type`}>Organization type (optional)</label>
     <select id={`${prefix}-type`} name="organizationType" defaultValue={profile?.organizationType ?? ''} aria-describedby={`${prefix}-type-help`}>
@@ -23,12 +23,15 @@ function OrganizationTypeFields({ prefix, profile }: { prefix: string; profile?:
   </>;
 }
 
-export function OrganizationCreateForm({ suggestedName }: { suggestedName: string | null }) {
+/** With `clientId` the person comes back to that app's choice page (ORG-005). `suggestedType` is only preselected. */
+export function OrganizationCreateForm({ suggestedName, clientId, suggestedType = null }: {
+  suggestedName: string | null; clientId?: string; suggestedType?: OrganizationProfile['organizationType'] }) {
   return <ActionForm action="/organizations/create/action" method="post" className="context-form">
+    {clientId && <input type="hidden" name="clientId" value={clientId} />}
     <label htmlFor="organization-name">Organization name</label>
     <input id="organization-name" name="name" type="text" minLength={2} maxLength={120} required />
     <OwnNameField id="organization-own-name" name="memberName" suggested={suggestedName} />
-    <OrganizationTypeFields prefix="organization-create" />
+    <OrganizationTypeFields prefix="organization-create" profile={{ organizationType: suggestedType, businessCategory: null }} />
     <button className="button button-primary" type="submit">Create organization</button>
   </ActionForm>;
 }
