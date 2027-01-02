@@ -303,6 +303,8 @@ Without the header, or with `accesslobby.memberships.v0.1`, the response is exac
 
 Once a person has chosen, v0.1 and v0.2 also return only that organization, or none. Until then, v0.1 and v0.2 return every membership, as before.
 
+**Accounts that are neither a person nor an AI agent use an organization ([ORG-004](../handoff/decisions/ORG-004.md)).** This is for new accounts and account types; existing ones move over with care. The public page `/developers/organizations` says which type fits, when to ask, in which words, how someone moves over from a personal account, and what an app may call verified ([source](../../apps/web/app/developers/organizations/page.tsx)).
+
 ## 12. Conformance checklist
 
 Before you ask for real users, pass these cases against a registered test client. They come from [consumer onboarding](../consumer-onboarding.md#independent-conformance-evidence) and ADR 005. Record the commit, issuer, client ID, API version and result. Leave out tokens and personal data.

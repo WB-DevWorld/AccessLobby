@@ -206,7 +206,7 @@ const directoryAnswer = url => {
     applications: group(publicApps.filter(app => !category || app.category === category).map(app => ({ ...app, organization: appOwner(app) })), 'apps'), organizations: group(publicOrganizations, 'organizations') };
 };
 const listingPaths = [`/directory/organizations/${kitchenId}`, `/organizations/${organizationId}/listing`];
-const developerPaths = ['/developers', '/developers/connect', '/developers/kits', '/developers/kits/php', '/developers/kits/python', '/developers/services', '/developers/moving', '/developers/outages', '/developers/api'];
+const developerPaths = ['/developers', '/developers/connect', '/developers/kits', '/developers/kits/php', '/developers/kits/python', '/developers/services', '/developers/organizations', '/developers/moving', '/developers/outages', '/developers/api'];
 let companyLinked = true;
 const endedIssuerSessions = [];
 const api = createServer(async (req, res) => {

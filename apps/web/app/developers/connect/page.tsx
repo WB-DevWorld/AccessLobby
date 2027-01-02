@@ -106,6 +106,7 @@ Payload  { "iss": "your-client-id", "sub": "your-client-id", "aud": "{issuer}",
       <p>For “Not you? Switch account”, link to <code>/accounts?client_id=your-client-id</code>. The person comes back to your app’s registered entry as the account they chose. When a callback brings a different <code>sub</code>, end the old session first and never move carts, drafts or roles across.</p></section>
 
     <section id="company-access"><h2>If companies use your app</h2>
+      <p>An account for a business or another group uses an AccessLobby organization. <Link href="/developers/organizations">Businesses and teams</Link> says which type fits, what to say, and how existing accounts move over.</p>
       <p>An app that belongs to an organization can be given to another company’s staff. In <Link href="/apps/manage">developer tools</Link>, open your app and choose
         “Give this app to a company’s staff”. The company confirms it with its workspace reference in your app, then its owners decide who may do what.</p>
       <p>Before a change in that company’s workspace, ask whether the signed-in person may do it now:</p>
