@@ -1,6 +1,6 @@
 # Launch day and support
 
-**Proposed on 28 December 2026. Not approved by the owner, not rehearsed.** The plan for opening AccessLobby to the public in January 2027, and for helping people afterwards. No launch day is named yet. This page gives nobody permission to install, announce or contact anyone ([GOV-001](../handoff/DECISIONS_LOG.md#gov-001)).
+**Proposed on 28 December 2026, compared with main on 2 January 2027. Not approved by the owner, not rehearsed.** The plan for opening AccessLobby to the public in January 2027, and for helping people afterwards. No launch day is named yet. This page gives nobody permission to install, announce or contact anyone ([GOV-001](../handoff/DECISIONS_LOG.md#gov-001)).
 
 The steps for each job stay in their own runbooks; this page says when to use them, in what order and who decides. What runs where is in [STATUS.md](../handoff/STATUS.md). Times are for Accra, which is UTC.
 
@@ -95,8 +95,8 @@ Take the smallest step that ends the harm.
 1. **Pause the announcement.** Take it down or say "back soon". Nothing technical changes.
 2. **Close sign-up for new accounts** at `/admin/registration`. It works within seconds and leaves existing people alone. It needs an owner, administrator or application operator with a second sign-in step, so try the page before launch day. **It also stops new accounts from every connected app**, so tell the shops: their customers can still buy as guests where guest checkout is on. If only one app has the problem, close sign-up for that app instead. If the console is not reachable, set `PUBLIC_REGISTRATION_ENABLED=false` and redeploy, which interrupts sign-in.
 3. **Switch off one feature** if it has its own switch.
-4. **Put the previous release back**, only if a release caused it ([rollback](go-live-accesslobby-com.md#7-rollback)). For the full release, decide within one hour of its install. Going back later loses accounts and passwords changed since the backup, so after that hour, repair forward.
-5. **Restore a backup** only when data is damaged. Up to 6 hours of changes are lost ([recovery](recovery.md)).
+4. **Put the previous release back**, only if a release caused it ([rollback](go-live-accesslobby-com.md#7-rollback)). Know before each install whether going back needs the databases restored. If it does, decide within one hour: later it loses accounts and passwords changed since the backup, so repair forward. If it does not, nothing is lost, but first do what the release's own pages ask, for example [lift the freezes](second-owner-freeze.md#before-going-back-to-a-release-without-the-rule).
+5. **Restore a backup** only when data is damaged. Backups are taken every hour, so up to about an hour of changes is lost ([recovery](recovery.md)).
 
 ### Close the door
 
@@ -138,10 +138,13 @@ The first line sees messages, not faults: three people with the same problem wit
 | "I cannot open my old email" | Lost address | Can you still sign in? Then change the address yourself. If not, use your recovery key at `/recovery/request` | Two identity operators, at least 7 days ([steps](account-recovery.md)) |
 | The same, without a recovery key | | We cannot give the account back safely. The [exact words](account-recovery.md#never-do-this) | Nobody. No exceptions |
 | "The app says I have no access" | The app lets in only people it chose, or takes no new members | Ask the people who run the app | The app's manager |
-| "My orders or data are gone" | A second account, or the app's own fault | Compare the account at `/identity`. We never join two accounts | The person, then the app |
-| "My invitation did not arrive" | Invitations may be shared as links, not by email | Ask the person who invited you for the link | The organization's administrator |
+| "My orders or data are gone" | A second account, or the app's own fault | Compare the account at `/identity`. We never join two accounts for anyone. People can do it themselves at `/accounts/merge` where that is [switched on](account-merge.md); orders and files stay in the app | The person, then the app |
+| "My invitation did not arrive" | Without a mail account, invitations are shared as links only | Look in the spam folder, or ask the person who invited you for the link | The organization's administrator |
 | "I was asked for my password again" | A new release, or the session ended | This is normal. Check that the address is `accounts.accesslobby.com` | Nobody |
 | "My account is suspended" | An operator's decision | We received your message and will look at it again | An identity operator who did not take the decision. The appeal route is UNKNOWN |
+| "My organization is frozen" | It has had only one owner for longer than allowed | An owner adds a second owner on the organization's page, and everything works again ([steps](second-owner-freeze.md)) | The organization's owner |
+| "My organization is suspended" | An operator's decision | Its owners and administrators usually find the reason on its page. We will look at it again | An identity operator ([steps](operator-console.md#suspend-an-organization-or-lift-the-suspension)) |
+| "Our owner is gone" | No owner can be reached | An administrator asks at `/organizations/<id>/new-owner`. It takes at least 30 days | Two identity operators ([steps](company-owner-rescue.md)) |
 | "Someone else is in my account" | Takeover | Change your password now and sign out other devices. Do not send us a password or code | Identity operator suspends if the person cannot get in, then [incident response](../handoff/OPERATIONS_GUIDE.md#incident-response) |
 | "Delete my account" or "give me my data" | | Do it yourself at `/identity`, under Your data. Each app keeps its own data | Identity operator ([steps](account-deletion.md)) |
 
@@ -172,7 +175,7 @@ Installs also interrupt sign-in for a short time. The [holding page](holding-pag
 | When it works | One sign-in at AccessLobby and one in each connected app, then notice 2 | Technical lead, first line |
 | Within 3 days | Write what happened, what was lost and what changes. Add the [lesson](../handoff/LESSONS_LEARNED.md) | Technical lead |
 
-**The server is lost.** Production is one server today, so sign-in stays away until a new one runs: new server, saved settings and secrets, both databases from the same backup, then DNS. Up to 6 hours of changes are lost. How long it takes is UNKNOWN; nobody has timed it. The [three servers](three-server-production.md) are meant to end this risk.
+**The server is lost.** Production is one server today, so sign-in stays away until a new one runs: new server, saved settings and secrets, both databases from the same backup, then DNS. Up to about an hour of changes is lost. How long it takes is UNKNOWN; nobody has timed it. The [three servers](three-server-production.md) are meant to end this risk.
 
 **The status page is also down.** It runs on the monitoring server, so a fault there also stops the alerts. Then write to the app teams directly.
 
