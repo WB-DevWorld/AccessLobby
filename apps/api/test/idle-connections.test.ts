@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { Agent, createServer, get } from 'node:http';
-import type { AddressInfo } from 'node:net';
+import { connect, type AddressInfo } from 'node:net';
 import test from 'node:test';
 import { keepIdleConnections } from '../src/idle-connections.js';
 
@@ -19,6 +19,11 @@ test('idle connections outlive the proxy, and stop holding the API up once it is
   assert.ok(server.keepAliveTimeout > 90_000);
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
+  // Opened ahead of time and never used: Node alone would wait for it.
+  const silent = connect((server.address() as AddressInfo).port, '127.0.0.1');
+  silent.on('error', () => { /* cut off by the server, as intended */ });
+  t.after(() => silent.destroy());
+  await once(silent, 'connect');
   const agent = new Agent({ keepAlive: true });
   t.after(() => agent.destroy());
   const answer = new Promise<number | undefined>((resolve, reject) => {

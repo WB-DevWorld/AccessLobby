@@ -729,7 +729,8 @@ api.listen(3213, '127.0.0.1'); await once(api, 'listening');
 const output = resolve(web, '.next/standalone/apps/web');
 cpSync(resolve(web, 'public'), resolve(output, 'public'), { recursive: true });
 cpSync(resolve(web, '.next/static'), resolve(output, '.next/static'), { recursive: true });
-const startServer = GIT_SHA => spawn(process.execPath, [resolve(output, 'server.js')], { cwd: root, env: { ...process.env, GIT_SHA, WEB_BASE_URL: origin, API_INTERNAL_URL: apiOrigin, OIDC_ISSUER: `${apiOrigin}/iam`, OIDC_CLIENT_ID: 'accesslobby-web', SESSION_SECRET: key.toString('base64url'), PUBLIC_REGISTRATION_ENABLED: 'false', OUTSIDE_APPS_ENABLED: 'true', BILLING_ENABLED: 'true', ACCOUNT_MERGE_ENABLED: 'true', OUTSIDE_SIGN_IN_ORIGIN: apiOrigin, NODE_ENV: 'production', HOSTNAME: '127.0.0.1', PORT: '3321' }, stdio: ['ignore', 'pipe', 'pipe'] });
+// Started as in the image, so that stopping it is checked too.
+const startServer = GIT_SHA => spawn(process.execPath, ['--import', pathToFileURL(resolve(root, 'apps/web/idle-connections.mjs')).href, resolve(output, 'server.js')], { cwd: root, env: { ...process.env, GIT_SHA, WEB_BASE_URL: origin, API_INTERNAL_URL: apiOrigin, OIDC_ISSUER: `${apiOrigin}/iam`, OIDC_CLIENT_ID: 'accesslobby-web', SESSION_SECRET: key.toString('base64url'), PUBLIC_REGISTRATION_ENABLED: 'false', OUTSIDE_APPS_ENABLED: 'true', BILLING_ENABLED: 'true', ACCOUNT_MERGE_ENABLED: 'true', OUTSIDE_SIGN_IN_ORIGIN: apiOrigin, NODE_ENV: 'production', HOSTNAME: '127.0.0.1', PORT: '3321' }, stdio: ['ignore', 'pipe', 'pipe'] });
 let server = startServer('a'.repeat(40));
 let serverOutput = ''; server.stdout.on('data', chunk => serverOutput += chunk); server.stderr.on('data', chunk => serverOutput += chunk);
 let browser;
@@ -2517,7 +2518,8 @@ try {
       await importing.getByRole('button', { name: 'Create a key', exact: true }).click();
       await importing.getByText('Your new key', { exact: true }).waitFor();
       const created = mutations.length;
-      server.kill('SIGTERM'); await once(server, 'exit'); server = startServer('b'.repeat(40));
+      const stopped = once(server, 'exit', { signal: AbortSignal.timeout(15000) }).catch(() => assert.fail('The website did not stop within 15 seconds of the stop signal'));
+      server.kill('SIGTERM'); await stopped; server = startServer('b'.repeat(40));
       for (let i = 0; i < 100; i++) { try { if ((await fetch(`${origin}/manifest.webmanifest`)).ok) break; } catch { /* starting */ } await new Promise(done => setTimeout(done, 100)); }
       await typing.evaluate(async () => { window.earlierDocument = true; await (await navigator.serviceWorker.getRegistration()).update(); });
       await typing.locator('#app-name').fill('Half-finished app'); await typing.locator('#app-description').fill('Typed before the update.');
