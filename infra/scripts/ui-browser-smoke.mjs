@@ -1839,7 +1839,8 @@ try {
     const revoke = page.getByRole('button', { name: `Revoke entry for Kofi Boateng, ID ${otherId.slice(0, 8)}`, exact: true });
     // NAM-002: the manager reads who it is, and the question before the change says it too.
     await page.getByRole('rowheader', { name: /Kofi Boateng/ }).waitFor();
-    assert(!(await page.locator('main').innerText()).includes(otherId), 'a whole person ID stands on the page');
+    // While the next page arrives, the one before it can still stand hidden beside it.
+    assert(!(await page.locator('main').filter({ visible: true }).innerText()).includes(otherId), 'a whole person ID stands on the page');
     await revoke.click();
     const dialog = page.getByRole('dialog'); await dialog.waitFor();
     assert.equal(await dialog.getByRole('button', { name: 'Cancel', exact: true }).evaluate(el => document.activeElement === el), true);

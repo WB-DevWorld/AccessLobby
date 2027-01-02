@@ -27,6 +27,10 @@ The task merges with its own GitHub access, not a workflow token. GitHub starts 
 
 If either check fails, don't renew: ask the owner. If a new image no longer gives the warning, remove the entry.
 
+## When the audit says `database_not_fresh`
+
+Trivy's public vulnerability database is older than 24 hours, or its Java database older than 72 hours. It is no pull request's fault, and a re-run does not help until a new one is published. Read the publishing date in the annotation `org.opencontainers.image.created` on the manifests of `ghcr.io/aquasecurity/trivy-db:2` and `trivy-java-db:1`. Wait for a newer one, then re-run the failed jobs. Loosening the limit is the owner's decision. The owner allowed it once, until 6 January 2027, 00:00 UTC ([DEP-004](../handoff/decisions/DEP-004.md)); remove those lines from `infra/scripts/container_image_audit.py` after that date.
+
 ## Everything else
 
 | Update | What to do |
