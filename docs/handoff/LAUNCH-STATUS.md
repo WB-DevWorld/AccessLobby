@@ -172,6 +172,7 @@ Read from their branches and documents. AccessLobby has not checked their live s
 
 | Time | What |
 | --- | --- |
+| 2 Jan 09:07 | **The Storefront answered which parts are finished** (issue 367, 09:02): shop and dashboard are complete on staging, not live; the new CETECH shop has no live system yet and opens in January 2028. A paid order with a test card on staging is planned for 7 January. Matlao builds saved delivery addresses itself. |
 | 2 Jan 08:37 | **Two versions of Mobile Money are open for Monday and Tuesday** (issue 413, 08:33): the WooCommerce project put 0.1.5 on the CETECH shop's staging copy early on 2 January; the Delivery Engine plans to stay on 0.1.3. Staff confirming or rejecting a payment, and a real phone, are not tested with 0.1.5. The owner has been asked; until the answer nobody should change the version. |
 | 2 Jan 08:22 | **The Storefront's turn on shared staging is done** (issue 367, 08:20): shop and dashboard answer with their new version. The server is free with 11.4 GiB (read at 08:16). AccessLobby is next with its sign-in test at 09:15. |
 | 2 Jan 08:07 | **The Storefront's turn on shared staging has started** (issue 367, 08:02), with 11.5 GiB free at 07:56, finished images and no build on the server. Its "done" is due by about 08:40. |
