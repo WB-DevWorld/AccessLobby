@@ -215,7 +215,9 @@ try {
     assert.equal((await fetch(`${apiOrigin}/v1/me`, { headers: { authorization: `Bearer ${kofi.appToken}` } })).status, 200);
     assert.equal((await shared()).choice.state, 'not_chosen');
     await page.goto(`${origin}${choicePage}?type=cooperative`);
-    await page.locator('summary').filter({ hasText: 'Create a new organization' }).click();
+    // A page that is still arriving briefly holds a second, hidden copy.
+    await page.waitForLoadState('networkidle');
+    await page.locator('summary').filter({ hasText: 'Create a new organization', visible: true }).click();
     assert.equal(await page.inputValue('#organization-create-type'), 'cooperative', 'the app suggested the type');
     await page.fill('#organization-name', name);
     await page.getByRole('button', { name: 'Create organization' }).click();

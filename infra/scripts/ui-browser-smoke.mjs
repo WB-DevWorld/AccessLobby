@@ -1648,16 +1648,18 @@ try {
     try {
       await page.setViewportSize({ width: 390, height: 844 });
       await page.goto(`${choicePage}?type=cooperative`);
+      await page.getByRole('button', { name: 'Create organization' }).waitFor();
       assert.equal(await page.getByRole('link', { name: /^Not now, go back to/ }).getAttribute('href'), 'https://sample.example.test/');
       assert.equal(await page.getByLabel('Organization type (optional)').inputValue(), 'cooperative', 'the app suggests the type');
       if (axeSource) assert.deepEqual(await scanAccessibility(), []);
       await page.screenshot({ path: resolve(artifacts, 'organization-for-app-create-phone.png'), fullPage: true });
-      await page.locator('summary').filter({ hasText: 'Share no organization with this app' }).click();
+      await page.locator('summary').filter({ hasText: 'Share no organization with this app', visible: true }).click();
       await page.getByRole('button', { name: 'Share none' }).click();
       await page.getByRole('main').getByText('sees none of your organizations.', { exact: false }).waitFor();
       assert.deepEqual(mutations.splice(0).at(-1).body, { expectedVersion: 0, organizationId: null });
       organizationChoice = { organizationId: null, version: 0 };
       await page.goto(`${choicePage}?type=cooperative`);
+      await page.getByRole('button', { name: 'Create organization' }).waitFor();
       await page.getByLabel('Organization type (optional)').selectOption('business');
       await page.getByLabel('Organization name').fill('Ama Stores');
       await page.getByRole('button', { name: 'Create organization' }).click();
@@ -1675,6 +1677,7 @@ try {
       await page.setViewportSize({ width: 1366, height: 900 });
       organizationChoice = { organizationId: null, version: 0 }; choiceOrganizations = [];
       await page.goto(`${choicePage}?type=supplier`);
+      await page.getByRole('button', { name: 'Create organization' }).waitFor();
       assert.equal(await page.getByLabel('Organization type (optional)').inputValue(), '', 'an unknown type is ignored');
       await page.screenshot({ path: resolve(artifacts, 'organization-for-app-create-desktop.png'), fullPage: true });
     } finally { organizationChoice = before; choiceOrganizations = null; mutations.splice(0); await page.setViewportSize({ width: 1366, height: 900 }); }
