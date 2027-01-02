@@ -98,11 +98,18 @@ function totp(offset = 0) {
   return String((digest.readUInt32BE(digest[19] & 0xf) & 0x7fffffff) % 1_000_000).padStart(6, '0');
 }
 
+// Keycloak puts random codes of 20 characters or more into the page's addresses, and one can
+// spell "acme" by chance. Without them, returns what stands around the name, or null.
+function namesCompany(html) {
+  return html.replace(/[\w-]{20,}/g, code => /company-acme|acme-ltd/i.test(code) ? code : '').match(/.{0,80}acme.{0,80}/i)?.[0] ?? null;
+}
+
 async function on() {
   let page = await newPage(), flow, token;
   await start(page, { hint: null });
   await page.waitForSelector('#password');
-  assert.doesNotMatch(await page.content(), /acme/i, 'the ordinary page must not name a company');
+  const named = namesCompany(await page.content());
+  assert.equal(named, null, `the ordinary page must not name a company: ${named}`);
   await start(page, { hint: 'company-unknown' });
   await page.waitForSelector('#password');
   check('the ordinary sign-in page names no company, and an unknown address shows that page');

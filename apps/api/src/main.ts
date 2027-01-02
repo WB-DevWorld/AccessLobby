@@ -12,6 +12,7 @@ import { AdminPlatformController } from './controllers/admin-platform.js';
 import { ApplicationsController } from './controllers/applications.js';
 import { OrganizationsController } from './controllers/organizations.js';
 import { OrganizationAppsController } from './controllers/organization-apps.js';
+import { keepIdleConnections } from './idle-connections.js';
 import { alerts, directoryVisibility, pageSpeed, settings, store, verify } from './services.js';
 
 @Module({ controllers: [
@@ -55,7 +56,9 @@ app.use('/v1/preview', (_req: any, res: any) => {
 // An app logo of up to 256 KB arrives as base64 inside JSON.
 // Staff directories send SCIM's own JSON type (SCIM-001).
 app.useBodyParser('json', { limit: '400kb', type: ['application/json', 'application/scim+json'] });
-app.enableShutdownHooks();
+// Ends the program itself. NestJS otherwise sends itself the signal again, which a container's first program ignores.
+app.enableShutdownHooks(undefined, { useProcessExit: true });
 directoryVisibility.start();
 pageSpeed.start();
+keepIdleConnections(app.getHttpServer());
 await app.listen(settings.port, '0.0.0.0');

@@ -1,3 +1,4 @@
+import { notLegalOwner } from '@/lib/second-owner';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ActionForm } from '@/components/action-form';
@@ -23,7 +24,7 @@ function effects(person: MemberChangePerson, preview: MemberChangePreview, you: 
   else list.push(`Changes from ${person.role} to ${change}.`);
   if (person.invitationsWithdrawn) list.push(`${person.invitationsWithdrawn === 1 ? '1 invitation' : `${person.invitationsWithdrawn} invitations`} from ${you ? 'you' : 'them'} still waiting for an answer will be withdrawn.`);
   if (person.stopsManagingApps) list.push(`${you ? 'You' : 'They'} can no longer manage this organization’s ${apps.total === 1 ? 'app' : `${apps.total} apps`}: ${apps.names.join(', ')}${apps.total > apps.names.length ? ' and others' : ''}.`);
-  if (change === 'owner') list.push('They can remove anyone, including you, and choose other owners.');
+  if (change === 'owner') list.push('They can remove anyone, including you, and choose other owners.', `They become accountable for the organization’s account, like you. ${notLegalOwner}`);
   if (change === 'administrator' && person.role === 'member') list.push('They can invite and remove members, and manage this organization’s apps and contacts.');
   if (person.unitsLeft.length) list.push(`${you ? 'You' : 'They'} leave ${person.unitsLeft.length === 1 ? '' : `${person.unitsLeft.length} branches, departments or teams: `}${person.unitsLeft.slice(0, 5).join(', ')}${person.unitsLeft.length > 5 ? ' and others' : ''}.`);
   if (person.entryEnds.length) list.push(`${you ? 'You' : 'They'} can no longer enter ${person.entryEnds.slice(0, 5).join(', ')}${person.entryEnds.length > 5 ? ` and ${person.entryEnds.length - 5} more` : ''}.`);
@@ -79,6 +80,7 @@ export default async function MemberChangePage({ params, searchParams }: {
         <MemberName organizationId={id} id={item.personId} />{item.personId === you && ' · You'} · <strong>{item.role}</strong>{item.joinedAt && <> · Joined <LocalTime value={item.joinedAt} dateOnly /></>}
         <ul>{effects(item, data, item.personId === you).map(effect => <li key={effect}>{effect}</li>)}</ul>
       </li>)}</ul>
+      {data.oneOwnerLeft && <p className="context-alert" role="note">This leaves one owner. {leaving ? 'They' : 'The organization'} will have at least 30 days to name a second one. After that it is frozen until there is one.</p>}
       <h3>What stays the same</h3>
       <ul>
         <li>{leaving ? 'You keep your' : 'They keep their'} AccessLobby account, and {leaving ? 'your' : 'their'} place in other organizations.</li>

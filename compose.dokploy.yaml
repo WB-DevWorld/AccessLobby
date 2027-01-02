@@ -267,6 +267,8 @@ services:
       BILLING_ENABLED: ${BILLING_ENABLED:-false}
       ACCOUNT_MERGE_ENABLED: ${ACCOUNT_MERGE_ENABLED:-false}
       AUTHORITY_NOTICES_ENABLED: ${AUTHORITY_NOTICES_ENABLED:-false}
+      # OWN-005: moving an organization's app; off unless set.
+      APPLICATION_MOVES_ENABLED: ${APPLICATION_MOVES_ENABLED:-false}
       API_PUBLIC_ORIGIN: ${API_PUBLIC_ORIGIN:-}
       # The registered service that may send identity and business check results (VER-001). Empty: nobody may.
       VERIFICATION_SERVICE_ID: ${VERIFICATION_SERVICE_ID:-}
@@ -409,6 +411,9 @@ services:
     environment:
       HOSTNAME: 0.0.0.0
       PORT: "3000"
+      # Longer than the 90 seconds Traefik keeps an idle connection. If the website hung up
+      # first, a form sent at that moment would be lost with a 502 (lesson 128).
+      KEEP_ALIVE_TIMEOUT: "95000"
       WEB_BASE_URL: ${WEB_BASE_URL:?}
       OIDC_ISSUER: ${OIDC_ISSUER:?}
       OIDC_CLIENT_ID: accesslobby-web

@@ -67,7 +67,7 @@ export class InvitationLinksStore {
     }
     // Match every existing organization writer: organization, invitation, person.
     await db.query(`SELECT id FROM organizations WHERE id=$1 FOR ${write ? 'UPDATE' : 'SHARE'}`, [lookup.organization_id]);
-    const row = (await db.query<InvitationFactsRow>(`SELECT i.id,i.organization_id,o.name AS organization_name,o.status AS organization_status,
+    const row = (await db.query<InvitationFactsRow>(`SELECT i.id,i.organization_id,o.name AS organization_name,CASE WHEN organization_takes_people(o.id) THEN 'active' ELSE o.status END AS organization_status,
         i.role,i.status,i.expires_at,i.decided_at,i.invited_by,i.inviter_name,
         o.created_at AS organization_created_at,o.organization_type,o.type_status,o.business_category FROM ${table} i JOIN organizations o ON o.id=i.organization_id
       WHERE i.id=$1 AND ${recipient[table]} FOR ${write ? 'UPDATE' : 'SHARE'} OF i`, who())).rows[0];

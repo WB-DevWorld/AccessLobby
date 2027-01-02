@@ -76,8 +76,8 @@ function Ask({ id, data }: { id: string; data: OwnerRequestState }) {
     <p>You can ask from <LocalTime value={data.canAskFrom} />, when you have been an administrator here for {policy.administratorDays} days.</p></SurfaceCard>;
   if (!proofs) return null;
   if (!proofs.websites.length && !proofs.contacts.length) return <SurfaceCard title="There is no proof you can use">
-    <p>This organization has no app address that was proven at least {policy.proofDays} days ago, and no contact that somebody else entered at least {policy.proofDays} days ago. Contact AccessLobby support.</p>
-    <Link className="text-link" href="/help">Help</Link></SurfaceCard>;
+    <p>This organization has no app address that was proven at least {policy.proofDays} days ago, and no contact that somebody else entered at least {policy.proofDays} days ago. AccessLobby support can look at it with you.</p>
+    <Link className="text-link" href="/help#support">Contact support</Link></SurfaceCard>;
   if (!data.twoStepConfirmed) return <SurfaceCard title="Confirm that it is you">
     <p>Confirm with your second sign-in step first. If you have none yet, we help you to set it up.</p>
     {/* Document navigation: an OIDC start is never prefetched by the client router. */}
@@ -109,7 +109,7 @@ export default async function NewOwnerPage({ params, searchParams }: { params: P
   const frame = (children: ReactNode) => <AppShell active="contexts" returnTo={path} title={asks ? 'Ask to become an owner' : 'New owner request'}
     description={asks ? `For an administrator${name ? ` of ${name}` : ''}, when no owner can be reached any more.` : `About the owners${name ? ` of ${name}` : ''}.`} personStatus={identity.person.status}
     actions={<Link className="button button-secondary button-compact" href={organization}>Back to the organization</Link>}>{children}</AppShell>;
-  if (loaded.state === 'not-allowed') return frame(<AvailabilityPanel title="Only owners and administrators can use this page" description="If the owners are gone, ask an administrator of the organization. While an organization is suspended, nobody can use this page." />);
+  if (loaded.state === 'not-allowed') return frame(<AvailabilityPanel title="Only owners and administrators can use this page" description="If the owners are gone, ask an administrator of the organization. While AccessLobby has suspended an organization, nobody can use this page." />);
   if (loaded.state !== 'ready') return frame(<AvailabilityPanel title="The request could not be checked" description="We do not know right now whether a request is open. Try again." action={<RetryButton />} />);
   const data = loaded.data, { request, policy } = data, open = request && ownerRequestIsOpen(request) ? request : null;
   const notice = typeof query.notice === 'string' && Object.hasOwn(ownerRequestNotices, query.notice) ? ownerRequestNotices[query.notice] : null;

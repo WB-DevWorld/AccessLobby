@@ -5,7 +5,7 @@ import { accountSessionQuery } from '../account-session-query.js';
 import {
   accountSessions, accountConnections, accountResponsibilities, accountExport, accountDeletion,
   accountRecovery, accountMerges, accountDevices, organizationChoices, accountApplicationAccess, sharingRecord,
-  verificationResults, termsAcceptance, personAgents
+  verificationResults, termsAcceptance, personAgents, applicationMoves
 } from '../services.js';
 import { RequestHandling } from './request-handling.js';
 
@@ -30,6 +30,15 @@ export class AccountController extends RequestHandling {
   accountConnectionList(@Req() req: any, @Res() res: any) {
     return this.withPerson(req, res, (id, _requestId, actor) => {
       return accountConnections.connections(id, actor, req.query);
+    }, true);
+  }
+
+  /** OWN-005: apps that an organization offers to move to the signed-in person. */
+  @Get('v1/account/application-moves')
+  accountApplicationMoves(@Req() req: any, @Res() res: any) {
+    return this.withPerson(req, res, (id, _requestId, actor) => {
+      if (Object.keys(req.query).length) throw new OperatorError(400, 'invalid_application_moves_query');
+      return applicationMoves.forPerson(id, actor);
     }, true);
   }
 

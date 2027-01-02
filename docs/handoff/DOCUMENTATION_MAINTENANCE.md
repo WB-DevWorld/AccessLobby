@@ -20,6 +20,7 @@ Update the document **in the same pull request** as the change.
 | Sign-in, sessions, keys, headers or permissions | [Security notes](../security.md) |
 | Something a person sees | [Design reference](../ui/DESIGN-REFERENCE.md) if the rule changed, [experience audit](../ui/EXPERIENCE-AUDIT.md) if a gap was found or fixed |
 | What runs where, a blocker, the next action | [STATUS.md](STATUS.md) |
+| Which system owns a fact, or a new connected product | [The systems around AccessLobby](ECOSYSTEM.md) |
 | A choice someone may ask about later | A new file in [decisions/](decisions/README.md) |
 | Anything that surprised you | [Lessons learned](LESSONS_LEARNED.md) |
 | A new document, or one that is renamed or retired | The [knowledge index](../../PROJECT_KNOWLEDGE_INDEX.md). A test fails when a guide is missing from it |
@@ -57,6 +58,7 @@ A pull request that changes only Markdown in `docs/adr`, `docs/handoff`, `docs/r
 | --- | --- | --- |
 | With every change | The table above | The author; the reviewer checks |
 | Every evening | New merges and issues since the last review: history, lessons, retrospective, known issues, index. Compare the architecture and overview with the source. Read the [shared page of all teams](https://github.com/WB-DevWorld/POII/issues/446), try what could apply here, and note it in [lessons from other teams](LESSONS_FROM_OTHER_TEAMS.md). Nothing learned means no change | A scheduled agent task ([MEM-007](decisions/MEM-007.md)) |
+| Every week, with an evening review | Compare new merges with the recorded decisions, and [ECOSYSTEM.md](ECOSYSTEM.md) with the other teams' own pages. Put its new date at the top. A difference goes in [known issues](ISSUES_AND_KNOWN_LIMITATIONS.md) ([MEM-008](decisions/MEM-008.md)) | The evening review |
 | The same day | A lesson that could cost another team money, data or a day goes on that shared page, or as an issue to the one team it concerns | Whoever learned it |
 | About every 15 minutes until the owner ends it | The [launch page](https://github.com/WB-DevWorld/AccessLobby/blob/claude/project-thread-2wrvl3/docs/handoff/LAUNCH-STATUS.md) | The launch agent only |
 | After an incident or a failed release | The runbook that was followed, and a lesson | Whoever handled it |

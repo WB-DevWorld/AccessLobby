@@ -468,7 +468,7 @@
           }
         ],
         "summary": "Read-only organizations the signed-in person lets this app see (optional)",
-        "description": "For display and context choice only. Grants no entry, role or permission; recheck before context-sensitive actions. Send `x-accesslobby-memberships-contract: accesslobby.memberships.v0.2` to also receive each organization's status and profile (`organizationStatus`, `organizationType`, `typeStatus`, `businessCategory`); v0.2 also lists memberships in suspended organizations. Without the header the response is exactly v0.1. After a person chooses one organization, or none, for the app, every version returns only that. Send `accesslobby.memberships.v0.3` to receive nothing until the person has chosen, plus `choice.state` and `choice.path`, the page on the AccessLobby website where they choose.",
+        "description": "For display and context choice only. Grants no entry, role or permission; recheck before context-sensitive actions. Send `x-accesslobby-memberships-contract: accesslobby.memberships.v0.2` to also receive each organization's status and profile (`organizationStatus`, `organizationType`, `typeStatus`, `businessCategory`); v0.2 also lists memberships in suspended organizations. Without the header the response is exactly v0.1. After a person chooses one organization, or none, for the app, every version returns only that. Send `accesslobby.memberships.v0.3` to receive nothing until the person has chosen, plus `choice.state` and `choice.path`, the page on the AccessLobby website where they choose or create one. You may add `?type=` with an organization type code to that path to suggest the type of a new organization.",
         "parameters": [
           {
             "name": "x-accesslobby-memberships-contract",
@@ -1830,8 +1830,8 @@
             "machineToken": []
           }
         ],
-        "summary": "Ask whether people you know still have an account",
-        "description": "Called by your app’s own service, for people who are not signed in. The service must have the same owner as the app; AI agents and passes are refused. Send 1 to 100 questions, people and memberships together. Answers come in the order asked. Delete nothing for `suspended` or `unknown`.",
+        "summary": "Ask whether people and organizations you know still stand",
+        "description": "Called by your app’s own service, for people who are not signed in. The service must have the same owner as the app; AI agents and passes are refused. Send 1 to 100 questions, people, memberships and organizations together. Answers come in the order asked. Delete nothing for `suspended` or `unknown`.",
         "requestBody": {
           "required": true,
           "content": {
@@ -3689,10 +3689,19 @@
               },
               "additionalProperties": false
             }
+          },
+          "organizations": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Organizations that people shared with your app."
           }
         },
         "additionalProperties": false,
-        "description": "At least one question, and at most 100 in both lists together."
+        "description": "At least one question, and at most 100 in all lists together."
       },
       "Standing": {
         "type": "object",
@@ -3787,6 +3796,33 @@
                   ],
                   "format": "date-time",
                   "description": "When known."
+                }
+              }
+            }
+          },
+          "organizations": {
+            "type": "array",
+            "description": "Only when you asked about organizations.",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "standing"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "standing": {
+                  "type": "string",
+                  "enum": [
+                    "active",
+                    "suspended",
+                    "not_shared",
+                    "unknown"
+                  ],
+                  "description": "`not_shared`: nobody who belongs to it shares it with your app now. `unknown`: nobody ever did, or it does not exist. Treat a value you do not know as `unknown`; more may be added."
                 }
               }
             }

@@ -38,12 +38,14 @@ import { AccountMergeScheduler, AccountMergeStore, OrganizationMergeStore } from
 import { AccountDevicesStore } from './account-devices.js';
 import { ApplicationLaunchStore } from './application-launch.js';
 import { ApplicationTransferStore } from './application-transfers.js';
+import { ApplicationMoveScheduler, ApplicationMoveStore } from './application-moves.js';
 import { OrganizationInstallationStore } from './organization-installations.js';
 import { OrganizationAssignmentStore } from './organization-assignments.js';
 import { OrganizationAccessCheck } from './organization-access.js';
 import { AccessRequestStore } from './access-requests.js';
 import { AccessReportStore } from './access-report.js';
 import { AccessReviewScheduler } from './access-review-scheduler.js';
+import { OwnerFreezeScheduler } from './organization-owners.js';
 import { AccessReviewStore } from './access-reviews.js';
 import { JobRuleStore } from './job-rules.js';
 import { RuleRenewalScheduler, RuleRenewalStore } from './rule-renewals.js';
@@ -182,6 +184,9 @@ export const accountDevices = new AccountDevicesStore(pool);
 export const applicationLaunch = new ApplicationLaunchStore(pool, operators);
 export const organizationChoices = new OrganizationChoiceStore(pool, applicationLaunch);
 export const applicationTransfers = new ApplicationTransferStore(pool);
+// OWN-005: off unless the deployment sets APPLICATION_MOVES_ENABLED=true.
+export const applicationMoves = new ApplicationMoveStore(pool, { enabled: process.env.APPLICATION_MOVES_ENABLED === 'true' });
+if (applicationMoves.enabled) new ApplicationMoveScheduler(applicationMoves).start();
 export const organizationInstallations = new OrganizationInstallationStore(pool);
 export const organizationAssignments = new OrganizationAssignmentStore(pool);
 export const organizationAccess = new OrganizationAccessCheck(pool);
@@ -190,6 +195,8 @@ export const accessReviews = new AccessReviewStore(pool);
 export const accessReport = new AccessReportStore(pool);
 // AREV-002: reviews past their due date close, and scheduled reviews start, without anyone opening a page.
 new AccessReviewScheduler(pool).start();
+// OWN-006: an organization without a second owner is frozen after its date.
+new OwnerFreezeScheduler(pool).start();
 export const ruleRenewals = new RuleRenewalStore(pool);
 export const organizationNotices = new OrganizationNoticeStore(pool);
 new RuleRenewalScheduler(pool).start();

@@ -6,7 +6,8 @@
  * the API queued (INV-001), the warnings when two accounts are joined
  * (MRG-001), and removes invited addresses that are no longer
  * needed. It also emails people who asked to hear about new requests for the
- * apps they manage (NOTE-002). Without a mail account it still runs, reports `not_set_up` and does
+ * apps they manage (NOTE-002), and owners whose organization needs more
+ * owners or administrators (OWN-007). Without a mail account it still runs, reports `not_set_up` and does
  * that clean-up. Once an hour it also removes sharing records that ended 3
  * years ago (CNS-007).
  */
@@ -22,6 +23,7 @@ import { invitationMail } from './invitation-mail.js';
 import { removeOldStaffRecords } from './staff-import.js';
 import { hourlyHistoryRemoval } from './history-retention.js';
 import { hourlySharingRemoval } from './sharing-retention.js';
+import { removeUnusedOwnerAddresses, sendOwnerReminder } from './owner-reminder-mail.js';
 import { sendMergeMail } from './account-merge-mail.js';
 import { mailConfig, smtpSender, type SendMail } from './mail-sender.js';
 
@@ -35,7 +37,7 @@ const retryMinutes = [1, 5, 30, 120] as const;
 
 export type MailWorkerState = 'not_set_up' | 'ready' | 'limited' | 'mail_unavailable';
 export interface MailWorkerConfig { pool: Pool; webOrigin: string; send: SendMail | null; hourlyLimit: number }
-export type MailTick = { state: MailWorkerState; invitationId?: string; mergeMailId?: string; requestEmail?: true; outcome?: 'sent' | 'failed' | 'retry' };
+export type MailTick = { state: MailWorkerState; invitationId?: string; mergeMailId?: string; requestEmail?: true; ownerReminder?: true; outcome?: 'sent' | 'failed' | 'retry' };
 
 export function parseHourlyMailLimit(value: string | undefined): number {
   if (value === undefined || value === '') return 60;
@@ -120,9 +122,11 @@ export async function mailTick(config: MailWorkerConfig): Promise<MailTick> {
   await removeOldAddresses(pool);
   await removeOldStaffRecords(pool);
   await removeUnusedRequestEmails(pool);
+  await removeUnusedOwnerAddresses(pool);
   if (!send) return done({ state: 'not_set_up' });
   const sent = (await pool.query<{ count: number }>(`SELECT ((SELECT count(*) FROM organization_email_invitations WHERE delivered_at>clock_timestamp()-interval '1 hour')
     +(SELECT count(*) FROM account_merge_mails WHERE sent_at>clock_timestamp()-interval '1 hour')
+    +(SELECT count(*) FROM organization_owner_reminders WHERE sent_at>clock_timestamp()-interval '1 hour')
     + (SELECT count(*) FROM application_request_emails WHERE sent_at>clock_timestamp()-interval '1 hour'))::int AS count`)).rows[0]!.count;
   if (sent >= config.hourlyLimit) return done({ state: 'limited' });
   // MRG-001: a warning about somebody's account goes before any invitation.
@@ -134,7 +138,7 @@ export async function mailTick(config: MailWorkerConfig): Promise<MailTick> {
       SET delivery_attempts=q.delivery_attempts+1,delivery_after=clock_timestamp()+interval '5 minutes'
     FROM (SELECT i.id,o.name AS organization_name FROM organization_email_invitations i JOIN organizations o ON o.id=i.organization_id
         WHERE i.delivery='queued' AND i.status='pending' AND i.email IS NOT NULL AND i.expires_at>clock_timestamp()
-          AND i.delivery_after<=clock_timestamp() AND i.delivery_attempts<$1 AND o.status='active'
+          AND i.delivery_after<=clock_timestamp() AND i.delivery_attempts<$1 AND organization_takes_people(o.id)
           AND EXISTS(SELECT 1 FROM persons p JOIN organization_memberships m ON m.person_id=p.id
             WHERE p.id=i.invited_by AND p.status='active' AND m.organization_id=i.organization_id AND m.status='active'
               AND (m.role='owner' OR (m.role='administrator' AND i.role='member')))
@@ -149,6 +153,9 @@ export async function mailTick(config: MailWorkerConfig): Promise<MailTick> {
     await pool.query(`UPDATE organization_email_invitations SET delivery='failed'
       WHERE delivery='queued' AND delivery_attempts>=$1 AND delivery_after<=clock_timestamp()`, [maxAttempts]);
     // Invitations go first: somebody outside waits for each of them.
+    const reminder = await sendOwnerReminder(pool, send, config.webOrigin, { maxAttempts, perAddressPerDay, retryMinutes });
+    if (reminder === 'unavailable') return done({ state: 'mail_unavailable' });
+    if (reminder) return done({ state: 'ready', ownerReminder: true, outcome: reminder });
     return done(await requestEmailTick(config, send) ?? { state: 'ready' });
   }
   const outcome = await send(invitationMail({ id: row.id, email: row.email, organizationName: row.organization_name, role: row.role,

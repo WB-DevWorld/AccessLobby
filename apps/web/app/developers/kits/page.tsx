@@ -75,6 +75,7 @@ if (organization.state === 'not_chosen' || organization.state === 'ended') {
 }`}</Code>
       <ul>
         <li>Give <code>https://your-app.example/auth/sign-in</code> as your launch link. People return there after choosing, so your app sees the new choice at once.</li>
+        <li>Someone without an organization can create one on that page. To suggest its type, add <code>?type=business</code> or another type code to the link. They can change it.</li>
         <li>If the state is <code>none</code>, the person chose to share nothing. Do not keep asking.</li>
         <li>If it is <code>unavailable</code>, we could not check. Ask them to try again.</li>
         <li>The role is their role in AccessLobby. Your app still decides what they may do.</li>

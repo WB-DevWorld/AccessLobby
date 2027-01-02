@@ -172,6 +172,9 @@ p { text-wrap: pretty; }
 .context-emblem { width: 2.5rem; height: 2.5rem; display: grid; place-items: center; background: var(--primary-soft); color: var(--primary); border-radius: .7rem; flex-shrink: 0; }
 .invitation-notice { border: 1px solid var(--nav-active-border); background: var(--surface-tint); border-radius: .65rem; padding: .8rem; font-size: .82rem; }
 .invitation-notice a { display: flex; align-items: center; min-height: 44px; color: var(--primary); }
+.invitation-notice + form { margin-top: .9rem; }
+/* One card under another on the organization page, whichever of them are there. */
+#notices + *, #move + *, #app-transfers + * { margin-top: 1.25rem; }
 .account-sign-out { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .5rem; border-top: 1px solid var(--border); margin-top: 2rem; padding-top: 1rem; color: var(--text-soft); font-size: .8rem; }
 .account-sign-out .text-link { display: inline-flex; align-items: center; min-height: 44px; }
 .context-grid { gap: 1.25rem; margin-top: 1.25rem; }
@@ -186,8 +189,8 @@ p { text-wrap: pretty; }
 .context-form textarea[aria-invalid="true"] { border-color: var(--danger); outline-color: var(--danger); }
 .member-choice { display: inline-flex; align-items: center; gap: .5rem; min-height: 2.75rem; font-weight: 600; cursor: pointer; }
 .member-choice input { width: 1.5rem; height: 1.5rem; margin: 0; accent-color: var(--primary); }
-.context-list li > ul { margin: .5rem 0 0; padding-inline-start: 1.25rem; }
-.context-list li > ul > li { padding: .2rem 0; border-top: 0; }
+.context-list li > ul, .context-list li > div > ul { margin: .5rem 0 0; padding-inline-start: 1.25rem; }
+.context-list li > ul > li, .context-list li > div > ul > li { padding: .2rem 0; border-top: 0; }
 .agent-apps { display: grid; gap: .65rem; min-width: 0; margin: 0; padding: .75rem; border: 1px solid var(--border-control); border-radius: .6rem; }
 .agent-apps legend { padding: 0 .3rem; font-size: .8rem; font-weight: 700; }
 .agent-apps > div { display: grid; gap: .3rem; }

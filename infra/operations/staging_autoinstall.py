@@ -29,8 +29,9 @@ from ops_core import OpsError, run_tool, timestamp
 need = release.need
 DATABASES = ("iam-db", "identity-db")
 PINS = tuple(release.KEYS.values())
-# Staging runs with these on (MFA-001). To turn one off there, change it here.
-SWITCHES = {"OPERATOR_MFA_REQUIRED": "true"}
+# Staging runs with these on (MFA-001; moving an app out of a company). To turn one
+# off there, change its value here. Removing a name leaves the last value in place.
+SWITCHES = {"OPERATOR_MFA_REQUIRED": "true", "APPLICATION_MOVES_ENABLED": "true"}
 BACKUP_TIMEOUT = 300
 
 
@@ -95,6 +96,15 @@ def pins_for(source, images):
     return {"GIT_SHA": source, **{key: images[role]["reference"] for role, key in release.KEYS.items()}, **SWITCHES}
 
 
+def add_missing_switches(text):
+    """Append a switch the service has never had. Only names in SWITCHES, never a pin."""
+    values, _ = release.dotenv(text, {})
+    for name in SWITCHES:
+        if name not in values:
+            text += name + "=" + SWITCHES[name] + "\n" if text.endswith("\n") else "\n" + name + "=" + SWITCHES[name]
+    return text
+
+
 def deploy(call, compose_id, row, source, wanted, *, backup=back_up, await_job=release.wait_for_job, check=smoke):
     """Back up, pin, deploy once and check. The caller decides whether `source` may be installed."""
     args = {"composeId": compose_id}
@@ -107,7 +117,7 @@ def deploy(call, compose_id, row, source, wanted, *, backup=back_up, await_job=r
     prior = release.idle_deployment_boundary(call, compose_id)
     again = call("compose.one", args)
     need(again.get("env") == row["env"] and again.get(field) == row[field], "concurrent_configuration_change")
-    _, env = release.dotenv(row["env"], wanted)
+    _, env = release.dotenv(add_missing_switches(row["env"]), wanted)
     call("compose.update", {**args, field: tag, "env": env}, write=True)
     saved = call("compose.one", args)
     need(saved.get("env") == env and saved.get(field) == tag, "durable_configuration_readback_failed")
@@ -130,7 +140,8 @@ def install(call, compose_id, source, images, *, refs=release.git_refs, ancestor
             return "superseded"
         raise
     wanted = pins_for(source, images)
-    current = {key: values[key] for key in wanted}
+    # A switch added since the last install is not there yet; everything else must be.
+    current = {key: values.get(key) if key in SWITCHES else values[key] for key in wanted}
     if current == wanted and row.get("composeStatus") == "done":
         check(source)
         return "already-installed"

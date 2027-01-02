@@ -67,8 +67,8 @@ export const applicationGrantNotices: Record<string, string> = {
   granted: 'Entry granted or renewed.', revoked: 'Entry revoked. Existing sessions follow the app’s checks and expiry.',
   declined: 'Not let in. Their name was removed, and they can ask again after a day.', entry_request_not_found: 'That person is no longer waiting. Check the list below.',
   invalid_expiry: 'Use a future UTC date such as 2027-01-01T18:30:00Z, or leave blank for no expiry.',
-  person_not_found: 'That active AccessLobby person was not found.', application_not_found: 'This app is unavailable to you.',
-  application_grants_unavailable: 'Entry grants require an active, restricted first-party app.', grant_not_found: 'No active grant was found for this person.',
+  person_not_found: 'We found no active account with that ID. Ask the person to copy “Your AccessLobby ID” from their account page.', application_not_found: 'This app is unavailable to you.',
+  application_grants_unavailable: 'You can let people in one by one only when the app is on and its entry rule asks for it.', grant_not_found: 'That person has no access to take away. The list below shows who has.',
   identity_unavailable: 'The change could not be confirmed. Check the current grant before retrying.',
 };
 type Dependencies = { hasSession: () => Promise<boolean>; api: (path: string, init: { method: string; body?: object }) => Promise<Response> };

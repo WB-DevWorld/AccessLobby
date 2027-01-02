@@ -126,6 +126,8 @@ const bodies: Record<string, ((ids: Ids) => unknown) | null> = {
   'POST v1/applications/:applicationId/support': () => ({ contact: 'mailto:help@example.com', expectedVersion: 0 }),
   'POST v1/applications/:applicationId/transfer': ids => ({ organizationId: ids.organizationId }),
   'POST v1/applications/:applicationId/transfer/cancel': null,
+  'POST v1/applications/:applicationId/move': ids => ({ personId: ids.personId }),
+  'POST v1/application-moves/:moveId/decision': () => ({ decision: 'cancel' }),
   'POST v1/applications/:applicationId/verify-origin': null,
   'POST v1/machine-identities/:identityId/app-requests': ids => ({ clientId: ids.studioClientId, access: 'read' }),
   'POST v1/machine-identities/:identityId/app-requests/:permissionId/end': () => ({ confirm: true }),
@@ -226,6 +228,8 @@ test('SEC-010 over HTTP: nobody outside a company reads or changes anything of i
     await f.pool.query("INSERT INTO organization_memberships(organization_id,person_id,role,status) VALUES($1,$2,'member','active')", [orgId, member]);
     await f.pool.query(`INSERT INTO staff_import_settings(organization_id,status,domains,changed_by,reference) VALUES($1,'on',$2,$3,'ticket:1')`, [orgId, [`${slug}.example.test`], owner]);
     await f.pool.query(`INSERT INTO organization_standing_changes(organization_id,version,status,reference,changed_by) VALUES($1,1,'active',$2,$3)`, [orgId, `case:${slug}`, owner]);
+    // OWN-007: what the owner was told last about this organization.
+    await f.pool.query("INSERT INTO organization_owner_reminders(organization_id,person_id,owners_mark) VALUES($1,$2,'1:60')", [orgId, owner]);
     await must(owner, 'PUT', `${org}/my-name`, { name: `${word} Owner` });
     await must(member, 'PUT', `${org}/my-name`, { name: `${word} Member` });
     await must(owner, 'PUT', `${org}/contacts/billing`, { contact: { name: `${word} Billing`, email: `billing@${slug}.example.test` }, expected: null });
@@ -260,6 +264,10 @@ test('SEC-010 over HTTP: nobody outside a company reads or changes anything of i
     const owned = await request(owner, `${word} App`, orgId), personal = await request(member, `${word} Personal`);
     await f.pool.query("UPDATE applications SET status='active',trust_class='first_party',activated_at=now(),origin_verified_at=now() WHERE id=$1", [owned.id]);
     await must(member, 'POST', `v1/applications/${personal.id}/transfer`, { organizationId: orgId });
+    // OWN-005: the company's app is on its way to a member.
+    const moveId = randomUUID();
+    await f.pool.query(`INSERT INTO application_moves(id,application_id,from_organization_id,to_person_id,requested_by,second_owner_needed,status,expires_at)
+      VALUES($1,$2,$3,$4,$5,false,'agreeing',now()+interval '7 days')`, [moveId, owned.id, orgId, member, owner]);
     // MRG-001: a member of this company is joining this account with another one.
     const [leaving, staying, mergeId] = [randomUUID(), randomUUID(), randomUUID()];
     await f.pool.query("INSERT INTO persons(id,status) VALUES($1,'active'),($2,'active')", [leaving, staying]);
@@ -308,7 +316,7 @@ test('SEC-010 over HTTP: nobody outside a company reads or changes anything of i
     await f.pool.query(`INSERT INTO organization_owner_requests(id,organization_id,asked_by,status,proof_kind,proof_target,code,earlier_owners,expires_at)
       VALUES(gen_random_uuid(),$1,$2,'proof','contact','billing','ABCDEFGHJK','{}',now()+interval '30 days')`, [orgId, member]);
     const id = async (table: string, extra = '') => (await one(`SELECT id FROM ${table} WHERE organization_id=$1 ${extra} LIMIT 1`, orgId)).id!;
-    return { owner, member, key, ids: { organizationId: orgId, mergeId, installationId, unitId, groupId, termId, personId: member, ownerId: owner, strangerId, kind: 'billing', applicationId: owned.id, identityId,
+    return { owner, member, key, ids: { organizationId: orgId, mergeId, moveId, installationId, unitId, groupId, termId, personId: member, ownerId: owner, strangerId, kind: 'billing', applicationId: owned.id, identityId,
       clientId, studioClientId, agentId, serviceId, agentRequestId, appRequestId, personPermissionId, configurationHash: application.configurationHash!,
       redirectUri: application.redirectUri!, logoutUri: application.logoutUri!, appGroupId: (await one('SELECT id FROM application_groups WHERE owner_organization_id=$1', orgId)).id!,
       ...Object.fromEntries(await Promise.all([['appKeyId', 'application_keys'], ['pictureId', 'application_pictures'], ['changeId', 'application_change_requests']]

@@ -19,7 +19,8 @@ export function parseAccountContexts(value: unknown, personId: string): Contexts
       !isRecord(value.contexts[0]) || value.contexts[0].type !== 'personal') return null;
   const orgs = value.contexts.slice(1);
   if (orgs.some(org => !isRecord(org) || org.type !== 'organization' || !uuid(org.id) ||
-      typeof org.name !== 'string' || !role(org.role) || (org.participation !== undefined && (!isRecord(org.participation) ||
+      typeof org.name !== 'string' || !role(org.role) || (org.secondOwnerDueAt !== undefined &&
+        (typeof org.secondOwnerDueAt !== 'string' || !Number.isFinite(Date.parse(org.secondOwnerDueAt)))) || (org.participation !== undefined && (!isRecord(org.participation) ||
         (org.participation.kind !== 'guest' && org.participation.kind !== 'supplier') || typeof org.participation.endsAt !== 'string' ||
         !Number.isFinite(Date.parse(org.participation.endsAt))))) ||
       new Set(orgs.map(org => org.id)).size !== orgs.length ||
@@ -29,7 +30,7 @@ export function parseAccountContexts(value: unknown, personId: string): Contexts
         typeof invite.expiresAt !== 'string')) return null;
   const suspended = value.suspendedOrganizations;
   if (suspended !== undefined && (!Array.isArray(suspended) || suspended.some(org => !isRecord(org) || !uuid(org.id) || typeof org.name !== 'string' ||
-      !role(org.role) || (org.since !== null && (typeof org.since !== 'string' || !Number.isFinite(Date.parse(org.since))))))) return null;
+      !role(org.role) || (org.frozen !== undefined && org.frozen !== true) || (org.since !== null && (typeof org.since !== 'string' || !Number.isFinite(Date.parse(org.since))))))) return null;
   return value as Contexts;
 }
 

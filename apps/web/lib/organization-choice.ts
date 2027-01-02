@@ -1,9 +1,13 @@
 import { connectionClientId } from './account-connections';
 import { safeApplicationLaunchUrl } from './application-launch';
+import { isOrganizationType, type OrganizationType } from './organization-workspace';
 
 /** ORG-001: the one organization, or none, that a connected app may see. */
 export const organizationChoiceContract = 'accesslobby.organization-choice.v0.1';
-export const organizationChoicePage = (clientId: string) => `/apps/connected/${clientId}/organization`;
+/** ORG-005: an app may suggest the type of a new organization. Any other value is dropped. */
+export const suggestedOrganizationType = (value: unknown): OrganizationType | null => isOrganizationType(value) ? value : null;
+export const organizationChoicePage = (clientId: string, type?: unknown) =>
+  `/apps/connected/${clientId}/organization${suggestedOrganizationType(type) ? `?type=${type}` : ''}`;
 export const organizationChoiceApi = (clientId: string) => `/v1/account/connections/${encodeURIComponent(clientId)}/organization`;
 
 export type OrganizationChoiceState = 'not_chosen' | 'chosen' | 'none' | 'ended';
@@ -33,6 +37,10 @@ export function parseOrganizationChoice(value: unknown, clientId: string): Organ
   return { clientId, applicationName: value.applicationName, state: state as OrganizationChoiceState, organizationId: organizationId as string | null,
     version: version as number, organizations, truncated: value.truncated, launchUrl: safeApplicationLaunchUrl(value.launchUrl) };
 }
+
+/** ORG-005: the organization just made for this app. It is named only when the current list has it, and it is not shared yet. */
+export const newOrganization = (choice: OrganizationChoice, created: unknown): ChoosableOrganization | null =>
+  choice.organizations.find(item => item.id === created && item.id !== choice.organizationId) ?? null;
 
 /** What the app can see now, in one true sentence. */
 export function organizationChoiceStatus(choice: OrganizationChoice, app: string): string {
