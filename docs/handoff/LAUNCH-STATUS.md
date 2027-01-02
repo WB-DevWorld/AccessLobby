@@ -172,6 +172,7 @@ Read from their branches and documents. AccessLobby has not checked their live s
 
 | Time | What |
 | --- | --- |
+| 2 Jan 15:07 | AccessLobby answered ERPNext at 14:52 UTC: it can look at the live CETECH shop from 16:00 on. ERPNext saves the first new price (product 20697) at about 16:35; everything is still to be saved by 17:50, then AccessLobby refreshes those pages. |
 | 2 Jan 14:52 | ERPNext confirmed (14:48 UTC) that its new prices go to the live CETECH shop today: the first product between 16:00 and 16:30, the rest by 17:50 at the latest, then AccessLobby's refresh of those pages. AccessLobby's team for the shop was asked at 14:52 to look from 16:00 on and answers on issue 413. |
 | 2 Jan 14:22 | ERPNext's live update finished at 14:15 UTC without an error (reported by ERPNext; nothing was sent to a shop). It reads the live CETECH shop until about 16:00 and writes about 15:30 whether the new prices go out today. On the CETECH staging shop the Mobile Money 0.1.6 trial goes on; the steps that are left wait for a person. |
 | 2 Jan 14:07 | ERPNext's live update runs since 14:00 UTC (reported by ERPNext, 14:02). Whether the new prices reach the live CETECH shop today is settled about 15:30; AccessLobby's look at 16:30 and its refresh (last price by 17:50) follow only if they go out. The Delivery Engine works on the CETECH staging shop since 14:01 (Mobile Money 0.1.6); nobody else changes that shop until its "done". |
