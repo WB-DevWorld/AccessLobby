@@ -14,6 +14,7 @@ export const developerPages = [
   { href: '/developers/kits/python', label: 'Python kit' },
   { href: '/developers/wordpress', label: 'WordPress' },
   { href: '/developers/services', label: 'Services and agents' },
+  { href: '/developers/organizations', label: 'Businesses and teams' },
   { href: '/developers/moving', label: 'Move your users in' },
   { href: '/developers/outages', label: 'Outages' },
   { href: '/developers/api', label: 'API and errors' },
